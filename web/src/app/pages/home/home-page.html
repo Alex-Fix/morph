@@ -1,0 +1,29 @@
+<header>
+  <h1>All tools</h1>
+  <p>Convert, edit and inspect files right here. Nothing is uploaded.</p>
+</header>
+
+<section class="grid" aria-label="Tools">
+  @for (t of tools; track t.id) {
+    @if (t.ready) {
+      <a class="card" [routerLink]="['/', t.id]">
+        <div class="top"><div class="icon" [style.background]="t.color">{{ t.glyph }}</div><span class="pill ready">Ready</span></div>
+        <div class="name">{{ t.name }}</div>
+        <div class="desc">{{ t.description }}</div>
+      </a>
+    } @else {
+      <div class="card disabled">
+        <div class="top"><div class="icon" [style.background]="t.color">{{ t.glyph }}</div><span class="pill">Soon</span></div>
+        <div class="name">{{ t.name }}</div>
+        <div class="desc">{{ t.description }}</div>
+      </div>
+    }
+  }
+</section>
+
+<section class="privacy" aria-label="Privacy">
+  <div>
+    <div class="p-title">Your files stay on this device</div>
+    <div class="p-text">Morph shares only the file type, the tool you picked, the file size, your time zone and language, and an error message if something fails. Never file names or content, and we don't store your IP address.</div>
+  </div>
+</section>

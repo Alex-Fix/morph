@@ -1,0 +1,69 @@
+using System.Net;
+using System.Threading.RateLimiting;
+using Morph.Api;
+using Morph.Api.Features.Stats.Ingest;
+using Npgsql;
+
+var builder = WebApplication.CreateSlimBuilder(args);
+
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJsonContext.Default));
+builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = 256 * 1024);
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(
+    builder.Configuration.GetConnectionString("Morph") ?? "Host=localhost;Database=morph;Username=morph"));
+builder.Services.AddSingleton<IStatsRepository, NpgsqlStatsRepository>();
+
+var origins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:4200"];
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(origins).WithHeaders("content-type").WithMethods("POST")));
+
+// The client IP is used here, in memory, as the rate-limit partition key. It is never stored or logged.
+var permits = builder.Configuration.GetValue("RateLimit:PermitsPerMinute", 30);
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.OnRejected = (ctx, _) =>
+    {
+        ctx.HttpContext.Response.Headers.RetryAfter = "60";
+        return ValueTask.CompletedTask;
+    };
+    o.AddPolicy(IngestEndpoint.RateLimitPolicy, http =>
+        RateLimitPartition.GetSlidingWindowLimiter(
+            http.Connection.RemoteIpAddress ?? IPAddress.None,
+            _ => new SlidingWindowRateLimiterOptions
+            {
+                PermitLimit = permits,
+                Window = TimeSpan.FromMinutes(1),
+                SegmentsPerWindow = 6,
+                QueueLimit = 0
+            }));
+});
+
+if (builder.Configuration.GetValue("ForwardedHeaders:Enabled", false))
+{
+    // Only enable behind a proxy you control, otherwise clients can spoof their IP.
+    builder.Services.Configure<ForwardedHeadersOptions>(o =>
+    {
+        o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor;
+        o.KnownProxies.Clear();
+        o.KnownIPNetworks.Clear();
+        foreach (var p in builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [])
+            o.KnownProxies.Add(IPAddress.Parse(p));
+    });
+}
+
+var app = builder.Build();
+
+if (builder.Configuration.GetValue("Database:AutoMigrate", app.Environment.IsDevelopment()))
+    await Schema.EnsureAsync(app.Services.GetRequiredService<NpgsqlDataSource>());
+
+if (builder.Configuration.GetValue("ForwardedHeaders:Enabled", false)) app.UseForwardedHeaders();
+app.UseCors();
+app.UseRateLimiter();
+
+app.MapGet("/health", () => Results.Text("ok"));
+app.MapStatsIngest();
+
+app.Run();
+
+public partial class Program;

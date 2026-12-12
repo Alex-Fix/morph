@@ -1,0 +1,98 @@
+using System.Net;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Morph.Api.Features.Stats.Ingest;
+
+namespace Morph.Api.Tests;
+
+public class IngestEndpointTests
+{
+    private sealed class FakeRepo : IStatsRepository
+    {
+        private readonly HashSet<Guid> _seen = [];
+        public int Calls;
+        public Task<int> InsertAsync(IReadOnlyList<StatsEvent> events, CancellationToken ct)
+        {
+            Calls++;
+            return Task.FromResult(events.Count(e => _seen.Add(e.EventId)));
+        }
+    }
+
+    private static (HttpClient client, FakeRepo repo) Create(int permits = 30)
+    {
+        var repo = new FakeRepo();
+        var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+        {
+            b.UseSetting("Database:AutoMigrate", "false");
+            b.UseSetting("RateLimit:PermitsPerMinute", permits.ToString());
+            b.ConfigureServices(s =>
+            {
+                s.AddSingleton<IStatsRepository>(repo);
+                s.AddSingleton<TimeProvider>(new FixedTime());
+            });
+        });
+        return (factory.CreateClient(), repo);
+    }
+
+    private sealed class FixedTime : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2026, 12, 12, 12, 0, 0, TimeSpan.Zero);
+    }
+
+    private static StatsBatch Batch(params StatsEvent[] e) => new([.. e]);
+
+    [Fact] public async Task Health_is_ok()
+    {
+        var (c, _) = Create();
+        Assert.Equal("ok", await c.GetStringAsync("/health"));
+    }
+
+    [Fact] public async Task Valid_batch_is_accepted()
+    {
+        var (c, repo) = Create();
+        var r = await c.PostAsJsonAsync("/api/stats", Batch(StatsValidatorTests.Valid()), AppJsonContext.Default.StatsBatch);
+        Assert.Equal(HttpStatusCode.Accepted, r.StatusCode);
+        Assert.Equal(1, repo.Calls);
+    }
+
+    [Fact] public async Task Invalid_batch_is_rejected_and_not_stored()
+    {
+        var (c, repo) = Create();
+        var bad = StatsValidatorTests.Valid() with { InputExt = "my file.csv" };
+        var r = await c.PostAsJsonAsync("/api/stats", Batch(bad), AppJsonContext.Default.StatsBatch);
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal(0, repo.Calls);
+    }
+
+    [Fact] public async Task Duplicate_event_id_is_stored_once()
+    {
+        var (c, _) = Create();
+        var e = StatsValidatorTests.Valid();
+        await c.PostAsJsonAsync("/api/stats", Batch(e), AppJsonContext.Default.StatsBatch);
+        var r = await c.PostAsJsonAsync("/api/stats", Batch(e), AppJsonContext.Default.StatsBatch);
+        var body = await r.Content.ReadFromJsonAsync(AppJsonContext.Default.AcceptedResponse);
+        Assert.Equal(0, body!.Stored);
+    }
+
+    [Fact] public async Task Oversized_body_is_rejected()
+    {
+        var (c, repo) = Create();
+        var big = new StringContent(new string('x', 300 * 1024), System.Text.Encoding.UTF8, "application/json");
+        var r = await c.PostAsync("/api/stats", big);
+        Assert.True(r.StatusCode is HttpStatusCode.RequestEntityTooLarge or HttpStatusCode.BadRequest);
+        Assert.Equal(0, repo.Calls);
+    }
+
+    [Fact] public async Task Rate_limit_returns_429_with_retry_after()
+    {
+        var (c, _) = Create(permits: 3);
+        HttpResponseMessage? last = null;
+        for (var i = 0; i < 4; i++)
+            last = await c.PostAsJsonAsync("/api/stats", Batch(StatsValidatorTests.Valid()), AppJsonContext.Default.StatsBatch);
+        Assert.Equal(HttpStatusCode.TooManyRequests, last!.StatusCode);
+        Assert.True(last.Headers.Contains("Retry-After"));
+    }
+}

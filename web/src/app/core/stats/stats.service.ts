@@ -1,0 +1,96 @@
+import { DOCUMENT, Injectable, InjectionToken, inject } from '@angular/core';
+import { IndexedDbOutboxStore, OutboxStore } from './outbox-store';
+import { extensionOf, errorType, sanitizeErrorMessage } from './sanitize';
+import { StatsEvent, UsageReport } from './stats-event';
+
+export const STATS_ENDPOINT = new InjectionToken<string>('STATS_ENDPOINT', { factory: () => '/api/stats' });
+export const OUTBOX_STORE = new InjectionToken<OutboxStore>('OUTBOX_STORE', {
+  factory: () => new IndexedDbOutboxStore(),
+});
+export const APP_VERSION = new InjectionToken<string>('APP_VERSION', { factory: () => '0.1.0' });
+
+const INSTALL_KEY = 'morph.installId';
+const BATCH = 100;
+
+@Injectable({ providedIn: 'root' })
+export class StatsService {
+  private readonly store = inject(OUTBOX_STORE);
+  private readonly endpoint = inject(STATS_ENDPOINT);
+  private readonly appVersion = inject(APP_VERSION);
+  private readonly win = inject(DOCUMENT).defaultView;
+  private flushing = false;
+
+  /** Start flushing on startup and whenever the connection returns. */
+  start(): void {
+    this.win?.addEventListener('online', () => void this.flush());
+    void this.flush();
+  }
+
+  /** Queue a usage event. Never throws: stats must not break a tool. */
+  async record(report: UsageReport): Promise<void> {
+    try {
+      await this.store.add(this.toEvent(report));
+      void this.flush();
+    } catch {
+      /* storage unavailable: drop the event */
+    }
+  }
+
+  /** Send queued events. Keeps them on network errors, 429 and 5xx; drops them on other 4xx. */
+  async flush(): Promise<void> {
+    if (this.flushing || this.win?.navigator.onLine === false) return;
+    this.flushing = true;
+    try {
+      for (;;) {
+        const batch = await this.store.peek(BATCH);
+        if (batch.length === 0) return;
+        const res = await fetch(this.endpoint, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ events: batch }),
+        });
+        if (res.ok || (res.status >= 400 && res.status < 500 && res.status !== 429)) {
+          await this.store.remove(batch.map((e) => e.eventId));
+          continue;
+        }
+        return;
+      }
+    } catch {
+      /* offline or server down: retry later */
+    } finally {
+      this.flushing = false;
+    }
+  }
+
+  private toEvent(r: UsageReport): StatsEvent {
+    const failed = r.error !== undefined;
+    return {
+      eventId: crypto.randomUUID(),
+      installId: this.installId(),
+      occurredAt: new Date().toISOString(),
+      tool: r.tool,
+      converter: r.converter,
+      inputExt: r.inputExt,
+      outputExt: r.outputExt,
+      sizeBytes: Math.max(0, Math.round(r.sizeBytes)),
+      status: failed ? 'error' : 'ok',
+      errorType: failed ? errorType(r.error) : undefined,
+      errorMessage: failed ? sanitizeErrorMessage(r.error instanceof Error ? r.error.message : String(r.error)) : undefined,
+      appVersion: this.appVersion,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      locale: this.win?.navigator.language,
+    };
+  }
+
+  private installId(): string {
+    try {
+      let id = localStorage.getItem(INSTALL_KEY);
+      if (!id) localStorage.setItem(INSTALL_KEY, (id = crypto.randomUUID()));
+      return id;
+    } catch {
+      return crypto.randomUUID();
+    }
+  }
+}
+
+export { extensionOf };

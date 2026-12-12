@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Morph.Api/Morph.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Morph.Api.Tests/Morph.Api.Tests.csproj" />
+  </Folder>
+</Solution>

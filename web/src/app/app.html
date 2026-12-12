@@ -1,0 +1,19 @@
+<div class="shell">
+  <nav aria-label="Tools">
+    <a class="brand" routerLink="/"><span class="logo">M</span><span>Morph</span></a>
+    <a class="item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">All tools</a>
+    @for (g of groups; track g.name) {
+      <div class="group">
+        <div class="label">{{ g.name }}</div>
+        @for (t of g.tools; track t.id) {
+          @if (t.ready) {
+            <a class="item" [routerLink]="['/', t.id]" routerLinkActive="active">{{ t.name }}</a>
+          } @else {
+            <span class="item soon" aria-disabled="true">{{ t.name }}</span>
+          }
+        }
+      </div>
+    }
+  </nav>
+  <main><router-outlet /></main>
+</div>

@@ -1,0 +1,28 @@
+import { Injectable, inject } from '@angular/core';
+import { StatsService } from '../../../core/stats/stats.service';
+import { CsvResult } from '../domain/csv-parse';
+import { CSV_RUNNER } from '../infrastructure/csv-runner';
+
+@Injectable()
+export class CsvToolService {
+  private readonly runner = inject(CSV_RUNNER);
+  private readonly stats = inject(StatsService);
+
+  /** Only the size is reported; the file name and content never leave this method. */
+  async open(file: File): Promise<CsvResult> {
+    return this.openText(await file.text(), file.size);
+  }
+
+  /** Pasted text: same path as a file. Only the byte size is reported. */
+  async openText(text: string, sizeBytes = new Blob([text]).size): Promise<CsvResult> {
+    const report = { tool: 'csv', converter: 'view', inputExt: 'csv', sizeBytes };
+    try {
+      const result = await this.runner.run({ text });
+      void this.stats.record(report);
+      return result;
+    } catch (error) {
+      void this.stats.record({ ...report, error });
+      throw error;
+    }
+  }
+}

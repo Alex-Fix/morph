@@ -1,0 +1,12 @@
+apiVersion: 1
+datasources:
+  - name: Morph Postgres
+    type: postgres
+    uid: morph-postgres
+    url: postgres:5432
+    user: morph
+    secureJsonData:
+      password: ${POSTGRES_PASSWORD}
+    jsonData:
+      database: morph
+      sslmode: disable

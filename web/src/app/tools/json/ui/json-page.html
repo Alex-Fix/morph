@@ -1,0 +1,45 @@
+<header class="head">
+  <h1>JSON formatter</h1>
+  <div class="controls">
+    <div class="segmented" role="group" aria-label="Mode">
+      <button type="button" [attr.aria-pressed]="mode() === 'pretty'" (click)="mode.set('pretty')">Pretty</button>
+      <button type="button" [attr.aria-pressed]="mode() === 'minify'" (click)="mode.set('minify')">Minify</button>
+    </div>
+    <label class="indent">Indent
+      <select [disabled]="mode() === 'minify'" (change)="setIndent($any($event.target).value)">
+        <option value="2">2 spaces</option>
+        <option value="4">4 spaces</option>
+        <option value="tab">Tab</option>
+      </select>
+    </label>
+  </div>
+</header>
+
+<div class="panes">
+  <section aria-label="Input">
+    <div class="pane-head"><span>Input</span>
+      <label class="link">Open file<input type="file" accept=".json,application/json" (change)="openFile($event)" hidden /></label>
+    </div>
+    <textarea aria-label="JSON input" spellcheck="false" [ngModel]="input()" (ngModelChange)="input.set($event)"></textarea>
+  </section>
+  <section aria-label="Output">
+    <div class="pane-head"><span>Output</span>
+      <span class="actions">
+        <button type="button" class="btn" (click)="copy()" [disabled]="!valid()">{{ copied() ? 'Copied' : 'Copy' }}</button>
+        <button type="button" class="btn primary" (click)="save()" [disabled]="!valid()">Save file</button>
+      </span>
+    </div>
+    <pre aria-label="Formatted JSON" [class.dim]="!valid()">{{ output() }}</pre>
+  </section>
+</div>
+
+<footer class="status" [class.bad]="!valid()" role="status">
+  @if (valid()) {
+    <span><i class="dot"></i>Valid JSON</span>
+    @if (sizes(); as s) {
+      <span class="num">{{ s.inB }} B to {{ s.outB }} B · done on this device in {{ s.ms }} ms</span>
+    }
+  } @else {
+    <span><i class="dot"></i>{{ error() }}</span>
+  }
+</footer>
