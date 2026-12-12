@@ -3,7 +3,7 @@ export type VideoFormat = 'mp4' | 'webm' | 'gif';
 export const VIDEO_FORMATS: readonly VideoFormat[] = ['mp4', 'webm', 'gif'];
 
 const MIME: Record<VideoFormat, string> = { mp4: 'video/mp4', webm: 'video/webm', gif: 'image/gif' };
-const LABEL: Record<VideoFormat, string> = { mp4: 'MP4 (H.264/AAC)', webm: 'WebM (VP8/Opus)', gif: 'GIF' };
+const LABEL: Record<VideoFormat, string> = { mp4: 'MP4 (H.264/AAC)', webm: 'WebM (VP8/Vorbis)', gif: 'GIF' };
 
 export interface VideoJob {
   blob: Blob;
@@ -61,7 +61,7 @@ export function buildArgs(inputExt: string, to: VideoFormat): string[] {
       return [
         ...input,
         '-c:v', 'libvpx', '-b:v', '1M', '-crf', '10', '-deadline', 'realtime', '-cpu-used', '8',
-        '-c:a', 'libopus', '-b:a', '96k',
+        '-c:a', 'libvorbis', '-b:a', '96k',
         out,
       ];
     case 'gif':
