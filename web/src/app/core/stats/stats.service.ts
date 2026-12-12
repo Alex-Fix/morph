@@ -1,4 +1,5 @@
 import { DOCUMENT, Injectable, InjectionToken, inject, signal } from '@angular/core';
+import { APP_VERSION_VALUE } from '../version/app-version';
 import { IndexedDbOutboxStore, OutboxStore } from './outbox-store';
 import { extensionOf, errorType, sanitizeErrorMessage } from './sanitize';
 import { StatsEvent, UsageReport } from './stats-event';
@@ -7,7 +8,7 @@ export const STATS_ENDPOINT = new InjectionToken<string>('STATS_ENDPOINT', { fac
 export const OUTBOX_STORE = new InjectionToken<OutboxStore>('OUTBOX_STORE', {
   factory: () => new IndexedDbOutboxStore(),
 });
-export const APP_VERSION = new InjectionToken<string>('APP_VERSION', { factory: () => '0.1.0' });
+export const APP_VERSION = new InjectionToken<string>('APP_VERSION', { factory: () => APP_VERSION_VALUE });
 
 const INSTALL_KEY = 'morph.installId';
 const ENABLED_KEY = 'morph.statsEnabled';
