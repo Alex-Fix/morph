@@ -18,6 +18,14 @@
       }
     },
     {
+      "name": "ffmpeg-core",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": ["/ffmpeg/**"]
+      }
+    },
+    {
       "name": "assets",
       "installMode": "lazy",
       "updateMode": "prefetch",
