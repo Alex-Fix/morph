@@ -5,6 +5,7 @@ export interface OutboxStore {
   peek(limit: number): Promise<StatsEvent[]>;
   remove(eventIds: string[]): Promise<void>;
   count(): Promise<number>;
+  clear(): Promise<void>;
 }
 
 export class InMemoryOutboxStore implements OutboxStore {
@@ -13,6 +14,7 @@ export class InMemoryOutboxStore implements OutboxStore {
   async peek(limit: number) { return [...this.items.values()].slice(0, limit); }
   async remove(ids: string[]) { ids.forEach((id) => this.items.delete(id)); }
   async count() { return this.items.size; }
+  async clear() { this.items.clear(); }
 }
 
 const DB = 'morph-stats';
@@ -63,5 +65,8 @@ export class IndexedDbOutboxStore implements OutboxStore {
   }
   count() {
     return this.tx('readonly', (s) => s.count());
+  }
+  async clear() {
+    await this.tx('readwrite', (s) => s.clear());
   }
 }
