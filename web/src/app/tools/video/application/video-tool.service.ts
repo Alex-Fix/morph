@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { StatsService } from '../../../core/stats/stats.service';
 import { RunOptions, ToolAbortedError } from '../../../core/tool-runner/tool-runner';
-import { converterId, extOf, inputExtOf, VideoFormat, VideoResult } from '../domain/video-format';
+import { converterId, extOf, FFMPEG_CORE_VERSION, inputExtOf, VideoFormat, VideoResult } from '../domain/video-format';
 import { VIDEO_RUNNER } from '../infrastructure/video-runner';
 
 @Injectable()
@@ -13,7 +13,7 @@ export class VideoToolService {
   async convert(file: File, to: VideoFormat, options?: RunOptions): Promise<VideoResult> {
     const inputExt = inputExtOf(file.name);
     const report = { tool: 'video', converter: converterId(inputExt, to), inputExt, outputExt: extOf(to), sizeBytes: file.size };
-    const coreBaseUrl = new URL('ffmpeg/', document.baseURI).href;
+    const coreBaseUrl = new URL(`ffmpeg/${FFMPEG_CORE_VERSION}/`, document.baseURI).href;
     try {
       const result = await this.runner.run({ blob: file, inputExt, to, coreBaseUrl }, options);
       void this.stats.record(report);

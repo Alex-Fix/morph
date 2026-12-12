@@ -31,12 +31,12 @@
               {
                 "glob": "ffmpeg-core.*",
                 "input": "node_modules/@ffmpeg/core/dist/esm",
-                "output": "ffmpeg"
+                "output": "ffmpeg/0.12.10-0.12.15"
               },
               {
                 "glob": "{worker,const,errors}.js",
                 "input": "node_modules/@ffmpeg/ffmpeg/dist/esm",
-                "output": "ffmpeg/worker"
+                "output": "ffmpeg/0.12.10-0.12.15/worker"
               }
             ],
             "styles": [
