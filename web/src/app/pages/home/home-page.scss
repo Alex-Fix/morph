@@ -1,6 +1,10 @@
 :host { display: flex; flex-direction: column; gap: 28px; }
 h1 { margin: 0 0 6px; font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -0.6px; }
 header p { margin: 0; font-size: 15px; color: var(--muted); }
+.lead { max-width: 640px; font-size: 17px; line-height: 1.45; }
+h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+.about { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.about > div { padding: 16px 18px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
 .card { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.04); color: var(--text); text-decoration: none; }
 a.card:hover { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.05); }
@@ -12,6 +16,7 @@ a.card:focus-visible { outline: 3px solid rgba(0, 102, 204, 0.5); outline-offset
 .pill.ready { background: #e8f3ec; color: #1e6b35; }
 .name { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
 .desc { font-size: 14px; line-height: 1.4; color: var(--muted); }
-.privacy { padding: 18px 20px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04); }
+.privacy { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04); }
 .p-title { font-size: 15px; font-weight: 600; margin-bottom: 3px; }
 .p-text { font-size: 13px; line-height: 1.45; color: var(--muted); }
+a { color: #0066cc; }

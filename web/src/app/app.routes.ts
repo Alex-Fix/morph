@@ -7,5 +7,6 @@ export const routes: Routes = [
   { path: 'image', title: 'Image converter · Morph', loadComponent: () => import('./tools/image/ui/image-page').then((m) => m.ImagePage) },
   { path: 'pdf', title: 'PDF tools · Morph', loadComponent: () => import('./tools/pdf/ui/pdf-page').then((m) => m.PdfPage) },
   { path: 'video', title: 'Video converter · Morph', loadComponent: () => import('./tools/video/ui/video-page').then((m) => m.VideoPage) },
+  { path: 'privacy', title: 'Privacy · Morph', loadComponent: () => import('./pages/privacy/privacy-page').then((m) => m.PrivacyPage) },
   { path: '**', redirectTo: '' },
 ];

@@ -26,7 +26,10 @@ describe('StatsService', () => {
     });
     service = TestBed.inject(StatsService);
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
 
   const report = { tool: 'json', converter: 'pretty', inputExt: 'json', outputExt: 'json', sizeBytes: 12 };
 
@@ -96,6 +99,40 @@ describe('StatsService', () => {
     });
     await service.flush();
     expect(await store.count()).toBe(1);
+  });
+
+  it('is on by default and records nothing once switched off', async () => {
+    expect(service.enabled()).toBe(true);
+    await service.setEnabled(false);
+    await service.record(report);
+    await service.flush();
+    expect(await store.count()).toBe(0);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('switching off clears the queue and the install id, and the choice is remembered', async () => {
+    fetchMock.mockRejectedValue(new TypeError('offline'));
+    await service.record(report);
+    await new Promise((r) => setTimeout(r));
+    expect(await store.count()).toBe(1);
+    expect(localStorage.getItem('morph.installId')).not.toBeNull();
+
+    await service.setEnabled(false);
+    expect(await store.count()).toBe(0);
+    expect(localStorage.getItem('morph.installId')).toBeNull();
+    expect(localStorage.getItem('morph.statsEnabled')).toBe('off');
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: OUTBOX_STORE, useValue: store }] });
+    expect(TestBed.inject(StatsService).enabled()).toBe(false);
+  });
+
+  it('sends again after switching back on', async () => {
+    await service.setEnabled(false);
+    await service.setEnabled(true);
+    await service.record(report);
+    await new Promise((r) => setTimeout(r));
+    expect(fetchMock).toHaveBeenCalled();
   });
 
   it('records errors without leaking paths or file names', async () => {

@@ -1,0 +1,24 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { StatsToggle } from '../../core/stats/stats-toggle';
+
+/** What each statistics field is. Mirrors the allowlist in core/stats/stats-event.ts and the server. */
+export const STATS_FIELDS: readonly { name: string; what: string }[] = [
+  { name: 'Tool and conversion', what: 'Which tool you used and the formats, for example "mov to mp4".' },
+  { name: 'File size', what: 'The size of the file in bytes. Never its name or content.' },
+  { name: 'Result', what: 'Whether it worked, and if not a short error type and a cleaned-up error message.' },
+  { name: 'Time zone and language', what: 'For example Europe/Warsaw and pl-PL. We use it to see roughly which countries use Morph.' },
+  { name: 'App version and time', what: 'Which version of Morph you ran and when.' },
+  { name: 'Anonymous install ID', what: 'A random ID stored in this browser so repeat use can be counted. It is not linked to you and is deleted when you switch statistics off.' },
+];
+
+@Component({
+  selector: 'app-privacy-page',
+  imports: [RouterLink, StatsToggle],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './privacy-page.html',
+  styleUrl: './privacy-page.scss',
+})
+export class PrivacyPage {
+  protected readonly fields = STATS_FIELDS;
+}

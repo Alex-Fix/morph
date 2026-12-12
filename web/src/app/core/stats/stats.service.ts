@@ -1,4 +1,4 @@
-import { DOCUMENT, Injectable, InjectionToken, inject } from '@angular/core';
+import { DOCUMENT, Injectable, InjectionToken, inject, signal } from '@angular/core';
 import { IndexedDbOutboxStore, OutboxStore } from './outbox-store';
 import { extensionOf, errorType, sanitizeErrorMessage } from './sanitize';
 import { StatsEvent, UsageReport } from './stats-event';
@@ -10,9 +10,18 @@ export const OUTBOX_STORE = new InjectionToken<OutboxStore>('OUTBOX_STORE', {
 export const APP_VERSION = new InjectionToken<string>('APP_VERSION', { factory: () => '0.1.0' });
 
 const INSTALL_KEY = 'morph.installId';
+const ENABLED_KEY = 'morph.statsEnabled';
 const BATCH = 100;
 /** The server looked at the event and refused it; retrying cannot help. */
 const REJECTED = new Set([400, 422]);
+
+function readEnabled(): boolean {
+  try {
+    return localStorage.getItem(ENABLED_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
 
 @Injectable({ providedIn: 'root' })
 export class StatsService {
@@ -21,6 +30,33 @@ export class StatsService {
   private readonly appVersion = inject(APP_VERSION);
   private readonly win = inject(DOCUMENT).defaultView;
   private flushing = false;
+  private readonly _enabled = signal(readEnabled());
+
+  /** True unless the user switched statistics off. Stored on this device only. */
+  readonly enabled = this._enabled.asReadonly();
+
+  /**
+   * Turn statistics on or off. Turning off also deletes everything queued and the anonymous install ID,
+   * so nothing is sent afterwards and nothing links old events to this browser.
+   */
+  async setEnabled(value: boolean): Promise<void> {
+    this._enabled.set(value);
+    try {
+      localStorage.setItem(ENABLED_KEY, value ? 'on' : 'off');
+      if (!value) localStorage.removeItem(INSTALL_KEY);
+    } catch {
+      /* storage unavailable: the choice still applies for this session */
+    }
+    if (!value) {
+      try {
+        await this.store.clear();
+      } catch {
+        /* nothing to clear */
+      }
+    } else {
+      void this.flush();
+    }
+  }
 
   /** Start flushing on startup and whenever the connection returns. */
   start(): void {
@@ -30,6 +66,7 @@ export class StatsService {
 
   /** Queue a usage event. Never throws: stats must not break a tool. */
   async record(report: UsageReport): Promise<void> {
+    if (!this._enabled()) return;
     try {
       await this.store.add(this.toEvent(report));
       void this.flush();
@@ -43,12 +80,12 @@ export class StatsService {
    * On 400/422 a multi-event batch is retried one event at a time, so only the rejected events are dropped.
    */
   async flush(): Promise<void> {
-    if (this.flushing || this.win?.navigator.onLine === false) return;
+    if (!this._enabled() || this.flushing || this.win?.navigator.onLine === false) return;
     this.flushing = true;
     try {
       for (;;) {
         const batch = await this.store.peek(BATCH);
-        if (batch.length === 0) return;
+        if (batch.length === 0 || !this._enabled()) return;
         const status = await this.send(batch);
         if (status >= 200 && status < 300) {
           await this.store.remove(batch.map((e) => e.eventId));

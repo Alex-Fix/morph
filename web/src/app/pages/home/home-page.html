@@ -1,8 +1,15 @@
 <header>
-  <h1>All tools</h1>
-  <p>Convert, edit and inspect files right here. Nothing is uploaded.</p>
+  <h1>Morph</h1>
+  <p class="lead">Convert, edit and inspect files right in your browser. Nothing is uploaded: your files are processed on this device and never leave it.</p>
 </header>
 
+<section class="about" aria-label="About Morph">
+  <div><div class="p-title">Private by design</div><div class="p-text">Conversion runs locally with WebAssembly and web workers. There are no accounts and no ads.</div></div>
+  <div><div class="p-title">Works offline</div><div class="p-text">Install Morph as an app. The tools you have used keep working without a connection.</div></div>
+  <div><div class="p-title">Everyday tools</div><div class="p-text">Images, PDFs, video, JSON and CSV today, with more tools to come.</div></div>
+</section>
+
+<h2>All tools</h2>
 <section class="grid" aria-label="Tools">
   @for (t of tools; track t.id) {
     @if (t.ready) {
@@ -24,6 +31,7 @@
 <section class="privacy" aria-label="Privacy">
   <div>
     <div class="p-title">Your files stay on this device</div>
-    <div class="p-text">Morph shares only the file type, the tool you picked, the file size, your time zone and language, and an error message if something fails. Never file names or content, and we don't store your IP address.</div>
+    <div class="p-text">Morph shares only anonymous usage statistics: the tool, file type and size, your time zone and language, and an error message if something fails. Never file names or content, and we don't store your IP address. <a routerLink="/privacy">Read the privacy policy</a>.</div>
   </div>
+  <app-stats-toggle />
 </section>
