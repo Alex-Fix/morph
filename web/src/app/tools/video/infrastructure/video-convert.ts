@@ -22,6 +22,10 @@ export async function convertVideo(job: VideoJob, progress: (fraction: number) =
     const data = await ffmpeg.readFile(output);
     if (typeof data === 'string') throw new ToolError('This video could not be converted.', 'convert_failed');
     return { blob: new Blob([data.slice().buffer], { type: mimeOf(job.to) }) };
+  } catch (e) {
+    if (e instanceof ToolError) throw e;
+    // ffmpeg.wasm throws plain strings or RuntimeErrors (for example out of memory on big files).
+    throw new ToolError('This video could not be converted. It may be too large or use an unsupported codec.', 'convert_failed');
   } finally {
     ffmpeg.terminate();
   }
