@@ -5,5 +5,6 @@ export const routes: Routes = [
   { path: 'json', title: 'JSON formatter · Morph', loadComponent: () => import('./tools/json/ui/json-page').then((m) => m.JsonPage) },
   { path: 'csv', title: 'CSV viewer · Morph', loadComponent: () => import('./tools/csv/ui/csv-page').then((m) => m.CsvPage) },
   { path: 'image', title: 'Image converter · Morph', loadComponent: () => import('./tools/image/ui/image-page').then((m) => m.ImagePage) },
+  { path: 'pdf', title: 'PDF tools · Morph', loadComponent: () => import('./tools/pdf/ui/pdf-page').then((m) => m.PdfPage) },
   { path: '**', redirectTo: '' },
 ];

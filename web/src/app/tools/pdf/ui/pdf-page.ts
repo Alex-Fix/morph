@@ -1,0 +1,209 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ToolAbortedError } from '../../../core/tool-runner/tool-runner';
+import { PdfToolService } from '../application/pdf-tool.service';
+import { parseRanges } from '../domain/page-ranges';
+import { formatBytes, outputName } from '../domain/pdf-job';
+
+type Mode = 'merge' | 'split';
+
+interface Entry {
+  key: number;
+  file: File;
+  pages: number;
+}
+
+interface Download {
+  url: string;
+  name: string;
+  pages: number;
+  size: number;
+}
+
+@Component({
+  selector: 'app-pdf-page',
+  providers: [PdfToolService],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './pdf-page.html',
+  styleUrl: './pdf-page.scss',
+})
+export class PdfPage {
+  private readonly tool = inject(PdfToolService);
+  private nextKey = 1;
+
+  protected readonly mode = signal<Mode>('merge');
+  protected readonly entries = signal<Entry[]>([]);
+  protected readonly splitSource = signal<Entry | null>(null);
+  protected readonly rangeText = signal('');
+  protected readonly splitMode = signal<'separate' | 'single'>('separate');
+  protected readonly downloads = signal<Download[]>([]);
+  protected readonly error = signal<string | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly dragging = signal(false);
+  protected readonly bytes = formatBytes;
+
+  protected readonly totalPages = computed(() => this.entries().reduce((n, e) => n + e.pages, 0));
+  protected readonly parsed = computed(() => {
+    const src = this.splitSource();
+    const text = this.rangeText();
+    if (!src || text.trim() === '') return null;
+    return parseRanges(text, src.pages);
+  });
+  protected readonly rangeError = computed(() => {
+    const p = this.parsed();
+    return p && !p.ok ? p.error : null;
+  });
+  protected readonly canMerge = computed(() => this.entries().length >= 2 && !this.busy());
+  protected readonly canSplit = computed(() => this.parsed()?.ok === true && !this.busy());
+
+  private abort?: AbortController;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      this.abort?.abort();
+      this.clearDownloads();
+    });
+  }
+
+  protected setMode(m: Mode) {
+    if (this.mode() === m) return;
+    this.mode.set(m);
+    this.error.set(null);
+    this.clearDownloads();
+  }
+
+  protected onPick(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    void this.addFiles(files);
+  }
+
+  protected onDrop(ev: DragEvent) {
+    ev.preventDefault();
+    this.dragging.set(false);
+    void this.addFiles(Array.from(ev.dataTransfer?.files ?? []));
+  }
+
+  protected onDragOver(ev: DragEvent) {
+    ev.preventDefault();
+    this.dragging.set(true);
+  }
+
+  protected move(index: number, delta: number) {
+    const list = [...this.entries()];
+    const to = index + delta;
+    if (to < 0 || to >= list.length) return;
+    [list[index], list[to]] = [list[to], list[index]];
+    this.entries.set(list);
+    this.clearDownloads();
+  }
+
+  protected remove(index: number) {
+    this.entries.update((l) => l.filter((_, i) => i !== index));
+    this.clearDownloads();
+  }
+
+  protected clearSplit() {
+    this.splitSource.set(null);
+    this.rangeText.set('');
+    this.error.set(null);
+    this.clearDownloads();
+  }
+
+  protected setRanges(v: string) {
+    this.rangeText.set(v);
+    this.clearDownloads();
+  }
+
+  protected setSplitMode(m: 'separate' | 'single') {
+    this.splitMode.set(m);
+    this.clearDownloads();
+  }
+
+  private async addFiles(files: File[]) {
+    if (files.length === 0) return;
+    const pdfs = files.filter((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+    if (pdfs.length === 0) {
+      this.error.set('Only PDF files are supported.');
+      return;
+    }
+    const split = this.mode() === 'split';
+    const chosen = split ? pdfs.slice(0, 1) : pdfs;
+    this.error.set(null);
+    this.clearDownloads();
+    this.busy.set(true);
+    const problems: string[] = [];
+    try {
+      for (const file of chosen) {
+        try {
+          const pages = await this.tool.pageCount(file);
+          const entry = { key: this.nextKey++, file, pages };
+          if (split) {
+            this.splitSource.set(entry);
+            this.rangeText.set('');
+          } else {
+            this.entries.update((l) => [...l, entry]);
+          }
+        } catch (e) {
+          // The message never contains the file name; the position tells which one failed.
+          problems.push(e instanceof Error ? e.message : 'Could not read this PDF.');
+        }
+      }
+    } finally {
+      this.busy.set(false);
+    }
+    if (problems.length) {
+      const skipped = chosen.length > 1 ? `${problems.length} of ${chosen.length} files skipped. ` : '';
+      this.error.set(skipped + problems[0]);
+    } else if (split && pdfs.length < files.length) {
+      this.error.set('Only PDF files are supported.');
+    }
+  }
+
+  protected async merge() {
+    if (!this.canMerge()) return;
+    await this.run(async (signal) => {
+      const out = await this.tool.merge(this.entries().map((e) => e.file), { signal });
+      return out.files.map((f, i, a) => ({ f, name: outputName('merge', i, a.length) }));
+    });
+  }
+
+  protected async split() {
+    const p = this.parsed();
+    const src = this.splitSource();
+    if (!src || !p || !p.ok || this.busy()) return;
+    await this.run(async (signal) => {
+      const out = await this.tool.split(src.file, p.ranges, this.splitMode(), { signal });
+      return out.files.map((f, i, a) => ({ f, name: outputName('split', i, a.length) }));
+    });
+  }
+
+  private async run(job: (signal: AbortSignal) => Promise<{ f: { bytes: Uint8Array<ArrayBuffer>; pages: number }; name: string }[]>) {
+    this.abort?.abort();
+    const ctrl = (this.abort = new AbortController());
+    this.busy.set(true);
+    this.error.set(null);
+    this.clearDownloads();
+    try {
+      const outs = await job(ctrl.signal);
+      this.downloads.set(
+        outs.map(({ f, name }) => ({
+          url: URL.createObjectURL(new Blob([f.bytes], { type: 'application/pdf' })),
+          name,
+          pages: f.pages,
+          size: f.bytes.byteLength,
+        })),
+      );
+    } catch (e) {
+      if (e instanceof ToolAbortedError) return;
+      this.error.set(e instanceof Error ? e.message : 'Could not process these PDFs.');
+    } finally {
+      if (this.abort === ctrl) this.busy.set(false);
+    }
+  }
+
+  private clearDownloads() {
+    this.downloads().forEach((d) => URL.revokeObjectURL(d.url));
+    this.downloads.set([]);
+  }
+}
