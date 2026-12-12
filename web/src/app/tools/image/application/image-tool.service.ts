@@ -8,6 +8,8 @@ import { IMAGE_RUNNER } from '../infrastructure/image-runner';
 export class ImageToolService {
   private readonly runner = inject(IMAGE_RUNNER);
   private readonly stats = inject(StatsService);
+  /** Quality-slider re-encodes of the same source count as one use. */
+  private readonly counted = new WeakSet<Blob>();
 
   /** Only formats and the byte size are reported; file names and pixels never leave this method. */
   async convert(
@@ -20,7 +22,10 @@ export class ImageToolService {
     const report = { tool: 'image', converter: converterId(from, to), inputExt: extOf(from), outputExt: extOf(to), sizeBytes: file.size };
     try {
       const result = await this.runner.run({ blob: file, to, quality }, options);
-      void this.stats.record(report);
+      if (!this.counted.has(file)) {
+        this.counted.add(file);
+        void this.stats.record(report);
+      }
       return result;
     } catch (error) {
       if (!(error instanceof ToolAbortedError)) void this.stats.record({ ...report, error });
