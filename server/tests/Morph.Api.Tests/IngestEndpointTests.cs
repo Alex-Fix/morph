@@ -95,4 +95,14 @@ public class IngestEndpointTests
         Assert.Equal(HttpStatusCode.TooManyRequests, last!.StatusCode);
         Assert.True(last.Headers.Contains("Retry-After"));
     }
+
+    [Fact] public void Forwarded_headers_without_known_proxies_fail_at_startup()
+    {
+        var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+        {
+            b.UseSetting("Database:AutoMigrate", "false");
+            b.UseSetting("ForwardedHeaders:Enabled", "true");
+        });
+        Assert.ThrowsAny<Exception>(() => factory.CreateClient());
+    }
 }

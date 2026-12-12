@@ -11,6 +11,8 @@ export const APP_VERSION = new InjectionToken<string>('APP_VERSION', { factory: 
 
 const INSTALL_KEY = 'morph.installId';
 const BATCH = 100;
+/** The server looked at the event and refused it; retrying cannot help. */
+const REJECTED = new Set([400, 422]);
 
 @Injectable({ providedIn: 'root' })
 export class StatsService {
@@ -36,7 +38,10 @@ export class StatsService {
     }
   }
 
-  /** Send queued events. Keeps them on network errors, 429 and 5xx; drops them on other 4xx. */
+  /**
+   * Send queued events. Keeps them on network errors, 429, 5xx and other 4xx (config or proxy problems).
+   * On 400/422 a multi-event batch is retried one event at a time, so only the rejected events are dropped.
+   */
   async flush(): Promise<void> {
     if (this.flushing || this.win?.navigator.onLine === false) return;
     this.flushing = true;
@@ -44,22 +49,43 @@ export class StatsService {
       for (;;) {
         const batch = await this.store.peek(BATCH);
         if (batch.length === 0) return;
-        const res = await fetch(this.endpoint, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ events: batch }),
-        });
-        if (res.ok || (res.status >= 400 && res.status < 500 && res.status !== 429)) {
+        const status = await this.send(batch);
+        if (status >= 200 && status < 300) {
           await this.store.remove(batch.map((e) => e.eventId));
-          continue;
+        } else if (REJECTED.has(status)) {
+          if (batch.length === 1) {
+            await this.store.remove([batch[0].eventId]);
+          } else if (!(await this.sendOneByOne(batch))) {
+            return;
+          }
+        } else {
+          return;
         }
-        return;
       }
     } catch {
       /* offline or server down: retry later */
     } finally {
       this.flushing = false;
     }
+  }
+
+  /** Returns false when sending should stop (transient failure). */
+  private async sendOneByOne(batch: StatsEvent[]): Promise<boolean> {
+    for (const event of batch) {
+      const status = await this.send([event]);
+      if ((status >= 200 && status < 300) || REJECTED.has(status)) await this.store.remove([event.eventId]);
+      else return false;
+    }
+    return true;
+  }
+
+  private async send(events: StatsEvent[]): Promise<number> {
+    const res = await fetch(this.endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ events }),
+    });
+    return res.status;
   }
 
   private toEvent(r: UsageReport): StatsEvent {

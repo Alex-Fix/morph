@@ -53,4 +53,16 @@ public class StatsValidatorTests
         var names = typeof(StatsEvent).GetProperties().Select(p => p.Name.ToLowerInvariant()).ToArray();
         Assert.DoesNotContain(names, n => n == "ip" || n.Contains("ipaddress") || n.Contains("clientip") || n.Contains("content") || n.Contains("filename") || n.Contains("path"));
     }
+
+    [Theory]
+    [InlineData("bad\0char")]
+    [InlineData("see https://example.com/x")]
+    [InlineData("mail me@example.com")]
+    [InlineData("open /secret")]
+    [InlineData("C:\\Users\\me")]
+    public void Error_message_must_be_plain_text(string message) =>
+        Assert.NotEmpty(Run(Valid() with { Status = "error", ErrorType = "convert_failed", ErrorMessage = message }));
+
+    [Fact] public void Sanitized_error_message_passes() =>
+        Assert.Empty(Run(Valid() with { Status = "error", ErrorType = "convert_failed", ErrorMessage = "Failed on [path] and [file], can't retry" }));
 }

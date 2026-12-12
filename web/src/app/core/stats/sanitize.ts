@@ -3,10 +3,17 @@ const MAX_MESSAGE = 500;
 /** Reduce an error to a short message that cannot carry paths, file names or content. */
 export function sanitizeErrorMessage(message: string): string {
   return message
+    .replace(/[\u0000-\u001f\u007f]+/g, ' ') // control characters
+    .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S*/gi, '[url]') // urls
+    .replace(/[^\s@]+@[^\s@]+/g, '[email]')
     .replace(/[A-Za-z]:\\[^\s'"]*/g, '[path]') // windows paths
-    .replace(/(?:\/[^\s'"/]+){2,}/g, '[path]') // unix paths
+    .replace(/\\[^\s'"]+/g, '[path]') // backslash paths and UNC shares
+    .replace(/(?<![\w\]])\/[^\s'"]*/g, '[path]') // unix paths, including a single segment such as /secret
     .replace(/\b[\w.-]+\.[A-Za-z0-9]{1,5}\b/g, '[file]') // anything that looks like name.ext
-    .replace(/"[^"]*"|'[^']*'/g, '[text]') // quoted snippets could be content
+    .replace(/"[^"]*"|`[^`]*`|(?<!\w)'[^']*'(?!\w)/g, '[text]') // quoted snippets could be content; apostrophes in words are not quotes
+    .replace(/[\\/@]/g, ' ') // whatever is left must satisfy the server's plain-text rule
+    .replace(/\s+/g, ' ')
+    .trim()
     .slice(0, MAX_MESSAGE);
 }
 

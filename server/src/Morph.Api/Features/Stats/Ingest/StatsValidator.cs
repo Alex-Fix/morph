@@ -15,6 +15,14 @@ public static partial class StatsValidator
     [GeneratedRegex(@"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$")] private static partial Regex LocaleRx();
     [GeneratedRegex(@"^[A-Za-z0-9_.-]{1,64}$")] private static partial Regex ErrorTypeRx();
 
+    /// <summary>Privacy backstop: the client sanitizes messages, the server refuses anything that still looks like content.</summary>
+    internal static bool IsPlainMessage(string message)
+    {
+        foreach (var c in message)
+            if (char.IsControl(c)) return false;
+        return !(message.Contains("://") || message.Contains('@') || message.Contains('\\') || message.Contains('/'));
+    }
+
     public static List<string> Validate(StatsBatch? batch, DateTimeOffset now)
     {
         var errors = new List<string>();
@@ -47,6 +55,7 @@ public static partial class StatsValidator
             if (e.Status is not ("ok" or "error")) Bad("status", "must be ok or error");
             if (e.ErrorType is not null && !ErrorTypeRx().IsMatch(e.ErrorType)) Bad("errorType", "invalid");
             if (e.ErrorMessage is { Length: > MaxErrorMessageLength }) Bad("errorMessage", "too long");
+            else if (e.ErrorMessage is not null && !IsPlainMessage(e.ErrorMessage)) Bad("errorMessage", "must be plain text without control characters, urls, paths or e-mail addresses");
             if (e.Status == "ok" && (e.ErrorType is not null || e.ErrorMessage is not null))
                 Bad("status", "ok events cannot carry error details");
             if (e.AppVersion is null || !VersionRx().IsMatch(e.AppVersion)) Bad("appVersion", "invalid");
