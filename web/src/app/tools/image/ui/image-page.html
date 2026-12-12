@@ -1,0 +1,54 @@
+<header class="head">
+  <div>
+    <h1>Image converter</h1>
+    @if (source(); as s) {
+      <p class="sub num">{{ s.file.name || 'Pasted image' }} · {{ label(s.format) }} · {{ bytes(s.file.size) }}</p>
+    }
+  </div>
+  <label class="btn">{{ source() ? 'Open another image' : 'Open image' }}
+    <input type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" (change)="onPick($event)" hidden />
+  </label>
+</header>
+
+@if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
+
+@if (source(); as s) {
+  <section class="controls" aria-label="Output settings">
+    <div class="seg" role="radiogroup" aria-label="Convert to">
+      @for (f of targets(); track f) {
+        <button type="button" role="radio" [attr.aria-checked]="target() === f" [class.on]="target() === f" (click)="setTarget(f)">{{ label(f) }}</button>
+      }
+    </div>
+    @if (showQuality()) {
+      <label class="quality">
+        <span>Quality <span class="num">{{ qualityPct() }}%</span></span>
+        <input type="range" min="1" max="100" step="1" [value]="qualityPct()" (input)="setQuality($any($event.target).value)" (change)="commitQuality()" />
+      </label>
+    }
+  </section>
+
+  <section class="previews">
+    <figure>
+      <figcaption>Original</figcaption>
+      <div class="frame"><img [src]="s.url" alt="Original image" /></div>
+    </figure>
+    <figure>
+      <figcaption>Result @if (busy()) { <span class="hint">Converting…</span> }</figcaption>
+      <div class="frame">
+        @if (output(); as o) { <img [src]="o.url" alt="Converted image" /> }
+      </div>
+    </figure>
+  </section>
+
+  @if (output(); as o) {
+    <footer class="status">
+      <span class="num">{{ o.result.width }} × {{ o.result.height }} · {{ label(target()) }} · {{ bytes(o.result.blob.size) }}</span>
+      <a class="btn primary" [href]="o.url" [download]="o.name">Download</a>
+    </footer>
+  }
+} @else {
+  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Drop an image">
+    <p class="big">Drop a PNG, JPEG or WebP image here</p>
+    <p class="hint">or use Open image, or paste an image (Ctrl+V). Everything is converted on this device and never uploaded.</p>
+  </section>
+}
