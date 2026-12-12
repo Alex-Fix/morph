@@ -1,0 +1,28 @@
+# Dev dependencies only. The API and web app run on the host.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: morph
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in deploy/.env}
+      POSTGRES_DB: morph
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U morph"]
+      interval: 5s
+      retries: 10
+  grafana:
+    image: grafana/grafana:11.4.0
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?set in deploy/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in deploy/.env}
+    ports: ["3000:3000"]
+    volumes:
+      - grafana:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+volumes:
+  pgdata:
+  grafana:
