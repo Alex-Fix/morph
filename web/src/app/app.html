@@ -14,7 +14,10 @@
         }
       </div>
     }
-    <a class="item foot" routerLink="/privacy" routerLinkActive="active">Privacy</a>
+    <div class="foot">
+      <a class="item" routerLink="/privacy" routerLinkActive="active">Privacy</a>
+      <span class="version num" aria-label="App version">Morph v{{ version }}</span>
+    </div>
   </nav>
   <main><router-outlet /></main>
 </div>
