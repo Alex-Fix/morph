@@ -1,6 +1,6 @@
 # Morph: initial architecture
 
-Date: 2026-12-12 · Status: agreed (worker-per-tool confirmed by Alex); implementation not started
+Date: 2026-12-12 · Status: agreed (worker-per-tool confirmed by Alex); implemented (see the Implementation notes at the end)
 
 ## Problem
 
@@ -71,3 +71,21 @@ Build "Morph", a browser toolbox (image convert, PDF split/merge, video convert,
 - Stats retention period?
 - Hosting and deploy target (later)?
 - Which wasm libs for image, PDF and video (for example ffmpeg.wasm, pdf-lib, a Squoosh-style codec set)? Decide per tool.
+
+## Implementation notes (2026-12-12)
+
+Decisions made while building, resolving most of the open questions above.
+
+- **Tools shipped:** JSON, CSV, image (canvas APIs), PDF (pdf-lib), video (ffmpeg.wasm), Hash/Base64/JWT (WebCrypto) and QR code (qrcode-generator). The last two are light and run on the main thread behind the same stats rules.
+- **wasm libs:** ffmpeg.wasm single-thread core (no SharedArrayBuffer or COOP/COEP needed). In this build libvpx-vp9 and libopus crash with "memory access out of bounds", so WebM is VP8 + Vorbis.
+- **Offline vs storage:** the app shell and tool bundles are prefetched. The ~30 MB ffmpeg core is cached lazily on first use, so video conversion works offline only after it has been used once. It is served from a versioned folder (`/ffmpeg/<core>-<lib>/`) so caches cannot mix versions; CI checks the folder name.
+- **Privacy UI:** a Privacy page lists exactly what is sent. A switch (default on, stored in localStorage) disables statistics: nothing is queued or sent, and the queue and install ID are deleted.
+- **Stats pipeline hardening:** on 400/422 the client retries a batch event by event and drops only rejected events; other 4xx keep the events. The server rejects `errorMessage` with control characters, URLs, paths or e-mail addresses. The API refuses to start with forwarded headers enabled but no known proxies (the rate limiter would otherwise treat all users as one IP).
+- **UI:** Apple HIG look, light theme. On phones the sidebar becomes a top bar with a collapsible menu. The app version (from `web/package.json`) is shown in the sidebar.
+
+Still open:
+
+- Stats retention period (proposal: 13 months with a daily purge job). The Privacy page says it is undecided.
+- Hosting and deploy target; Content-Security-Policy and security headers go with it.
+- Dark theme.
+- Outbox ordering (oldest-first trimming) and tighter `timeZone`/`errorType` validation.
