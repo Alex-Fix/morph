@@ -42,12 +42,16 @@ builder.Services.AddRateLimiter(o =>
 if (builder.Configuration.GetValue("ForwardedHeaders:Enabled", false))
 {
     // Only enable behind a proxy you control, otherwise clients can spoof their IP.
+    // With no known proxies the header is ignored and every client shares the proxy's rate-limit bucket, so refuse to start.
+    var knownProxies = builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [];
+    if (knownProxies.Length == 0)
+        throw new InvalidOperationException("ForwardedHeaders:Enabled requires ForwardedHeaders:KnownProxies (the IPs of your reverse proxy).");
     builder.Services.Configure<ForwardedHeadersOptions>(o =>
     {
         o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor;
         o.KnownProxies.Clear();
         o.KnownIPNetworks.Clear();
-        foreach (var p in builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [])
+        foreach (var p in knownProxies)
             o.KnownProxies.Add(IPAddress.Parse(p));
     });
 }

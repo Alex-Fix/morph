@@ -50,7 +50,7 @@ describe('StatsService', () => {
     expect(fetchMock.mock.calls.filter(([, o]) => JSON.parse(o.body).events.length).length).toBe(2);
   });
 
-  it('keeps events on 429 and 500, drops them on 400', async () => {
+  it('keeps events on 429, 500 and 404, drops them on 400', async () => {
     fetchMock.mockResolvedValue({ ok: false, status: 429 });
     await service.record(report);
     await service.flush();
@@ -58,9 +58,44 @@ describe('StatsService', () => {
     fetchMock.mockResolvedValue({ ok: false, status: 500 });
     await service.flush();
     expect(await store.count()).toBe(1);
+    fetchMock.mockResolvedValue({ ok: false, status: 404 });
+    await service.flush();
+    expect(await store.count()).toBe(1);
     fetchMock.mockResolvedValue({ ok: false, status: 400 });
     await service.flush();
     expect(await store.count()).toBe(0);
+  });
+
+  it('on 400 for a batch, drops only the rejected events', async () => {
+    fetchMock.mockRejectedValue(new TypeError('offline'));
+    await service.record({ ...report, sizeBytes: 1 });
+    await service.record({ ...report, sizeBytes: 2 });
+    await service.record({ ...report, sizeBytes: 3 });
+    await new Promise((r) => setTimeout(r)); // let the flushes started by record() finish
+    fetchMock.mockClear();
+    fetchMock.mockImplementation(async (_url: string, o: { body: string }) => {
+      const { events } = JSON.parse(o.body);
+      const bad = events.length > 1 || events[0].sizeBytes === 2;
+      return { ok: !bad, status: bad ? 400 : 202 };
+    });
+    await service.flush();
+    expect(await store.count()).toBe(0);
+    const singles = fetchMock.mock.calls.map(([, o]) => JSON.parse(o.body).events).filter((e: unknown[]) => e.length === 1);
+    expect(singles.map((e: { sizeBytes: number }[]) => e[0].sizeBytes)).toEqual([1, 2, 3]);
+  });
+
+  it('keeps the rest of a batch when a transient failure hits during one-by-one retry', async () => {
+    fetchMock.mockRejectedValue(new TypeError('offline'));
+    await service.record({ ...report, sizeBytes: 1 });
+    await service.record({ ...report, sizeBytes: 2 });
+    await new Promise((r) => setTimeout(r)); // let the flushes started by record() finish
+    fetchMock.mockImplementation(async (_url: string, o: { body: string }) => {
+      const { events } = JSON.parse(o.body);
+      if (events.length > 1) return { ok: false, status: 400 };
+      return events[0].sizeBytes === 1 ? { ok: true, status: 202 } : { ok: false, status: 503 };
+    });
+    await service.flush();
+    expect(await store.count()).toBe(1);
   });
 
   it('records errors without leaking paths or file names', async () => {
@@ -76,6 +111,15 @@ describe('sanitize', () => {
   it('strips paths, file names and quoted text', () => {
     const out = sanitizeErrorMessage('Failed on C:\\Users\\me\\a.pdf and "my text" in report.csv');
     expect(out).not.toMatch(/Users|a\.pdf|my text|report/);
+  });
+  it('strips single-segment paths, urls, e-mails and control characters', () => {
+    const out = sanitizeErrorMessage('open /secret failed\u0000 at https://x.test/a?b=1 for me@example.com');
+    expect(out).not.toMatch(/secret|https|x\.test|example|@|\u0000/);
+  });
+  it('keeps ordinary apostrophes and leaves no slash or backslash behind', () => {
+    const out = sanitizeErrorMessage("can't read it and don't retry, use and/or");
+    expect(out).toContain("can't read it and don't retry");
+    expect(out).not.toMatch(/[\\/]/);
   });
   it('truncates', () => expect(sanitizeErrorMessage('x'.repeat(900)).length).toBe(500));
   it('keeps only the extension of a file name', () => {
