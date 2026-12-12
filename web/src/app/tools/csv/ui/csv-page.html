@@ -52,7 +52,11 @@
   <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Drop a file">
     @if (busy()) { <p>Opening…</p> } @else {
       <p class="big">Drop a CSV file here</p>
-      <p class="hint">or use Open file. The file is read on this device and never uploaded.</p>
+      <p class="hint">or use Open file, or paste CSV text (Ctrl+V). Everything is read on this device and never uploaded.</p>
+      <label class="paste"><span class="sr">Paste CSV text</span>
+        <textarea #box rows="4" placeholder="Paste CSV text here"></textarea>
+      </label>
+      <button type="button" class="btn" (click)="viewText(box.value)">View pasted text</button>
     }
   </section>
 }

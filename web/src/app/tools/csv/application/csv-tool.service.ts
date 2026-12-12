@@ -10,9 +10,14 @@ export class CsvToolService {
 
   /** Only the size is reported; the file name and content never leave this method. */
   async open(file: File): Promise<CsvResult> {
-    const report = { tool: 'csv', converter: 'view', inputExt: 'csv', sizeBytes: file.size };
+    return this.openText(await file.text(), file.size);
+  }
+
+  /** Pasted text: same path as a file. Only the byte size is reported. */
+  async openText(text: string, sizeBytes = new Blob([text]).size): Promise<CsvResult> {
+    const report = { tool: 'csv', converter: 'view', inputExt: 'csv', sizeBytes };
     try {
-      const result = await this.runner.run({ text: await file.text() });
+      const result = await this.runner.run({ text });
       void this.stats.record(report);
       return result;
     } catch (error) {

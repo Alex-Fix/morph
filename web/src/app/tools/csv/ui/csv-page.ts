@@ -8,6 +8,7 @@ const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'bas
 @Component({
   selector: 'app-csv-page',
   providers: [CsvToolService],
+  host: { '(document:paste)': 'onPaste($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './csv-page.html',
   styleUrl: './csv-page.scss',
@@ -45,6 +46,20 @@ export class CsvPage {
     if (file) await this.load(file);
   }
 
+  /** Ctrl/Cmd+V anywhere on the page (outside text fields) opens the pasted text. */
+  protected async onPaste(ev: ClipboardEvent) {
+    const t = ev.target as HTMLElement | null;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+    const text = ev.clipboardData?.getData('text/plain');
+    if (!text?.trim()) return;
+    ev.preventDefault();
+    await this.loadText(text);
+  }
+
+  protected async viewText(text: string) {
+    if (text.trim()) await this.loadText(text);
+  }
+
   protected async onDrop(ev: DragEvent) {
     ev.preventDefault();
     this.dragging.set(false);
@@ -57,12 +72,20 @@ export class CsvPage {
     this.dragging.set(true);
   }
 
-  private async load(file: File) {
+  private load(file: File) {
+    return this.show(() => this.tool.open(file), file.name); // name shown to the user only, never sent
+  }
+
+  private loadText(text: string) {
+    return this.show(() => this.tool.openText(text), 'Pasted text');
+  }
+
+  private async show(open: () => Promise<CsvResult>, label: string) {
     this.busy.set(true);
     this.error.set(null);
     try {
-      this.data.set(await this.tool.open(file));
-      this.fileLabel.set(file.name); // shown to the user only, never sent
+      this.data.set(await open());
+      this.fileLabel.set(label);
       this.query.set('');
       this.sort.set(null);
       this.page.set(0);
