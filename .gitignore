@@ -1,0 +1,8 @@
+bin/
+obj/
+.env
+*.user
+.vs/
+node_modules/
+dist/
+.angular/
