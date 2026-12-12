@@ -1,0 +1,14 @@
+.shell { display: flex; flex-wrap: wrap; min-height: 100vh; }
+nav { flex: 0 0 248px; box-sizing: border-box; padding: 20px 12px; background: #ebebf0; border-right: 1px solid #d8d8de; display: flex; flex-direction: column; gap: 18px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 17px; font-weight: 600; letter-spacing: -0.2px; color: var(--text); text-decoration: none; }
+.logo { width: 28px; height: 28px; border-radius: 7px; background: #1d1d1f; color: #fff; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; }
+.group { display: flex; flex-direction: column; gap: 2px; }
+.label { padding: 0 10px 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.item { display: block; padding: 8px 10px; border-radius: 8px; font-size: 14px; color: var(--text); text-decoration: none; }
+a.item:hover { background: #e3e3e8; }
+a.item:focus-visible { outline: 3px solid rgba(0, 102, 204, 0.5); }
+.item.active { background: #d6d6dc; font-weight: 600; }
+.item.soon { color: var(--muted); cursor: default; }
+main { flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px 40px; display: flex; flex-direction: column; }
+main > :not(router-outlet) { flex: 1; }
+@media (max-width: 720px) { main { padding: 24px 16px; } nav { flex-basis: 100%; } }
