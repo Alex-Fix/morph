@@ -1,4 +1,4 @@
-import { EncryptedPDFError, PDFDocument } from 'pdf-lib';
+import { EncryptedPDFError, PDFDocument, degrees } from 'pdf-lib';
 import { ToolError } from '../../../core/tool-runner/tool-runner';
 import { indicesOf } from '../domain/page-ranges';
 import { PdfJob, PdfOutput } from '../domain/pdf-job';
@@ -36,6 +36,18 @@ export async function runPdf(job: PdfJob, progress: (f: number) => void = () => 
         pages.forEach((p) => out.addPage(p));
         progress((i + 1) / job.files.length);
       }
+      return { files: [await save(out)] };
+    }
+    case 'organize': {
+      const src = await open(job.file);
+      let idx = job.ranges ? job.ranges.flatMap(indicesOf) : src.getPageIndices();
+      if (job.reverse) idx = [...idx].reverse();
+      const out = await PDFDocument.create();
+      const pages = await out.copyPages(src, idx);
+      pages.forEach((p) => {
+        if (job.rotate) p.setRotation(degrees((((p.getRotation().angle + job.rotate) % 360) + 360) % 360));
+        out.addPage(p);
+      });
       return { files: [await save(out)] };
     }
     case 'split': {
