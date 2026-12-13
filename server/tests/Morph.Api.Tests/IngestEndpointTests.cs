@@ -28,6 +28,7 @@ public class IngestEndpointTests
         var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
         {
             b.UseSetting("Database:AutoMigrate", "false");
+            b.UseSetting("Retention:Months", "0");
             b.UseSetting("RateLimit:PermitsPerMinute", permits.ToString());
             b.ConfigureServices(s =>
             {

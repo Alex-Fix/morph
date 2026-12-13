@@ -77,6 +77,25 @@ public class RetentionTests
         Assert.Equal(new DateTimeOffset(2025, 11, 13, 0, 0, 0, TimeSpan.Zero), repo.Cutoff);
     }
 
+    [Fact] public async Task The_service_does_nothing_and_ends_when_retention_is_off()
+    {
+        var repo = new Repo();
+        var svc = new StatsRetentionService(repo, new RetentionOptions(0, TimeSpan.FromHours(1)), TimeProvider.System, NullLogger<StatsRetentionService>.Instance);
+        await svc.StartAsync(CancellationToken.None);
+        await svc.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5));
+        await svc.StopAsync(CancellationToken.None);
+        Assert.Equal(0, repo.Calls);
+    }
+
+    [Fact] public async Task The_service_stops_promptly_while_waiting_for_its_first_pass()
+    {
+        var repo = new Repo();
+        var svc = new StatsRetentionService(repo, new RetentionOptions(13, TimeSpan.FromHours(1)), TimeProvider.System, NullLogger<StatsRetentionService>.Instance);
+        await svc.StartAsync(CancellationToken.None);
+        await svc.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(0, repo.Calls);
+    }
+
     [Fact] public async Task A_pass_with_retention_off_touches_nothing()
     {
         var repo = new Repo();
