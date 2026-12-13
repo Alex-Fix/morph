@@ -14,6 +14,7 @@ export const TOOLS: readonly ToolInfo[] = [
   { id: 'csv', name: 'CSV viewer', group: 'Data', glyph: 'CSV', color: '#1e7f3e', ready: true, description: 'Open a large CSV as a sortable, searchable table.' },
   { id: 'image', name: 'Image converter', group: 'Images', glyph: 'IMG', color: '#7a3fc9', ready: true, description: 'Convert between PNG, JPEG and WebP, right in your browser.' },
   { id: 'pdf', name: 'PDF merge & split', group: 'Documents', glyph: 'PDF', color: '#c62d3b', ready: true, description: 'Merge several PDFs into one, or pull pages and ranges out into new files.' },
+  { id: 'imgedit', name: 'Image editor', group: 'Images', glyph: 'Ed', color: '#b0452f', ready: true, description: 'Crop, rotate and flip an image, make a favicon and app-icon pack, or compare two images.' },
   { id: 'photo', name: 'Image toolkit', group: 'Images', glyph: 'Px', color: '#a0408c', ready: true, description: 'Resize and compress photos, remove hidden location and camera data, or combine images into a PDF.' },
   { id: 'video', name: 'Video converter', group: 'Media', glyph: 'MP4', color: '#00757f', ready: true, description: 'Change the format or size of a video with ffmpeg.' },
   { id: 'hash', name: 'Hash, Base64 & JWT', group: 'Utilities', glyph: '#', color: '#b25e00', ready: true, description: 'SHA hashes of text or files, Base64 and URL encoding, and a JWT decoder.' },
