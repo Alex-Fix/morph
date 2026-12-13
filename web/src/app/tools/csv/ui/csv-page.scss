@@ -26,4 +26,4 @@ th button:focus-visible { outline: 3px solid var(--focus); }
 .big { font-size: 20px; font-weight: 600; }
 .hint { font-size: 14px; color: var(--muted); }
 .paste { width: min(560px, 90%); margin-top: 12px; }
-.paste textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--border); border-radius: 10px; font: 13px ui-monospace, monospace; resize: vertical; }
+.paste textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: 13px ui-monospace, monospace; resize: vertical; }

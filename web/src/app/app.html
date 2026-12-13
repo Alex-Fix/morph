@@ -21,7 +21,7 @@
       </div>
     }
     <div class="foot">
-      <app-theme-switch />
+      <app-theme-switch (click)="$event.stopPropagation()" />
       <a class="item" routerLink="/privacy" routerLinkActive="active">Privacy</a>
       <span class="version num" aria-label="App version">Morph v{{ version }}</span>
     </div>
