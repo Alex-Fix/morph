@@ -1,0 +1,89 @@
+<header class="head">
+  <h1>Image toolkit</h1>
+  <div class="controls">
+    <div class="segmented" role="group" aria-label="Tool">
+      @for (m of modes; track m.id) {
+        <button type="button" [attr.aria-pressed]="mode() === m.id" (click)="setMode(m.id)">{{ m.label }}</button>
+      }
+    </div>
+  </div>
+</header>
+
+@if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
+@if (note(); as n) { <p class="hint" role="status">{{ n }}</p> }
+
+<section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Choose images">
+  <p class="big">{{ multiple() ? 'Drop images here, in the order you want the pages' : 'Drop an image here' }}</p>
+  <label class="btn primary">{{ files().length ? (multiple() ? 'Add more images' : 'Choose another image') : (multiple() ? 'Choose images' : 'Choose an image') }}
+    <input type="file" accept="image/*" [multiple]="multiple()" (change)="onPick($event)" hidden />
+  </label>
+  <p class="hint">PNG, JPEG, WebP and other formats your browser can open (on iPhone that includes HEIC). Nothing is uploaded; it all happens on this device.</p>
+</section>
+
+@if (files().length) {
+  <ul class="files" aria-label="Selected images">
+    @for (f of files(); track $index) {
+      <li>
+        <span class="name">{{ f.name || 'Pasted image' }}</span><span class="size num">{{ bytes(f.size) }}</span>
+        @if (multiple()) {
+          <button type="button" class="btn" [disabled]="$index === 0" [attr.aria-label]="'Move ' + f.name + ' up'" (click)="move($index, -1)">Up</button>
+          <button type="button" class="btn" [disabled]="$index === files().length - 1" [attr.aria-label]="'Move ' + f.name + ' down'" (click)="move($index, 1)">Down</button>
+        }
+        <button type="button" class="btn" [attr.aria-label]="'Remove ' + f.name" (click)="remove($index)">Remove</button>
+      </li>
+    }
+  </ul>
+
+  @switch (mode()) {
+    @case ('resize') {
+      <section aria-label="Resize settings">
+        <div class="dims">
+          <label class="field">Width (px)
+            <input type="number" inputmode="numeric" min="1" placeholder="auto" [ngModel]="width()" (ngModelChange)="setNum('width', $event)" /></label>
+          <label class="field">Height (px)
+            <input type="number" inputmode="numeric" min="1" placeholder="auto" [ngModel]="height()" (ngModelChange)="setNum('height', $event)" /></label>
+          <label class="check"><input type="checkbox" [ngModel]="keepRatio()" (ngModelChange)="keepRatio.set($event)" /> Keep proportions</label>
+        </div>
+        <div class="controls">
+          <div class="segmented" role="group" aria-label="Output format">
+            @for (f of formats; track f.id) {
+              <button type="button" [attr.aria-pressed]="format() === f.id" (click)="format.set(f.id)">{{ f.label }}</button>
+            }
+          </div>
+          @if (lossy()) {
+            <label class="quality">Quality <span class="num">{{ quality() }}%</span>
+              <input type="range" min="1" max="100" [ngModel]="quality()" (ngModelChange)="quality.set($event)" /></label>
+          }
+        </div>
+        <p class="hint">Leave a size empty to keep it. A smaller quality gives a smaller file.</p>
+      </section>
+    }
+    @case ('strip') {
+      <p class="hint">Saves a clean copy with only the picture: location, camera, date and other hidden details are left out. The picture is saved again at high quality, so the file size may change slightly. Formats other than PNG and WebP are saved as JPEG (animated GIFs become a still image), and very large photos are scaled down to fit the browser.</p>
+    }
+    @case ('pdf') {
+      <section aria-label="PDF settings">
+        <div class="controls">
+          <div class="segmented" role="group" aria-label="Page size">
+            @for (s of sizes; track s.id) {
+              <button type="button" [attr.aria-pressed]="pageSize() === s.id" (click)="pageSize.set(s.id)">{{ s.label }}</button>
+            }
+          </div>
+        </div>
+      </section>
+    }
+  }
+
+  <div class="controls">
+    <button type="button" class="btn primary" [disabled]="busy()" (click)="run()">{{ busy() ? 'Working…' + (progress() ? ' ' + progress() : '') : mode() === 'pdf' ? 'Create PDF' : mode() === 'strip' ? 'Remove metadata' : 'Resize' }}</button>
+  </div>
+}
+
+<div aria-live="polite">
+  @for (r of shown(); track r.url) {
+    <div class="done">
+      <span class="num">{{ r.detail }}</span>
+      <a class="btn primary" [href]="r.url" [download]="r.name">Download {{ r.name }}</a>
+    </div>
+  }
+</div>
