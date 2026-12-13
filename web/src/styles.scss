@@ -1,17 +1,82 @@
+@mixin dark-palette {
+  --text: #f5f5f7;
+  --text-2: #d1d1d6;
+  --muted: #98989d;
+  --link: #4da3ff;
+  --on-link: #04182e;
+  --focus: rgba(77, 163, 255, 0.75);
+  --focus-soft: rgba(77, 163, 255, 0.45);
+  --fill: #2c2c2e;
+  --border: #3a3a3c;
+  --ok: #30d158;
+  --bad: #ff6961;
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --surface-2: #2c2c2e;
+  --sidebar: #1c1c1e;
+  --sidebar-border: #38383a;
+  --hover: #2c2c2e;
+  --active: #3a3a3c;
+  --hairline: rgba(255, 255, 255, 0.08);
+  --hairline-2: #3a3a3c;
+  --pill-bg: #2c2c2e;
+  --pill-text: #aeaeb2;
+  --ok-bg: #12331c;
+  --ok-text: #6ee08b;
+  --bad-bg: #3a1517;
+  --bad-text: #ff8a85;
+  --accent-bg: #0b2540;
+  --warn-bg: #3a2b0a;
+  --warn-text: #ffd27a;
+  --switch-off: #48484a;
+  --checker-a: #2c2c2e;
+  --checker-b: #1c1c1e;
+  color-scheme: dark;
+}
+
+/* Light is the default. Dark follows the device unless the user picked a theme (data-theme on <html>). */
 :root {
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
   --text: #1d1d1f;
   --text-2: #3a3a3c;
   --muted: #6e6e73;
   --link: #0066cc;
+  --on-link: #ffffff;
+  --focus: rgba(0, 102, 204, 0.5);
+  --focus-soft: rgba(0, 102, 204, 0.35);
   --fill: #e3e3e8;
   --border: #d1d1d6;
   --ok: #1e8e3e;
   --bad: #c62d3b;
+  --bg: #f5f5f7;
+  --surface: #ffffff;
+  --surface-2: #f7f7f9;
+  --sidebar: #ebebf0;
+  --sidebar-border: #d8d8de;
+  --hover: #e3e3e8;
+  --active: #d6d6dc;
+  --hairline: rgba(0, 0, 0, 0.04);
+  --hairline-2: #e0e0e5;
+  --pill-bg: #ececf0;
+  --pill-text: #5c5c61;
+  --ok-bg: #e8f3ec;
+  --ok-text: #1e6b35;
+  --bad-bg: #fdeaea;
+  --bad-text: #a3262f;
+  --accent-bg: #f0f6ff;
+  --warn-bg: #fff7e6;
+  --warn-text: #7a4b00;
+  --switch-off: #d1d1d6;
+  --checker-a: #f2f2f5;
+  --checker-b: #ffffff;
   color-scheme: light;
 }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) { @include dark-palette; }
+}
+:root[data-theme='dark'] { @include dark-palette; }
 html, body { margin: 0; }
-body { background: #f5f5f7; color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+body { background: var(--bg); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
 
 /*
  * iOS Safari zooms the page when a text field under 16px gets focus. On touch devices keep fields at 16px.
