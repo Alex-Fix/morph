@@ -30,9 +30,10 @@ export function lineColumn(text: string, offset: number): { line: number; column
  */
 export function describeJsonError(text: string, error: unknown): string {
   const raw = error instanceof Error ? error.message : '';
-  const pos = /position (\d+)/.exec(raw);
-  const lc = /line (\d+) column (\d+)/.exec(raw);
-  if (/end of (JSON )?(input|data)/i.test(raw)) return 'The JSON ends too early. Check for a missing closing bracket, brace or quote.';
+  // Anchored to the fixed parts of each browser's wording, because some messages quote part of the input.
+  const pos = / in JSON at position (\d+)(?: \(line \d+ column \d+\))?$/.exec(raw);
+  const lc = / at line (\d+) column (\d+) of the JSON data$/.exec(raw);
+  if (/^(Unexpected end of JSON input|JSON Parse error: Unexpected EOF|(JSON\.parse: )?unexpected end of data\b.*)$/i.test(raw)) return 'The JSON ends too early. Check for a missing closing bracket, brace or quote.';
   if (pos) {
     const { line, column } = lineColumn(text, Number(pos[1]));
     return `This is not valid JSON. Check line ${line}, column ${column}.`;
@@ -43,7 +44,7 @@ export function describeJsonError(text: string, error: unknown): string {
 
 export function formatJson(job: JsonJob): JsonResult {
   let value: unknown;
-  if (job.text.trim() === '') throw new ToolError('Paste or open some JSON to format it.', 'empty');
+  if (job.text.trim() === '') throw new ToolError('Paste or choose some JSON to format it.', 'empty');
   try {
     value = JSON.parse(job.text);
   } catch (e) {
