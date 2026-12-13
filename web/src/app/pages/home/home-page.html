@@ -42,7 +42,7 @@
           <div class="name">{{ t.name }}</div>
           <div class="desc">{{ t.description }}</div>
         </a>
-        <button type="button" class="star" [class.on]="prefs.isFavorite(t.id)" [attr.aria-pressed]="prefs.isFavorite(t.id)" [attr.aria-label]="'Favorite: ' + t.name" [disabled]="!prefs.isFavorite(t.id) && prefs.atLimit()" (click)="prefs.toggleFavorite(t.id)">{{ prefs.isFavorite(t.id) ? '★' : '☆' }}</button>
+        <button type="button" class="star" [class.on]="prefs.isFavorite(t.id)" [attr.aria-pressed]="prefs.isFavorite(t.id)" [attr.aria-label]="'Favorite: ' + t.name" [attr.title]="!prefs.isFavorite(t.id) && prefs.atLimit() ? 'You can have up to 24 favorites' : null" [disabled]="!prefs.isFavorite(t.id) && prefs.atLimit()" (click)="prefs.toggleFavorite(t.id)"><span aria-hidden="true">{{ prefs.isFavorite(t.id) ? '★' : '☆' }}</span></button>
       </div>
     } @else {
       <div class="card disabled">

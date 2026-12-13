@@ -47,6 +47,13 @@ export class App implements OnInit {
     this.doc.querySelector<HTMLElement>('.topbar .menu')?.focus();
   }
 
+  /** Stars in the sidebar. Unstarring from the Favorites group would drop keyboard focus, so it moves to the same tool's star lower down. */
+  protected toggleFavorite(id: string, fromFavorites: boolean) {
+    const was = this.prefs.isFavorite(id);
+    this.prefs.toggleFavorite(id);
+    if (was && fromFavorites) setTimeout(() => this.doc.querySelector<HTMLElement>(`nav .group:not([aria-label]) .star[data-id="${id}"]`)?.focus());
+  }
+
   /** Close the menu when a tool is chosen, but not when tapping padding, labels or the theme picker. */
   protected onNavClick(ev: Event) {
     if ((ev.target as HTMLElement).closest('a')) this.menuOpen.set(false);
