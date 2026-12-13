@@ -4,7 +4,7 @@
     @if (file(); as f) { <p class="hint num">{{ f.name }} · {{ ext() }} · {{ bytes(f.size) }}</p> }
   </div>
   <label class="btn">{{ file() ? 'Open another file' : 'Open audio or video' }}
-    <input type="file" accept="audio/*,video/*,.mkv,.flac,.opus,.m4a" (change)="onPick($event)" hidden />
+    <input type="file" accept="audio/*,video/*,.mkv,.flac,.opus,.m4a" (change)="onPick($event)" />
   </label>
 </header>
 
@@ -27,9 +27,9 @@
     </div>
     <div class="controls">
       <label class="field">Start (optional)
-        <input type="text" inputmode="decimal" placeholder="0:00" autocomplete="off" [ngModel]="startText()" [disabled]="busy()" (ngModelChange)="set(startText, $event)" /></label>
+        <input type="text" placeholder="0:00" autocomplete="off" [ngModel]="startText()" [disabled]="busy()" (ngModelChange)="set(startText, $event)" /></label>
       <label class="field">End (optional)
-        <input type="text" inputmode="decimal" placeholder="1:30" autocomplete="off" [ngModel]="endText()" [disabled]="busy()" (ngModelChange)="set(endText, $event)" /></label>
+        <input type="text" placeholder="1:30" autocomplete="off" [ngModel]="endText()" [disabled]="busy()" (ngModelChange)="set(endText, $event)" /></label>
     </div>
     @if (trimError(); as t) { <p class="err" role="alert">{{ t }}</p> }
     <p class="hint">Use seconds (90) or minutes:seconds (1:30) to keep only part of the file. For a video, the sound is taken out.</p>
@@ -39,7 +39,8 @@
   </section>
 
   @if (busy()) {
-    <section aria-live="polite">
+    <section>
+      <span class="sr-only" role="status">{{ pct() > 0 ? 'Converting' : 'Loading the audio engine' }}</span>
       <label for="ap">{{ pct() > 0 ? 'Converting…' : 'Loading the audio engine…' }} <span class="num">{{ pct() }}%</span></label>
       <progress id="ap" max="100" [value]="pct()"></progress>
       <div class="controls"><button type="button" class="btn" (click)="cancel()">Cancel</button></div>

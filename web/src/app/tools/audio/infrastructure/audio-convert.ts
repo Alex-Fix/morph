@@ -6,6 +6,11 @@ import { AudioJob, AudioResult, buildArgs, inputFileName, mimeOf, outputFileName
 /** Runs ffmpeg.wasm (the same single-thread core as the video tool). Loaded on first use only. */
 export async function convertAudio(job: AudioJob, progress: (fraction: number) => void): Promise<AudioResult> {
   const ffmpeg = new FFmpeg();
+  let duration: number | null = null;
+  ffmpeg.on('log', ({ message }) => {
+    const m = duration === null ? /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(message) : null;
+    if (m) duration = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+  });
   ffmpeg.on('progress', ({ progress: p }) => progress(Math.min(1, Math.max(0, p))));
   const base = job.coreBaseUrl.endsWith('/') ? job.coreBaseUrl : `${job.coreBaseUrl}/`;
   try {
@@ -18,6 +23,10 @@ export async function convertAudio(job: AudioJob, progress: (fraction: number) =
     await ffmpeg.writeFile(inputFileName(job.inputExt), await fetchFile(job.blob));
     const code = await ffmpeg.exec(buildArgs(job));
     if (code !== 0) throw new ToolError('This file could not be converted. It may have no sound, or use an unsupported codec.', 'convert_failed');
+    const start = job.trim.start;
+    if (start !== null && duration !== null && start >= duration) {
+      throw new ToolError(`The start time is after the end of the file (${Math.floor(duration / 60)}:${String(Math.floor(duration % 60)).padStart(2, '0')} long).`, 'trim_outside');
+    }
     const data = await ffmpeg.readFile(output);
     if (typeof data === 'string' || data.length === 0) throw new ToolError('Nothing came out. Check that the file has sound and that the trim times are inside it.', 'empty_output');
     return { blob: new Blob([data.slice().buffer], { type: mimeOf(job.to) }) };

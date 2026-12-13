@@ -2,6 +2,7 @@ export type AudioFormat = 'mp3' | 'm4a' | 'ogg' | 'flac' | 'wav';
 export const AUDIO_FORMATS: readonly AudioFormat[] = ['mp3', 'm4a', 'ogg', 'flac', 'wav'];
 export const BITRATES = [96, 128, 192, 256, 320] as const;
 export type Bitrate = (typeof BITRATES)[number];
+const VORBIS_QUALITY: Record<Bitrate, number> = { 96: 3, 128: 4, 192: 6, 256: 8, 320: 10 };
 
 const MIME: Record<AudioFormat, string> = { mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', flac: 'audio/flac', wav: 'audio/wav' };
 const LABEL: Record<AudioFormat, string> = { mp3: 'MP3', m4a: 'M4A (AAC)', ogg: 'OGG (Vorbis)', flac: 'FLAC (lossless)', wav: 'WAV (uncompressed)' };
@@ -28,7 +29,7 @@ export interface AudioResult { blob: Blob }
 
 /** "90", "1:30", "01:02:03.5" to seconds. Empty means not set. */
 export function parseTime(text: string): number | null {
-  const t = text.trim();
+  const t = text.trim().replace(',', '.');
   if (t === '') return null;
   const parts = t.split(':');
   if (parts.length > 3 || parts.some((p) => !/^\d+(\.\d+)?$/.test(p))) throw new AudioError(`"${t}" is not a time. Use seconds (90) or minutes:seconds (1:30).`);
@@ -51,7 +52,9 @@ export function inputExtOf(fileName: string): string {
 /** Audio or video files (the sound is taken out of videos). */
 export function isMediaFile(mime: string, fileName = ''): boolean {
   const m = mime.trim().toLowerCase();
-  if (m) return m.startsWith('audio/') || m.startsWith('video/');
+  if (m.startsWith('audio/') || m.startsWith('video/')) return true;
+  // Some systems report generic types (application/ogg, application/octet-stream) for real audio files.
+  if (m && !m.startsWith('application/')) return false;
   return ['mp3', 'm4a', 'aac', 'wav', 'flac', 'ogg', 'oga', 'opus', 'wma', 'aiff', 'mp4', 'm4v', 'mov', 'webm', 'mkv', 'avi', '3gp'].includes(inputExtOf(fileName));
 }
 
@@ -71,7 +74,8 @@ export function buildArgs(job: Pick<AudioJob, 'inputExt' | 'to' | 'bitrate' | 't
   switch (job.to) {
     case 'mp3': args.push('-c:a', 'libmp3lame', '-b:a', k); break;
     case 'm4a': args.push('-c:a', 'aac', '-b:a', k); break;
-    case 'ogg': args.push('-c:a', 'libvorbis', '-b:a', k); break;
+    // Quality-based Vorbis works for mono and stereo at every setting; fixed bitrates fail for mono at 256+.
+    case 'ogg': args.push('-c:a', 'libvorbis', '-q:a', String(VORBIS_QUALITY[job.bitrate])); break;
     case 'flac': args.push('-c:a', 'flac'); break;
     case 'wav': args.push('-c:a', 'pcm_s16le'); break;
   }
