@@ -1,12 +1,18 @@
 import { ToolError } from '../../../core/tool-runner/tool-runner';
 import { Rect, Transform, checkOutput, fitLimit, turnedSize } from '../domain/edit';
 
-export interface Source { bitmap: ImageBitmap; width: number; height: number }
+export interface Source { bitmap: ImageBitmap; width: number; height: number; scaled: boolean }
 
 export async function decode(file: Blob): Promise<Source> {
   try {
-    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    return { bitmap, width: bitmap.width, height: bitmap.height };
+    let bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const fit = fitLimit(bitmap.width, bitmap.height);
+    if (fit.scaled) {
+      // Work on a version that fits the browser's canvas limits, so crop coordinates match what is drawn.
+      bitmap.close();
+      bitmap = await createImageBitmap(file, { imageOrientation: 'from-image', resizeWidth: fit.w, resizeHeight: fit.h, resizeQuality: 'high' });
+    }
+    return { bitmap, width: bitmap.width, height: bitmap.height, scaled: fit.scaled };
   } catch {
     throw new ToolError('This browser cannot read that image. Try a PNG, JPEG or WebP file.', 'decode_failed');
   }
@@ -25,20 +31,22 @@ function canvas(w: number, h: number): CanvasRenderingContext2D {
 /** Draws the image with turns and flips applied, scaled down if it would exceed canvas limits. */
 export function transformed(src: Source, t: Transform): HTMLCanvasElement {
   const size = turnedSize(src.width, src.height, t.turns);
-  const fit = fitLimit(size.w, size.h);
-  const ctx = canvas(fit.w, fit.h);
-  const k = fit.w / size.w;
-  ctx.translate(fit.w / 2, fit.h / 2);
-  ctx.rotate((t.turns * Math.PI) / 2);
+  const ctx = canvas(size.w, size.h);
+  ctx.translate(size.w / 2, size.h / 2);
+  // Flips act on what you see, so they come before the rotation.
   ctx.scale(t.flipH ? -1 : 1, t.flipV ? -1 : 1);
-  ctx.scale(k, k);
+  ctx.rotate((t.turns * Math.PI) / 2);
   ctx.drawImage(src.bitmap, -src.width / 2, -src.height / 2);
   return ctx.canvas;
 }
 
-export function cropped(from: HTMLCanvasElement, r: Rect): HTMLCanvasElement {
+export function cropped(from: HTMLCanvasElement, r: Rect, whiteBackground = false): HTMLCanvasElement {
   checkOutput(r.w, r.h);
   const ctx = canvas(r.w, r.h);
+  if (whiteBackground) {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, r.w, r.h);
+  }
   ctx.drawImage(from, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
   return ctx.canvas;
 }

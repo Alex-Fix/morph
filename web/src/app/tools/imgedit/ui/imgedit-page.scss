@@ -5,7 +5,7 @@ a.btn, label.btn { display: inline-flex; align-items: center; text-decoration: n
 .stage { display: flex; justify-content: center; padding: 12px; border-radius: 14px; background: var(--fill); }
 canvas { max-width: 100%; height: auto; border-radius: 6px; }
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
-.pills .btn[aria-pressed='true'] { background: var(--link); border-color: var(--link); color: var(--on-link); font-weight: 600; }
+.btn[aria-pressed='true'] { background: var(--link); border-color: var(--link); color: var(--on-link); font-weight: 600; }
 .nums { display: flex; flex-wrap: wrap; gap: 12px; }
 .nums input { width: 96px; }
 .done { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
@@ -15,3 +15,5 @@ canvas { max-width: 100%; height: auto; border-radius: 6px; }
 .cmp img { grid-area: 1 / 1; width: 100%; height: auto; display: block; }
 .cmp .top { clip-path: inset(0 0 0 var(--split)); }
 .range { width: 100%; }
+
+@media (hover: none) and (pointer: coarse) { .btn, label.btn { min-height: 44px; } .range, input[type='range'] { height: 44px; } }

@@ -11,6 +11,8 @@
 
 @if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
 
+@if (notice(); as n) { <p class="hint" role="status">{{ n }}</p> }
+
 @if (mode() !== 'compare') {
   <section class="drop" aria-label="Choose an image">
     <label class="btn primary">{{ size() ? 'Choose another image' : 'Choose an image' }}
@@ -23,8 +25,8 @@
   @case ('edit') {
     @if (size()) {
       <div class="controls">
-        <button type="button" class="btn" (click)="turn(-1)" aria-label="Rotate left">⟲ Rotate left</button>
-        <button type="button" class="btn" (click)="turn(1)" aria-label="Rotate right">⟳ Rotate right</button>
+        <button type="button" class="btn" (click)="turn(-1)"><span aria-hidden="true">⟲</span> Rotate left</button>
+        <button type="button" class="btn" (click)="turn(1)"><span aria-hidden="true">⟳</span> Rotate right</button>
         <button type="button" class="btn" [attr.aria-pressed]="t().flipH" (click)="flip('h')">Flip horizontal</button>
         <button type="button" class="btn" [attr.aria-pressed]="t().flipV" (click)="flip('v')">Flip vertical</button>
       </div>
@@ -33,22 +35,22 @@
         <div class="pane-head"><span>Crop</span></div>
         <div class="pills" role="group" aria-label="Aspect ratio">
           @for (a of aspects; track a) {
-            <button type="button" class="btn" [attr.aria-pressed]="aspect() === a" (click)="setAspect(a)">{{ a === 'free' ? 'Whole image' : a }}</button>
+            <button type="button" class="btn" [attr.aria-pressed]="aspect() === a" (click)="setAspect(a)">{{ a === 'free' ? 'Free' : a }}</button>
           }
         </div>
         <div class="nums">
-          <label class="field">Left<input type="number" inputmode="numeric" min="0" [ngModel]="rect().x" (ngModelChange)="setRect('x', $event)" /></label>
-          <label class="field">Top<input type="number" inputmode="numeric" min="0" [ngModel]="rect().y" (ngModelChange)="setRect('y', $event)" /></label>
-          <label class="field">Width<input type="number" inputmode="numeric" min="1" [ngModel]="rect().w" (ngModelChange)="setRect('w', $event)" /></label>
-          <label class="field">Height<input type="number" inputmode="numeric" min="1" [ngModel]="rect().h" (ngModelChange)="setRect('h', $event)" /></label>
+          <label class="field">Left<input type="number" inputmode="numeric" min="0" [ngModel]="rect().x" (ngModelChange)="setRect('x', $event)" (blur)="syncRect($event, 'x')" /></label>
+          <label class="field">Top<input type="number" inputmode="numeric" min="0" [ngModel]="rect().y" (ngModelChange)="setRect('y', $event)" (blur)="syncRect($event, 'y')" /></label>
+          <label class="field">Width<input type="number" inputmode="numeric" min="1" [ngModel]="rect().w" (ngModelChange)="setRect('w', $event)" (blur)="syncRect($event, 'w')" /></label>
+          <label class="field">Height<input type="number" inputmode="numeric" min="1" [ngModel]="rect().h" (ngModelChange)="setRect('h', $event)" (blur)="syncRect($event, 'h')" /></label>
         </div>
       </section>
       <div class="controls">
         <div class="segmented" role="group" aria-label="Save as">
-          @for (f of formats; track f) { <button type="button" [attr.aria-pressed]="format() === f" (click)="format.set(f)">{{ f.toUpperCase() }}</button> }
+          @for (f of formats; track f) { <button type="button" [attr.aria-pressed]="format() === f" (click)="setFormat(f)">{{ f.toUpperCase() }}</button> }
         </div>
         @if (format() !== 'png') {
-          <label class="field">Quality {{ quality() }}%<input type="range" min="1" max="100" [ngModel]="quality()" (ngModelChange)="quality.set($event)" /></label>
+          <label class="field">Quality {{ quality() }}%<input type="range" min="1" max="100" [ngModel]="quality()" (ngModelChange)="setQuality($event)" /></label>
         }
         <button type="button" class="btn primary" [disabled]="busy()" (click)="apply()">{{ busy() ? 'Working…' : 'Create image' }}</button>
       </div>
@@ -80,7 +82,7 @@
       </div>
     </section>
     @if (a() && b()) {
-      <div class="cmp" [style.--split.%]="split()">
+      <div class="cmp" [style.--split]="split() + '%'">
         <img [src]="a()" alt="First image" />
         <img class="top" [src]="b()" alt="Second image" [style.clip-path]="compareMode() === 'slide' ? null : 'none'" [style.opacity]="compareMode() === 'slide' ? 1 : split() / 100" />
       </div>
