@@ -33,11 +33,13 @@ function dosDateTime(d: Date): { time: number; date: number } {
 export function uniqueNames(names: readonly string[]): string[] {
   const used = new Set<string>();
   return names.map((raw) => {
-    const clean = raw.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/^\.+/, '').trim() || 'file';
+    const clean = raw.replace(/[\\/:*?"<>|\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '_').replace(/^\.+/, '').trim() || 'file';
     const dot = clean.lastIndexOf('.');
-    const stem = dot > 0 ? clean.slice(0, dot) : clean;
-    const ext = dot > 0 ? clean.slice(dot) : '';
-    let name = clean;
+    let stem = dot > 0 ? clean.slice(0, dot) : clean;
+    const ext = dot > 0 ? clean.slice(dot).slice(0, 12) : '';
+    stem = Array.from(stem).slice(0, 100).join('').replace(/[. ]+$/, '') || 'file';
+    if (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(stem)) stem = `_${stem}`;
+    let name = `${stem}${ext}`;
     for (let n = 2; used.has(name.toLowerCase()); n++) name = `${stem} (${n})${ext}`;
     used.add(name.toLowerCase());
     return name;

@@ -78,9 +78,9 @@ export class BatchPage {
     if (images.length < list.length) notes.push(`${list.length - images.length} not an image`);
     if (ok.length < images.length) notes.push(`${images.length - ok.length} over 100 MB`);
     const room = MAX_FILES - this.entries().length;
-    if (ok.length > room) notes.push(`only ${MAX_FILES} files are allowed`);
+    if (ok.length > Math.max(0, room)) notes.push(`only ${MAX_FILES} files are allowed`);
     this.note.set(notes.length ? `Skipped: ${notes.join(', ')}.` : null);
-    if (ok.length === 0) return;
+    if (ok.length === 0 || room <= 0) return;
     this.reset();
     this.entries.update((e) => [...e, ...ok.slice(0, Math.max(0, room)).map((file) => ({ file, status: 'waiting' as const }))]);
   }
@@ -104,18 +104,34 @@ export class BatchPage {
     this.entries.update((e) => e.map((x) => ({ file: x.file, status: 'waiting' as const })));
   }
 
+  /** Changing a setting makes a finished ZIP out of date, so it is withdrawn. */
+  protected setFormat(f: OutFormat) {
+    this.format.set(f);
+    this.revoke();
+  }
+
+  protected setQuality(q: number) {
+    this.quality.set(q);
+    this.revoke();
+  }
+
   protected setMaxEdge(v: number | null) {
+    this.revoke();
     this.maxEdge.set(v === null || String(v) === '' || Number(v) < 1 ? null : Math.min(8192, Math.floor(Number(v))));
   }
 
   protected cancel() {
     this.runId++;
+    this.busy.set(false);
+    this.entries.update((e) => e.map((x) => (x.status === 'working' || x.status === 'waiting' ? { ...x, status: 'waiting' as const } : x)));
+    this.note.set('Cancelled. Finished images were not zipped; press Convert to start again.');
   }
 
   protected async run() {
     if (this.busy() || this.entries().length === 0) return;
     const id = ++this.runId;
     this.reset();
+    this.note.set(null);
     this.busy.set(true);
     const format = this.format();
     const q = this.quality() / 100;
@@ -129,6 +145,10 @@ export class BatchPage {
         patch(i, { status: 'working' });
         try {
           const d = await decode(file);
+          if (id !== this.runId) {
+            d.bitmap.close();
+            return;
+          }
           try {
             let w = d.width, h = d.height;
             if (edge && Math.max(w, h) > edge) {
@@ -139,6 +159,7 @@ export class BatchPage {
             const lim = limitPixels(w, h);
             const blob = await reencode(d.bitmap, lim.width, lim.height, format, q);
             const data = new Uint8Array(await blob.arrayBuffer());
+            if (id !== this.runId) return;
             this.blobs.set(i, { name: `${baseName(file.name)}.${EXT[format]}`, data });
             total += file.size;
             patch(i, { status: 'done', outSize: data.length });
@@ -146,15 +167,20 @@ export class BatchPage {
             d.bitmap.close();
           }
         } catch (e) {
+          if (id !== this.runId) return;
           patch(i, { status: 'failed', error: e instanceof Error ? e.message : 'Could not convert this image.' });
         }
       }
       if (id !== this.runId) return;
       const ordered = [...this.blobs.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
-      if (ordered.length === 0) return;
+      if (ordered.length === 0) {
+        this.note.set('None of the images could be converted.');
+        return;
+      }
       const names = uniqueNames(ordered.map((o) => o.name));
       const blob = buildZip(ordered.map((o, i) => ({ name: names[i], data: o.data })));
       this.zipUrl = URL.createObjectURL(blob);
+      this.blobs.clear();
       this.zip.set({ url: this.zipUrl, name: 'images.zip', size: blob.size, count: ordered.length });
       void this.stats.record({ tool: 'batch', converter: `images-to-${EXT[format]}`, inputExt: 'img', outputExt: 'zip', sizeBytes: total });
     } catch (e) {

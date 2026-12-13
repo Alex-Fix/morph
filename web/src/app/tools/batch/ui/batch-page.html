@@ -1,3 +1,4 @@
+<div class="page-drop" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)">
 <header class="head">
   <h1>Batch image converter</h1>
   <label class="btn primary">{{ entries().length ? 'Add more images' : 'Choose images' }}
@@ -8,7 +9,7 @@
 @if (note(); as n) { <p class="hint" role="status">{{ n }}</p> }
 
 @if (entries().length === 0) {
-  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Drop images">
+  <section class="drop" [class.over]="dragging()" aria-label="Drop images">
     <p class="big">Drop images here</p>
     <p class="hint">Convert and shrink up to 200 images at once, then download them in one ZIP. Everything happens on this device.</p>
   </section>
@@ -17,12 +18,12 @@
     <div class="controls">
       <div class="segmented" role="group" aria-label="Convert to">
         @for (f of formats; track f.id) {
-          <button type="button" [attr.aria-pressed]="format() === f.id" [disabled]="busy()" (click)="format.set(f.id)">{{ f.label }}</button>
+          <button type="button" [attr.aria-pressed]="format() === f.id" [disabled]="busy()" (click)="setFormat(f.id)">{{ f.label }}</button>
         }
       </div>
       @if (lossy()) {
         <label class="field">Quality {{ quality() }}%
-          <input type="range" min="1" max="100" [disabled]="busy()" [ngModel]="quality()" (ngModelChange)="quality.set($event)" /></label>
+          <input type="range" min="1" max="100" [disabled]="busy()" [ngModel]="quality()" (ngModelChange)="setQuality($event)" /></label>
       }
       <label class="field">Longest side (px, optional)
         <input type="number" inputmode="numeric" min="1" max="8192" placeholder="original size" [disabled]="busy()" [ngModel]="maxEdge()" (ngModelChange)="setMaxEdge($event)" /></label>
@@ -33,7 +34,7 @@
         <button type="button" class="btn" (click)="clear()">Clear list</button>
       } @else {
         <button type="button" class="btn" (click)="cancel()">Cancel</button>
-        <span class="num" role="status">{{ done() + failed() }} of {{ entries().length }} done</span>
+        <span class="num" aria-hidden="true">{{ done() + failed() }} of {{ entries().length }} done</span>
       }
     </div>
   </section>
@@ -56,3 +57,4 @@
     }
   </ul>
 }
+</div>

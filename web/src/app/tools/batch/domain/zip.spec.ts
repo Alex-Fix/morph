@@ -10,7 +10,7 @@ describe('crc32', () => {
 
 describe('uniqueNames', () => {
   it('removes path characters and avoids clashes', () => {
-    expect(uniqueNames(['a.png', 'A.png', '../x/y.jpg', '', 'a.png'])).toEqual(['a.png', 'A (2).png', '.._x_y.jpg'.replace(/^\.+/, ''), 'file', 'a (3).png']);
+    expect(uniqueNames(['a.png', 'A.png', '../x/y.jpg', '', 'a.png'])).toEqual(['a.png', 'A (2).png', '_x_y.jpg', 'file', 'a (3).png']);
   });
 });
 
@@ -30,4 +30,14 @@ describe('buildZip', () => {
     expect(new TextDecoder().decode(b.slice(35, 40))).toBe('hello');
   });
   it('rejects an empty list', () => expect(() => buildZip([])).toThrow(ZipError));
+});
+
+describe('uniqueNames hardening', () => {
+  it('handles reserved names, trailing dots, bidi marks and long names', () => {
+    const [a, b, c, d] = uniqueNames(['CON.png', 'photo .png', 'a‮txt.png', 'x'.repeat(500) + '.jpg']);
+    expect(a).toBe('_CON.png');
+    expect(b).toBe('photo.png');
+    expect(c).toBe('a_txt.png');
+    expect(d.length).toBeLessThanOrEqual(104);
+  });
 });
