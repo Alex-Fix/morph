@@ -1,3 +1,4 @@
+import { copyText } from '../../../core/platform/clipboard';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { JsonToolService } from '../application/json-tool.service';
@@ -58,7 +59,7 @@ export class JsonPage {
   }
 
   protected async copy() {
-    await navigator.clipboard.writeText(this.output());
+    await copyText(this.output());
     this.copied.set(true);
     setTimeout(() => this.copied.set(false), 1500);
   }

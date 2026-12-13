@@ -1,3 +1,4 @@
+import { copyText } from '../../../core/platform/clipboard';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToolError } from '../../../core/tool-runner/tool-runner';
@@ -89,7 +90,7 @@ export class HashPage {
   }
 
   protected async copy(key: string, value: string) {
-    await navigator.clipboard.writeText(value);
+    await copyText(value);
     const f = this.file();
     this.tool.record(
       this.mode() === 'hash' ? key.toLowerCase() : this.mode() === 'jwt' ? 'jwt-decode' : `${this.mode()}-${this.direction()}`,
