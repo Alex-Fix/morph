@@ -53,7 +53,15 @@ export class IndexedDbOutboxStore implements OutboxStore {
         };
         resolve(req.result);
       };
-      req.onerror = () => reject(req.error);
+      // Another tab still runs an older build and holds the old database open: fail now (stats retry later) instead of hanging.
+      req.onblocked = () => {
+        this.db = undefined;
+        reject(new Error('IndexedDB upgrade blocked by another tab'));
+      };
+      req.onerror = () => {
+        this.db = undefined; // do not cache a failed open; the next call tries again
+        reject(req.error);
+      };
     }));
   }
 

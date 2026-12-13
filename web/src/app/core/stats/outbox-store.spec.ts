@@ -46,3 +46,27 @@ describe('IndexedDbOutboxStore trimming', () => {
     expect(kept).toEqual([events[4].eventId, events[3].eventId, events[1].eventId]); // 30, 20 and 10 minutes ago
   });
 });
+
+describe('IndexedDbOutboxStore upgrade', () => {
+  it('upgrades a v1 database in place, keeping events and adding the occurredAt index', async () => {
+    const name = `test-upgrade-${++n}`;
+    const old = [ev(5), ev(60), ev(20)];
+    const db1 = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open(name, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('outbox', { keyPath: 'eventId' });
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const t = db1.transaction('outbox', 'readwrite');
+      old.forEach((e) => t.objectStore('outbox').put(e));
+      t.oncomplete = () => resolve();
+      t.onerror = () => reject(t.error);
+    });
+    db1.close();
+
+    const store = new IndexedDbOutboxStore(5000, name);
+    expect(await store.count()).toBe(3);
+    expect((await store.peek(10)).map((e) => e.eventId)).toEqual([old[1].eventId, old[2].eventId, old[0].eventId]);
+  });
+});
