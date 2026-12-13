@@ -1,0 +1,127 @@
+<header class="head">
+  <h1>JWT, cron &amp; mock data</h1>
+  <div class="controls">
+    <div class="segmented" role="group" aria-label="Tool">
+      @for (m of modes; track m.id) {
+        <button type="button" [attr.aria-pressed]="mode() === m.id" (click)="setMode(m.id)">{{ m.label }}</button>
+      }
+    </div>
+  </div>
+</header>
+
+@switch (mode()) {
+  @case ('jwt') {
+    <div class="controls">
+      <div class="segmented" role="group" aria-label="Algorithm">
+        @for (a of algs; track a) { <button type="button" [attr.aria-pressed]="alg() === a" (click)="alg.set(a)">{{ a }}</button> }
+      </div>
+    </div>
+    <section aria-label="Payload"><div class="pane-head"><span>Payload (JSON)</span>
+      <span class="controls">
+        <button type="button" class="btn" (click)="claim('iat', 0)">issued now</button>
+        <button type="button" class="btn" (click)="claim('exp', 3600)">expires in 1 hour</button>
+        <button type="button" class="btn" (click)="claim('exp', 86400)">in 1 day</button>
+        <button type="button" class="btn" (click)="claim('exp', 2592000)">in 30 days</button>
+      </span></div>
+      <textarea aria-label="Payload JSON" spellcheck="false" autocapitalize="off" [ngModel]="payload()" (ngModelChange)="payload.set($event)"></textarea></section>
+    <section aria-label="Secret"><label class="field">Secret
+      <input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="secret()" (ngModelChange)="secret.set($event)" /></label>
+      @if (secret() && secret().length < 32) { <p class="hint">Short secrets are easy to guess. Use at least 32 random characters for anything real.</p> }</section>
+    <section aria-label="Token"><div class="pane-head"><span>Token</span>
+      <button type="button" class="btn" [disabled]="!jwt().token" (click)="copy(jwt().token, 'jwt-' + alg().toLowerCase())">{{ copied() ? 'Copied' : 'Copy' }}</button></div>
+      @if (jwt().error; as e) { <p class="err" role="alert">{{ e }}</p> }
+      @else if (jwt().token) { <pre class="wrap" aria-live="polite">{{ jwt().token }}</pre> }
+      @else { <p class="hint">Enter a secret to sign the token.</p> }</section>
+    <p class="hint">Signed on this device with HMAC. The payload is saved as compact JSON before signing. Only HS256, HS384 and HS512 are offered. Use a test secret, not a production one.</p>
+  }
+  @case ('cron') {
+    <div class="controls">
+      <label class="field">Run
+        <select [ngModel]="freq()" (ngModelChange)="freq.set($event)">
+          <option value="minutes">Every few minutes</option><option value="hourly">Every hour</option><option value="daily">Every day</option>
+          <option value="weekly">On certain weekdays</option><option value="monthly">Once a month</option>
+        </select></label>
+      @if (freq() === 'minutes') {
+        <label class="field">Every (minutes)
+          <input type="number" inputmode="numeric" min="1" max="59" [ngModel]="every()" (ngModelChange)="every.set(num($event, 0))" /></label>
+      }
+      @if (freq() !== 'minutes') {
+        @if (freq() !== 'hourly') {
+          <label class="field">At hour (0-23)
+            <input type="number" inputmode="numeric" min="0" max="23" [ngModel]="hour()" (ngModelChange)="hour.set(num($event, -1))" /></label>
+        }
+        <label class="field">{{ freq() === 'hourly' ? 'At minute past the hour (0-59)' : 'Minute (0-59)' }}
+          <input type="number" inputmode="numeric" min="0" max="59" [ngModel]="minute()" (ngModelChange)="minute.set(num($event, -1))" /></label>
+      }
+      @if (freq() === 'monthly') {
+        <label class="field">Day of the month (1-31)
+          <input type="number" inputmode="numeric" min="1" max="31" [ngModel]="dayOfMonth()" (ngModelChange)="dayOfMonth.set(num($event, 0))" /></label>
+      }
+    </div>
+    @if (freq() === 'weekly') {
+      <div class="days" role="group" aria-label="Weekdays">
+        @for (d of weekdays; track $index) { <button type="button" class="btn" [attr.aria-pressed]="days().includes($index)" (click)="toggleDay($index)">{{ d }}</button> }
+      </div>
+    }
+    <section aria-label="Expression"><div class="pane-head"><span>Cron expression</span>
+      <button type="button" class="btn" [disabled]="!cron().expr" (click)="copy(cron().expr, 'cron-build')">{{ copied() ? 'Copied' : 'Copy' }}</button></div>
+      @if (cron().error; as e) { <p class="err" role="alert">{{ e }}</p> }
+      @else {
+        <pre aria-live="polite">{{ cron().expr }}</pre>
+        <p>{{ cron().text }}</p>
+        @if (freq() === 'minutes' && every() > 1 && 60 % every() !== 0) { <p class="hint">{{ every() }} does not divide an hour evenly, so the gap restarts every hour (see the list below).</p> }
+        @if (freq() === 'monthly' && dayOfMonth() > 28) { <p class="hint">Months with fewer than {{ dayOfMonth() }} days are skipped.</p> }
+        <p class="hint">Next runs (your time zone):</p>
+        <ul class="plain">@for (r of cron().runs; track $index) { <li class="num">{{ r }}</li> }</ul>
+      }</section>
+    <p class="hint">Standard 5-field cron. Some schedulers (Quartz, AWS) use a different format.</p>
+  }
+  @case ('mock') {
+    <section aria-label="Columns"><div class="pane-head"><span>Columns</span>
+      <button type="button" class="btn" [disabled]="fields().length >= 30" (click)="addField()">Add column</button></div>
+      <div class="cols">
+        @for (f of fields(); track $index) {
+          <div class="col">
+            <label class="field">Name <input type="text" autocomplete="off" spellcheck="false" [attr.aria-label]="'Column ' + ($index + 1) + ' name'" [ngModel]="f.name" (ngModelChange)="patch($index, { name: $event })" /></label>
+            <label class="field">Type
+              <select [attr.aria-label]="'Column ' + ($index + 1) + ' type'" [ngModel]="f.type" (ngModelChange)="setType($index, $event)">@for (t of types; track t.id) { <option [value]="t.id">{{ t.label }}</option> }</select></label>
+            @if (f.type === 'int' || f.type === 'float') {
+              <label class="field">From <input type="number" [ngModel]="f.min" (ngModelChange)="patch($index, { min: num($event, 0) })" /></label>
+              <label class="field">To <input type="number" [ngModel]="f.max" (ngModelChange)="patch($index, { max: num($event, 0) })" /></label>
+            }
+            @if (f.type === 'date') {
+              <label class="field">From year <input type="number" [ngModel]="f.min" (ngModelChange)="patch($index, { min: num($event, 2020) })" /></label>
+              <label class="field">To year <input type="number" [ngModel]="f.max" (ngModelChange)="patch($index, { max: num($event, 2025) })" /></label>
+            }
+            @if (f.type === 'pick') {
+              <label class="field">Values (one per line) <textarea spellcheck="false" [ngModel]="f.list" (ngModelChange)="patch($index, { list: $event })"></textarea></label>
+            }
+            <button type="button" class="btn" [attr.aria-label]="'Remove column ' + f.name" (click)="removeField($index)">Remove</button>
+          </div>
+        }
+      </div></section>
+    <div class="controls">
+      <label class="field">Rows (1-{{ maxRows }})
+        <input type="number" inputmode="numeric" min="1" [max]="maxRows" [ngModel]="rowCount()" (ngModelChange)="rowCount.set(num($event, 0))" /></label>
+      <label class="field">Seed (same seed, same data)
+        <input type="number" inputmode="numeric" [ngModel]="seed()" (ngModelChange)="seed.set(num($event, 0))" /></label>
+      <div class="segmented" role="group" aria-label="Format">
+        @for (f of formats; track f.id) { <button type="button" [attr.aria-pressed]="format() === f.id" (click)="format.set(f.id)">{{ f.label }}</button> }
+      </div>
+      @if (format() === 'sql') {
+        <label class="field">Table name <input type="text" autocomplete="off" spellcheck="false" [ngModel]="table()" (ngModelChange)="table.set($event)" /></label>
+      }
+    </div>
+    <section aria-label="Result"><div class="pane-head"><span>Result</span>
+      <span class="controls">
+        <button type="button" class="btn" [disabled]="!mock().full" (click)="copy(mock().full, 'mock-' + format())">{{ copied() ? 'Copied' : 'Copy' }}</button>
+        @if (download(); as d) { <a class="btn" [href]="d.url" [download]="d.name">Download</a> }
+      </span></div>
+      @if (mock().error; as e) { <p class="err" role="alert">{{ e }}</p> }
+      @else {
+        <pre aria-live="off">{{ mock().preview }}</pre>
+        @if (mock().lines > 60) { <p class="hint">Showing the first 60 of {{ mock().lines }} lines. Copy or download for everything.</p> }
+      }</section>
+    <p class="hint">All data is made up and made on this device. Emails use example domains and phone numbers use the 555 range.</p>
+  }
+}

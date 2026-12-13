@@ -21,6 +21,8 @@ export const routes: Routes = [
   { path: 'utils', title: 'Everyday utilities · Morph', loadComponent: () => import('./tools/utils/ui/utils-page').then((m) => m.UtilsPage) },
   { path: 'audio', title: 'Audio converter · Morph', loadComponent: () => import('./tools/audio/ui/audio-page').then((m) => m.AudioPage) },
   { path: 'imgedit', title: 'Image editor · Morph', loadComponent: () => import('./tools/imgedit/ui/imgedit-page').then((m) => m.ImgeditPage) },
+  { path: 'gen', title: 'JWT, cron & mock data · Morph', loadComponent: () => import('./tools/gen/ui/gen-page').then((m) => m.GenPage) },
+  { path: 'format', title: 'Formatters & JSON diff · Morph', loadComponent: () => import('./tools/format/ui/format-page').then((m) => m.FormatPage) },
   { path: 'crypto', title: 'Crypto helpers · Morph', loadComponent: () => import('./tools/crypto/ui/crypto-page').then((m) => m.CryptoPage) },
   { path: 'batch', title: 'Batch image converter · Morph', loadComponent: () => import('./tools/batch/ui/batch-page').then((m) => m.BatchPage) },
   { path: 'topdf', title: 'Text to PDF · Morph', loadComponent: () => import('./tools/topdf/ui/topdf-page').then((m) => m.ToPdfPage) },
