@@ -1,0 +1,52 @@
+<header class="head">
+  <h1>Color</h1>
+</header>
+
+<section aria-label="Color">
+  <div class="pane-head"><span>Color (hex, rgb, hsl or oklch)</span></div>
+  <div class="inline">
+    <input type="color" class="picker" aria-label="Pick a color" [value]="parsed().hex" (input)="pick($any($event.target).value)" />
+    <input type="text" aria-label="Color value" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="text()" (ngModelChange)="text.set($event)" />
+  </div>
+</section>
+
+<section aria-label="Formats">
+  @if (parsed().error; as e) {
+    <p class="err" role="alert">{{ e }}</p>
+  } @else {
+    @for (r of parsed().rows; track r[0]) {
+      <div class="row">
+        <span class="key">{{ r[0] }}</span>
+        <span class="value num">{{ r[1] }}</span>
+        <button type="button" class="btn" (click)="copy(r[0], r[1])">{{ copied() === r[0] ? 'Copied' : 'Copy' }}</button>
+      </div>
+    }
+  }
+</section>
+
+<section aria-label="Contrast">
+  <div class="pane-head"><span>Contrast against a background</span>
+    <button type="button" class="btn" (click)="swap()">Swap</button>
+  </div>
+  <div class="inline">
+    <input type="color" class="picker" aria-label="Pick a background" [value]="check()?.bg ?? '#ffffff'" (input)="pickBackground($any($event.target).value)" />
+    <input type="text" aria-label="Background color" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="background()" (ngModelChange)="background.set($event)" />
+  </div>
+  @if (check(); as c) {
+    @if (c.error) {
+      <p class="err" role="alert">{{ c.error }}</p>
+    } @else {
+      <div class="sample" [style.background]="c.bg" [style.color]="c.fg">
+        <span class="big">Large text 24px</span>
+        <span>The quick brown fox jumps over the lazy dog.</span>
+      </div>
+      <p class="ratio num"><strong>{{ c.ratio.toFixed(2) }}</strong> : 1</p>
+      <ul class="badges">
+        <li [class.pass]="c.aaNormal">AA normal text <b>{{ c.aaNormal ? 'Pass' : 'Fail' }}</b></li>
+        <li [class.pass]="c.aaLarge">AA large text <b>{{ c.aaLarge ? 'Pass' : 'Fail' }}</b></li>
+        <li [class.pass]="c.aaaNormal">AAA normal text <b>{{ c.aaaNormal ? 'Pass' : 'Fail' }}</b></li>
+        <li [class.pass]="c.aaaLarge">AAA large text <b>{{ c.aaaLarge ? 'Pass' : 'Fail' }}</b></li>
+      </ul>
+    }
+  }
+</section>

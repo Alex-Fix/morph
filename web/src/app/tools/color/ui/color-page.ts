@@ -1,0 +1,62 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { copyText } from '../../../core/platform/clipboard';
+import { StatsService } from '../../../core/stats/stats.service';
+import { ColorError, contrast, formatColor, parseColor, toHex } from '../domain/color';
+
+@Component({
+  selector: 'app-color-page',
+  imports: [FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './color-page.html',
+  styleUrl: './color-page.scss',
+})
+export class ColorPage {
+  private readonly stats = inject(StatsService);
+
+  protected readonly text = signal('#0066cc');
+  protected readonly background = signal('#ffffff');
+  protected readonly copied = signal<string | null>(null);
+
+  protected readonly parsed = computed(() => {
+    try {
+      const rgb = parseColor(this.text());
+      const f = formatColor(rgb);
+      return { rgb, hex: f.hex, rows: [['HEX', f.hex], ['RGB', f.rgb], ['HSL', f.hsl], ['OKLCH', f.oklch]] as [string, string][], error: null as string | null };
+    } catch (e) {
+      return { rgb: null, hex: '#000000', rows: [] as [string, string][], error: e instanceof ColorError ? e.message : 'Something went wrong.' };
+    }
+  });
+
+  protected readonly check = computed(() => {
+    const fg = this.parsed().rgb;
+    if (!fg) return null;
+    try {
+      const bg = parseColor(this.background());
+      return { bg: toHex(bg), fg: toHex(fg), ...contrast(fg, bg), error: null as string | null };
+    } catch {
+      return { bg: '#ffffff', fg: '#000000', ratio: 0, aaNormal: false, aaLarge: false, aaaNormal: false, aaaLarge: false, error: 'The background is not a color I understand.' as string | null };
+    }
+  });
+
+  protected pick(hex: string) {
+    this.text.set(hex);
+  }
+
+  protected pickBackground(hex: string) {
+    this.background.set(hex);
+  }
+
+  protected swap() {
+    const t = this.text();
+    this.text.set(this.background());
+    this.background.set(t);
+  }
+
+  protected async copy(key: string, value: string) {
+    await copyText(value);
+    this.copied.set(key);
+    setTimeout(() => this.copied.set(null), 1500);
+    void this.stats.record({ tool: 'color', converter: key.toLowerCase(), inputExt: 'txt', sizeBytes: value.length });
+  }
+}

@@ -1,0 +1,34 @@
+<header class="head">
+  <h1>UUID &amp; ULID</h1>
+  <div class="controls">
+    <div class="segmented" role="group" aria-label="Kind">
+      @for (k of kinds; track k.id) {
+        <button type="button" [attr.aria-pressed]="kind() === k.id" (click)="setKind(k.id)">{{ k.label }}</button>
+      }
+    </div>
+  </div>
+</header>
+
+<div class="controls">
+  <label class="field">How many
+    <input type="number" inputmode="numeric" min="1" [max]="maxCount" [ngModel]="count()" (ngModelChange)="setCount($event)" />
+  </label>
+  <label class="check"><input type="checkbox" [ngModel]="uppercase()" (ngModelChange)="setUppercase($event)" /> Uppercase</label>
+  @if (kind() !== 'ulid') {
+    <label class="check"><input type="checkbox" [ngModel]="hyphens()" (ngModelChange)="setHyphens($event)" /> Hyphens</label>
+  }
+  <button type="button" class="btn primary" (click)="regenerate()">Generate again</button>
+</div>
+
+<section aria-label="Result">
+  <div class="pane-head"><span>{{ ids().length }} {{ ids().length === 1 ? 'id' : 'ids' }}</span>
+    <button type="button" class="btn" (click)="copy()">{{ copied() ? 'Copied' : 'Copy all' }}</button>
+  </div>
+  <pre class="num" aria-live="polite">{{ text() }}</pre>
+</section>
+
+@if (created(); as c) {
+  <p class="hint">These carry the time they were made ({{ c.toISOString() }}), so they sort in creation order. They are generated here with your browser's random number generator and never leave this device.</p>
+} @else {
+  <p class="hint">Generated here with your browser's random number generator. Nothing leaves this device.</p>
+}

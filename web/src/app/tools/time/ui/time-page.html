@@ -1,0 +1,56 @@
+<header class="head">
+  <h1>Time &amp; cron</h1>
+  <div class="controls">
+    <div class="segmented" role="group" aria-label="Mode">
+      <button type="button" [attr.aria-pressed]="mode() === 'time'" (click)="mode.set('time')">Timestamp</button>
+      <button type="button" [attr.aria-pressed]="mode() === 'cron'" (click)="mode.set('cron')">Cron</button>
+    </div>
+  </div>
+</header>
+
+@if (mode() === 'time') {
+  <section aria-label="Input">
+    <div class="pane-head"><span>Unix timestamp or date</span>
+      <button type="button" class="btn" (click)="useNow()">Now</button>
+    </div>
+    <input type="text" aria-label="Timestamp or date" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="input()" (ngModelChange)="input.set($event)" placeholder="1700000000 or 2026-12-13T10:30:00Z" />
+  </section>
+  <section aria-label="Result">
+    @if (instant().error; as e) {
+      <p class="err" role="alert">{{ e }}</p>
+    } @else {
+      @for (r of instant().rows; track r.label) {
+        <div class="row">
+          <span class="key">{{ r.label }}</span>
+          <span class="value num">{{ r.value }}</span>
+          <button type="button" class="btn" (click)="copy(r.label, r.value)">{{ copied() === r.label ? 'Copied' : 'Copy' }}</button>
+        </div>
+      }
+      <p class="hint">Read as {{ instant().source === 'seconds' ? 'seconds' : instant().source === 'milliseconds' ? 'milliseconds' : instant().source === 'now' ? 'the current time' : 'a date' }}. Your time zone is {{ zone }}.</p>
+    }
+  </section>
+} @else {
+  <section aria-label="Input">
+    <div class="pane-head"><span>Cron expression (minute hour day month weekday)</span></div>
+    <input type="text" aria-label="Cron expression" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="cron()" (ngModelChange)="cron.set($event)" placeholder="*/15 9-17 * * 1-5" />
+  </section>
+  <section aria-label="Result">
+    @if (schedule().error; as e) {
+      <p class="err" role="alert">{{ e }}</p>
+    } @else {
+      <div class="row"><span class="key">Meaning</span><span class="value">{{ schedule().text }}</span></div>
+      <div class="pane-head"><span>Next {{ schedule().runs.length }} runs</span>
+        <label class="check"><input type="checkbox" [ngModel]="utc()" (ngModelChange)="utc.set($event)" /> Show in UTC</label>
+      </div>
+      @for (r of schedule().runs; track r.iso) {
+        <div class="row">
+          <span class="value num">{{ r.label }}</span>
+          <button type="button" class="btn" (click)="copy(r.iso, r.iso)">{{ copied() === r.iso ? 'Copied' : 'Copy ISO' }}</button>
+        </div>
+      } @empty {
+        <p class="hint">This never runs in the next few years (for example 31 February).</p>
+      }
+      <p class="hint">Standard 5-field cron. Lists (1,15), ranges (9-17), steps (*/10), month and weekday names, and @daily-style shortcuts work. When both day-of-month and weekday are set, either one matches.</p>
+    }
+  </section>
+}
