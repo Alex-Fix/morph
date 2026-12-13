@@ -207,6 +207,11 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); -web
 /* One visible keyboard focus ring everywhere; components only add to it, never remove it. */
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
+/* File pickers wrapped in a label stay in the tab order (a [hidden] input is not focusable); the label shows the ring. */
+label input[type='file'][hidden] { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip-path: inset(50%); pointer-events: none; }
+label:has(> input[type='file']:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
+label { position: relative; }
+
 @media (forced-colors: active) {
   :focus-visible { outline-color: Highlight; }
   .btn, input, select, textarea, pre, .box { border: 1px solid ButtonText; }
