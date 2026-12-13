@@ -7,7 +7,8 @@ async function open(blob: Blob): Promise<PDFDocument> {
   try {
     return await PDFDocument.load(await blob.arrayBuffer());
   } catch (e) {
-    if (e instanceof EncryptedPDFError) {
+    // pdf-lib's error class does not survive its ES5 build, so instanceof alone misses it.
+    if (e instanceof EncryptedPDFError || (e instanceof Error && /is encrypted/i.test(e.message))) {
       throw new ToolError('This PDF is password-protected. Remove the password and try again.', 'pdf_encrypted');
     }
     throw new ToolError('This file is not a valid PDF, or it is damaged.', 'pdf_invalid');

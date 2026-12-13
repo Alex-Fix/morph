@@ -1,4 +1,4 @@
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, degrees } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { runPdf } from './pdf-ops';
 
@@ -25,5 +25,15 @@ describe('organize', () => {
     const out = await runPdf({ op: 'organize', file: await sample(2), ranges: null, rotate: 270, reverse: false });
     const doc = await PDFDocument.load(out.files[0].bytes);
     expect(doc.getPages().map((p) => p.getRotation().angle)).toEqual([270, 270]);
+  });
+  it('adds to an existing rotation, repeats pages, and combines options', async () => {
+    const doc = await PDFDocument.create();
+    doc.addPage([100, 200]).setRotation(degrees(90));
+    doc.addPage([101, 200]);
+    const file = new Blob([(await doc.save()) as BlobPart]);
+    const out = await runPdf({ op: 'organize', file, ranges: [{ from: 1, to: 1 }, { from: 1, to: 2 }], rotate: 270, reverse: true });
+    const res = await PDFDocument.load(out.files[0].bytes);
+    expect(res.getPages().map((p) => p.getWidth())).toEqual([101, 100, 100]);
+    expect(res.getPages().map((p) => p.getRotation().angle)).toEqual([270, 0, 0]);
   });
 });

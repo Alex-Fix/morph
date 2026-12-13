@@ -47,13 +47,14 @@
     </section>
     <section class="controls" [attr.aria-label]="mode() === 'split' ? 'Split settings' : 'Page settings'">
       <label class="field">
-        <span>{{ mode() === 'split' ? 'Pages to extract' : 'Pages to keep, in the order you want them (empty = all)' }}</span>
+        <span>{{ mode() === 'split' ? 'Pages to extract' : 'Pages to keep, in order' }}</span>
         <input type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="1-3, 5, 8-"
           [value]="rangeText()" (input)="setRanges($any($event.target).value)"
           [attr.aria-invalid]="rangeError() ? 'true' : null" aria-describedby="range-help" />
       </label>
-      <p id="range-help" class="hint" [class.bad]="rangeError()">{{ rangeError() ?? (mode() === 'split' ? 'Pages and ranges separated by commas. 8- means page 8 to the end.' : 'For example 3, 1-2, 5- puts page 3 first and leaves out the rest. Leave out a page to delete it.') }}</p>
+      <p id="range-help" class="hint" [class.bad]="rangeError()">{{ rangeError() ?? (mode() === 'split' ? 'Pages and ranges separated by commas. 8- means page 8 to the end.' : 'Leave empty to keep every page. For example 3, 1-2, 5- puts page 3 first and leaves out the rest; a page you leave out is deleted.') }}</p>
       @if (mode() === 'organize') {
+        <span class="hint">Rotate every page:</span>
         <div class="seg" role="radiogroup" aria-label="Rotate pages">
           @for (r of rotations; track r.id) {
             <button type="button" role="radio" [attr.aria-checked]="rotation() === r.id" [class.on]="rotation() === r.id" (click)="setRotation(r.id)">{{ r.label }}</button>

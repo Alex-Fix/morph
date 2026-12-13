@@ -38,9 +38,9 @@ export class PdfPage {
   protected readonly reverse = signal(false);
   protected readonly rotations: readonly { id: Rotation; label: string }[] = [
     { id: 0, label: 'None' },
-    { id: 90, label: '90° right' },
+    { id: 90, label: '90° clockwise' },
     { id: 180, label: '180°' },
-    { id: 270, label: '90° left' },
+    { id: 270, label: '90° counter-clockwise' },
   ];
   protected readonly splitMode = signal<'separate' | 'single'>('separate');
   protected readonly downloads = signal<Download[]>([]);
@@ -117,6 +117,8 @@ export class PdfPage {
   protected clearSplit() {
     this.splitSource.set(null);
     this.rangeText.set('');
+    this.rotation.set(0);
+    this.reverse.set(false);
     this.error.set(null);
     this.clearDownloads();
   }
@@ -152,6 +154,8 @@ export class PdfPage {
           if (split) {
             this.splitSource.set(entry);
             this.rangeText.set('');
+            this.rotation.set(0);
+            this.reverse.set(false);
           } else {
             this.entries.update((l) => [...l, entry]);
           }
