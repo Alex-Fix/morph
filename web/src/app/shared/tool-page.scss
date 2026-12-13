@@ -44,3 +44,9 @@ label.btn:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
 .pre { white-space: pre-wrap; }
 input[type='password'] { height: 36px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: 14px ui-monospace, Menlo, monospace; max-width: 420px; }
 @media (hover: none) and (pointer: coarse) { input[type='password'] { height: 44px; font-size: 16px; } }
+.list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 12px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); font-size: 13px; }
+.list .name { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.list .size { color: var(--text-2); }
+.list .state { color: var(--text-2); min-width: 80px; }
+.list .state.bad { color: var(--bad); }
