@@ -35,4 +35,4 @@ h2 { margin: 0 0 8px; font-size: 17px; }
 @media (max-width: 560px) { .list li { flex-wrap: wrap; } }
 
 /* Narrow screens: let long file names wrap instead of shrinking to nothing next to the buttons. */
-@media (max-width: 480px) { .name { white-space: normal; overflow-wrap: anywhere; } .list li { flex-wrap: wrap; } .list li .name { flex-basis: calc(100% - 60px); } }
+@media (max-width: 480px) { .name { white-space: normal; overflow-wrap: anywhere; } .list li .name { flex-basis: calc(100% - 60px); } }

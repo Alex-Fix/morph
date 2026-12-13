@@ -1,4 +1,4 @@
-.shell { --topbar-h: 64px; display: flex; flex-wrap: wrap; align-content: flex-start; min-height: 100vh; }
+.shell { --topbar-h: 64px; display: flex; flex-wrap: wrap; align-content: flex-start; min-height: 100vh; min-height: 100dvh; }
 nav { flex: 0 0 248px; box-sizing: border-box; padding: 20px 12px; background: var(--sidebar); border-right: 1px solid var(--sidebar-border); display: flex; flex-direction: column; gap: 18px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 17px; font-weight: 600; letter-spacing: -0.2px; color: var(--text); text-decoration: none; }
 .logo { width: 28px; height: 28px; border-radius: 7px; background: var(--text); color: var(--bg); font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; }
@@ -16,13 +16,13 @@ main > :not(router-outlet) { flex: 1; }
   main { padding: 20px max(16px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   nav { display: none; flex-basis: 100%; border-right: 0; padding-top: 8px; }
   /* The open menu is a panel under the top bar with its own scroll, so it never pushes the page down. */
-  nav.open { display: flex; position: fixed; z-index: 9; left: 0; right: 0; bottom: 0; top: calc(var(--topbar-h) + env(safe-area-inset-top)); overflow-y: auto; overscroll-behavior: contain; border-bottom: 1px solid var(--sidebar-border); padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+  nav.open { display: flex; position: fixed; z-index: 9; left: 0; right: 0; bottom: 0; top: calc(var(--topbar-h) + env(safe-area-inset-top)); overflow-y: auto; overscroll-behavior: contain; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); border-bottom: 1px solid var(--sidebar-border); padding-bottom: max(20px, env(safe-area-inset-bottom)); }
   nav .item { padding: 12px 10px; }
   nav .brand { display: none; }
   .shell > .topbar { display: flex; }
 }
 .foot { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }
 .version { padding: 0 10px; font-size: 12px; color: var(--muted); }
-.topbar { display: none; flex: 0 0 100%; box-sizing: border-box; height: calc(var(--topbar-h) + env(safe-area-inset-top)); align-items: center; justify-content: space-between; padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); background: var(--sidebar); border-bottom: 1px solid var(--sidebar-border); position: sticky; top: 0; z-index: 10; }
+.topbar { display: none; flex: 0 0 100%; box-sizing: border-box; min-height: calc(var(--topbar-h) + env(safe-area-inset-top)); align-items: center; justify-content: space-between; padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); background: var(--sidebar); border-bottom: 1px solid var(--sidebar-border); position: sticky; top: 0; z-index: 10; }
 .menu { font: inherit; font-size: 15px; font-weight: 600; color: var(--link); background: none; border: 0; padding: 8px 4px; min-height: 44px; cursor: pointer; }
 .menu:focus-visible { outline: 3px solid var(--focus); border-radius: 8px; }
