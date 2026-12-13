@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { StatsService } from '../../../core/stats/stats.service';
 import { RunOptions, ToolAbortedError } from '../../../core/tool-runner/tool-runner';
 import { PageRange } from '../domain/page-ranges';
-import { PdfOutput } from '../domain/pdf-job';
+import { PdfOutput, Rotation } from '../domain/pdf-job';
 import { PDF_RUNNER } from '../infrastructure/pdf-runner';
 
 @Injectable()
@@ -25,8 +25,12 @@ export class PdfToolService {
     return this.report('split', file.size, () => this.runner.run({ op: 'split', file, ranges, mode }, options));
   }
 
+  async organize(file: Blob, ranges: PageRange[] | null, rotate: Rotation, reverse: boolean, options?: RunOptions): Promise<PdfOutput> {
+    return this.report('organize', file.size, () => this.runner.run({ op: 'organize', file, ranges, rotate, reverse }, options));
+  }
+
   /** Only tool, converter, extensions and total byte size are reported. */
-  private async report(converter: 'merge' | 'split', sizeBytes: number, run: () => Promise<PdfOutput>) {
+  private async report(converter: 'merge' | 'split' | 'organize', sizeBytes: number, run: () => Promise<PdfOutput>) {
     const base = { tool: 'pdf', converter, inputExt: 'pdf', outputExt: 'pdf', sizeBytes };
     try {
       const out = await run();

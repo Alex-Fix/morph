@@ -1,4 +1,4 @@
-import { EncryptedPDFError, PDFDocument } from 'pdf-lib';
+import { EncryptedPDFError, PDFDocument, degrees } from 'pdf-lib';
 import { ToolError } from '../../../core/tool-runner/tool-runner';
 import { indicesOf } from '../domain/page-ranges';
 import { PdfJob, PdfOutput } from '../domain/pdf-job';
@@ -7,7 +7,8 @@ async function open(blob: Blob): Promise<PDFDocument> {
   try {
     return await PDFDocument.load(await blob.arrayBuffer());
   } catch (e) {
-    if (e instanceof EncryptedPDFError) {
+    // pdf-lib's error class does not survive its ES5 build, so instanceof alone misses it.
+    if (e instanceof EncryptedPDFError || (e instanceof Error && /is encrypted/i.test(e.message))) {
       throw new ToolError('This PDF is password-protected. Remove the password and try again.', 'pdf_encrypted');
     }
     throw new ToolError('This file is not a valid PDF, or it is damaged.', 'pdf_invalid');
@@ -36,6 +37,18 @@ export async function runPdf(job: PdfJob, progress: (f: number) => void = () => 
         pages.forEach((p) => out.addPage(p));
         progress((i + 1) / job.files.length);
       }
+      return { files: [await save(out)] };
+    }
+    case 'organize': {
+      const src = await open(job.file);
+      let idx = job.ranges ? job.ranges.flatMap(indicesOf) : src.getPageIndices();
+      if (job.reverse) idx = [...idx].reverse();
+      const out = await PDFDocument.create();
+      const pages = await out.copyPages(src, idx);
+      pages.forEach((p) => {
+        if (job.rotate) p.setRotation(degrees((((p.getRotation().angle + job.rotate) % 360) + 360) % 360));
+        out.addPage(p);
+      });
       return { files: [await save(out)] };
     }
     case 'split': {
