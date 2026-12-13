@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { parseTheme, THEME_KEY, ThemeService } from './theme.service';
+import { parseTheme, THEME_KEY, THEMES, ThemeService } from './theme.service';
 
 describe('theme', () => {
   beforeEach(() => { localStorage.clear(); document.documentElement.removeAttribute('data-theme'); });
@@ -60,5 +60,30 @@ describe('theme extras', () => {
     service.set('dark');
     expect(service.choice()).toBe('dark');
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+  });
+});
+
+describe('theme palettes', () => {
+  beforeEach(() => { localStorage.clear(); document.documentElement.removeAttribute('data-theme'); TestBed.resetTestingModule(); });
+  afterEach(() => { localStorage.clear(); document.documentElement.removeAttribute('data-theme'); document.head.querySelectorAll('meta[name=theme-color]').forEach((m) => m.remove()); });
+
+  it('accepts every listed theme and nothing else', () => {
+    for (const t of THEMES) expect(parseTheme(t.id)).toBe(t.id);
+    expect(THEMES.map((t) => t.id)).toEqual(['auto', 'light', 'dark', 'midnight', 'paper', 'forest']);
+    expect(parseTheme('sepia')).toBe('auto');
+  });
+
+  it('applies a new theme, saves it and paints the browser toolbar', () => {
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.content = '#f5f5f7';
+    document.head.appendChild(meta);
+    const s = TestBed.inject(ThemeService);
+    s.set('forest');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('forest');
+    expect(localStorage.getItem(THEME_KEY)).toBe('forest');
+    expect(meta.content).toBe('#0b130f');
+    s.set('auto');
+    expect(meta.content).toBe('#f5f5f7');
   });
 });
