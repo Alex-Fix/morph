@@ -1,4 +1,5 @@
 <div class="shell" [class.has-update]="update.ready() || update.broken()">
+  <a class="skip" href="#main" (click)="skipToMain($event)">Skip to content</a>
   <header class="topbar">
     <a class="brand" routerLink="/" (click)="menuOpen.set(false)"><span class="logo">M</span><span>Morph</span></a>
     <button type="button" class="menu" [attr.aria-expanded]="menuOpen()" aria-controls="tools-nav" (click)="menuOpen.set(!menuOpen())">
@@ -40,7 +41,7 @@
       <button type="button" class="star" [attr.data-id]="t.id" [class.on]="prefs.isFavorite(t.id)" [attr.aria-pressed]="prefs.isFavorite(t.id)" [attr.aria-label]="'Favorite: ' + t.name" [attr.title]="!prefs.isFavorite(t.id) && prefs.atLimit() ? 'You can have up to 24 favorites' : null" [disabled]="!prefs.isFavorite(t.id) && prefs.atLimit()" (click)="toggleFavorite(t.id, !!fav)"><span aria-hidden="true">{{ prefs.isFavorite(t.id) ? '★' : '☆' }}</span></button>
     </div>
   </ng-template>
-  <main [attr.inert]="menuOpen() ? '' : null"><router-outlet /></main>
+  <main id="main" tabindex="-1" [attr.inert]="menuOpen() ? '' : null"><router-outlet /></main>
 </div>
 @if (update.broken()) {
   <div class="update" role="alert">

@@ -4,7 +4,7 @@ h1 { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 700; letter-spa
 h2 { margin: 0 0 8px; font-size: 17px; }
 .sub { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
 .num { font-variant-numeric: tabular-nums; }
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; box-sizing: border-box; padding: 0 20px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); font: 14px var(--font); color: var(--text); cursor: pointer; text-decoration: none; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; box-sizing: border-box; padding: 0 20px; border-radius: 10px; border: 1px solid var(--control-border); background: var(--surface); font: 14px var(--font); color: var(--text); cursor: pointer; text-decoration: none; }
 .btn:disabled, .icon:disabled { opacity: 0.4; cursor: default; }
 .btn:focus-visible, .seg button:focus-visible, .icon:focus-visible, .field input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .btn.primary { background: var(--link); border-color: var(--link); color: var(--on-link); font-weight: 600; }
@@ -27,7 +27,7 @@ h2 { margin: 0 0 8px; font-size: 17px; }
 .icon:hover:not(:disabled) { background: var(--fill); }
 .controls { display: flex; flex-direction: column; gap: 12px; }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; max-width: 420px; }
-.field input { min-height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); font: 16px var(--font); }
+.field input { min-height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid var(--control-border); font: 16px var(--font); }
 .field input[aria-invalid='true'] { border-color: var(--bad-text); }
 .status { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; padding: 12px 16px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); font-size: 13px; color: var(--text-2); }
 .results ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }

@@ -57,6 +57,12 @@ export class App implements OnInit {
   }
 
   /** Close the menu when a tool is chosen, but not when tapping padding, labels or the theme picker. */
+  protected skipToMain(ev: Event) {
+    ev.preventDefault();
+    this.menuOpen.set(false);
+    this.doc.getElementById('main')?.focus();
+  }
+
   protected onNavClick(ev: Event) {
     if ((ev.target as HTMLElement).closest('a')) this.menuOpen.set(false);
   }

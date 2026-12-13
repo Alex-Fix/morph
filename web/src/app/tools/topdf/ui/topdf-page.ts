@@ -1,3 +1,4 @@
+import { NOT_TEXT, looksBinary } from '../../../core/files/text-guard';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { StatsService } from '../../../core/stats/stats.service';
@@ -68,7 +69,12 @@ export class ToPdfPage {
       return;
     }
     try {
-      this.text.set(await f.text());
+      const text = await f.text();
+      if (looksBinary(text)) {
+        this.error.set(NOT_TEXT);
+        return;
+      }
+      this.text.set(text);
     } catch {
       this.error.set('That file could not be read.');
       return;
