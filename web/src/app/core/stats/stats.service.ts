@@ -1,3 +1,4 @@
+import { randomId } from '../platform/random-id';
 import { DOCUMENT, Injectable, InjectionToken, inject, signal } from '@angular/core';
 import { APP_VERSION_VALUE } from '../version/app-version';
 import { IndexedDbOutboxStore, OutboxStore } from './outbox-store';
@@ -129,7 +130,7 @@ export class StatsService {
   private toEvent(r: UsageReport): StatsEvent {
     const failed = r.error !== undefined;
     return {
-      eventId: crypto.randomUUID(),
+      eventId: randomId(),
       installId: this.installId(),
       occurredAt: new Date().toISOString(),
       tool: r.tool,
@@ -149,10 +150,10 @@ export class StatsService {
   private installId(): string {
     try {
       let id = localStorage.getItem(INSTALL_KEY);
-      if (!id) localStorage.setItem(INSTALL_KEY, (id = crypto.randomUUID()));
+      if (!id) localStorage.setItem(INSTALL_KEY, (id = randomId()));
       return id;
     } catch {
-      return crypto.randomUUID();
+      return randomId();
     }
   }
 }
