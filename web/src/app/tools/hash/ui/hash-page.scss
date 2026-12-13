@@ -11,7 +11,7 @@ section { display: flex; flex-direction: column; gap: 8px; }
 .btn { height: 30px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); font: 13px var(--font); color: var(--text); cursor: pointer; flex: none; }
 textarea, pre, .filebox { margin: 0; box-sizing: border-box; padding: 16px; border-radius: 14px; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); background: var(--surface); }
 textarea { min-height: 180px; resize: vertical; border: 1px solid var(--border); outline: 0; }
-textarea:focus-visible { box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.35); }
+textarea:focus-visible { box-shadow: 0 0 0 3px var(--focus-soft); }
 pre { min-height: 120px; overflow: auto; white-space: pre-wrap; word-break: break-all; box-shadow: inset 0 0 0 1px var(--hairline-2); }
 .filebox { box-shadow: inset 0 0 0 1px var(--hairline-2); }
 .row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }

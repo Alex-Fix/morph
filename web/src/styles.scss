@@ -3,6 +3,9 @@
   --text-2: #d1d1d6;
   --muted: #98989d;
   --link: #4da3ff;
+  --on-link: #04182e;
+  --focus: rgba(77, 163, 255, 0.75);
+  --focus-soft: rgba(77, 163, 255, 0.45);
   --fill: #2c2c2e;
   --border: #3a3a3c;
   --ok: #30d158;
@@ -38,6 +41,9 @@
   --text-2: #3a3a3c;
   --muted: #6e6e73;
   --link: #0066cc;
+  --on-link: #ffffff;
+  --focus: var(--focus);
+  --focus-soft: var(--focus-soft);
   --fill: #e3e3e8;
   --border: #d1d1d6;
   --ok: #1e8e3e;
