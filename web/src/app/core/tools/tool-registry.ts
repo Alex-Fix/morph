@@ -21,6 +21,7 @@ export const TOOLS: readonly ToolInfo[] = [
   { id: 'time', name: 'Time & cron', group: 'Developer', glyph: 'T', color: '#8e5a00', ready: true, description: 'Convert Unix timestamps and dates, and see what a cron expression means and when it runs next.' },
   { id: 'color', name: 'Color', group: 'Developer', glyph: 'Aa', color: '#c2185b', ready: true, description: 'Convert HEX, RGB, HSL and OKLCH, and check text contrast against WCAG.' },
   { id: 'yaml', name: 'YAML ⇄ JSON', group: 'Developer', glyph: 'YML', color: '#4a5bd0', ready: true, description: 'Convert YAML to JSON and back, with clear errors that point to the line.' },
+  { id: 'text', name: 'Text tools', group: 'Utilities', glyph: 'Tx', color: '#2f6f4f', ready: true, description: 'Compare two texts line by line, test a regular expression, change letter case, and count words.' },
 ];
 
 export const GROUPS = ['Data', 'Images', 'Documents', 'Media', 'Utilities', 'Developer'] as const;

@@ -1,0 +1,97 @@
+<header class="head">
+  <h1>Text tools</h1>
+  <div class="controls">
+    <div class="segmented" role="group" aria-label="Tool">
+      @for (m of modes; track m.id) {
+        <button type="button" [attr.aria-pressed]="mode() === m.id" (click)="setMode(m.id)">{{ m.label }}</button>
+      }
+    </div>
+  </div>
+</header>
+
+@switch (mode()) {
+  @case ('diff') {
+    <div class="panes">
+      <section aria-label="Original"><div class="pane-head"><span>Original</span></div>
+        <textarea aria-label="Original text" spellcheck="false" [ngModel]="left()" (ngModelChange)="left.set($event)"></textarea></section>
+      <section aria-label="Changed"><div class="pane-head"><span>Changed</span></div>
+        <textarea aria-label="Changed text" spellcheck="false" [ngModel]="right()" (ngModelChange)="right.set($event)"></textarea></section>
+    </div>
+    <section aria-label="Differences" aria-live="polite">
+      @if (diff().error; as e) {
+        <p class="err" role="alert">{{ e }}</p>
+      } @else {
+        <div class="pane-head"><span>{{ diff().added }} added, {{ diff().removed }} removed</span></div>
+        @if (diff().lines.length) {
+          <div class="diff" role="group" aria-label="Line differences">
+            @for (l of diff().lines; track $index) {
+              <div [class]="l.kind">
+                <span class="n" aria-hidden="true">{{ l.a ?? '' }}</span><span class="n" aria-hidden="true">{{ l.b ?? '' }}</span>
+                <span class="t"><span class="sr-only">{{ l.kind === 'add' ? 'Added: ' : l.kind === 'del' ? 'Removed: ' : '' }}</span>{{ l.kind === 'add' ? '+ ' : l.kind === 'del' ? '- ' : '  ' }}{{ l.text }}</span>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="hint">Paste text on both sides to compare it line by line.</p>
+        }
+      }
+    </section>
+  }
+  @case ('regex') {
+    <section aria-label="Pattern">
+      <div class="pane-head"><span>Pattern (JavaScript syntax)</span></div>
+      <div class="pat"><span aria-hidden="true">/</span>
+        <input type="text" aria-label="Regular expression" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="pattern()" (ngModelChange)="pattern.set($event)" placeholder="(\d+)-(\d+)" />
+        <span aria-hidden="true">/</span></div>
+      <div class="flags">
+        <label class="check"><input type="checkbox" [ngModel]="hasFlag('i')" (ngModelChange)="setFlag('i', $event)" /> Ignore case (i)</label>
+        <label class="check"><input type="checkbox" [ngModel]="hasFlag('m')" (ngModelChange)="setFlag('m', $event)" /> Multiline (m)</label>
+        <label class="check"><input type="checkbox" [ngModel]="hasFlag('s')" (ngModelChange)="setFlag('s', $event)" /> Dot matches newline (s)</label>
+        <label class="check"><input type="checkbox" [ngModel]="hasFlag('u')" (ngModelChange)="setFlag('u', $event)" /> Unicode (u)</label>
+      </div>
+    </section>
+    <section aria-label="Test text"><div class="pane-head"><span>Test text</span></div>
+      <textarea aria-label="Test text" spellcheck="false" [ngModel]="sample()" (ngModelChange)="sample.set($event)"></textarea></section>
+    <section aria-label="Matches" aria-live="polite">
+      @if (regex().error; as e) {
+        <p class="err" role="alert">{{ e }}</p>
+      } @else {
+        <div class="pane-head"><span>{{ regex().matches.length }}{{ regex().truncated ? '+' : '' }} {{ regex().matches.length === 1 ? 'match' : 'matches' }}</span></div>
+        <div class="matches">
+          @for (m of regex().matches; track $index) {
+            <div class="row">
+              <span class="key">At {{ m.index }}</span>
+              <span class="value num">{{ m.text === '' ? '(empty)' : m.text }}@for (g of m.groups; track $index) { <br />Group {{ $index + 1 }}: {{ g }} }</span>
+            </div>
+          }
+        </div>
+        @if (regex().truncated) { <p class="hint">Showing the first 500 matches.</p> }
+      }
+    </section>
+  }
+  @case ('case') {
+    <section aria-label="Input"><div class="pane-head"><span>Text</span></div>
+      <textarea aria-label="Text to convert" spellcheck="false" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea></section>
+    <div class="pills" role="group" aria-label="Case">
+      @for (c of cases; track c.id) {
+        <button type="button" class="btn" [attr.aria-pressed]="kind() === c.id" (click)="kind.set(c.id)">{{ c.label }}</button>
+      }
+    </div>
+    <section aria-label="Result"><div class="pane-head"><span>Result</span>
+      <button type="button" class="btn" (click)="copy(converted())">{{ copied() ? 'Copied' : 'Copy' }}</button></div>
+      <pre aria-live="polite">{{ converted() }}</pre></section>
+  }
+  @case ('count') {
+    <section aria-label="Input"><div class="pane-head"><span>Text</span></div>
+      <textarea aria-label="Text to count" spellcheck="false" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea></section>
+    <section class="count" aria-label="Counts" aria-live="polite">
+      <div class="stat"><b>{{ counts().words }}</b><span>Words</span></div>
+      <div class="stat"><b>{{ counts().characters }}</b><span>Characters</span></div>
+      <div class="stat"><b>{{ counts().charactersNoSpaces }}</b><span>Without spaces</span></div>
+      <div class="stat"><b>{{ counts().lines }}</b><span>Lines</span></div>
+      <div class="stat"><b>{{ counts().sentences }}</b><span>Sentences</span></div>
+      <div class="stat"><b>{{ counts().readingMinutes }} min</b><span>Reading time</span></div>
+    </section>
+  }
+}
+<p class="hint">Everything runs on this device. Your text is never uploaded.</p>

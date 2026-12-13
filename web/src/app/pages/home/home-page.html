@@ -6,12 +6,13 @@
 <section class="about" aria-label="About Morph">
   <div><div class="p-title">Private by design</div><div class="p-text">Conversion runs locally with WebAssembly and web workers. There are no accounts and no ads.</div></div>
   <div><div class="p-title">Works offline</div><div class="p-text">Install Morph as an app. The tools you have used keep working without a connection.</div></div>
-  <div><div class="p-title">Everyday tools</div><div class="p-text">Images, PDFs, video, JSON and CSV today, with more tools to come.</div></div>
+  <div><div class="p-title">Everyday tools</div><div class="p-text">Images, PDFs, video, JSON, CSV, developer and text tools, with more to come.</div></div>
 </section>
 
 <h2>All tools</h2>
-<section class="grid" aria-label="Tools">
-  @for (t of tools; track t.id) {
+<input class="search" type="search" aria-label="Search tools" placeholder="Search tools" autocomplete="off" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+<section class="grid" aria-label="Tools" aria-live="polite">
+  @for (t of tools(); track t.id) {
     @if (t.ready) {
       <a class="card" [routerLink]="['/', t.id]">
         <div class="top"><div class="icon" [style.background]="t.color">{{ t.glyph }}</div><span class="pill ready">Ready</span></div>
@@ -25,6 +26,8 @@
         <div class="desc">{{ t.description }}</div>
       </div>
     }
+  } @empty {
+    <p class="none">No tool matches “{{ query() }}”.</p>
   }
 </section>
 
