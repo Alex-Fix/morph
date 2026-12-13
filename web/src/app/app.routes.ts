@@ -23,6 +23,7 @@ export const routes: Routes = [
   { path: 'imgedit', title: 'Image editor · Morph', loadComponent: () => import('./tools/imgedit/ui/imgedit-page').then((m) => m.ImgeditPage) },
   { path: 'crypto', title: 'Crypto helpers · Morph', loadComponent: () => import('./tools/crypto/ui/crypto-page').then((m) => m.CryptoPage) },
   { path: 'batch', title: 'Batch image converter · Morph', loadComponent: () => import('./tools/batch/ui/batch-page').then((m) => m.BatchPage) },
+  { path: 'topdf', title: 'Text to PDF · Morph', loadComponent: () => import('./tools/topdf/ui/topdf-page').then((m) => m.ToPdfPage) },
   { path: 'privacy', title: 'Privacy · Morph', loadComponent: () => import('./pages/privacy/privacy-page').then((m) => m.PrivacyPage) },
   { path: '**', redirectTo: '' },
 ];

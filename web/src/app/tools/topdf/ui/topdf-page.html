@@ -1,0 +1,41 @@
+<header class="head">
+  <h1>Text to PDF</h1>
+  <label class="btn">Open a .md or .txt file<input type="file" accept=".md,.markdown,.txt,text/plain,text/markdown" (change)="openFile($event)" /></label>
+</header>
+
+<div class="controls">
+  <div class="segmented" role="group" aria-label="Format of the text">
+    <button type="button" [attr.aria-pressed]="source() === 'markdown'" (click)="set(source, 'markdown')">Markdown</button>
+    <button type="button" [attr.aria-pressed]="source() === 'text'" (click)="set(source, 'text')">Plain text</button>
+  </div>
+</div>
+
+<section aria-label="Text">
+  <textarea aria-label="Text to turn into a PDF" spellcheck="false" [ngModel]="text()" (ngModelChange)="set(text, $event)"></textarea>
+</section>
+
+<div class="controls">
+  <label class="field">Page
+    <select [ngModel]="page()" (ngModelChange)="set(page, $event)"><option value="a4">A4</option><option value="letter">Letter</option></select></label>
+  <label class="field">Font
+    <select [ngModel]="family()" (ngModelChange)="set(family, $event)"><option value="sans">Sans-serif</option><option value="serif">Serif</option><option value="mono">Monospace</option></select></label>
+  <label class="field">Text size
+    <select [ngModel]="size()" (ngModelChange)="set(size, +$event)"><option [ngValue]="10">10 pt</option><option [ngValue]="11">11 pt</option><option [ngValue]="12">12 pt</option><option [ngValue]="14">14 pt</option></select></label>
+  <label class="check"><input type="checkbox" [ngModel]="pageNumbers()" (ngModelChange)="set(pageNumbers, $event)" /> Page numbers</label>
+</div>
+
+<div class="controls">
+  <button type="button" class="btn primary" [disabled]="busy()" (click)="make()">{{ busy() ? 'Making PDF…' : 'Make PDF' }}</button>
+</div>
+
+@if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
+@if (result(); as r) {
+  <div class="row" aria-live="polite">
+    <span class="value num">{{ r.pages }} {{ r.pages === 1 ? 'page' : 'pages' }} · {{ bytes(r.size) }}</span>
+    <a class="btn primary" [href]="r.url" download="document.pdf">Download PDF</a>
+  </div>
+  @if (r.replaced > 0) {
+    <p class="hint" role="status">{{ r.replaced }} {{ r.replaced === 1 ? 'character' : 'characters' }} ({{ r.examples.join(' ') }}) cannot be drawn with the built-in PDF fonts and {{ r.replaced === 1 ? 'was' : 'were' }} shown as "?". Letters from Latin languages work; Cyrillic, Greek, Asian scripts and emoji do not.</p>
+  }
+}
+<p class="hint">Made on this device. Markdown supports headings, bold, italics, lists, quotes, code blocks and tables. Images are not included; links show their address after the text.</p>
