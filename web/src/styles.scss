@@ -12,3 +12,15 @@
 }
 html, body { margin: 0; }
 body { background: #f5f5f7; color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+
+/*
+ * iOS Safari zooms the page when a text field under 16px gets focus. On touch devices keep fields at 16px.
+ * !important is needed because component styles set their own (smaller) font sizes.
+ */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
