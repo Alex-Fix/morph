@@ -14,6 +14,7 @@ export const routes: Routes = [
   { path: 'time', title: 'Time & cron · Morph', loadComponent: () => import('./tools/time/ui/time-page').then((m) => m.TimePage) },
   { path: 'color', title: 'Color · Morph', loadComponent: () => import('./tools/color/ui/color-page').then((m) => m.ColorPage) },
   { path: 'yaml', title: 'YAML ⇄ JSON · Morph', loadComponent: () => import('./tools/yaml/ui/yaml-page').then((m) => m.YamlPage) },
+  { path: 'text', title: 'Text tools · Morph', loadComponent: () => import('./tools/text/ui/text-page').then((m) => m.TextPage) },
   { path: 'privacy', title: 'Privacy · Morph', loadComponent: () => import('./pages/privacy/privacy-page').then((m) => m.PrivacyPage) },
   { path: '**', redirectTo: '' },
 ];
