@@ -40,3 +40,9 @@ label.btn input[type='file'] { position: absolute; inset: 0; width: 100%; height
 label.btn:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (hover: none) and (pointer: coarse) { .btn, .segmented button { min-height: 44px; } }
+.list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 12px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); font-size: 13px; }
+.list .name { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.list .size { color: var(--text-2); }
+.list .state { color: var(--text-2); min-width: 80px; }
+.list .state.bad { color: var(--bad); }

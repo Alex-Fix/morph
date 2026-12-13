@@ -1,0 +1,166 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { StatsService } from '../../../core/stats/stats.service';
+import { EXT, OutFormat, baseName, formatBytes, limitPixels } from '../../photo/domain/photo';
+import { decode, reencode } from '../../photo/infrastructure/canvas';
+import { buildZip, uniqueNames, ZipError } from '../domain/zip';
+
+interface Entry { file: File; status: 'waiting' | 'working' | 'done' | 'failed'; outSize?: number; error?: string }
+
+const MAX_FILES = 200;
+const MAX_FILE_BYTES = 100 * 1024 * 1024;
+
+@Component({
+  selector: 'app-batch-page',
+  imports: [FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './batch-page.html',
+  styleUrl: '../../../shared/tool-page.scss',
+})
+export class BatchPage {
+  private readonly stats = inject(StatsService);
+  private blobs = new Map<number, { name: string; data: Uint8Array }>();
+  private runId = 0;
+  private zipUrl: string | null = null;
+
+  protected readonly bytes = formatBytes;
+  protected readonly formats: readonly { id: OutFormat; label: string }[] = [
+    { id: 'jpeg', label: 'JPEG' }, { id: 'webp', label: 'WebP' }, { id: 'png', label: 'PNG' },
+  ];
+  protected readonly entries = signal<Entry[]>([]);
+  protected readonly format = signal<OutFormat>('jpeg');
+  protected readonly quality = signal(82);
+  protected readonly maxEdge = signal<number | null>(null);
+  protected readonly note = signal<string | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly zip = signal<{ url: string; name: string; size: number; count: number } | null>(null);
+  protected readonly dragging = signal(false);
+  protected readonly done = computed(() => this.entries().filter((e) => e.status === 'done').length);
+  protected readonly failed = computed(() => this.entries().filter((e) => e.status === 'failed').length);
+  protected readonly lossy = computed(() => this.format() !== 'png');
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      this.runId++;
+      this.revoke();
+    });
+  }
+
+  private revoke() {
+    if (this.zipUrl) URL.revokeObjectURL(this.zipUrl);
+    this.zipUrl = null;
+    this.zip.set(null);
+  }
+
+  protected onPick(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const list = Array.from(input.files ?? []);
+    input.value = '';
+    this.add(list);
+  }
+
+  protected onDrop(ev: DragEvent) {
+    ev.preventDefault();
+    this.dragging.set(false);
+    this.add(Array.from(ev.dataTransfer?.files ?? []));
+  }
+
+  protected onDragOver(ev: DragEvent) {
+    ev.preventDefault();
+    this.dragging.set(true);
+  }
+
+  private add(list: File[]) {
+    if (this.busy()) return;
+    const images = list.filter((f) => f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif|heic|heif)$/i.test(f.name));
+    const ok = images.filter((f) => f.size <= MAX_FILE_BYTES);
+    const notes: string[] = [];
+    if (images.length < list.length) notes.push(`${list.length - images.length} not an image`);
+    if (ok.length < images.length) notes.push(`${images.length - ok.length} over 100 MB`);
+    const room = MAX_FILES - this.entries().length;
+    if (ok.length > room) notes.push(`only ${MAX_FILES} files are allowed`);
+    this.note.set(notes.length ? `Skipped: ${notes.join(', ')}.` : null);
+    if (ok.length === 0) return;
+    this.reset();
+    this.entries.update((e) => [...e, ...ok.slice(0, Math.max(0, room)).map((file) => ({ file, status: 'waiting' as const }))]);
+  }
+
+  protected remove(i: number) {
+    if (this.busy()) return;
+    this.reset();
+    this.entries.update((e) => e.filter((_, k) => k !== i));
+  }
+
+  protected clear() {
+    if (this.busy()) return;
+    this.reset();
+    this.entries.set([]);
+    this.note.set(null);
+  }
+
+  private reset() {
+    this.revoke();
+    this.blobs.clear();
+    this.entries.update((e) => e.map((x) => ({ file: x.file, status: 'waiting' as const })));
+  }
+
+  protected setMaxEdge(v: number | null) {
+    this.maxEdge.set(v === null || String(v) === '' || Number(v) < 1 ? null : Math.min(8192, Math.floor(Number(v))));
+  }
+
+  protected cancel() {
+    this.runId++;
+  }
+
+  protected async run() {
+    if (this.busy() || this.entries().length === 0) return;
+    const id = ++this.runId;
+    this.reset();
+    this.busy.set(true);
+    const format = this.format();
+    const q = this.quality() / 100;
+    const edge = this.maxEdge();
+    const patch = (i: number, p: Partial<Entry>) => this.entries.update((e) => e.map((x, k) => (k === i ? { ...x, ...p } : x)));
+    let total = 0;
+    try {
+      for (let i = 0; i < this.entries().length; i++) {
+        if (id !== this.runId) return;
+        const file = this.entries()[i].file;
+        patch(i, { status: 'working' });
+        try {
+          const d = await decode(file);
+          try {
+            let w = d.width, h = d.height;
+            if (edge && Math.max(w, h) > edge) {
+              const s = edge / Math.max(w, h);
+              w = Math.max(1, Math.round(w * s));
+              h = Math.max(1, Math.round(h * s));
+            }
+            const lim = limitPixels(w, h);
+            const blob = await reencode(d.bitmap, lim.width, lim.height, format, q);
+            const data = new Uint8Array(await blob.arrayBuffer());
+            this.blobs.set(i, { name: `${baseName(file.name)}.${EXT[format]}`, data });
+            total += file.size;
+            patch(i, { status: 'done', outSize: data.length });
+          } finally {
+            d.bitmap.close();
+          }
+        } catch (e) {
+          patch(i, { status: 'failed', error: e instanceof Error ? e.message : 'Could not convert this image.' });
+        }
+      }
+      if (id !== this.runId) return;
+      const ordered = [...this.blobs.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+      if (ordered.length === 0) return;
+      const names = uniqueNames(ordered.map((o) => o.name));
+      const blob = buildZip(ordered.map((o, i) => ({ name: names[i], data: o.data })));
+      this.zipUrl = URL.createObjectURL(blob);
+      this.zip.set({ url: this.zipUrl, name: 'images.zip', size: blob.size, count: ordered.length });
+      void this.stats.record({ tool: 'batch', converter: `images-to-${EXT[format]}`, inputExt: 'img', outputExt: 'zip', sizeBytes: total });
+    } catch (e) {
+      this.note.set(e instanceof ZipError ? e.message : 'Something went wrong.');
+    } finally {
+      if (id === this.runId) this.busy.set(false);
+    }
+  }
+}
