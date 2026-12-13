@@ -5,7 +5,7 @@
       {{ menuOpen() ? 'Close' : 'Menu' }}
     </button>
   </header>
-  <nav id="tools-nav" aria-label="Tools" [class.open]="menuOpen()" (click)="menuOpen.set(false)">
+  <nav id="tools-nav" aria-label="Tools" [class.open]="menuOpen()" (click)="onNavClick($event)">
     <a class="brand" routerLink="/"><span class="logo">M</span><span>Morph</span></a>
     <a class="item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">All tools</a>
     @for (g of groups; track g.name) {
@@ -21,10 +21,10 @@
       </div>
     }
     <div class="foot">
-      <app-theme-switch (click)="$event.stopPropagation()" />
+      <app-theme-switch />
       <a class="item" routerLink="/privacy" routerLinkActive="active">Privacy</a>
       <span class="version num" aria-label="App version">Morph v{{ version }}</span>
     </div>
   </nav>
-  <main><router-outlet /></main>
+  <main [attr.inert]="menuOpen() ? '' : null"><router-outlet /></main>
 </div>

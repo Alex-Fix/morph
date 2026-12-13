@@ -197,3 +197,11 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); -web
     font-size: 16px !important;
   }
 }
+
+/* Touch devices: every button, select and link-button is at least 44px tall (Apple's minimum tap target). */
+@media (hover: none) and (pointer: coarse) {
+  .btn, select, .segmented button, th button { min-height: 44px !important; }
+  label.link, button.link { display: inline-flex; align-items: center; min-height: 44px; }
+  label.search, label.row { min-height: 44px; box-sizing: border-box; }
+  label.indent, label.level { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
+}
