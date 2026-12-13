@@ -1,4 +1,4 @@
-<div class="shell">
+<div class="shell" [class.has-update]="update.ready() || update.broken()">
   <header class="topbar">
     <a class="brand" routerLink="/" (click)="menuOpen.set(false)"><span class="logo">M</span><span>Morph</span></a>
     <button type="button" class="menu" [attr.aria-expanded]="menuOpen()" aria-controls="tools-nav" (click)="menuOpen.set(!menuOpen())">
@@ -8,12 +8,20 @@
   <nav id="tools-nav" aria-label="Tools" [class.open]="menuOpen()" (click)="onNavClick($event)">
     <a class="brand" routerLink="/"><span class="logo">M</span><span>Morph</span></a>
     <a class="item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">All tools</a>
+    @if (favoriteTools().length) {
+      <div class="group" role="group" aria-label="Favorite tools">
+        <div class="label">Favorites</div>
+        @for (t of favoriteTools(); track t.id) {
+          <ng-container *ngTemplateOutlet="row; context: { $implicit: t, fav: true }" />
+        }
+      </div>
+    }
     @for (g of groups; track g.name) {
       <div class="group">
         <div class="label">{{ g.name }}</div>
         @for (t of g.tools; track t.id) {
           @if (t.ready) {
-            <a class="item" [routerLink]="['/', t.id]" routerLinkActive="active">{{ t.name }}</a>
+            <ng-container *ngTemplateOutlet="row; context: { $implicit: t }" />
           } @else {
             <span class="item soon" aria-disabled="true">{{ t.name }}</span>
           }
@@ -26,5 +34,26 @@
       <span class="version num" aria-label="App version">Morph v{{ version }}</span>
     </div>
   </nav>
+  <ng-template #row let-t let-fav="fav">
+    <div class="row">
+      <a class="item" [routerLink]="['/', t.id]" routerLinkActive="active">{{ t.name }}</a>
+      <button type="button" class="star" [attr.data-id]="t.id" [class.on]="prefs.isFavorite(t.id)" [attr.aria-pressed]="prefs.isFavorite(t.id)" [attr.aria-label]="'Favorite: ' + t.name" [attr.title]="!prefs.isFavorite(t.id) && prefs.atLimit() ? 'You can have up to 24 favorites' : null" [disabled]="!prefs.isFavorite(t.id) && prefs.atLimit()" (click)="toggleFavorite(t.id, !!fav)"><span aria-hidden="true">{{ prefs.isFavorite(t.id) ? '★' : '☆' }}</span></button>
+    </div>
+  </ng-template>
   <main [attr.inert]="menuOpen() ? '' : null"><router-outlet /></main>
+</div>
+@if (update.broken()) {
+  <div class="update" role="alert">
+    <span>Morph needs to reload to keep working.</span>
+    <button type="button" (click)="update.apply()">Reload</button>
+  </div>
+}
+<div role="status">
+  @if (update.ready() && !update.broken()) {
+    <div class="update">
+      <span>A new version of Morph is ready.</span>
+      <button type="button" class="primary" (click)="update.apply()">Reload</button>
+      <button type="button" (click)="update.dismiss()">Later</button>
+    </div>
+  }
 </div>
