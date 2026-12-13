@@ -62,11 +62,17 @@ export class ToPdfPage {
     const f = input.files?.[0];
     input.value = '';
     if (!f) return;
+    this.changed();
     if (f.size > MAX_FILE) {
       this.error.set('That file is too large (limit 2 MB).');
       return;
     }
-    this.text.set(await f.text());
+    try {
+      this.text.set(await f.text());
+    } catch {
+      this.error.set('That file could not be read.');
+      return;
+    }
     this.source.set(/\.(md|markdown)$/i.test(f.name) ? 'markdown' : 'text');
     this.changed();
   }
@@ -77,16 +83,17 @@ export class ToPdfPage {
     this.revoke();
     this.error.set(null);
     this.busy.set(true);
+    const input = this.text();
     try {
-      const r = await makePdf(this.text(), { source: this.source(), family: this.family(), size: this.size(), page: this.page(), pageNumbers: this.pageNumbers() });
+      const r = await makePdf(input, { source: this.source(), family: this.family(), size: this.size(), page: this.page(), pageNumbers: this.pageNumbers() });
       if (id !== this.run) return;
       this.url = URL.createObjectURL(new Blob([r.bytes], { type: 'application/pdf' }));
       this.result.set({ url: this.url, pages: r.pages, size: r.bytes.length, replaced: r.replaced, examples: r.examples });
-      void this.stats.record({ tool: 'topdf', converter: `${this.source() === 'markdown' ? 'markdown' : 'text'}-to-pdf`, inputExt: this.source() === 'markdown' ? 'md' : 'txt', outputExt: 'pdf', sizeBytes: this.text().length });
+      void this.stats.record({ tool: 'topdf', converter: `${this.source() === 'markdown' ? 'markdown' : 'text'}-to-pdf`, inputExt: this.source() === 'markdown' ? 'md' : 'txt', outputExt: 'pdf', sizeBytes: input.length });
     } catch (e) {
       if (id !== this.run) return;
       this.error.set(e instanceof ToolError ? e.message : 'Could not make this PDF.');
-      if (!(e instanceof ToolError)) void this.stats.record({ tool: 'topdf', converter: 'text-to-pdf', inputExt: 'txt', outputExt: 'pdf', sizeBytes: this.text().length, error: e });
+      if (!(e instanceof ToolError)) void this.stats.record({ tool: 'topdf', converter: 'text-to-pdf', inputExt: 'txt', outputExt: 'pdf', sizeBytes: input.length, error: e });
     } finally {
       if (id === this.run) this.busy.set(false);
     }

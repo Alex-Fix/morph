@@ -81,22 +81,27 @@ export function wrap(runs: readonly Run[], size: number, maxWidth: number, measu
     const font = scaleFont ? scaleFont(w.font) : w.font;
     const width = measure(w.text, font, size);
     if (w.space) {
-      if (x > 0) push(w.text, font, width);
+      // Indentation at the start of a source line is kept; a space that would start a wrapped line is dropped.
+      if (x > 0 || lines.length === 0) push(w.text, font, width);
       continue;
     }
     if (x + width > maxWidth && x > 0) flush();
     if (width <= maxWidth) { push(w.text, font, width); continue; }
     // A single word wider than the line is cut into pieces.
     let piece = '';
+    let pieceW = 0;
     for (const ch of Array.from(w.text)) {
-      if (measure(piece + ch, font, size) > maxWidth && piece) {
-        push(piece, font, measure(piece, font, size));
+      const cw = measure(ch, font, size);
+      if (pieceW + cw > maxWidth && piece) {
+        push(piece, font, pieceW);
         flush();
         piece = '';
+        pieceW = 0;
       }
       piece += ch;
+      pieceW += cw;
     }
-    if (piece) push(piece, font, measure(piece, font, size));
+    if (piece) push(piece, font, pieceW);
   }
   flush();
   return lines.length ? lines : [[]];
@@ -139,7 +144,7 @@ export function layout(blocks: readonly Block[], o: LayoutOptions): PPage[] {
         gap(size * 0.7);
         if (!room(size * LINE * Math.min(lines.length, 2) + o.size * LINE)) newPage(); // keep with what follows
         place(lines, size, 0);
-        cursor += size * 0.25;
+        cursor += size * 0.45;
         break;
       }
       case 'paragraph':
@@ -147,9 +152,10 @@ export function layout(blocks: readonly Block[], o: LayoutOptions): PPage[] {
         cursor += o.size * 0.6;
         break;
       case 'item': {
-        const indent = b.depth * 18 + 16;
+        const markerW = b.marker ? o.measure(b.marker, 'regular', o.size) : 0;
+        const indent = b.depth * 18 + Math.max(16, markerW + 7);
         const lines = wrap(b.runs, o.size, textW - indent, o.measure);
-        if (b.marker) lines[0] = [{ text: b.marker, font: 'regular', size: o.size, x: -14 }, ...lines[0]];
+        if (b.marker) lines[0] = [{ text: b.marker, font: 'regular', size: o.size, x: -(markerW + 4) }, ...lines[0]];
         place(lines, o.size, indent);
         cursor += o.size * 0.25;
         break;

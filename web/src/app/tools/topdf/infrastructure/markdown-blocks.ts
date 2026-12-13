@@ -2,8 +2,17 @@ import type { Token, Tokens } from 'marked';
 import { ToolError } from '../../../core/tool-runner/tool-runner';
 import { Block, FontKey, Run } from '../domain/layout';
 
-const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' };
-const decode = (s: string) => s.replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (m) => ENTITIES[m] ?? m);
+const NAMED: Record<string, string> = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', copy: '©', reg: '®', trade: '™', mdash: '—', ndash: '–', hellip: '…',
+  laquo: '«', raquo: '»', ldquo: '“', rdquo: '”', lsquo: '‘', rsquo: '’', euro: '€', bull: '•', middot: '·', deg: '°', times: '×', pound: '£', yen: '¥', cent: '¢',
+};
+/** Decodes character references in prose in one pass, so "&amp;lt;" becomes "&lt;". Code is never decoded. */
+const decode = (s: string) =>
+  s.replace(/&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|([a-zA-Z]+));/g, (m, dec, hex, name) => {
+    if (name) return NAMED[name] ?? m;
+    const cp = dec ? Number(dec) : parseInt(hex, 16);
+    return cp > 0 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff) ? String.fromCodePoint(cp) : m;
+  });
 
 const MAX_DEPTH = 20;
 
@@ -19,7 +28,7 @@ export function inline(tokens: readonly Token[] | undefined, bold = false, itali
       case 'strong': out.push(...inline((t as Tokens.Strong).tokens, true, italic, depth + 1)); break;
       case 'em': out.push(...inline((t as Tokens.Em).tokens, bold, true, depth + 1)); break;
       case 'del': out.push(...inline((t as Tokens.Del).tokens, bold, italic, depth + 1)); break;
-      case 'codespan': out.push({ text: decode((t as Tokens.Codespan).text), font: 'code' }); break;
+      case 'codespan': out.push({ text: (t as Tokens.Codespan).text, font: 'code' }); break;
       case 'br': out.push({ text: '\n', font: 'regular' }); break;
       case 'link': {
         const l = t as Tokens.Link;
@@ -44,9 +53,16 @@ export function inline(tokens: readonly Token[] | undefined, bold = false, itali
 function tableLines(t: Tokens.Table): string[] {
   const cell = (c: Tokens.TableCell) => inline(c.tokens).map((r) => r.text).join('').replace(/\s+/g, ' ');
   const rows = [t.header.map(cell), ...t.rows.map((r) => r.map(cell))];
-  const n = Math.max(...rows.map((r) => r.length));
-  const widths = Array.from({ length: n }, (_, i) => Math.min(28, Math.max(...rows.map((r) => (r[i] ?? '').length))));
-  const fmt = (r: string[]) => widths.map((w, i) => (r[i] ?? '').slice(0, w).padEnd(w)).join(' | ').trimEnd();
+  let n = 0;
+  for (const r of rows) if (r.length > n) n = r.length;
+  const cap = Math.max(6, Math.floor((78 - 3 * (n - 1)) / n)); // keeps a row within one line of the page
+  const widths: number[] = Array.from({ length: n }, () => 0);
+  for (const r of rows) for (let i = 0; i < n; i++) widths[i] = Math.min(cap, Math.max(widths[i], Array.from(r[i] ?? '').length));
+  const fit = (s: string, w: number) => {
+    const chars = Array.from(s);
+    return (chars.length > w ? chars.slice(0, w - 1).join('') + '…' : s).padEnd(w);
+  };
+  const fmt = (r: string[]) => widths.map((w, i) => fit(r[i] ?? '', w)).join(' | ').trimEnd();
   return [fmt(rows[0]), widths.map((w) => '-'.repeat(w)).join('-+-'), ...rows.slice(1).map(fmt)];
 }
 
@@ -80,7 +96,7 @@ export function blocksFrom(tokens: readonly Token[], depth = 0, quote = false): 
         });
         break;
       }
-      case 'code': out.push({ kind: 'code', lines: decode((t as Tokens.Code).text).split(/\r?\n/) }); break;
+      case 'code': out.push({ kind: 'code', lines: (t as Tokens.Code).text.split(/\r?\n/) }); break;
       case 'blockquote': out.push(...blocksFrom((t as Tokens.Blockquote).tokens, depth + 1, true)); break;
       case 'hr': out.push({ kind: 'rule' }); break;
       case 'table': out.push({ kind: 'code', lines: tableLines(t as Tokens.Table) }); break;

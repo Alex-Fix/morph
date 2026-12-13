@@ -28,6 +28,19 @@ describe('markdown to blocks', () => {
     expect(r.map((x) => x.text).join('')).toBe('site (https://example.com) [image: pic]');
     expect(blocks('<div>hello <b>there</b></div>\n')[0]).toMatchObject({ kind: 'paragraph' });
   });
+  it('shows code literally and decodes entities only in prose', () => {
+    const b = blocks('```\n&amp; <a>\n```\n\nuse `a &lt; b` &copy; &#169; &amp;lt; &#x41;\n');
+    expect((b[0] as { lines: string[] }).lines[0]).toBe('&amp; <a>');
+    const text = (b[1] as { runs: { text: string }[] }).runs.map((r) => r.text).join('');
+    expect(text).toContain('a &lt; b');
+    expect(text).toContain('© © &lt; A');
+  });
+  it('fits wide tables on the page and marks cut cells', () => {
+    const wide = '| a | b | c |\n|--|--|--|\n| ' + 'x'.repeat(60) + ' | y | z |\n';
+    const lines = (blocks(wide)[0] as { lines: string[] }).lines;
+    for (const l of lines) expect(l.length).toBeLessThanOrEqual(80);
+    expect(lines[2]).toContain('…');
+  });
   it('turns absurd nesting into a clear error', async () => {
     await expect(markdownBlocks('>'.repeat(20000) + ' x')).rejects.toThrow(/nested/);
   });
@@ -42,7 +55,9 @@ describe('cleanText', () => {
     expect(r.examples).toEqual(['é', '日', '本', '😀']);
   });
   it('turns odd spaces into spaces and drops invisible characters', () => {
-    expect(cleanText('a b​c\u0000d\r\ne', ascii).text).toBe('a bcd\ne');
+    expect(cleanText('a\u00a0b\u200bc\u0000d\r\ne', ascii).text).toBe('a bcd\ne');
+    expect(cleanText('co\u00adop', () => true).text).toBe('coop'); // soft hyphen
+    expect(cleanText('e\u0301', (cp) => cp === 0xe9 || cp < 0x80).text).toBe('é'); // composed first
   });
 });
 
@@ -62,6 +77,9 @@ describe('makePdf', () => {
     expect(r.examples).toContain('П');
     expect(r.examples).not.toContain('é');
     expect(r.examples).not.toContain('€');
+  });
+  it('rejects input that has nothing to print', async () => {
+    await expect(makePdf('<!-- only a comment -->', base)).rejects.toThrow(/nothing/i);
   });
   it('rejects empty and huge input', async () => {
     await expect(makePdf('  ', base)).rejects.toThrow();

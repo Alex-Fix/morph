@@ -29,8 +29,9 @@
 </div>
 
 @if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
+<div class="sr-only" role="status">{{ busy() ? 'Making the PDF' : result() ? 'The PDF is ready' : '' }}</div>
 @if (result(); as r) {
-  <div class="row" aria-live="polite">
+  <div class="row">
     <span class="value num">{{ r.pages }} {{ r.pages === 1 ? 'page' : 'pages' }} · {{ bytes(r.size) }}</span>
     <a class="btn primary" [href]="r.url" download="document.pdf">Download PDF</a>
   </div>

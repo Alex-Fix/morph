@@ -24,10 +24,10 @@ export function cleanText(text: string, canDraw: (cp: number) => boolean): { tex
   let replaced = 0;
   const examples: string[] = [];
   let out = '';
-  for (const ch of text.replace(/\r\n?/g, '\n').replace(/\t/g, '    ')) {
+  for (const ch of text.normalize('NFC').replace(/\r\n?/g, '\n').replace(/\t/g, '    ')) {
     const cp = ch.codePointAt(0)!;
-    if (ch === '\n' || (cp >= 0x20 && cp !== 0x7f && canDraw(cp))) out += ch;
-    else if (cp === 0xa0 || cp === 0x202f || cp === 0x2007) out += ' ';
+    if (cp === 0xa0 || cp === 0x202f || cp === 0x2007) out += ' ';
+    else if (ch === '\n' || (cp >= 0x20 && cp !== 0x7f && cp !== 0xad && canDraw(cp))) out += ch;
     else if (cp === 0xad || cp === 0x200b || cp === 0x200d || cp === 0xfe0f || (cp >= 0x200e && cp <= 0x200f) || cp < 0x20 || cp === 0x7f) continue;
     else {
       out += '?';
@@ -73,14 +73,31 @@ export async function makePdf(input: string, o: PdfOptions): Promise<PdfResult> 
     return r.text;
   };
 
+  // Widths are the sum of each character's width, because drawText does not apply kerning pairs.
+  const widths = new Map<string, number>();
+  const measure = (t: string, font: FontKey, size: number) => {
+    let sum = 0;
+    for (const ch of t) {
+      const key = `${font}${ch}`;
+      let cw = widths.get(key);
+      if (cw === undefined) {
+        cw = fonts[font].widthOfTextAtSize(ch, 1);
+        widths.set(key, cw);
+      }
+      sum += cw;
+    }
+    return sum * size;
+  };
+
   let blocks: Block[];
   if (o.source === 'markdown') blocks = mapBlocks(await markdownBlocks(input), clean);
-  else blocks = [{ kind: 'plain', lines: clean(input).split('\n'), font: o.family === 'mono' ? 'regular' : 'regular' }];
+  else blocks = [{ kind: 'plain', lines: clean(input).split('\n'), font: 'regular' }];
 
+  if (!blocks.some((b) => b.kind !== 'rule')) throw new ToolError('There is nothing to print in that text.', 'empty');
   const [w, h] = PAGE[o.page];
   let pages: PPage[];
   try {
-    pages = layout(blocks, { width: w, height: h, margin: 56, size: o.size, footer: o.pageNumbers, measure: (t, font, size) => fonts[font].widthOfTextAtSize(t, size) });
+    pages = layout(blocks, { width: w, height: h, margin: 56, size: o.size, footer: o.pageNumbers, measure });
   } catch (e) {
     if (e instanceof LayoutError) throw new ToolError(e.message, 'too_many_pages');
     throw e;

@@ -22,6 +22,10 @@ describe('wrap', () => {
     expect(lines.map(textOf)).toEqual(['a b', 'c']);
     expect(lines[0][0].font).toBe('bold');
   });
+  it('keeps indentation at the start of a source line but not on wrapped lines', () => {
+    expect(wrap([{ text: '    indented', font: 'regular' }], 10, 200, measure).map(textOf)).toEqual(['    indented']);
+    expect(wrap([{ text: 'aaa bbb ccc', font: 'regular' }], 10, 40, measure).map(textOf)).toEqual(['aaa bbb', 'ccc']);
+  });
   it('returns one empty line for empty text', () => {
     expect(wrap([{ text: '', font: 'regular' }], 10, 50, measure)).toEqual([[]]);
   });
@@ -38,6 +42,11 @@ describe('layout', () => {
     const pages = layout(blocks, opts);
     const withTitle = pages.find((pg) => pg.lines.some((l) => textOf(l) === 'Title'))!;
     expect(withTitle.lines.some((l) => textOf(l) === 'after')).toBe(true);
+  });
+  it('gives long list numbers room so they do not touch the text', () => {
+    const [pg] = layout([{ kind: 'item', depth: 0, marker: '1000.', runs: [{ text: 'item', font: 'regular' }] }], opts);
+    const [m, t] = pg.lines[0].segs;
+    expect(m.x + measure(m.text, 'regular', 10)).toBeLessThan(t.x);
   });
   it('puts list markers to the left and indents the text', () => {
     const [pg] = layout([{ kind: 'item', depth: 1, marker: '-', runs: [{ text: 'item', font: 'regular' }] }], opts);
