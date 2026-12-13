@@ -15,6 +15,7 @@ export const TOOLS: readonly ToolInfo[] = [
   { id: 'image', name: 'Image converter', group: 'Images', glyph: 'IMG', color: '#7a3fc9', ready: true, description: 'Convert between PNG, JPEG and WebP, right in your browser.' },
   { id: 'pdf', name: 'PDF merge & split', group: 'Documents', glyph: 'PDF', color: '#c62d3b', ready: true, description: 'Merge several PDFs into one, or pull pages and ranges out into new files.' },
   { id: 'photo', name: 'Image toolkit', group: 'Images', glyph: 'Px', color: '#a0408c', ready: true, description: 'Resize and compress photos, remove hidden location and camera data, or combine images into a PDF.' },
+  { id: 'docs', name: 'Document converters', group: 'Documents', glyph: 'Doc', color: '#3f6fb5', ready: true, description: 'Turn Word files and Markdown into clean HTML, and convert between CSV and JSON.' },
   { id: 'video', name: 'Video converter', group: 'Media', glyph: 'MP4', color: '#00757f', ready: true, description: 'Change the format or size of a video with ffmpeg.' },
   { id: 'hash', name: 'Hash, Base64 & JWT', group: 'Utilities', glyph: '#', color: '#b25e00', ready: true, description: 'SHA hashes of text or files, Base64 and URL encoding, and a JWT decoder.' },
   { id: 'qr', name: 'QR code', group: 'Utilities', glyph: 'QR', color: '#636366', ready: true, description: 'Turn text or a link into a QR code you can save as PNG or SVG.' },
