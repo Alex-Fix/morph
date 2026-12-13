@@ -71,5 +71,14 @@ describe('cron', () => {
     expect(explain(parseCron('30 9 * * 1-5'))).toBe('At 09:30, on Mon–Fri');
     expect(explain(parseCron('0 0 1 */3 *'))).toBe('At 00:00, on day 1 of the month, in Jan, Apr, Jul, Oct');
     expect(explain(parseCron('* * * * *'))).toBe('Every minute, every day');
+    expect(explain(parseCron('*/15 9-17 * * 1-5'))).toBe('Every 15 minutes, 09:00–17:59, on Mon–Fri');
+    expect(explain(parseCron('*/1 * * * *'))).toBe('Every minute, every day');
+  });
+
+  it('treats a leading * as "any" and rejects odd ranges', () => {
+    const runs = nextRuns(parseCron('0 0 */2 * 1'), new Date('2026-12-01T01:00:00Z'), 1, true); // */2 dom AND Monday
+    expect(runs[0].getUTCDay()).toBe(1);
+    expect(() => parseCron('1-2-3 * * * *')).toThrow(/not a valid range/);
+    expect(() => parseCron('- * * * *')).toThrow(CronError);
   });
 });

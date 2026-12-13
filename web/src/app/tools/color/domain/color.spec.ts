@@ -15,6 +15,10 @@ describe('color', () => {
     expect(() => parseColor('banana')).toThrow(ColorError);
     expect(() => parseColor('rgb(300, 0, 0)')).toThrow(ColorError);
     expect(() => parseColor('#12')).toThrow(ColorError);
+    expect(() => parseColor('hsl(foo, 50%, 50%)')).toThrow(ColorError);
+    expect(() => parseColor('oklch(x 0.1 20)')).toThrow(ColorError);
+    expect(parseColor('hsl(210, 100%, 150%)')).toEqual({ r: 255, g: 255, b: 255 });
+    expect(toHex(parseColor('hsl(0, 0%, -20%)'))).toBe('#000000');
   });
 
   it('matches known conversions', () => {

@@ -8,3 +8,4 @@
 .badges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
 .badges li { display: flex; justify-content: space-between; gap: 8px; padding: 10px 14px; border-radius: 12px; background: var(--bad-bg); color: var(--bad-text); font-size: 13px; }
 .badges li.pass { background: var(--ok-bg); color: var(--ok-text); }
+.picker:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

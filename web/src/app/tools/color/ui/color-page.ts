@@ -39,6 +39,11 @@ export class ColorPage {
     }
   });
 
+  /** Round down, so 2.995 does not read as a passing 3.00. */
+  protected ratioText(r: number): string {
+    return (Math.floor(r * 100) / 100).toFixed(2);
+  }
+
   protected pick(hex: string) {
     this.text.set(hex);
   }

@@ -42,11 +42,15 @@ export class IdsPage {
   }
 
   protected setKind(k: IdKind) {
+    // ULIDs are canonically uppercase; UUIDs lowercase.
+    if (k === 'ulid') this.uppercase.set(true);
+    else if (this.kind() === 'ulid') this.uppercase.set(false);
     this.kind.set(k);
     this.regenerate();
   }
 
-  protected setCount(n: number) {
+  protected setCount(n: number | null) {
+    if (n === null || String(n) === '') return; // let the box be cleared while typing
     this.count.set(clampCount(Number(n)));
     this.regenerate();
   }

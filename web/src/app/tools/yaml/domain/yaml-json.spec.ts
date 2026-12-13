@@ -31,12 +31,18 @@ describe('yaml-json', () => {
     expect(JSON.parse(yamlToJson(y).text)).toEqual({ a: 1, list: [1, 2], s: 'x: y' });
   });
 
+  it('applies merge keys and refuses huge input', () => {
+    const r = yamlToJson('base: &b {x: 1}\nchild:\n  <<: *b\n  y: 2\n');
+    expect(JSON.parse(r.text).child).toEqual({ x: 1, y: 2 });
+    expect(() => yamlToJson('a'.repeat(1_000_001))).toThrow(/too large/);
+  });
+
   it('reports invalid JSON', () => {
     expect(() => jsonToYaml('{nope')).toThrow(/Not valid JSON/);
   });
 
   it('limits alias expansion', () => {
     const bomb = 'a: &a [1,2,3,4,5,6,7,8,9]\n' + Array.from({ length: 150 }, (_, i) => `k${i}: *a`).join('\n');
-    expect(() => yamlToJson(bomb)).toThrow();
+    expect(() => yamlToJson(bomb)).toThrow(/alias/i);
   });
 });

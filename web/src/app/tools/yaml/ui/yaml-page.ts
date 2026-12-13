@@ -37,7 +37,7 @@ export class YamlPage {
     // Carry the current result over as the new input so flipping the switch round-trips.
     const r = this.result();
     this.direction.set(d);
-    this.input.set(r.text || (d === 'yaml-to-json' ? SAMPLE_YAML : SAMPLE_JSON));
+    this.input.set(r.text || (this.input().trim() ? this.input() : d === 'yaml-to-json' ? SAMPLE_YAML : SAMPLE_JSON));
   }
 
   protected async copy() {

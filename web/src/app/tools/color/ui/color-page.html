@@ -10,7 +10,7 @@
   </div>
 </section>
 
-<section aria-label="Formats">
+<section aria-label="Formats" aria-live="polite">
   @if (parsed().error; as e) {
     <p class="err" role="alert">{{ e }}</p>
   } @else {
@@ -18,7 +18,7 @@
       <div class="row">
         <span class="key">{{ r[0] }}</span>
         <span class="value num">{{ r[1] }}</span>
-        <button type="button" class="btn" (click)="copy(r[0], r[1])">{{ copied() === r[0] ? 'Copied' : 'Copy' }}</button>
+        <button type="button" class="btn" [attr.aria-label]="'Copy ' + r[0]" (click)="copy(r[0], r[1])">{{ copied() === r[0] ? 'Copied' : 'Copy' }}</button>
       </div>
     }
   }
@@ -40,7 +40,7 @@
         <span class="big">Large text 24px</span>
         <span>The quick brown fox jumps over the lazy dog.</span>
       </div>
-      <p class="ratio num"><strong>{{ c.ratio.toFixed(2) }}</strong> : 1</p>
+      <p class="ratio num" aria-live="polite"><strong>{{ ratioText(c.ratio) }}</strong> : 1</p>
       <ul class="badges">
         <li [class.pass]="c.aaNormal">AA normal text <b>{{ c.aaNormal ? 'Pass' : 'Fail' }}</b></li>
         <li [class.pass]="c.aaLarge">AA large text <b>{{ c.aaLarge ? 'Pass' : 'Fail' }}</b></li>

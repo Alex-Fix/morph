@@ -15,7 +15,7 @@
     </div>
     <input type="text" aria-label="Timestamp or date" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="input()" (ngModelChange)="input.set($event)" placeholder="1700000000 or 2026-12-13T10:30:00Z" />
   </section>
-  <section aria-label="Result">
+  <section aria-label="Result" aria-live="polite">
     @if (instant().error; as e) {
       <p class="err" role="alert">{{ e }}</p>
     } @else {
@@ -23,7 +23,7 @@
         <div class="row">
           <span class="key">{{ r.label }}</span>
           <span class="value num">{{ r.value }}</span>
-          <button type="button" class="btn" (click)="copy(r.label, r.value)">{{ copied() === r.label ? 'Copied' : 'Copy' }}</button>
+          <button type="button" class="btn" [attr.aria-label]="'Copy ' + r.label" (click)="copy(r.label, r.value)">{{ copied() === r.label ? 'Copied' : 'Copy' }}</button>
         </div>
       }
       <p class="hint">Read as {{ instant().source === 'seconds' ? 'seconds' : instant().source === 'milliseconds' ? 'milliseconds' : instant().source === 'now' ? 'the current time' : 'a date' }}. Your time zone is {{ zone }}.</p>
@@ -34,7 +34,7 @@
     <div class="pane-head"><span>Cron expression (minute hour day month weekday)</span></div>
     <input type="text" aria-label="Cron expression" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="cron()" (ngModelChange)="cron.set($event)" placeholder="*/15 9-17 * * 1-5" />
   </section>
-  <section aria-label="Result">
+  <section aria-label="Result" aria-live="polite">
     @if (schedule().error; as e) {
       <p class="err" role="alert">{{ e }}</p>
     } @else {
@@ -45,7 +45,7 @@
       @for (r of schedule().runs; track r.iso) {
         <div class="row">
           <span class="value num">{{ r.label }}</span>
-          <button type="button" class="btn" (click)="copy(r.iso, r.iso)">{{ copied() === r.iso ? 'Copied' : 'Copy ISO' }}</button>
+          <button type="button" class="btn" [attr.aria-label]="'Copy ' + r.iso" (click)="copy(r.iso, r.iso)">{{ copied() === r.iso ? 'Copied' : 'Copy ISO' }}</button>
         </div>
       } @empty {
         <p class="hint">This never runs in the next few years (for example 31 February).</p>

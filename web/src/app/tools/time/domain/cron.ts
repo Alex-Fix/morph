@@ -34,7 +34,9 @@ function parseField(raw: string, min: number, max: number, label: string, names:
       lo = min;
       hi = max;
     } else if (range.includes('-')) {
-      const [a, b] = range.split('-');
+      const bounds = range.split('-');
+      if (bounds.length !== 2 || !bounds[0] || !bounds[1]) throw new CronError(`"${part}" is not a valid range.`);
+      const [a, b] = bounds;
       lo = num(a, names, offset, label);
       hi = num(b, names, offset, label);
     } else {
@@ -49,7 +51,7 @@ function parseField(raw: string, min: number, max: number, label: string, names:
     if (lo < min || hi > top || lo > hi) throw new CronError(`The ${label} field accepts ${min}-${max}; "${part}" is out of range.`);
     for (let v = lo; v <= hi; v += step) values.add(dow && v === 7 ? 0 : v);
   }
-  return { raw, values, any: raw === '*' || (min === 0 && /^\*\/1$/.test(raw)) };
+  return { raw, values, any: raw.startsWith('*') };
 }
 
 export function parseCron(input: string): Cron {
@@ -124,15 +126,19 @@ export function describe(c: Cron): string {
   const h = c.hour;
   const mStep = /^\*\/(\d+)$/.exec(m.raw);
   let time: string;
+  const hv = [...h.values].sort((x, y) => x - y);
+  const hourSpan = h.values.size < 24 && hv[hv.length - 1] - hv[0] + 1 === hv.length ? `${pad(hv[0])}:00–${pad(hv[hv.length - 1])}:59` : null;
   if (m.values.size === 60 && h.values.size === 24) time = 'Every minute';
-  else if (mStep && h.values.size === 24) time = `Every ${mStep[1]} minutes`;
+  else if (m.values.size === 60 && hourSpan) time = `Every minute, ${hourSpan}`;
+  else if (mStep && Number(mStep[1]) > 1 && h.values.size === 24) time = `Every ${mStep[1]} minutes`;
+  else if (mStep && Number(mStep[1]) > 1 && hourSpan) time = `Every ${mStep[1]} minutes, ${hourSpan}`;
   else if (m.values.size === 1 && h.values.size === 24) time = `At minute ${[...m.values][0]} of every hour`;
   else if (m.values.size === 1 && h.values.size <= 6) {
     const mm = [...m.values][0];
     time = 'At ' + [...h.values].sort((a, b) => a - b).map((x) => `${pad(x)}:${pad(mm)}`).join(', ');
   } else {
     const hours = h.values.size === 24 ? 'every hour' : `hour ${names(h.values, String)}`;
-    time = `At minute ${m.values.size === 60 ? 'every' : names(m.values, String)}, ${hours}`;
+    time = `At minute ${names(m.values, String)}, ${hours}`;
   }
   const parts: string[] = [];
   if (!c.dom.any && !c.dow.any) parts.push(`on day ${names(c.dom.values, String)} of the month or on ${names(c.dow.values, (n) => cap(DAYS[n]))}`);

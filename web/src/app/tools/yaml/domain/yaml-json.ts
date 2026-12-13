@@ -10,18 +10,31 @@ export class ConvertError extends Error {
 
 export interface Converted { text: string; documents: number }
 
+export const MAX_INPUT = 1_000_000;
+
+function guard(source: string) {
+  if (source.length > MAX_INPUT) throw new ConvertError('That is too large to convert here (over 1 MB of text).');
+}
+
 export function yamlToJson(source: string, indent = 2): Converted {
-  const docs = parseAllDocuments(source);
+  guard(source);
+  const docs = parseAllDocuments(source, { merge: true });
   for (const d of docs) {
     const e = d.errors[0];
     if (e) throw fromYaml(e);
   }
-  const values = docs.map((d) => d.toJS({ maxAliasCount: 100 })).filter((v, i) => !(docs.length > 1 && v === null && i === docs.length - 1));
+  let values: unknown[];
+  try {
+    values = docs.map((d) => d.toJS({ maxAliasCount: 100 })).filter((v, i) => !(docs.length > 1 && v === null && i === docs.length - 1));
+  } catch (e) {
+    throw new ConvertError(/alias/i.test((e as Error).message) ? 'Too many aliases: this looks like an alias bomb, so it was not expanded.' : `Could not convert: ${(e as Error).message}`);
+  }
   const out = values.length === 1 ? values[0] : values;
   return { text: JSON.stringify(out ?? null, null, indent), documents: Math.max(values.length, 1) };
 }
 
 export function jsonToYaml(source: string): Converted {
+  guard(source);
   let value: unknown;
   try {
     value = JSON.parse(source);

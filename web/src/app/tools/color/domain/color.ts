@@ -24,11 +24,16 @@ export function parseColor(input: string): Rgb {
     if (v.every((x) => x >= 0 && x <= 255)) return { r: v[0], g: v[1], b: v[2] };
   }
   a = args('hsla?');
-  if (a && a.length >= 3) return hslToRgb(parseFloat(a[0]), n(a[1], 1) / (a[1].endsWith('%') ? 1 : 100), n(a[2], 1) / (a[2].endsWith('%') ? 1 : 100));
+  if (a && a.length >= 3) return checked(hslToRgb(parseFloat(a[0]), n(a[1], 1) / (a[1].endsWith('%') ? 1 : 100), n(a[2], 1) / (a[2].endsWith('%') ? 1 : 100)));
   a = args('oklch');
-  if (a && a.length >= 3) return oklchToRgb(n(a[0], 1), parseFloat(a[1]), parseFloat(a[2]));
-  m = null;
+  if (a && a.length >= 3) return checked(oklchToRgb(n(a[0], 1), parseFloat(a[1]), parseFloat(a[2])));
   throw new ColorError('Use a color like #0066cc, rgb(0, 102, 204), hsl(210, 100%, 40%) or oklch(0.52 0.17 255).');
+}
+
+/** Rejects NaN and clamps to the 0-255 range, so odd input never produces a broken color. */
+function checked(c: Rgb): Rgb {
+  if (![c.r, c.g, c.b].every(Number.isFinite)) throw new ColorError('That color has a value I cannot read.');
+  return { r: clamp(c.r, 0, 255), g: clamp(c.g, 0, 255), b: clamp(c.b, 0, 255) };
 }
 
 export function toHex({ r, g, b }: Rgb): string {
