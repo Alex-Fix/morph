@@ -8,12 +8,20 @@
   <nav id="tools-nav" aria-label="Tools" [class.open]="menuOpen()" (click)="onNavClick($event)">
     <a class="brand" routerLink="/"><span class="logo">M</span><span>Morph</span></a>
     <a class="item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">All tools</a>
+    @if (favoriteTools().length) {
+      <div class="group" role="group" aria-label="Favorite tools">
+        <div class="label">Favorites</div>
+        @for (t of favoriteTools(); track t.id) {
+          <ng-container *ngTemplateOutlet="row; context: { $implicit: t }" />
+        }
+      </div>
+    }
     @for (g of groups; track g.name) {
       <div class="group">
         <div class="label">{{ g.name }}</div>
         @for (t of g.tools; track t.id) {
           @if (t.ready) {
-            <a class="item" [routerLink]="['/', t.id]" routerLinkActive="active">{{ t.name }}</a>
+            <ng-container *ngTemplateOutlet="row; context: { $implicit: t }" />
           } @else {
             <span class="item soon" aria-disabled="true">{{ t.name }}</span>
           }
@@ -26,5 +34,23 @@
       <span class="version num" aria-label="App version">Morph v{{ version }}</span>
     </div>
   </nav>
+  <ng-template #row let-t>
+    <div class="row">
+      <a class="item" [routerLink]="['/', t.id]" routerLinkActive="active">{{ t.name }}</a>
+      <button type="button" class="star" [class.on]="prefs.isFavorite(t.id)" [attr.aria-pressed]="prefs.isFavorite(t.id)" [attr.aria-label]="'Favorite: ' + t.name" [disabled]="!prefs.isFavorite(t.id) && prefs.atLimit()" (click)="prefs.toggleFavorite(t.id)">{{ prefs.isFavorite(t.id) ? '★' : '☆' }}</button>
+    </div>
+  </ng-template>
   <main [attr.inert]="menuOpen() ? '' : null"><router-outlet /></main>
 </div>
+@if (update.broken()) {
+  <div class="update" role="alert">
+    <span>Morph needs to reload to keep working.</span>
+    <button type="button" (click)="update.apply()">Reload</button>
+  </div>
+} @else if (update.ready()) {
+  <div class="update" role="status">
+    <span>A new version of Morph is ready.</span>
+    <button type="button" class="primary" (click)="update.apply()">Reload</button>
+    <button type="button" (click)="update.dismiss()">Later</button>
+  </div>
+}

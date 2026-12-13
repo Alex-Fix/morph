@@ -9,17 +9,41 @@
   <div><div class="p-title">Everyday tools</div><div class="p-text">Images, PDFs, video, JSON, CSV, developer and text tools, with more to come.</div></div>
 </section>
 
+@if (!searching()) {
+  @if (favorites().length) {
+    <section class="quick" aria-labelledby="fav-h">
+      <h2 id="fav-h">Favorites</h2>
+      <ul class="chips"><ng-container *ngTemplateOutlet="chips; context: { $implicit: favorites() }" /></ul>
+    </section>
+  }
+  @if (recent().length) {
+    <section class="quick" aria-labelledby="rec-h">
+      <div class="quick-head"><h2 id="rec-h">Recently used</h2><button type="button" class="link" (click)="prefs.clearRecent()">Clear</button></div>
+      <ul class="chips"><ng-container *ngTemplateOutlet="chips; context: { $implicit: recent() }" /></ul>
+    </section>
+  }
+}
+
+<ng-template #chips let-list>
+  @for (t of list; track t.id) {
+    <li><a class="chip" [routerLink]="['/', t.id]"><span class="chip-icon" [style.background]="t.color">{{ t.glyph }}</span><span>{{ t.name }}</span></a></li>
+  }
+</ng-template>
+
 <h2>All tools</h2>
 <input class="search" type="search" aria-label="Search tools" placeholder="Search tools" autocomplete="off" [ngModel]="query()" (ngModelChange)="query.set($event)" />
 <p class="sr-only" role="status">{{ tools().length }} {{ tools().length === 1 ? 'tool' : 'tools' }}</p>
 <section class="grid" aria-label="Tools">
   @for (t of tools(); track t.id) {
     @if (t.ready) {
-      <a class="card" [routerLink]="['/', t.id]">
-        <div class="top"><div class="icon" [style.background]="t.color">{{ t.glyph }}</div><span class="pill ready">Ready</span></div>
-        <div class="name">{{ t.name }}</div>
-        <div class="desc">{{ t.description }}</div>
-      </a>
+      <div class="wrap">
+        <a class="card" [routerLink]="['/', t.id]">
+          <div class="top"><div class="icon" [style.background]="t.color">{{ t.glyph }}</div></div>
+          <div class="name">{{ t.name }}</div>
+          <div class="desc">{{ t.description }}</div>
+        </a>
+        <button type="button" class="star" [class.on]="prefs.isFavorite(t.id)" [attr.aria-pressed]="prefs.isFavorite(t.id)" [attr.aria-label]="'Favorite: ' + t.name" [disabled]="!prefs.isFavorite(t.id) && prefs.atLimit()" (click)="prefs.toggleFavorite(t.id)">{{ prefs.isFavorite(t.id) ? '★' : '☆' }}</button>
+      </div>
     } @else {
       <div class="card disabled">
         <div class="top"><div class="icon" [style.background]="t.color">{{ t.glyph }}</div><span class="pill">Soon</span></div>
