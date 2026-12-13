@@ -88,7 +88,7 @@ function name(b: Uint8Array, n: Node): string {
   for (const rdn of children(b, n)) {
     for (const atv of children(b, rdn)) {
       const [o, v] = children(b, atv);
-      parts.push(`${NAME_OIDS[oid(b, o)] ?? oid(b, o)}=${text(b, v)}`);
+      parts.push(`${NAME_OIDS[oid(b, o)] ?? oid(b, o)}=${text(b, v).replace(/([,\\])/g, '\\$1')}`);
     }
   }
   return parts.join(', ');
@@ -164,8 +164,18 @@ export function pemToDer(pem: string): { label: string; der: Uint8Array<ArrayBuf
 }
 
 export function parseCertificate(pem: string): CertInfo {
-  const { label, der } = pemToDer(pem);
-  const root = read(der, 0);
+  try {
+    return parseUnchecked(pem);
+  } catch (e) {
+    if (e instanceof CertError) throw e;
+    throw new CertError('This does not look like a valid certificate or public key.');
+  }
+}
+
+function parseUnchecked(pem: string): CertInfo {
+  const { label, der: whole } = pemToDer(pem);
+  const root = read(whole, 0);
+  const der = whole.slice(0, root.end); // ignore anything after the certificate itself
   if (root.tag !== 0x30) throw new CertError('This is not a valid certificate.');
   if (label === 'PUBLIC KEY') {
     const k = keyInfo(der, root);

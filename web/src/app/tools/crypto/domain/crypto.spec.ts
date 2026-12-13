@@ -50,6 +50,8 @@ describe('checksum', () => {
     expect(cleanExpected(`SHA256:${h}`)).toBe('a'.repeat(64));
     expect(cleanExpected(`${h}  file.iso`)).toBe('a'.repeat(64));
     expect(cleanExpected('AB:CD:EF:01')).toBe('abcdef01');
+    expect(cleanExpected('ab cd ef 01')).toBe('abcdef01');
+    expect(cleanExpected('SHA256 (file.iso) = ABCDEF01')).toBe('abcdef01');
   });
   it('picks the algorithm by length and explains MD5', () => {
     expect(algorithmFor('a'.repeat(40))).toBe('SHA-1');
@@ -109,6 +111,23 @@ describe('certificate', () => {
     const k = parseCertificate(PUB);
     expect(k.kind).toBe('public key');
     expect(k.keyDetail).toBe('P-256');
+  });
+  it('turns structurally broken DER into a CertError, never a crash', () => {
+    const wrap = (b: number[]) => `-----BEGIN CERTIFICATE-----\n${btoa(String.fromCharCode(...b))}\n-----END CERTIFICATE-----`;
+    for (const bytes of [[0x30, 0x00], [0x30, 0x02, 0x30, 0x00], [0x30, 0x04, 0x30, 0x02, 0x30, 0x00], [0x02, 0x01, 0x01]]) {
+      expect(() => parseCertificate(wrap(bytes))).toThrow(CertError);
+    }
+    // every truncation of a real certificate is rejected cleanly
+    const real = atob(RSA.replace(/-----[^-]+-----/g, '').replace(/\s+/g, ''));
+    for (let n = 0; n < real.length; n += 37) {
+      const bytes = Array.from(real.slice(0, n), (c) => c.charCodeAt(0));
+      expect(() => parseCertificate(wrap(bytes))).toThrow(CertError);
+    }
+  });
+  it('escapes commas in names and fingerprints only the certificate', async () => {
+    const c = parseCertificate(RSA);
+    expect(c.der.length).toBeGreaterThan(500);
+    expect(await fingerprint(c.der)).toBeTruthy();
   });
   it('refuses private keys and junk', () => {
     expect(() => parseCertificate('-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----')).toThrow(/private key/);

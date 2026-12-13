@@ -18,7 +18,8 @@ type Mode = 'checksum' | 'encrypt' | 'cert';
 })
 export class CryptoPage {
   private readonly stats = inject(StatsService);
-  private seq = 0;
+  private checkSeq = 0;
+  private sealSeq = 0;
 
   protected readonly modes: readonly { id: Mode; label: string }[] = [
     { id: 'checksum', label: 'Checksum check' },
@@ -71,19 +72,19 @@ export class CryptoPage {
     });
     effect((onCleanup) => {
       const dir = this.direction(), secret = this.secret(), pw = this.password();
+      const id = ++this.sealSeq; // also invalidates a derivation that is still running
       if (secret === '' || pw === '') {
         this.sealed.set({ text: '', error: null, busy: false });
         return;
       }
       // Key derivation is slow on purpose, so wait until typing pauses.
       this.sealed.update((s) => ({ ...s, busy: true }));
-      const id = ++this.seq;
       const t = setTimeout(async () => {
         try {
           const out = dir === 'encrypt' ? await encryptText(secret, pw) : await decryptText(secret.trim(), pw);
-          if (id === this.seq) this.sealed.set({ text: out, error: null, busy: false });
+          if (id === this.sealSeq) this.sealed.set({ text: out, error: null, busy: false });
         } catch (e) {
-          if (id === this.seq) this.sealed.set({ text: '', error: e instanceof SealError ? e.message : 'Something went wrong.', busy: false });
+          if (id === this.sealSeq) this.sealed.set({ text: '', error: e instanceof SealError ? e.message : 'Something went wrong.', busy: false });
         }
       }, 400);
       onCleanup(() => clearTimeout(t));
@@ -105,13 +106,14 @@ export class CryptoPage {
 
   protected setDirection(d: 'encrypt' | 'decrypt') {
     if (d === this.direction()) return;
-    const out = this.sealed().text;
+    const s = this.sealed();
     this.direction.set(d);
-    this.secret.set(out); // the result of one direction is the input of the other
+    // The result of one direction is the input of the other, but never replace typing with nothing.
+    this.secret.set(s.text && !s.error && !s.busy ? s.text : '');
   }
 
   private async runChecksum(file: File | null, text: string, expected: string) {
-    const id = ++this.seq;
+    const id = ++this.checkSeq;
     if (expected.trim() === '' || (!file && text === '')) {
       this.check.set({ state: 'idle', message: '' });
       return;
@@ -123,10 +125,10 @@ export class CryptoPage {
       this.check.set({ state: 'working', message: 'Working…' });
       const data = file ? await file.arrayBuffer() : new TextEncoder().encode(text);
       const got = toHex(new Uint8Array(await crypto.subtle.digest(alg, data)));
-      if (id !== this.seq) return;
+      if (id !== this.checkSeq) return;
       this.check.set(sameHex(got, want) ? { state: 'match', message: 'The checksums match.', actual: got, algorithm: alg } : { state: 'mismatch', message: 'The checksums do NOT match. Do not trust this file.', actual: got, algorithm: alg });
     } catch (e) {
-      if (id === this.seq) this.check.set({ state: 'error', message: e instanceof ChecksumError ? e.message : 'Something went wrong.' });
+      if (id === this.checkSeq) this.check.set({ state: 'error', message: e instanceof ChecksumError ? e.message : 'Something went wrong.' });
     }
   }
 
