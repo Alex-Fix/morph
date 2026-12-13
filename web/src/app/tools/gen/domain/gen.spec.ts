@@ -55,7 +55,7 @@ describe('mock data', () => {
   const fields: Field[] = [
     { name: 'id', type: 'id' }, { name: 'name', type: 'fullName' }, { name: 'email', type: 'email' },
     { name: 'age', type: 'int', min: 18, max: 30 }, { name: 'joined', type: 'date', min: 2021, max: 2022 },
-    { name: 'plan', type: 'pick', list: 'free\npro, team' }, { name: 'score', type: 'float', min: 0, max: 1 },
+    { name: 'plan', type: 'pick', list: 'free\npro\nteam' }, { name: 'score', type: 'float', min: 0, max: 1 },
   ];
   it('is repeatable with the same seed and differs with another', () => {
     expect(generateRows(fields, 20, 7)).toEqual(generateRows(fields, 20, 7));
@@ -81,7 +81,9 @@ describe('mock data', () => {
     expect(() => generateRows(fields, 5001, 1)).toThrow(MockError);
     expect(() => generateRows(fields, 0, 1)).toThrow(MockError);
     expect(() => generateRows([{ name: 'a', type: 'int', min: 0, max: 1e12 }], 1, 1)).toThrow(MockError);
-    expect(pickList({ name: 'x', type: 'pick', list: 'a,b\nc' })).toEqual(['a', 'b', 'c']);
+    expect(pickList({ name: 'x', type: 'pick', list: 'a, b\nc' })).toEqual(['a, b', 'c']);
+    expect(() => generateRows([{ name: 'a', type: 'int', min: 1.5, max: 4.5 }], 1, 1)).toThrow(/whole numbers/);
+    expect(() => generateRows([{ name: 'a', type: 'int', min: 200 }], 1, 1)).toThrow(/minimum/);
   });
   it('renders every format safely', () => {
     const rows = generateRows([{ name: 'a "q"', type: 'pick', list: "O'Brien\n=SUM(1)" }, { name: 'n', type: 'id' }], 2, 5);
@@ -93,6 +95,13 @@ describe('mock data', () => {
     expect(sql).toBe(`INSERT INTO drop_table___ ("a", "b", "c") VALUES\n  ('O''Brien', TRUE, 3);`);
     expect(tableName('1abc')).toBe('_1abc');
     expect(tableName('')).toBe('my_table');
+  });
+  it('makes dates in the requested early years', () => {
+    for (const r of generateRows([{ name: 'd', type: 'date', min: 50, max: 99 }], 200, 3)) expect(String(r['d'])).toMatch(/^00(5\d|[6-9]\d)-/);
+    expect(String(generateRows([{ name: 'd', type: 'date', min: 1, max: 1 }], 1, 1)[0]['d'])).toMatch(/^0001-/);
+  });
+  it('does not quote numbers in CSV', () => {
+    expect(render([{ a: -5, b: '-5' }], 'csv')).toBe('a,b\n-5,"-5"');
   });
   it('keeps __proto__ as a plain column', () => {
     const rows = generateRows([{ name: '__proto__', type: 'id' }], 1, 1);

@@ -53,7 +53,7 @@ function uuid(r: Rng): string {
 }
 
 export function pickList(f: Field): string[] {
-  return (f.list ?? '').split(/\r?\n|,/).map((x) => x.trim()).filter((x) => x !== '');
+  return (f.list ?? '').split(/\r?\n/).map((x) => x.trim()).filter((x) => x !== '');
 }
 
 function value(f: Field, r: Rng, row: number): string | number | boolean {
@@ -75,7 +75,8 @@ function value(f: Field, r: Rng, row: number): string | number | boolean {
     }
     case 'bool': return r() < 0.5;
     case 'date': {
-      const from = Date.UTC(f.min ?? 2020, 0, 1), to = Date.UTC((f.max ?? 2025) + 1, 0, 1) - 1;
+      const year = (y: number) => { const d = new Date(0); d.setUTCFullYear(y, 0, 1); return d.getTime(); }; // Date.UTC maps 0-99 to 1900-1999
+      const from = year(f.min ?? 2020), to = year((f.max ?? 2025) + 1) - 1;
       return new Date(from + Math.floor(r() * (to - from))).toISOString().slice(0, 10);
     }
     case 'word': return pick(r, WORDS);
@@ -97,8 +98,12 @@ export function validateFields(fields: readonly Field[]): void {
     if (/[\u0000-\u001f]/.test(n)) throw new MockError('Column names cannot contain control characters.');
     if (seen.has(n)) throw new MockError(`The column name "${n}" is used twice.`);
     seen.add(n);
-    if ((f.type === 'int' || f.type === 'float' || f.type === 'date') && f.min !== undefined && f.max !== undefined && f.min > f.max) {
-      throw new MockError(`In "${n}", the minimum is larger than the maximum.`);
+    if (f.type === 'int' || f.type === 'float' || f.type === 'date') {
+      const lo = f.min ?? (f.type === 'date' ? 2020 : 0), hi = f.max ?? (f.type === 'date' ? 2025 : 100);
+      if (lo > hi) throw new MockError(`In "${n}", the minimum is larger than the maximum.`);
+    }
+    if (f.type === 'int') {
+      for (const v of [f.min, f.max]) if (v !== undefined && !Number.isInteger(v)) throw new MockError(`In "${n}", an integer column needs whole numbers. Use Decimal for fractions.`);
     }
     if (f.type === 'int' || f.type === 'float') {
       for (const v of [f.min, f.max]) if (v !== undefined && !(Math.abs(v) <= 1e9)) throw new MockError(`In "${n}", numbers must be between -1,000,000,000 and 1,000,000,000.`);
@@ -115,7 +120,7 @@ export type Row = Record<string, string | number | boolean>;
 export function generateRows(fields: readonly Field[], count: number, seed: number): Row[] {
   validateFields(fields);
   if (!Number.isInteger(count) || count < 1 || count > MAX_ROWS) throw new MockError(`Rows must be a whole number from 1 to ${MAX_ROWS}.`);
-  const r = mulberry32(seed);
+  const r = mulberry32(Math.floor(seed));
   const rows: Row[] = [];
   for (let i = 0; i < count; i++) {
     const row = Object.create(null) as Row; // names such as "__proto__" stay ordinary keys
@@ -127,6 +132,7 @@ export function generateRows(fields: readonly Field[], count: number, seed: numb
 
 function csvCell(v: string | number | boolean): string {
   const s = String(v);
+  if (typeof v !== 'string') return s;
   return /[",\r\n]/.test(s) || /^[=+\-@\t]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
@@ -138,7 +144,7 @@ function sqlLiteral(v: string | number | boolean): string {
 
 export function tableName(raw: string): string {
   const t = raw.trim().replace(/[^A-Za-z0-9_]/g, '_');
-  return t === '' ? 'my_table' : /^\d/.test(t) ? `_${t}` : t.slice(0, 63);
+  return t === '' ? 'my_table' : (/^\d/.test(t) ? `_${t}` : t).slice(0, 63);
 }
 
 export function render(rows: readonly Row[], format: MockFormat, table = 'my_table'): string {

@@ -32,7 +32,7 @@
       @if (jwt().error; as e) { <p class="err" role="alert">{{ e }}</p> }
       @else if (jwt().token) { <pre class="wrap" aria-live="polite">{{ jwt().token }}</pre> }
       @else { <p class="hint">Enter a secret to sign the token.</p> }</section>
-    <p class="hint">Signed on this device with HMAC. Only HS256, HS384 and HS512 are offered. Use a test secret, not a production one.</p>
+    <p class="hint">Signed on this device with HMAC. The payload is saved as compact JSON before signing. Only HS256, HS384 and HS512 are offered. Use a test secret, not a production one.</p>
   }
   @case ('cron') {
     <div class="controls">
@@ -69,6 +69,8 @@
       @else {
         <pre aria-live="polite">{{ cron().expr }}</pre>
         <p>{{ cron().text }}</p>
+        @if (freq() === 'minutes' && every() > 1 && 60 % every() !== 0) { <p class="hint">{{ every() }} does not divide an hour evenly, so the gap restarts every hour (see the list below).</p> }
+        @if (freq() === 'monthly' && dayOfMonth() > 28) { <p class="hint">Months with fewer than {{ dayOfMonth() }} days are skipped.</p> }
         <p class="hint">Next runs (your time zone):</p>
         <ul class="plain">@for (r of cron().runs; track $index) { <li class="num">{{ r }}</li> }</ul>
       }</section>
@@ -80,9 +82,9 @@
       <div class="cols">
         @for (f of fields(); track $index) {
           <div class="col">
-            <label class="field">Name <input type="text" autocomplete="off" spellcheck="false" [ngModel]="f.name" (ngModelChange)="patch($index, { name: $event })" /></label>
+            <label class="field">Name <input type="text" autocomplete="off" spellcheck="false" [attr.aria-label]="'Column ' + ($index + 1) + ' name'" [ngModel]="f.name" (ngModelChange)="patch($index, { name: $event })" /></label>
             <label class="field">Type
-              <select [ngModel]="f.type" (ngModelChange)="setType($index, $event)">@for (t of types; track t.id) { <option [value]="t.id">{{ t.label }}</option> }</select></label>
+              <select [attr.aria-label]="'Column ' + ($index + 1) + ' type'" [ngModel]="f.type" (ngModelChange)="setType($index, $event)">@for (t of types; track t.id) { <option [value]="t.id">{{ t.label }}</option> }</select></label>
             @if (f.type === 'int' || f.type === 'float') {
               <label class="field">From <input type="number" [ngModel]="f.min" (ngModelChange)="patch($index, { min: num($event, 0) })" /></label>
               <label class="field">To <input type="number" [ngModel]="f.max" (ngModelChange)="patch($index, { max: num($event, 0) })" /></label>
