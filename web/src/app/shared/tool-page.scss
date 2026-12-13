@@ -26,3 +26,5 @@ input[type='text'], input[type='number'] { height: 36px; box-sizing: border-box;
 .num { font-variant-numeric: tabular-nums; }
 @media (max-width: 560px) { .row { flex-wrap: wrap; } .key { flex-basis: 100%; } }
 @media (hover: none) and (pointer: coarse) { input[type='text'], input[type='number'] { height: 44px; } .check { min-height: 44px; } .check input { width: 22px; height: 22px; } }
+select { height: 36px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: 14px var(--font); max-width: 100%; }
+select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
