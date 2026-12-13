@@ -18,6 +18,11 @@ describe('units', () => {
     expect(convertUnit('temp', 0, 'K', 'C')).toBeCloseTo(-273.15, 9);
     expect(() => convertUnit('temp', -300, 'C', 'F')).toThrow(UnitError);
   });
+  it('keeps big whole numbers exact and snaps near-zero temperatures', () => {
+    expect(formatNumber(123456789012)).toBe('123456789012');
+    expect(convertUnit('temp', -459.67, 'F', 'K')).toBe(0);
+    expect(() => convertUnit('length', 1e308, 'mi', 'mm')).toThrow(UnitError);
+  });
   it('rejects bad input', () => {
     expect(() => convertUnit('length', NaN, 'm', 'km')).toThrow(UnitError);
     expect(() => convertUnit('length', 1, 'm', 'zz')).toThrow(UnitError);
@@ -55,6 +60,10 @@ describe('bases', () => {
     expect(parseInt2('0xFF', 16)).toBe(255n);
     expect(parseInt2('-0b101', 2)).toBe(-5n);
     expect(parseInt2('123456789012345678901234567890', 10).toString(16)).toBe('18ee90ff6c373e0ee4e3f0ad2');
+  });
+  it('does not treat commas as separators', () => {
+    expect(() => parseInt2('1,5', 10)).toThrow(BaseError);
+    expect(parseInt2('1_000 000', 10)).toBe(1000000n);
   });
   it('rejects bad digits', () => {
     expect(() => parseInt2('12', 2)).toThrow(BaseError);

@@ -141,6 +141,6 @@ export class UtilsPage {
     await copyText(value);
     this.copied.set(key);
     setTimeout(() => this.copied.update((k) => (k === key ? null : k)), 1500);
-    void this.stats.record({ tool: 'utils', converter: this.mode(), inputExt: 'txt', sizeBytes: value.length });
+    void this.stats.record({ tool: 'utils', converter: this.mode(), inputExt: 'txt', sizeBytes: this.mode() === 'password' ? 0 : value.length });
   }
 }

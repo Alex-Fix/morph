@@ -54,7 +54,7 @@ export function generatePassword(o: PasswordOptions, rand: Random = secureInt): 
 
 export function entropyBits(o: PasswordOptions): number {
   const size = pools(o).join('').length;
-  return size === 0 ? 0 : Math.round(Math.min(MAX_LENGTH, Math.max(MIN_LENGTH, o.length)) * Math.log2(size));
+  return size === 0 ? 0 : Math.round(Math.min(MAX_LENGTH, Math.max(MIN_LENGTH, Math.floor(o.length) || MIN_LENGTH)) * Math.log2(size));
 }
 
 export function strength(bits: number): 'weak' | 'fair' | 'strong' | 'very strong' {

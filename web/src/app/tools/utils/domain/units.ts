@@ -39,17 +39,22 @@ export function convertUnit(category: string, value: number, from: string, to: s
   if (!cat || !a || !b) throw new UnitError('Unknown unit.');
   if (!Number.isFinite(value)) throw new UnitError('Enter a number.');
   if (cat.id === 'temp') {
-    const c = toCelsius(value, from);
+    let c = toCelsius(value, from);
     if (c < -273.15 - 1e-9) throw new UnitError('That is below absolute zero.');
-    return fromCelsius(c, to);
+    c = Math.max(c, -273.15);
+    const out = fromCelsius(c, to);
+    return Math.abs(out) < 1e-9 ? 0 : out;
   }
-  return (value * a.factor) / b.factor;
+  const r = (value * a.factor) / b.factor;
+  if (!Number.isFinite(r)) throw new UnitError('That number is too large to convert.');
+  return r;
 }
 
 /** Up to 10 significant digits, without float noise like 0.30000000000000004. */
 export function formatNumber(n: number): string {
   if (n === 0) return '0';
   const abs = Math.abs(n);
+  if (Number.isInteger(n) && abs < 1e15) return String(n);
   if (abs >= 1e15 || abs < 1e-9) return n.toExponential(6);
   return String(Number(n.toPrecision(10)));
 }

@@ -29,7 +29,7 @@
       @if (unitResult().error; as e) { <p class="err" role="alert">{{ e }}</p> }
       @else if (unitResult().text) {
         <div class="row"><span class="key">Result</span><span class="value num">{{ unitResult().text }}</span>
-          <button type="button" class="btn" (click)="copy('unit', unitResult().text)">{{ copied() === 'unit' ? 'Copied' : 'Copy' }}</button></div>
+          <button type="button" class="btn" aria-label="Copy result" (click)="copy('unit', unitResult().text)">{{ copied() === 'unit' ? 'Copied' : 'Copy' }}</button></div>
       }
     </section>
   }
@@ -41,14 +41,14 @@
       <label class="check"><input type="checkbox" [ngModel]="pw().upper" (ngModelChange)="setPw('upper', $event)" /> A–Z</label>
       <label class="check"><input type="checkbox" [ngModel]="pw().digits" (ngModelChange)="setPw('digits', $event)" /> 0–9</label>
       <label class="check"><input type="checkbox" [ngModel]="pw().symbols" (ngModelChange)="setPw('symbols', $event)" /> Symbols</label>
-      <label class="check"><input type="checkbox" [ngModel]="pw().noLookalikes" (ngModelChange)="setPw('noLookalikes', $event)" /> No lookalikes (l 1 I O 0)</label>
+      <label class="check"><input type="checkbox" [ngModel]="pw().noLookalikes" (ngModelChange)="setPw('noLookalikes', $event)" /> No lookalikes (l 1 I O 0 o)</label>
     </section>
     <section aria-label="Password">
       @if (pwError(); as e) { <p class="err" role="alert">{{ e }}</p> }
       @else {
         <div class="row"><span class="value num" data-testid="password">{{ password() }}</span>
           <button type="button" class="btn" (click)="newPassword()">New</button>
-          <button type="button" class="btn" (click)="copy('pw', password())">{{ copied() === 'pw' ? 'Copied' : 'Copy' }}</button></div>
+          <button type="button" class="btn" aria-label="Copy password" (click)="copy('pw', password())">{{ copied() === 'pw' ? 'Copied' : 'Copy' }}</button></div>
         <p class="hint">About {{ bits() }} bits of randomness: {{ strengthLabel() }}.</p>
       }
     </section>
@@ -70,7 +70,7 @@
           <div class="row"><span class="key">{{ r.label }}</span><span class="value num">{{ r.value }}</span>
             <button type="button" class="btn" [attr.aria-label]="'Copy ' + r.label" (click)="copy('base' + r.base, r.value)">{{ copied() === 'base' + r.base ? 'Copied' : 'Copy' }}</button></div>
         }
-        <p class="hint">Any size of whole number works. Prefixes 0x, 0b and 0o and a minus sign are accepted.</p>
+        <p class="hint">Whole numbers up to 2,000 digits work. Spaces and underscores are ignored. Prefixes 0x, 0b and 0o and a minus sign are accepted.</p>
       }
     </section>
   }
@@ -87,7 +87,7 @@
       <button type="button" class="btn primary" (click)="newLorem()">Generate again</button>
     </section>
     <section aria-label="Result">
-      <div class="pane-head"><span></span><button type="button" class="btn" (click)="copy('lorem', loremText())">{{ copied() === 'lorem' ? 'Copied' : 'Copy' }}</button></div>
+      <div class="pane-head"><span></span><button type="button" class="btn" aria-label="Copy text" (click)="copy('lorem', loremText())">{{ copied() === 'lorem' ? 'Copied' : 'Copy' }}</button></div>
       <pre>{{ loremText() }}</pre>
     </section>
   }
