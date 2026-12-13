@@ -24,3 +24,4 @@ a { color: var(--link); }
 .search:focus-visible { box-shadow: 0 0 0 3px var(--focus-soft); }
 .none { grid-column: 1 / -1; margin: 0; color: var(--text-2); }
 @media (hover: none) and (pointer: coarse) { .search { height: 44px; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

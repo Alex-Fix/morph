@@ -1,14 +1,14 @@
 export type DiffKind = 'same' | 'add' | 'del';
 export interface DiffLine { kind: DiffKind; text: string; a: number | null; b: number | null }
 
-export const MAX_LINES = 3000;
+export const MAX_LINES = 2000;
 
 export class DiffError extends Error {}
 
 /** Line diff using the longest common subsequence, after trimming the shared head and tail. */
 export function diffLines(a: string, b: string): DiffLine[] {
-  const x = a === '' ? [] : a.split('\n');
-  const y = b === '' ? [] : b.split('\n');
+  const x = a === '' ? [] : a.split(/\r?\n/);
+  const y = b === '' ? [] : b.split(/\r?\n/);
   if (x.length > MAX_LINES || y.length > MAX_LINES) {
     throw new DiffError(`Too many lines to compare (limit ${MAX_LINES} per side).`);
   }

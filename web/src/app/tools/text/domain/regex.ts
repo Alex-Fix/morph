@@ -1,5 +1,7 @@
 export class RegexError extends Error {}
 
+export interface RegexJob { pattern: string; flags: string; text: string }
+
 export interface Match { index: number; text: string; groups: string[] }
 export interface RegexResult { matches: Match[]; truncated: boolean }
 

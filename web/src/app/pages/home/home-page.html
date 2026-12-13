@@ -11,7 +11,8 @@
 
 <h2>All tools</h2>
 <input class="search" type="search" aria-label="Search tools" placeholder="Search tools" autocomplete="off" [ngModel]="query()" (ngModelChange)="query.set($event)" />
-<section class="grid" aria-label="Tools" aria-live="polite">
+<p class="sr-only" role="status">{{ tools().length }} {{ tools().length === 1 ? 'tool' : 'tools' }}</p>
+<section class="grid" aria-label="Tools">
   @for (t of tools(); track t.id) {
     @if (t.ready) {
       <a class="card" [routerLink]="['/', t.id]">

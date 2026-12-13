@@ -1,10 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { copyText } from '../../../core/platform/clipboard';
 import { StatsService } from '../../../core/stats/stats.service';
 import { DiffError, diffLines, summary } from '../domain/diff';
-import { RegexError, runRegex, validFlags } from '../domain/regex';
+import { ToolAbortedError } from '../../../core/tool-runner/tool-runner';
+import { Match, validFlags } from '../domain/regex';
+import { REGEX_RUNNER } from '../infrastructure/regex-runner';
 import { CaseKind, convertCase, stats } from '../domain/text';
+
+const DEBOUNCE_MS = 250;
+const REGEX_TIMEOUT_MS = 2000;
 
 type Mode = 'diff' | 'regex' | 'case' | 'count';
 
@@ -17,6 +22,8 @@ type Mode = 'diff' | 'regex' | 'case' | 'count';
 })
 export class TextPage {
   private readonly stats = inject(StatsService);
+  private readonly runner = inject(REGEX_RUNNER);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly modes: readonly { id: Mode; label: string }[] = [
     { id: 'diff', label: 'Diff' },
@@ -42,9 +49,11 @@ export class TextPage {
   // diff
   protected readonly left = signal('');
   protected readonly right = signal('');
+  private readonly leftD = signal('');
+  private readonly rightD = signal('');
   protected readonly diff = computed(() => {
     try {
-      const lines = diffLines(this.left(), this.right());
+      const lines = diffLines(this.leftD(), this.rightD());
       return { lines, ...summary(lines), error: null as string | null };
     } catch (e) {
       return { lines: [], added: 0, removed: 0, error: e instanceof DiffError ? e.message : 'Something went wrong.' };
@@ -55,19 +64,41 @@ export class TextPage {
   protected readonly pattern = signal('');
   protected readonly flags = signal('');
   protected readonly sample = signal('');
-  protected readonly regex = computed(() => {
-    try {
-      return { ...runRegex(this.pattern(), this.flags(), this.sample()), error: null as string | null };
-    } catch (e) {
-      return { matches: [], truncated: false, error: e instanceof RegexError ? e.message : 'Something went wrong.' };
-    }
-  });
+  protected readonly regex = signal<{ matches: Match[]; truncated: boolean; error: string | null; busy: boolean }>({ matches: [], truncated: false, error: null, busy: false });
 
   // case + count share one text box
   protected readonly text = signal('');
   protected readonly kind = signal<CaseKind>('camel');
   protected readonly converted = computed(() => convertCase(this.text(), this.kind()));
   protected readonly counts = computed(() => stats(this.text()));
+
+  constructor() {
+    // Debounce the heavy tools so typing stays responsive.
+    effect((onCleanup) => {
+      const l = this.left(), r = this.right();
+      const t = setTimeout(() => { this.leftD.set(l); this.rightD.set(r); }, DEBOUNCE_MS);
+      onCleanup(() => clearTimeout(t));
+    });
+    // A user pattern can take exponential time, so it runs in a worker that is stopped after a timeout.
+    effect((onCleanup) => {
+      const job = { pattern: this.pattern(), flags: this.flags(), text: this.sample() };
+      const ctl = new AbortController();
+      untracked(() => this.regex.update((s) => ({ ...s, busy: job.pattern !== '' })));
+      let limit: ReturnType<typeof setTimeout> | undefined;
+      const timer = setTimeout(() => {
+        this.runner.run(job, { signal: ctl.signal }).then(
+          (r) => { clearTimeout(limit); this.regex.set({ ...r, error: null, busy: false }); },
+          (e) => { clearTimeout(limit); if (!(e instanceof ToolAbortedError)) this.regex.set({ matches: [], truncated: false, error: e instanceof Error ? e.message : 'Something went wrong.', busy: false }); },
+        );
+        limit = setTimeout(() => {
+          ctl.abort();
+          this.regex.set({ matches: [], truncated: false, error: 'This pattern is taking too long on this text, so it was stopped. It may backtrack heavily; try a simpler pattern.', busy: false });
+        }, REGEX_TIMEOUT_MS);
+      }, DEBOUNCE_MS);
+      onCleanup(() => { clearTimeout(timer); clearTimeout(limit); ctl.abort(); });
+    });
+    this.destroyRef.onDestroy(() => (this.runner as { dispose?: () => void }).dispose?.());
+  }
 
   protected setFlag(f: string, on: boolean) {
     const cur = this.flags().split('').filter((x) => x !== f);

@@ -44,8 +44,11 @@ describe('diff', () => {
     expect(summary(diffLines('a\nb', 'a\nb'))).toEqual({ added: 0, removed: 0 });
     expect(summary(diffLines('', 'a\nb'))).toEqual({ added: 2, removed: 0 });
   });
+  it('ignores CRLF differences', () => {
+    expect(summary(diffLines('a\r\nb', 'a\nb'))).toEqual({ added: 0, removed: 0 });
+  });
   it('rejects huge input', () => {
-    expect(() => diffLines('x\n'.repeat(4000), 'y')).toThrow(DiffError);
+    expect(() => diffLines('x\n'.repeat(2500), 'y')).toThrow(DiffError);
   });
 });
 
