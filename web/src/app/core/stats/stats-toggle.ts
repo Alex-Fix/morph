@@ -19,8 +19,8 @@ import { StatsService } from './stats.service';
     .text { display: flex; flex-direction: column; gap: 2px; }
     .title { font-size: 15px; font-weight: 600; }
     .hint { font-size: 13px; color: var(--muted); }
-    input { appearance: none; flex: none; width: 51px; height: 31px; border-radius: 99px; background: #d1d1d6; position: relative; cursor: pointer; transition: background 0.15s; margin: 0; }
-    input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.15s; }
+    input { appearance: none; flex: none; width: 51px; height: 31px; border-radius: 99px; background: var(--switch-off); position: relative; cursor: pointer; transition: background 0.15s; margin: 0; }
+    input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.15s; }
     input:checked { background: #34c759; }
     input:checked::after { transform: translateX(20px); }
     input:focus-visible { outline: 3px solid rgba(0, 102, 204, 0.5); outline-offset: 2px; }
