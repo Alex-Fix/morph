@@ -10,7 +10,7 @@ Morph is a client-rendered app. Crawlers and AI agents that do not run JavaScrip
 ## How it is built
 
 - `web/src/app/core/tools/tool-registry.ts` is the single source: id, name, group, description of each tool. Write descriptions as one clear sentence about what the tool does, with the words people search for ("convert", "PDF", "JSON", "compress"). Under about 160 characters.
-- `npm run build` runs `ng build` and then `scripts/seo.mjs`, which reads the registry and writes into `dist/web/browser/`:
+- `npm run build` runs `ng build`, then `scripts/seo.mjs`, then `ngsw-config` again so the service worker's file hashes match the rewritten pages. Plain `ng build` skips the SEO output; use it only for quick local builds. The script reads the registry and writes into `dist/web/browser/`:
   - `<id>/index.html` for every ready tool and `privacy/index.html`: unique `<title>`, meta description, canonical, Open Graph, Twitter card, JSON-LD (`WebApplication`, `BreadcrumbList`), and a short text fallback inside `<app-root>`.
   - `index.html` (home) with `WebSite`, `WebApplication` and an `ItemList` of all tools.
   - `sitemap.xml`, `robots.txt` (with the Sitemap line), `llms.txt` and `llms-full.txt`.
@@ -21,8 +21,8 @@ Morph is a client-rendered app. Crawlers and AI agents that do not run JavaScrip
 ## Checklist for a new or changed tool
 
 1. Registry entry has a precise name and a one-sentence description. No marketing words, no "best", no claims that are not true.
-2. Run `npm run build` (with `SITE_URL=https://example.test` to see the full output). Open `dist/web/browser/<id>/index.html` and check: one `<h1>`, title under 60 characters, description 70-160 characters, canonical, JSON-LD parses.
-3. `sitemap.xml` and `llms.txt` list the tool. The `seo` unit tests pass (they fail when a tool is missing).
+2. Keep each registry entry on one line with single-quoted id, name, group and description (the build fails loudly if the parser cannot read an entry). Run `npm run build` (with `SITE_URL=https://example.test` to see the full output). Open `dist/web/browser/<id>/index.html` and check: one `<h1>`, title under 60 characters, description 70-160 characters, canonical, JSON-LD parses.
+3. `sitemap.xml` and `llms.txt` list the tool. The `seo` unit tests pass (they fail when a tool is missing or the title/description wording differs between the build script and the app).
 4. The fallback text matches what the page really does; it must never promise features the tool lacks.
 5. No user content, file names or personal data in any metadata. Nothing here may call the network.
 
@@ -30,7 +30,7 @@ Morph is a client-rendered app. Crawlers and AI agents that do not run JavaScrip
 
 - Titles: "<Tool name> online, free and private | Morph". Descriptions say what it does, that it runs in the browser, and that files are not uploaded.
 - One topic per page; links use plain `<a href>` so crawlers can follow them.
-- Do not hide text that users cannot see in the app, and do not stuff keywords. The visually hidden fallback is the same content the app shows.
+- Do not stuff keywords, and do not put claims in the hidden fallback that the app does not show. The fallback inside `<app-root>` is a short summary of what the page offers (name, description, links to every tool); it is `inert` and `aria-hidden`, and Angular removes it at start-up.
 - Images used for sharing: `og-image.png` at 1200x630, under 300 KB.
 - Keep `robots.txt` open to all crawlers (public, privacy-friendly content) and closed to `/api/`.
 

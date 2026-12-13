@@ -41,7 +41,7 @@ Morph's feel: quiet, fast, Apple-HIG-like, private. A person arrives with a file
 **Colour and themes**
 - Text contrast at least 4.5:1, icons and control borders at least 3:1, in all five themes. Use theme variables (`--text`, `--text-2`, `--muted`, `--surface`, `--border`, `--link`, `--focus`, `--ok-*`, `--bad`, `--star`), never raw hex for UI chrome.
 - State is never colour alone: pair with text or an icon (✓, ✗, "Failed").
-- Respect `prefers-reduced-motion`; no motion is required to understand anything.
+- Motion is optional polish: nothing may depend on it. If you add an animation or transition, wrap it in `@media (prefers-reduced-motion: no-preference)`.
 
 **Content and copy**
 - Plain, short, active voice. Sentence case. No jargon without a hint ("PBKDF2 rounds" gets one line of explanation).

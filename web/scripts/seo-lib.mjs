@@ -8,6 +8,11 @@ export const PRIVACY_TITLE = 'Privacy | Morph';
 export const PRIVACY_DESCRIPTION = 'Morph processes files on your device and never uploads them. See exactly what anonymous statistics are shared and how to switch them off.';
 const TAIL = ' Runs in your browser; nothing is uploaded.';
 
+/** Number of tool entries in the registry source, so the build can fail when the parser misses one. */
+export function countToolLines(source) {
+  return source.split('\n').filter((l) => /^\s*\{\s*id:\s*'/.test(l)).length;
+}
+
 /** Reads the tool list out of tool-registry.ts without compiling TypeScript. */
 export function parseTools(source) {
   const tools = [];
@@ -16,7 +21,8 @@ export function parseTools(source) {
   for (const line of source.split('\n')) {
     if (!/^\s*\{\s*id:\s*'/.test(line)) continue; // one tool per line
     const id = field(line, 'id'), name = field(line, 'name'), group = field(line, 'group'), description = field(line, 'description');
-    if (id && name && group && description) tools.push({ id, name: unescape(name), group, description: unescape(description), ready: /\bready:\s*true/.test(line) });
+    const bare = line.replace(/'(?:[^'\\]|\\.)*'/g, "''"); // so text inside a description cannot look like a field
+    if (id && name && group && description) tools.push({ id, name: unescape(name), group, description: unescape(description), ready: /\bready:\s*true\b/.test(bare) });
   }
   return tools;
 }
@@ -68,20 +74,17 @@ export function jsonLdTool(tool, site) {
         browserRequirements: 'Requires JavaScript', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
         ...(url ? { url } : {}),
       },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: SITE_NAME, ...(home ? { item: home } : {}) },
-          { '@type': 'ListItem', position: 2, name: tool.name, ...(url ? { item: url } : {}) },
-        ],
-      },
+      // A breadcrumb needs absolute addresses, so it is only written when the site address is known.
+      ...(url && home
+        ? [{ '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: SITE_NAME, item: home }, { '@type': 'ListItem', position: 2, name: tool.name, item: url }] }]
+        : []),
     ],
   };
 }
 
 function fallbackHome(tools) {
   const items = tools.filter((t) => t.ready).map((t) => `<li><a href="/${esc(t.id)}">${esc(t.name)}</a>: ${esc(t.description)}</li>`).join('');
-  return `<h1>Morph: private browser tools</h1><p>${esc(HOME_DESCRIPTION)}</p><ul>${items}</ul><p><a href="/privacy">Privacy</a></p>`;
+  return `<h1>Morph</h1><p>${esc(HOME_DESCRIPTION)}</p><h2>All tools</h2><ul>${items}</ul><p><a href="/privacy">Privacy</a></p>`;
 }
 
 function fallbackTool(t) {
@@ -92,7 +95,7 @@ function fallbackPrivacy() {
   return `<h1>Privacy</h1><p>${esc(PRIVACY_DESCRIPTION)}</p><p><a href="/">All Morph tools</a></p>`;
 }
 
-const HIDE = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+const HIDE = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap" inert aria-hidden="true';
 
 /**
  * Builds one static HTML page from the app's index.html.
@@ -127,18 +130,19 @@ export function renderPage(template, page) {
   ].filter(Boolean).join('\n    ');
 
   let html = template
-    .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(title)}</title>`)
-    .replace(/\s*<meta name="description"[^>]*>/, '');
+    .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(title)}</title>`)
+    .replace(/\s*<meta name="description"[^>]*>/, () => '');
   if (!html.includes('</head>') || !html.includes('<app-root></app-root>')) throw new Error('index.html has an unexpected shape');
-  html = html.replace('</head>', `    ${head}\n  </head>`);
-  html = html.replace('<app-root></app-root>', `<app-root><div style="${HIDE}">${fallback}</div></app-root>`);
+  // Replacer functions, so a "$&" or "$'" inside the text is not treated as a replacement pattern.
+  html = html.replace('</head>', () => `    ${head}\n  </head>`);
+  html = html.replace('<app-root></app-root>', () => `<app-root><div style="${HIDE}">${fallback}</div></app-root>`);
   return html;
 }
 
-export function sitemapXml(tools, site, date) {
+export function sitemapXml(tools, site) {
   if (!site) return null;
   const urls = ['/', ...tools.filter((t) => t.ready).map((t) => `/${t.id}`), '/privacy'];
-  const body = urls.map((u) => `  <url><loc>${esc(absolute(site, u))}</loc><lastmod>${date}</lastmod></url>`).join('\n');
+  const body = urls.map((u) => `  <url><loc>${esc(absolute(site, u))}</loc></url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
 }
 
@@ -152,12 +156,12 @@ export function llmsTxt(tools, site) {
   const ready = tools.filter((t) => t.ready);
   const groups = [...new Set(ready.map((t) => t.group))];
   const sections = groups.map((g) => `## ${g}\n\n${ready.filter((t) => t.group === g).map((t) => `- [${t.name}](${link('/' + t.id)}): ${t.description}`).join('\n')}`).join('\n\n');
-  return `# Morph\n\n> ${HOME_DESCRIPTION} Morph is a free web app. Files and text are processed in the browser and are never uploaded.\n\n${sections}\n\n## About\n\n- [Privacy](${link('/privacy')}): what is and is not shared. Only anonymous usage statistics (tool, file type, size, time zone, language) are sent, and users can switch them off.\n- [Full description for language models](${link('/llms-full.txt')}): every tool with details.\n`;
+  return `# Morph\n\n> ${HOME_DESCRIPTION} Morph is a free web app. Files and text are processed in the browser and are never uploaded.\n\n${sections}\n\n## About\n\n- [Privacy](${link('/privacy')}): what is and is not shared. Only anonymous usage statistics are shared (tool, file type, size, result, time zone, language, app version, a random install ID and a short sanitized error message when something fails), never file names or content, and users can switch them off.\n- [Full description for language models](${link('/llms-full.txt')}): every tool with details.\n`;
 }
 
 export function llmsFullTxt(tools, site) {
   const link = (p) => absolute(site, p) ?? p;
   const ready = tools.filter((t) => t.ready);
-  const body = ready.map((t) => `## ${t.name}\n\nURL: ${link('/' + t.id)}\nCategory: ${t.group}\n\n${t.description}\n\nRuns entirely in the browser (Chrome, Edge, Firefox, Safari). No upload, no account, free.`).join('\n\n');
+  const body = ready.map((t) => `## ${t.name}\n\nURL: ${link('/' + t.id)}\nCategory: ${t.group}\n\n${t.description}\n\nRuns entirely in the browser. No upload, no account, free.`).join('\n\n');
   return `# Morph: all tools\n\n> ${HOME_DESCRIPTION}\n\n${body}\n`;
 }

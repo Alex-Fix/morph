@@ -97,6 +97,23 @@ describe('static pages', () => {
     expect(html).not.toContain('og:image');
     expect(html).toContain('name="twitter:card" content="summary"');
   });
+  it('treats $ in text literally and writes no breadcrumb without a site address', () => {
+    const odd = { id: 'x', name: "Cost $& more $' $` $$", group: 'Data', description: "Price $& and $' tricks.", ready: true };
+    const html = lib.renderPage(template, { kind: 'tool', tool: odd, tools: [odd], site: SITE });
+    expect(html.match(/<\/head>/g)?.length).toBe(1);
+    expect(html.match(/<title>/g)?.length).toBe(1);
+    expect(html).toContain("<title>Cost $&amp; more $' $` $$ online");
+    expect(lib.renderPage(template, { kind: 'tool', tool: odd, tools: [odd] })).not.toContain('BreadcrumbList');
+    expect(JSON.stringify(lib.jsonLdTool(odd, SITE))).toContain('BreadcrumbList');
+  });
+  it('detects tools it cannot read', () => {
+    const src = "{ id: 'a', name: 'A', group: 'Data', description: 'ready: true tricks', glyph: 'A', color: '#000', ready: false },\n{ id: 'b',\n name: 'B' },";
+    expect(lib.countToolLines(src)).toBe(2);
+    expect(lib.parseTools(src)).toEqual([{ id: 'a', name: 'A', group: 'Data', description: 'ready: true tricks', ready: false }]);
+  });
+  it('hides the fallback from assistive technology and focus', () => {
+    expect(lib.renderPage(template, { kind: 'home', tools, site: SITE })).toMatch(/<div style="position:absolute[^"]*" inert aria-hidden="true">/);
+  });
   it('escapes text so a tool name cannot break out of the markup', () => {
     const evil = { id: 'x', name: '<script>alert(1)</script> & "q"', group: 'Data', description: '</script><b>x</b>', ready: true };
     const html = lib.renderPage(template, { kind: 'tool', tool: evil, tools: [evil], site: SITE });
@@ -110,7 +127,7 @@ describe('static pages', () => {
 
 describe('sitemap, robots and llms.txt', () => {
   it('list every ready tool', () => {
-    const sitemap = lib.sitemapXml(tools, SITE, '2026-01-01')!;
+    const sitemap = lib.sitemapXml(tools, SITE)!;
     const llms = lib.llmsTxt(tools, SITE);
     const full = lib.llmsFullTxt(tools, SITE);
     for (const t of tools.filter((x) => x.ready)) {
@@ -122,7 +139,7 @@ describe('sitemap, robots and llms.txt', () => {
     expect(llms.startsWith('# Morph\n\n> ')).toBe(true);
   });
   it('need the site address for the sitemap only', () => {
-    expect(lib.sitemapXml(tools, undefined, '2026-01-01')).toBeNull();
+    expect(lib.sitemapXml(tools, undefined)).toBeNull();
     expect(lib.robotsTxt()).toBe('User-agent: *\nAllow: /\nDisallow: /api/\n');
     expect(lib.robotsTxt(SITE)).toContain(`Sitemap: ${SITE}/sitemap.xml`);
     expect(lib.llmsTxt(tools)).toContain('](/json)');
@@ -161,5 +178,31 @@ describe('icons and manifest', () => {
   it('the social image exists at 1200x630', () => {
     expect(pngSize('og-image.png')).toEqual([1200, 630]);
     expect(fs.readFileSync(pub('og-image.png')).length).toBeLessThan(300_000);
+  });
+});
+
+describe('SeoService', () => {
+  it('updates the tags and canonical link when the page changes', async () => {
+    const { TestBed } = await import('@angular/core/testing');
+    const { SeoService } = await import('./seo.service');
+    const link = document.createElement('link');
+    link.rel = 'canonical';
+    link.href = 'https://morph.example/';
+    document.head.appendChild(link);
+    try {
+      TestBed.resetTestingModule();
+      const seo = TestBed.inject(SeoService);
+      seo.apply('/pdf?x=1#top');
+      const meta = (sel: string) => document.querySelector<HTMLMetaElement>(sel)?.content;
+      expect(meta('meta[name="description"]')).toContain('Merge several PDFs');
+      expect(meta('meta[property="og:title"]')).toBe(seoTitle('PDF merge & split'));
+      expect(meta('meta[property="og:url"]')).toBe('https://morph.example/pdf');
+      expect(document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!.href).toBe('https://morph.example/pdf');
+      seo.apply('/who-knows');
+      expect(document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!.href).toBe('https://morph.example/');
+      expect(meta('meta[property="og:title"]')).toBe(HOME_TITLE);
+    } finally {
+      link.remove();
+    }
   });
 });
