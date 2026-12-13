@@ -1,0 +1,29 @@
+<header class="head">
+  <h1>JSON to types</h1>
+  <div class="controls">
+    <div class="segmented" role="group" aria-label="Language">
+      <button type="button" [attr.aria-pressed]="lang() === 'ts'" (click)="lang.set('ts')">TypeScript</button>
+      <button type="button" [attr.aria-pressed]="lang() === 'csharp'" (click)="lang.set('csharp')">C#</button>
+    </div>
+    <label class="field">Root name
+      <input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="root()" (ngModelChange)="root.set($event)" />
+    </label>
+  </div>
+</header>
+
+<section aria-label="Input">
+  <div class="pane-head"><span>JSON</span></div>
+  <textarea aria-label="JSON input" spellcheck="false" autocapitalize="off" [ngModel]="input()" (ngModelChange)="input.set($event)"></textarea>
+</section>
+
+<section aria-label="Result">
+  <div class="pane-head"><span>{{ lang() === 'ts' ? 'TypeScript' : 'C#' }}</span>
+    <button type="button" class="btn" [disabled]="!result().text" (click)="copy()">{{ copied() ? 'Copied' : 'Copy' }}</button>
+  </div>
+  @if (result().error; as e) {
+    <p class="err" role="alert">{{ e }}</p>
+  } @else {
+    <pre>{{ result().text }}</pre>
+  }
+</section>
+<p class="hint">Types are guessed from your sample, so check them. Fields missing from some objects become optional, and mixed values become unions. Nothing is uploaded.</p>
