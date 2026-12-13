@@ -23,7 +23,11 @@
       @if (previewUrl(); as url) {
         <img [src]="url" alt="QR code for the text you entered" />
       } @else {
-        <p class="err" role="alert">{{ error() }}</p>
+        @if (text() === '') {
+          <p class="hint">Type or paste text or a link to make a QR code.</p>
+        } @else {
+          <p class="err" role="alert">{{ error() }}</p>
+        }
       }
     </div>
   </section>

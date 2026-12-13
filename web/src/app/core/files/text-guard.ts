@@ -15,4 +15,4 @@ export function looksBinary(text: string): boolean {
   return controls / sample.length > 0.01;
 }
 
-export const NOT_TEXT = 'That file does not look like text. Open a UTF-8 text file instead.';
+export const NOT_TEXT = 'That file does not look like text. Choose a UTF-8 text file instead.';

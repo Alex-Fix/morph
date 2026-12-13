@@ -5,7 +5,7 @@
       <p class="sub num">{{ f.name }} · {{ inputExt() }} · {{ bytes(f.size) }}</p>
     }
   </div>
-  <label class="btn">{{ file() ? 'Open another video' : 'Open video' }}
+  <label class="btn">{{ file() ? 'Choose another video' : 'Choose a video' }}
     <input type="file" accept="video/*,.mkv,.mov,.avi,.gif" (change)="onPick($event)" hidden />
   </label>
 </header>
@@ -48,6 +48,6 @@
 } @else {
   <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Drop a video">
     <p class="big">Drop a video here</p>
-    <p class="hint">or use Open video. Converted to MP4, WebM or GIF on this device, never uploaded. Large files can take a while.</p>
+    <p class="hint">or choose one with the button. Converted to MP4, WebM or GIF on this device, never uploaded. Large files can take a while.</p>
   </section>
 }

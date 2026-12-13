@@ -11,7 +11,7 @@
         <input type="search" placeholder="Find in table" [value]="query()" (input)="setQuery($any($event.target).value)" />
       </label>
     }
-    <label class="btn">{{ data() ? 'Open another file' : 'Open file' }}
+    <label class="btn">{{ data() ? 'Choose another file' : 'Choose a file' }}
       <input type="file" accept=".csv,.tsv,.txt,text/csv" (change)="onPick($event)" hidden />
     </label>
   </div>
@@ -52,7 +52,7 @@
   <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Drop a file">
     @if (busy()) { <p>Opening…</p> } @else {
       <p class="big">Drop a CSV file here</p>
-      <p class="hint">or use Open file, or paste CSV text (Ctrl+V). Everything is read on this device and never uploaded.</p>
+      <p class="hint">or choose one with the button, or paste CSV text (Ctrl+V on a computer). Everything is read on this device and never uploaded.</p>
       <label class="paste"><span class="sr">Paste CSV text</span>
         <textarea #box rows="4" placeholder="Paste CSV text here"></textarea>
       </label>
