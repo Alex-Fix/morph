@@ -31,6 +31,7 @@
               </div>
             }
           </div>
+          @if (diff().hidden > 0) { <p class="hint">Showing the first 600 lines. {{ diff().hidden }} more are not shown; the counts above include them.</p> }
         } @else {
           <p class="hint">Paste text on both sides to compare it line by line.</p>
         }

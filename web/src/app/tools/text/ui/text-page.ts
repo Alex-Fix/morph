@@ -9,6 +9,8 @@ import { REGEX_RUNNER } from '../infrastructure/regex-runner';
 import { CaseKind, convertCase, stats } from '../domain/text';
 
 const DEBOUNCE_MS = 250;
+/** Rendering thousands of rows is what freezes the page, so the list is capped. */
+const MAX_ROWS = 600;
 const REGEX_TIMEOUT_MS = 2000;
 
 type Mode = 'diff' | 'regex' | 'case' | 'count';
@@ -54,9 +56,9 @@ export class TextPage {
   protected readonly diff = computed(() => {
     try {
       const lines = diffLines(this.leftD(), this.rightD());
-      return { lines, ...summary(lines), error: null as string | null };
+      return { lines: lines.slice(0, MAX_ROWS), hidden: Math.max(0, lines.length - MAX_ROWS), ...summary(lines), error: null as string | null };
     } catch (e) {
-      return { lines: [], added: 0, removed: 0, error: e instanceof DiffError ? e.message : 'Something went wrong.' };
+      return { lines: [], hidden: 0, added: 0, removed: 0, error: e instanceof DiffError ? e.message : 'Something went wrong.' };
     }
   });
 
