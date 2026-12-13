@@ -2,6 +2,7 @@ using System.Net;
 using System.Threading.RateLimiting;
 using Morph.Api;
 using Morph.Api.Features.Stats.Ingest;
+using Morph.Api.Features.Stats.Retention;
 using Npgsql;
 
 var builder = WebApplication.CreateSlimBuilder(args);
@@ -13,6 +14,8 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(
     builder.Configuration.GetConnectionString("Morph") ?? "Host=localhost;Database=morph;Username=morph"));
 builder.Services.AddSingleton<IStatsRepository, NpgsqlStatsRepository>();
+builder.Services.AddSingleton(RetentionOptions.From(builder.Configuration));
+builder.Services.AddHostedService<StatsRetentionService>();
 
 var origins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:4200"];
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(origins).WithHeaders("content-type").WithMethods("POST")));

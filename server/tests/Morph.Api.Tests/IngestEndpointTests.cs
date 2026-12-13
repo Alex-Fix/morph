@@ -14,6 +14,7 @@ public class IngestEndpointTests
     {
         private readonly HashSet<Guid> _seen = [];
         public int Calls;
+        public Task<int> DeleteReceivedBeforeAsync(DateTimeOffset cutoff, CancellationToken ct) => Task.FromResult(0);
         public Task<int> InsertAsync(IReadOnlyList<StatsEvent> events, CancellationToken ct)
         {
             Calls++;
@@ -27,6 +28,7 @@ public class IngestEndpointTests
         var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
         {
             b.UseSetting("Database:AutoMigrate", "false");
+            b.UseSetting("Retention:Months", "0");
             b.UseSetting("RateLimit:PermitsPerMinute", permits.ToString());
             b.ConfigureServices(s =>
             {

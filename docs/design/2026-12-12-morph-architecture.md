@@ -68,7 +68,6 @@ Build "Morph", a browser toolbox (image convert, PDF split/merge, video convert,
 - Privacy notice text in the app (what we share). No IP stored, so the stats stay anonymous.
 - UI follows Apple Human Interface Guidelines (see the mockups artifact). Light theme first, dark theme later.
 - Does the tool bundle precache wasm eagerly, or only after first use of a tool (storage vs offline guarantee)?
-- Stats retention period?
 - Hosting and deploy target (later)?
 - Which wasm libs for image, PDF and video (for example ffmpeg.wasm, pdf-lib, a Squoosh-style codec set)? Decide per tool.
 
@@ -85,7 +84,7 @@ Decisions made while building, resolving most of the open questions above.
 
 Still open:
 
-- Stats retention period (proposal: 13 months with a daily purge job). The Privacy page says it is undecided.
+- Stats retention: decided, 13 months, purged by a daily background job in the API (`Retention:Months`, `Retention:IntervalHours`). The Privacy page states it.
 - Hosting and deploy target; Content-Security-Policy and security headers go with it.
 - Dark theme.
 - Outbox ordering (oldest-first trimming) and tighter `timeZone`/`errorType` validation.
