@@ -50,6 +50,17 @@ public class IngestEndpointTests
         Assert.Equal("ok", await c.GetStringAsync("/health"));
     }
 
+    [Fact] public async Task Responses_carry_security_headers()
+    {
+        var (c, _) = Create();
+        var r = await c.GetAsync("/health");
+        Assert.Equal("nosniff", r.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.Equal("no-store", r.Headers.GetValues("Cache-Control").Single());
+        Assert.Contains("frame-ancestors 'none'", r.Headers.GetValues("Content-Security-Policy").Single());
+        var bad = await c.PostAsync("/api/stats", new StringContent("{}", System.Text.Encoding.UTF8, "application/json"));
+        Assert.True(bad.Headers.Contains("X-Content-Type-Options"));
+    }
+
     [Fact] public async Task Valid_batch_is_accepted()
     {
         var (c, repo) = Create();

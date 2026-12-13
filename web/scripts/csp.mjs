@@ -1,0 +1,32 @@
+// Runs after scripts/seo.mjs. Reads every built HTML page, hashes its inline scripts and writes the security headers
+// for the host: dist/web/security-headers.conf (nginx include) and dist/web/browser/_headers (Netlify/Cloudflare).
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildCsp, headersFile, inlineHandlers, inlineScriptHashes, nginxSnippet } from './csp-lib.mjs';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const browser = join(root, 'dist', 'web', 'browser');
+
+function* htmlFiles(dir) {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) yield* htmlFiles(p);
+    else if (name.endsWith('.html')) yield p;
+  }
+}
+
+const hashes = new Set();
+let pages = 0;
+for (const file of htmlFiles(browser)) {
+  const html = readFileSync(file, 'utf8');
+  const handlers = inlineHandlers(html);
+  if (handlers.length) throw new Error(`${file} has inline event handlers (${handlers.join(', ')}); a strict CSP would block them.`);
+  for (const h of inlineScriptHashes(html)) hashes.add(h);
+  pages++;
+}
+if (pages === 0) throw new Error(`No HTML pages found in ${browser}`);
+const csp = buildCsp([...hashes].sort());
+writeFileSync(join(root, 'dist', 'web', 'security-headers.conf'), nginxSnippet(csp));
+writeFileSync(join(browser, '_headers'), headersFile(csp));
+console.log(`CSP: ${hashes.size} inline script hash(es) from ${pages} pages; wrote security-headers.conf and _headers.`);
