@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { parseTheme, THEME_KEY, ThemeService } from './theme.service';
+import { parseTheme, THEME_KEY, THEMES, ThemeService } from './theme.service';
 
 describe('theme', () => {
   beforeEach(() => { localStorage.clear(); document.documentElement.removeAttribute('data-theme'); });
@@ -60,5 +60,43 @@ describe('theme extras', () => {
     service.set('dark');
     expect(service.choice()).toBe('dark');
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+  });
+});
+
+describe('theme palettes', () => {
+  beforeEach(() => { localStorage.clear(); document.documentElement.removeAttribute('data-theme'); TestBed.resetTestingModule(); });
+  afterEach(() => { localStorage.clear(); document.documentElement.removeAttribute('data-theme'); document.head.querySelectorAll('meta[name=theme-color]').forEach((m) => m.remove()); });
+
+  it('accepts every listed theme and nothing else', () => {
+    for (const t of THEMES) expect(parseTheme(t.id)).toBe(t.id);
+    expect(THEMES.map((t) => t.id)).toEqual(['auto', 'light', 'dark', 'midnight', 'paper', 'forest']);
+    expect(parseTheme('sepia')).toBe('auto');
+  });
+
+  it('applies a new theme, saves it and paints the browser toolbar', () => {
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.content = '#f5f5f7';
+    document.head.appendChild(meta);
+    const s = TestBed.inject(ThemeService);
+    s.set('forest');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('forest');
+    expect(localStorage.getItem(THEME_KEY)).toBe('forest');
+    expect(meta.content).toBe('#0b130f');
+    s.set('auto');
+    expect(meta.content).toBe('#f5f5f7');
+  });
+});
+
+describe('theme sync', () => {
+  it('index.html allow-list and styles.scss cover every theme', async () => {
+    const nodeFs = 'node:fs'; // dynamic so the browser tsconfig needs no node types
+    const { readFileSync } = (await import(/* @vite-ignore */ nodeFs)) as { readFileSync: (p: string, enc: string) => string };
+    const html = readFileSync('src/index.html', 'utf8');
+    const scss = readFileSync('src/styles.scss', 'utf8');
+    for (const t of THEMES.filter((x) => x.id !== 'auto')) {
+      expect(html, `index.html allow-list: ${t.id}`).toContain(`"${t.id}"`);
+      if (t.id !== 'light') expect(scss, `styles.scss: ${t.id}`).toContain(`[data-theme='${t.id}']`);
+    }
   });
 });
