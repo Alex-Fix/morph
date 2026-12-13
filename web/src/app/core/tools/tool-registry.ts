@@ -26,6 +26,7 @@ export const TOOLS: readonly ToolInfo[] = [
   { id: 'ids', name: 'UUID & ULID', group: 'Developer', glyph: 'ID', color: '#0a7ea4', ready: true, description: 'Generate UUID v4 and v7 or ULID identifiers, one or a thousand at a time.' },
   { id: 'time', name: 'Time & cron', group: 'Developer', glyph: 'T', color: '#8e5a00', ready: true, description: 'Convert Unix timestamps and dates, and see what a cron expression means and when it runs next.' },
   { id: 'color', name: 'Color', group: 'Developer', glyph: 'Aa', color: '#c2185b', ready: true, description: 'Convert HEX, RGB, HSL and OKLCH, and check text contrast against WCAG.' },
+  { id: 'format', name: 'Formatters & JSON diff', group: 'Developer', glyph: 'SQL', color: '#00796b', ready: true, description: 'Compare two JSON documents, and tidy up SQL, HTML and CSS.' },
   { id: 'yaml', name: 'YAML ⇄ JSON', group: 'Developer', glyph: 'YML', color: '#4a5bd0', ready: true, description: 'Convert YAML to JSON and back, with clear errors that point to the line.' },
   { id: 'encode', name: 'Encode & decode', group: 'Developer', glyph: '%', color: '#6b4fa3', ready: true, description: 'URL, HTML entity, Unicode escape and hex encoding and decoding.' },
   { id: 'types', name: 'JSON to types', group: 'Developer', glyph: 'TS', color: '#2b6cb0', ready: true, description: 'Generate TypeScript interfaces or C# classes from a sample of JSON.' },
