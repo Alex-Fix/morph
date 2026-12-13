@@ -1,7 +1,7 @@
 export interface ToolInfo {
   id: string;
   name: string;
-  group: 'Data' | 'Images' | 'Documents' | 'Media' | 'Utilities';
+  group: 'Data' | 'Images' | 'Documents' | 'Media' | 'Utilities' | 'Developer';
   description: string;
   glyph: string;
   color: string;
@@ -17,6 +17,10 @@ export const TOOLS: readonly ToolInfo[] = [
   { id: 'video', name: 'Video converter', group: 'Media', glyph: 'MP4', color: '#00757f', ready: true, description: 'Change the format or size of a video with ffmpeg.' },
   { id: 'hash', name: 'Hash, Base64 & JWT', group: 'Utilities', glyph: '#', color: '#b25e00', ready: true, description: 'SHA hashes of text or files, Base64 and URL encoding, and a JWT decoder.' },
   { id: 'qr', name: 'QR code', group: 'Utilities', glyph: 'QR', color: '#636366', ready: true, description: 'Turn text or a link into a QR code you can save as PNG or SVG.' },
+  { id: 'ids', name: 'UUID & ULID', group: 'Developer', glyph: 'ID', color: '#0a7ea4', ready: true, description: 'Generate UUID v4 and v7 or ULID identifiers, one or a thousand at a time.' },
+  { id: 'time', name: 'Time & cron', group: 'Developer', glyph: 'T', color: '#8e5a00', ready: true, description: 'Convert Unix timestamps and dates, and see what a cron expression means and when it runs next.' },
+  { id: 'color', name: 'Color', group: 'Developer', glyph: 'Aa', color: '#c2185b', ready: true, description: 'Convert HEX, RGB, HSL and OKLCH, and check text contrast against WCAG.' },
+  { id: 'yaml', name: 'YAML ⇄ JSON', group: 'Developer', glyph: 'YML', color: '#4a5bd0', ready: true, description: 'Convert YAML to JSON and back, with clear errors that point to the line.' },
 ];
 
-export const GROUPS = ['Data', 'Images', 'Documents', 'Media', 'Utilities'] as const;
+export const GROUPS = ['Data', 'Images', 'Documents', 'Media', 'Utilities', 'Developer'] as const;
