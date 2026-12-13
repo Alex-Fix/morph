@@ -9,7 +9,7 @@ export interface FormatOptions {
   cssFlavor: 'css' | 'scss' | 'less';
 }
 
-export const MAX_CHARS = 1_000_000;
+export const MAX_CHARS = 200_000;
 export const DIALECTS: readonly { id: string; label: string }[] = [
   { id: 'sql', label: 'Standard SQL' }, { id: 'postgresql', label: 'PostgreSQL' }, { id: 'mysql', label: 'MySQL' },
   { id: 'mariadb', label: 'MariaDB' }, { id: 'sqlite', label: 'SQLite' }, { id: 'transactsql', label: 'SQL Server' },
@@ -18,7 +18,8 @@ export const DIALECTS: readonly { id: string; label: string }[] = [
 
 /** The formatting libraries are large, so each one is loaded only when its language is first used. */
 export async function formatCode(code: string, o: FormatOptions): Promise<string> {
-  if (code.length > MAX_CHARS) throw new ToolError('That is too long for this page (limit 1,000,000 characters).', 'too_large');
+  if (code.length > MAX_CHARS) throw new ToolError('That is too long for this page (limit 200,000 characters).', 'too_large');
+  if (o.language === 'sql' && hasOpenComment(code)) throw new ToolError('A /* comment is never closed with */.', 'format_failed');
   try {
     if (o.language === 'sql') {
       const { format } = await import('sql-formatter');
@@ -39,7 +40,14 @@ export async function formatCode(code: string, o: FormatOptions): Promise<string
     return await prettier.format(code, { ...common, parser: 'html', plugins: [html.default ?? html, postcss.default ?? postcss] });
   } catch (e) {
     if (e instanceof ToolError) throw e;
-    const msg = e instanceof Error ? e.message.split('\n')[0] : '';
+    let msg = e instanceof Error ? e.message.split('\n')[0].replace(/^\w*SyntaxError:\s*/, '') : '';
+    if (/Unexpected PostCSS node type/i.test(msg)) msg = 'this is not valid CSS';
     throw new ToolError(msg ? `Could not format this: ${msg}` : 'Could not format this.', 'format_failed');
   }
+}
+
+/** True when a block comment is opened but never closed (strings are skipped first). */
+function hasOpenComment(sql: string): boolean {
+  const rest = sql.replace(/'(?:[^']|'')*'/g, "''").replace(/\/\*[\s\S]*?\*\//g, '');
+  return rest.includes('/*');
 }

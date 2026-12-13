@@ -22,7 +22,7 @@
     @if (diff().error; as e) { <p class="err" role="alert">{{ e }}</p> }
     @else if (diff().result; as r) {
       @if (r.identical) { <p class="ok" role="status">These are the same. Key order is ignored.</p> }
-      <ul class="list" aria-label="Differences">
+      <ul class="list">
         @for (c of r.changes; track $index) {
           <li><span class="name num"><b>{{ symbol(c.kind) }}</b> {{ c.path }}</span>
             <span class="size num">@if (c.before !== undefined) { {{ c.before }} }@if (c.before !== undefined && c.after !== undefined) { → }@if (c.after !== undefined) { {{ c.after }} }</span></li>
@@ -55,7 +55,7 @@
     <textarea [attr.aria-label]="mode().toUpperCase() + ' input'" spellcheck="false" autocapitalize="off" [ngModel]="current()" (ngModelChange)="setCode($event)"></textarea></section>
   <section aria-label="Result"><div class="pane-head"><span>Formatted@if (out().busy) { · working… }</span>
     <button type="button" class="btn" [disabled]="!out().text" (click)="copy()">{{ copied() ? 'Copied' : 'Copy' }}</button></div>
-    @if (out().error; as e) { <p class="err" role="alert">{{ e }}</p> } @else { <pre aria-live="polite">{{ out().text }}</pre> }
+    @if (out().error; as e) { <p class="err" role="alert">{{ e }}</p> } @else { <pre>{{ out().text }}</pre> }
   </section>
   <p class="hint">Formatted on this device. The formatter loads the first time you use each language.</p>
 }

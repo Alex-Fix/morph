@@ -45,7 +45,12 @@ export function diffJson(a: unknown, b: unknown): JsonDiff {
     if (truncated) return;
     const label = path === '' ? '(whole document)' : path;
     if (depth > MAX_DEPTH) {
-      push({ path: label, kind: 'changed', before: '(too deeply nested to compare)', after: '' });
+      // Too deep to walk safely, so compare the text of both sides instead.
+      let same = false;
+      try {
+        same = JSON.stringify(x) === JSON.stringify(y);
+      } catch { /* nested beyond what the browser can serialise */ }
+      if (!same) push({ path: label, kind: 'changed', before: '(nested too deeply to show)', after: '(nested too deeply to show)' });
       return;
     }
     const kx = kindOf(x), ky = kindOf(y);
@@ -54,19 +59,20 @@ export function diffJson(a: unknown, b: unknown): JsonDiff {
       const ox = x as Record<string, unknown>, oy = y as Record<string, unknown>;
       const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
       for (const k of Object.keys(ox)) {
+        if (truncated) return;
         if (!has(oy, k)) push({ path: joinPath(path, k), kind: 'removed', before: show(ox[k]) });
         else walk(ox[k], oy[k], joinPath(path, k), depth + 1);
       }
-      for (const k of Object.keys(oy)) if (!has(ox, k)) push({ path: joinPath(path, k), kind: 'added', after: show(oy[k]) });
+      for (const k of Object.keys(oy)) if (!truncated && !has(ox, k)) push({ path: joinPath(path, k), kind: 'added', after: show(oy[k]) });
     } else if (kx === 'array') {
       const ax = x as unknown[], ay = y as unknown[];
       const n = Math.max(ax.length, ay.length);
-      for (let i = 0; i < n; i++) {
+      for (let i = 0; i < n && !truncated; i++) {
         if (i >= ay.length) push({ path: joinPath(path, i), kind: 'removed', before: show(ax[i]) });
         else if (i >= ax.length) push({ path: joinPath(path, i), kind: 'added', after: show(ay[i]) });
         else walk(ax[i], ay[i], joinPath(path, i), depth + 1);
       }
-    } else if (!Object.is(x, y)) {
+    } else if (x !== y) {
       push({ path: label, kind: 'changed', before: show(x), after: show(y) });
     }
   };

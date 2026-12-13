@@ -18,13 +18,18 @@ describe('diffJson', () => {
   it('treats type changes, null and numbers precisely', () => {
     expect(diffJson({ a: 1 }, { a: '1' }).changes[0].kind).toBe('changed');
     expect(diffJson({ a: null }, { a: {} }).changes).toHaveLength(1);
-    expect(diffJson(0, -0).identical).toBe(false);
+    expect(diffJson(0, -0).identical).toBe(true);
     expect(diffJson([], {}).changes[0].path).toBe('(whole document)');
   });
   it('quotes awkward keys and survives __proto__ keys', () => {
     expect(joinPath('a', 'x y')).toBe('a["x y"]');
     const a = JSON.parse('{"__proto__": 1}'), b = JSON.parse('{"__proto__": 2}');
     expect(diffJson(a, b).changes).toHaveLength(1);
+  });
+  it('compares very deep identical documents correctly', () => {
+    const deep = (n: number, leaf: unknown) => { let v: unknown = leaf; for (let i = 0; i < n; i++) v = { a: v }; return v; };
+    expect(diffJson(deep(300, 1), deep(300, 1)).identical).toBe(true);
+    expect(diffJson(deep(300, 1), deep(300, 2)).identical).toBe(false);
   });
   it('caps the number of changes', () => {
     const big = Array.from({ length: 5000 }, (_, i) => i);

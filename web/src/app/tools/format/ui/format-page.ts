@@ -54,7 +54,11 @@ export class FormatPage {
     });
     effect((onCleanup) => {
       const mode = this.mode();
-      if (mode === 'diff') return;
+      if (mode === 'diff') {
+        ++this.seq;
+        this.out.set({ text: '', error: null, busy: false });
+        return;
+      }
       const opts: FormatOptions = { language: mode, indent: this.indent(), dialect: this.dialect(), keywordCase: this.keywordCase(), cssFlavor: this.cssFlavor() };
       const text = this.code()[mode];
       const id = ++this.seq;
@@ -62,7 +66,7 @@ export class FormatPage {
         this.out.set({ text: '', error: null, busy: false });
         return;
       }
-      this.out.update((o) => ({ ...o, busy: true }));
+      this.out.set({ text: '', error: null, busy: true }); // never show another language's output
       const t = setTimeout(async () => {
         try {
           const formatted = await formatCode(text, opts);

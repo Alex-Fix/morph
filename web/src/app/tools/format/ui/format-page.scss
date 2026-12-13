@@ -4,3 +4,8 @@
 .panes > section { min-width: 0; }
 @media (max-width: 720px) { .panes { grid-template-columns: minmax(0, 1fr); } }
 textarea { width: 100%; }
+
+.list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 12px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); font-size: 13px; }
+.list .name { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.list .size { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; color: var(--text-2); }
