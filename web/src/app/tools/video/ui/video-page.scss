@@ -23,3 +23,5 @@ h1 { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 700; letter-spa
 .drop p { margin: 0; }
 .big { font-size: 20px; font-weight: 600; }
 .hint { font-size: 14px; font-weight: 400; color: var(--muted); }
+
+@media (max-width: 480px) { .seg { display: flex; } .seg button { flex: 1; min-width: 0; padding: 0 8px; } }

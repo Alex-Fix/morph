@@ -33,7 +33,7 @@
       }
     </ol>
     <footer class="status">
-      <span class="num">{{ entries().length }} files · {{ totalPages() }} pages in total</span>
+      <span class="num">{{ entries().length }} {{ entries().length === 1 ? 'file' : 'files' }} · {{ totalPages() }} {{ totalPages() === 1 ? 'page' : 'pages' }} in total</span>
       <button type="button" class="btn primary" [disabled]="!canMerge()" (click)="merge()">{{ busy() ? 'Working…' : 'Merge PDFs' }}</button>
     </footer>
   }

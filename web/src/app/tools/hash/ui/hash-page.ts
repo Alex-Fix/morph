@@ -82,7 +82,7 @@ export class HashPage {
   }
 
   protected when(d: Date) {
-    return d.toLocaleString();
+    return Number.isNaN(d.getTime()) ? 'out of range' : d.toLocaleString();
   }
 
   protected clearFile() {
