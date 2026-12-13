@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { ToolAbortedError } from '../../../core/tool-runner/tool-runner';
 import { PdfToolService } from '../application/pdf-tool.service';
 import { parseRanges } from '../domain/page-ranges';
-import { formatBytes, outputName } from '../domain/pdf-job';
+import { Rotation, formatBytes, outputName } from '../domain/pdf-job';
 
-type Mode = 'merge' | 'split';
+type Mode = 'merge' | 'split' | 'organize';
 
 interface Entry {
   key: number;
@@ -34,6 +34,14 @@ export class PdfPage {
   protected readonly entries = signal<Entry[]>([]);
   protected readonly splitSource = signal<Entry | null>(null);
   protected readonly rangeText = signal('');
+  protected readonly rotation = signal<Rotation>(0);
+  protected readonly reverse = signal(false);
+  protected readonly rotations: readonly { id: Rotation; label: string }[] = [
+    { id: 0, label: 'None' },
+    { id: 90, label: '90° clockwise' },
+    { id: 180, label: '180°' },
+    { id: 270, label: '90° counter-clockwise' },
+  ];
   protected readonly splitMode = signal<'separate' | 'single'>('separate');
   protected readonly downloads = signal<Download[]>([]);
   protected readonly error = signal<string | null>(null);
@@ -53,6 +61,9 @@ export class PdfPage {
     return p && !p.ok ? p.error : null;
   });
   protected readonly canMerge = computed(() => this.entries().length >= 2 && !this.busy());
+  protected readonly canOrganize = computed(
+    () => !!this.splitSource() && !this.busy() && (this.rangeText().trim() === '' || this.parsed()?.ok === true) && (this.rangeText().trim() !== '' || this.rotation() !== 0 || this.reverse()),
+  );
   protected readonly canSplit = computed(() => this.parsed()?.ok === true && !this.busy());
 
   private abort?: AbortController;
@@ -106,6 +117,8 @@ export class PdfPage {
   protected clearSplit() {
     this.splitSource.set(null);
     this.rangeText.set('');
+    this.rotation.set(0);
+    this.reverse.set(false);
     this.error.set(null);
     this.clearDownloads();
   }
@@ -127,7 +140,7 @@ export class PdfPage {
       this.error.set('Only PDF files are supported.');
       return;
     }
-    const split = this.mode() === 'split';
+    const split = this.mode() !== 'merge';
     const chosen = split ? pdfs.slice(0, 1) : pdfs;
     this.error.set(null);
     this.clearDownloads();
@@ -141,6 +154,8 @@ export class PdfPage {
           if (split) {
             this.splitSource.set(entry);
             this.rangeText.set('');
+            this.rotation.set(0);
+            this.reverse.set(false);
           } else {
             this.entries.update((l) => [...l, entry]);
           }
@@ -175,6 +190,27 @@ export class PdfPage {
     await this.run(async (signal) => {
       const out = await this.tool.split(src.file, p.ranges, this.splitMode(), { signal });
       return out.files.map((f, i, a) => ({ f, name: outputName('split', i, a.length) }));
+    });
+  }
+
+  protected setRotation(r: Rotation) {
+    this.rotation.set(r);
+    this.clearDownloads();
+  }
+
+  protected setReverse(v: boolean) {
+    this.reverse.set(v);
+    this.clearDownloads();
+  }
+
+  protected async organize() {
+    const src = this.splitSource();
+    const p = this.parsed();
+    if (!src || !this.canOrganize()) return;
+    const ranges = p && p.ok ? p.ranges : null;
+    await this.run(async (signal) => {
+      const out = await this.tool.organize(src.file, ranges, this.rotation(), this.reverse(), { signal });
+      return out.files.map((f, i, a) => ({ f, name: outputName('organize', i, a.length) }));
     });
   }
 
