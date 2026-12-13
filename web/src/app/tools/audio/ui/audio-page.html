@@ -3,7 +3,7 @@
     <h1>Audio converter</h1>
     @if (file(); as f) { <p class="hint num">{{ f.name }} · {{ ext() }} · {{ bytes(f.size) }}</p> }
   </div>
-  <label class="btn">{{ file() ? 'Open another file' : 'Open audio or video' }}
+  <label class="btn">{{ file() ? 'Choose another file' : 'Choose an audio or video file' }}
     <input type="file" accept="audio/*,video/*,.mkv,.flac,.opus,.m4a" (change)="onPick($event)" />
   </label>
 </header>

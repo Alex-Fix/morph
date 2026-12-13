@@ -45,7 +45,7 @@ export class JsonPage {
       this.sizes.set({ inB: r.inputBytes, outB: r.outputBytes, ms: Math.round(performance.now() - started) });
     } catch (e) {
       if (mine !== this.seq) return;
-      this.error.set(e instanceof Error ? e.message : 'Invalid JSON');
+      this.error.set(e instanceof Error ? e.message : 'This is not valid JSON.');
     }
   }
 

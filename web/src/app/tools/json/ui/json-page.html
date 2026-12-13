@@ -18,7 +18,7 @@
 <div class="panes">
   <section aria-label="Input">
     <div class="pane-head"><span>Input</span>
-      <label class="link">Open file<input type="file" accept=".json,application/json" (change)="openFile($event)" hidden /></label>
+      <label class="link">Choose a file<input type="file" accept=".json,application/json" (change)="openFile($event)" hidden /></label>
     </div>
     <textarea aria-label="JSON input" spellcheck="false" [ngModel]="input()" (ngModelChange)="input.set($event)"></textarea>
   </section>

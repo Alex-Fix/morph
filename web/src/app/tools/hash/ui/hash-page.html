@@ -22,7 +22,7 @@
       @if (file()) {
         <button type="button" class="link" (click)="clearFile()">Use text instead</button>
       } @else {
-        <label class="link">Hash a file<input type="file" (change)="openFile($event)" hidden /></label>
+        <label class="link">Choose a file<input type="file" (change)="openFile($event)" hidden /></label>
       }
     }
   </div>
@@ -38,6 +38,7 @@
     <p class="err" role="alert">{{ e }}</p>
   } @else if (isHash()) {
     @if (hashes(); as h) {
+      @if (text() === '' && !file()) { <p class="hint">Nothing entered yet. These are the hashes of an empty input. Type, paste or choose a file to hash something.</p> }
       @for (a of algorithms; track a) {
         <div class="row">
           <div class="alg">{{ a }}</div>

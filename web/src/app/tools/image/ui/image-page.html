@@ -5,7 +5,7 @@
       <p class="sub num">{{ s.file.name || 'Pasted image' }} · {{ label(s.format) }} · {{ bytes(s.file.size) }}</p>
     }
   </div>
-  <label class="btn">{{ source() ? 'Open another image' : 'Open image' }}
+  <label class="btn">{{ source() ? 'Choose another image' : 'Choose an image' }}
     <input type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" (change)="onPick($event)" hidden />
   </label>
 </header>
@@ -49,6 +49,6 @@
 } @else {
   <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Drop an image">
     <p class="big">Drop a PNG, JPEG or WebP image here</p>
-    <p class="hint">or use Open image, or paste an image (Ctrl+V). Everything is converted on this device and never uploaded.</p>
+    <p class="hint">or choose one with the button, or paste an image (Ctrl+V on a computer). Everything is converted on this device and never uploaded.</p>
   </section>
 }
