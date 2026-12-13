@@ -18,6 +18,24 @@ public sealed class NpgsqlStatsRepository(NpgsqlDataSource dataSource) : IStatsR
         ON CONFLICT (event_id) DO NOTHING
         """;
 
+    private const string DeleteSql = """
+        DELETE FROM stats_events
+        WHERE event_id IN (SELECT event_id FROM stats_events WHERE received_at < @Cutoff LIMIT 5000)
+        """;
+
+    public async Task<int> DeleteReceivedBeforeAsync(DateTimeOffset cutoff, CancellationToken ct)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(ct);
+        var total = 0;
+        int deleted;
+        do
+        {
+            deleted = await conn.ExecuteAsync(DeleteSql, new { Cutoff = cutoff.UtcDateTime });
+            total += deleted;
+        } while (deleted > 0 && !ct.IsCancellationRequested);
+        return total;
+    }
+
     public async Task<int> InsertAsync(IReadOnlyList<StatsEvent> events, CancellationToken ct)
     {
         await using var conn = await dataSource.OpenConnectionAsync(ct);

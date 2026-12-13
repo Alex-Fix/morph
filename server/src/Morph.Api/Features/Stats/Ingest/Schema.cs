@@ -24,6 +24,7 @@ public static class Schema
             locale        text NULL
         );
         CREATE INDEX IF NOT EXISTS ix_stats_events_occurred_at ON stats_events (occurred_at);
+        CREATE INDEX IF NOT EXISTS ix_stats_events_received_at ON stats_events (received_at);
         CREATE INDEX IF NOT EXISTS ix_stats_events_tool ON stats_events (tool, occurred_at);
         """;
 

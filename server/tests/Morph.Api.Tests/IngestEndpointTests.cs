@@ -14,6 +14,7 @@ public class IngestEndpointTests
     {
         private readonly HashSet<Guid> _seen = [];
         public int Calls;
+        public Task<int> DeleteReceivedBeforeAsync(DateTimeOffset cutoff, CancellationToken ct) => Task.FromResult(0);
         public Task<int> InsertAsync(IReadOnlyList<StatsEvent> events, CancellationToken ct)
         {
             Calls++;
