@@ -1,0 +1,94 @@
+<header class="head">
+  <h1>Everyday utilities</h1>
+  <div class="controls">
+    <div class="segmented" role="group" aria-label="Utility">
+      @for (m of modes; track m.id) {
+        <button type="button" [attr.aria-pressed]="mode() === m.id" (click)="setMode(m.id)">{{ m.label }}</button>
+      }
+    </div>
+  </div>
+</header>
+
+@switch (mode()) {
+  @case ('units') {
+    <div class="segmented" role="group" aria-label="Quantity">
+      @for (c of categories; track c.id) {
+        <button type="button" [attr.aria-pressed]="category() === c.id" (click)="setCategory(c.id)">{{ c.label }}</button>
+      }
+    </div>
+    <section class="controls" aria-label="Convert">
+      <label class="field">Amount
+        <input type="number" inputmode="decimal" step="any" [ngModel]="amount()" (ngModelChange)="amount.set($event === '' ? null : $event)" /></label>
+      <label class="field">From
+        <select [ngModel]="from()" (ngModelChange)="from.set($event)">@for (u of units(); track u.id) { <option [value]="u.id">{{ u.label }}</option> }</select></label>
+      <button type="button" class="btn" (click)="swapUnits()" aria-label="Swap units">⇄</button>
+      <label class="field">To
+        <select [ngModel]="to()" (ngModelChange)="to.set($event)">@for (u of units(); track u.id) { <option [value]="u.id">{{ u.label }}</option> }</select></label>
+    </section>
+    <section aria-label="Result" aria-live="polite">
+      @if (unitResult().error; as e) { <p class="err" role="alert">{{ e }}</p> }
+      @else if (unitResult().text) {
+        <div class="row"><span class="key">Result</span><span class="value num">{{ unitResult().text }}</span>
+          <button type="button" class="btn" aria-label="Copy result" (click)="copy('unit', unitResult().text)">{{ copied() === 'unit' ? 'Copied' : 'Copy' }}</button></div>
+      }
+    </section>
+  }
+  @case ('password') {
+    <section class="controls" aria-label="Password settings">
+      <label class="field">Length ({{ minLen }}–{{ maxLen }})
+        <input type="number" inputmode="numeric" [min]="minLen" [max]="maxLen" [ngModel]="pw().length" (ngModelChange)="setPwLength($event)" /></label>
+      <label class="check"><input type="checkbox" [ngModel]="pw().lower" (ngModelChange)="setPw('lower', $event)" /> a–z</label>
+      <label class="check"><input type="checkbox" [ngModel]="pw().upper" (ngModelChange)="setPw('upper', $event)" /> A–Z</label>
+      <label class="check"><input type="checkbox" [ngModel]="pw().digits" (ngModelChange)="setPw('digits', $event)" /> 0–9</label>
+      <label class="check"><input type="checkbox" [ngModel]="pw().symbols" (ngModelChange)="setPw('symbols', $event)" /> Symbols</label>
+      <label class="check"><input type="checkbox" [ngModel]="pw().noLookalikes" (ngModelChange)="setPw('noLookalikes', $event)" /> No lookalikes (l 1 I O 0 o)</label>
+    </section>
+    <section aria-label="Password">
+      @if (pwError(); as e) { <p class="err" role="alert">{{ e }}</p> }
+      @else {
+        <div class="row"><span class="value num" data-testid="password">{{ password() }}</span>
+          <button type="button" class="btn" (click)="newPassword()">New</button>
+          <button type="button" class="btn" aria-label="Copy password" (click)="copy('pw', password())">{{ copied() === 'pw' ? 'Copied' : 'Copy' }}</button></div>
+        <p class="hint">About {{ bits() }} bits of randomness: {{ strengthLabel() }}.</p>
+      }
+    </section>
+    <p class="hint">Made here with your browser's secure random generator. It is never sent or stored anywhere.</p>
+  }
+  @case ('bases') {
+    <section class="controls" aria-label="Number">
+      <label class="field">Number
+        <input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="baseInput()" (ngModelChange)="baseInput.set($event)" /></label>
+      <label class="field">Written in base
+        <select [ngModel]="baseFrom()" (ngModelChange)="baseFrom.set(+$event)">
+          <option [value]="2">Binary (2)</option><option [value]="8">Octal (8)</option><option [value]="10">Decimal (10)</option><option [value]="16">Hex (16)</option><option [value]="36">Base 36</option>
+        </select></label>
+    </section>
+    <section aria-label="Result" aria-live="polite">
+      @if (bases().error; as e) { <p class="err" role="alert">{{ e }}</p> }
+      @else {
+        @for (r of bases().rows; track r.base) {
+          <div class="row"><span class="key">{{ r.label }}</span><span class="value num">{{ r.value }}</span>
+            <button type="button" class="btn" [attr.aria-label]="'Copy ' + r.label" (click)="copy('base' + r.base, r.value)">{{ copied() === 'base' + r.base ? 'Copied' : 'Copy' }}</button></div>
+        }
+        <p class="hint">Whole numbers up to 2,000 digits work. Spaces and underscores are ignored. Prefixes 0x, 0b and 0o and a minus sign are accepted.</p>
+      }
+    </section>
+  }
+  @case ('lorem') {
+    <section class="controls" aria-label="Lorem ipsum settings">
+      <label class="field">How many
+        <input type="number" inputmode="numeric" min="1" [max]="loremMax" [ngModel]="loremCount()" (ngModelChange)="setLoremCount($event)" /></label>
+      <div class="segmented" role="group" aria-label="Unit">
+        <button type="button" [attr.aria-pressed]="loremUnit() === 'paragraphs'" (click)="setLoremUnit('paragraphs')">Paragraphs</button>
+        <button type="button" [attr.aria-pressed]="loremUnit() === 'sentences'" (click)="setLoremUnit('sentences')">Sentences</button>
+        <button type="button" [attr.aria-pressed]="loremUnit() === 'words'" (click)="setLoremUnit('words')">Words</button>
+      </div>
+      <label class="check"><input type="checkbox" [ngModel]="loremStart()" (ngModelChange)="setLoremStart($event)" /> Start with "Lorem ipsum"</label>
+      <button type="button" class="btn primary" (click)="newLorem()">Generate again</button>
+    </section>
+    <section aria-label="Result">
+      <div class="pane-head"><span></span><button type="button" class="btn" aria-label="Copy text" (click)="copy('lorem', loremText())">{{ copied() === 'lorem' ? 'Copied' : 'Copy' }}</button></div>
+      <pre>{{ loremText() }}</pre>
+    </section>
+  }
+}

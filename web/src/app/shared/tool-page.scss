@@ -3,7 +3,7 @@
 .head { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
 h1 { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -0.5px; }
 .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.segmented { display: flex; padding: 2px; border-radius: 9px; background: var(--fill); }
+.segmented { display: flex; flex-wrap: wrap; padding: 2px; border-radius: 9px; background: var(--fill); }
 .segmented button { height: 30px; padding: 0 16px; border: 0; border-radius: 7px; font: 600 13px var(--font); color: var(--text); background: transparent; cursor: pointer; }
 .segmented button[aria-pressed='true'] { background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); }
 .segmented button:focus-visible, .btn:focus-visible, .check input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -25,4 +25,7 @@ input[type='text'], input[type='number'] { height: 36px; box-sizing: border-box;
 .hint { margin: 0; font-size: 13px; color: var(--text-2); }
 .num { font-variant-numeric: tabular-nums; }
 @media (max-width: 560px) { .row { flex-wrap: wrap; } .key { flex-basis: 100%; } }
-@media (hover: none) and (pointer: coarse) { input[type='text'], input[type='number'] { height: 44px; } .check { min-height: 44px; } .check input { width: 22px; height: 22px; } }
+@media (hover: none) and (pointer: coarse) { input[type='text'], input[type='number'], select { height: 44px; } .btn { min-width: 44px; } .check { min-height: 44px; } .check input { width: 22px; height: 22px; } }
+select { height: 36px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: 14px var(--font); max-width: 100%; }
+select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (hover: none) and (pointer: coarse) { select { height: 44px; font-size: 16px; } }
