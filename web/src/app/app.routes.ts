@@ -18,6 +18,7 @@ export const routes: Routes = [
   { path: 'types', title: 'JSON to types · Morph', loadComponent: () => import('./tools/types/ui/types-page').then((m) => m.TypesPage) },
   { path: 'text', title: 'Text tools · Morph', loadComponent: () => import('./tools/text/ui/text-page').then((m) => m.TextPage) },
   { path: 'docs', title: 'Document converters · Morph', loadComponent: () => import('./tools/docs/ui/docs-page').then((m) => m.DocsPage) },
+  { path: 'utils', title: 'Everyday utilities · Morph', loadComponent: () => import('./tools/utils/ui/utils-page').then((m) => m.UtilsPage) },
   { path: 'privacy', title: 'Privacy · Morph', loadComponent: () => import('./pages/privacy/privacy-page').then((m) => m.PrivacyPage) },
   { path: '**', redirectTo: '' },
 ];
