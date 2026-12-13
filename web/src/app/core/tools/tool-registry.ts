@@ -18,6 +18,7 @@ export const TOOLS: readonly ToolInfo[] = [
   { id: 'photo', name: 'Image toolkit', group: 'Images', glyph: 'Px', color: '#a0408c', ready: true, description: 'Resize and compress photos, remove hidden location and camera data, or combine images into a PDF.' },
   { id: 'docs', name: 'Document converters', group: 'Documents', glyph: 'Doc', color: '#3f6fb5', ready: true, description: 'Turn Word files and Markdown into clean HTML, and convert between CSV and JSON.' },
   { id: 'video', name: 'Video converter', group: 'Media', glyph: 'MP4', color: '#00757f', ready: true, description: 'Change the format or size of a video with ffmpeg.' },
+  { id: 'audio', name: 'Audio converter', group: 'Media', glyph: 'MP3', color: '#0f7a6c', ready: true, description: 'Convert audio to MP3, M4A, OGG, FLAC or WAV, trim it, or pull the sound out of a video.' },
   { id: 'hash', name: 'Hash, Base64 & JWT', group: 'Utilities', glyph: '#', color: '#b25e00', ready: true, description: 'SHA hashes of text or files, Base64 and URL encoding, and a JWT decoder.' },
   { id: 'qr', name: 'QR code', group: 'Utilities', glyph: 'QR', color: '#636366', ready: true, description: 'Turn text or a link into a QR code you can save as PNG or SVG.' },
   { id: 'ids', name: 'UUID & ULID', group: 'Developer', glyph: 'ID', color: '#0a7ea4', ready: true, description: 'Generate UUID v4 and v7 or ULID identifiers, one or a thousand at a time.' },
