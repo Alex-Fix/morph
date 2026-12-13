@@ -37,7 +37,9 @@ export class IndexedDbOutboxStore implements OutboxStore {
   ) {}
 
   private open(): Promise<IDBDatabase> {
-    return (this.db ??= new Promise((resolve, reject) => {
+    if (this.db) return this.db;
+    const opening: Promise<IDBDatabase> = new Promise((resolve, reject) => {
+      let settled = false;
       const req = indexedDB.open(this.dbName, 2);
       req.onupgradeneeded = () => {
         const store = req.result.objectStoreNames.contains(STORE)
@@ -46,23 +48,29 @@ export class IndexedDbOutboxStore implements OutboxStore {
         if (!store.indexNames.contains(BY_TIME)) store.createIndex(BY_TIME, BY_TIME);
       };
       req.onsuccess = () => {
+        // A blocked open already failed; do not keep an unused connection that would hold up later upgrades.
+        if (settled) return req.result.close();
         // Let a newer version of the app (in another tab) upgrade the database instead of waiting for this tab.
         req.result.onversionchange = () => {
           req.result.close();
-          this.db = undefined;
+          if (this.db === opening) this.db = undefined;
         };
         resolve(req.result);
       };
       // Another tab still runs an older build and holds the old database open: fail now (stats retry later) instead of hanging.
       req.onblocked = () => {
-        this.db = undefined;
+        settled = true;
+        if (this.db === opening) this.db = undefined;
         reject(new Error('IndexedDB upgrade blocked by another tab'));
       };
       req.onerror = () => {
-        this.db = undefined; // do not cache a failed open; the next call tries again
+        settled = true;
+        if (this.db === opening) this.db = undefined; // do not cache a failed open; the next call tries again
         reject(req.error);
       };
-    }));
+    });
+    this.db = opening;
+    return opening;
   }
 
   private async tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
@@ -117,6 +125,7 @@ export class IndexedDbOutboxStore implements OutboxStore {
       ids.forEach((id) => t.objectStore(STORE).delete(id));
       t.oncomplete = () => resolve();
       t.onerror = () => reject(t.error);
+      t.onabort = () => reject(t.error);
     });
   }
   count() {
