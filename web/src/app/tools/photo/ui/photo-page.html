@@ -10,6 +10,7 @@
 </header>
 
 @if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
+@if (note(); as n) { <p class="hint" role="status">{{ n }}</p> }
 
 <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Choose images">
   <p class="big">{{ multiple() ? 'Drop images here, in the order you want the pages' : 'Drop an image here' }}</p>
@@ -58,7 +59,7 @@
       </section>
     }
     @case ('strip') {
-      <p class="hint">Saves a clean copy with only the picture: location, camera, date and other hidden details are left out. JPEG and WebP are saved again at high quality, so the file may change size slightly.</p>
+      <p class="hint">Saves a clean copy with only the picture: location, camera, date and other hidden details are left out. The picture is saved again at high quality, so the file size may change slightly. Formats other than PNG and WebP are saved as JPEG (animated GIFs become a still image), and very large photos are scaled down to fit the browser.</p>
     }
     @case ('pdf') {
       <section aria-label="PDF settings">
@@ -74,12 +75,12 @@
   }
 
   <div class="controls">
-    <button type="button" class="btn primary" [disabled]="busy()" (click)="run()">{{ busy() ? 'Working…' : mode() === 'pdf' ? 'Create PDF' : mode() === 'strip' ? 'Remove metadata' : 'Resize' }}</button>
+    <button type="button" class="btn primary" [disabled]="busy()" (click)="run()">{{ busy() ? 'Working…' + (progress() ? ' ' + progress() : '') : mode() === 'pdf' ? 'Create PDF' : mode() === 'strip' ? 'Remove metadata' : 'Resize' }}</button>
   </div>
 }
 
 <div aria-live="polite">
-  @for (r of results(); track r.url) {
+  @for (r of shown(); track r.url) {
     <div class="done">
       <span class="num">{{ r.detail }}</span>
       <a class="btn primary" [href]="r.url" [download]="r.name">Download {{ r.name }}</a>

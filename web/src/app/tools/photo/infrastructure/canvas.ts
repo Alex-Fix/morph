@@ -32,6 +32,7 @@ export async function reencode(bitmap: ImageBitmap, width: number, height: numbe
   const type = MIME[format];
   const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, type, format === 'png' ? undefined : quality));
   canvas.width = canvas.height = 0;
-  if (!blob || blob.type !== type) throw new ToolError(`This browser cannot encode ${format.toUpperCase()}.`, 'encode_unsupported');
+  if (!blob) throw new ToolError('This image is too large for this browser to process. Try a smaller size.', 'canvas_failed');
+  if (blob.type !== type) throw new ToolError(`This browser cannot encode ${format.toUpperCase()}.`, 'encode_unsupported');
   return blob;
 }

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { FormsModule } from '@angular/forms';
 import { ToolError } from '../../../core/tool-runner/tool-runner';
 import { StatsService } from '../../../core/stats/stats.service';
-import { EXT, OutFormat, PageSize, PhotoError, baseName, fileName, formatBytes, targetSize } from '../domain/photo';
+import { EXT, OutFormat, PageSize, PhotoError, baseName, fileName, formatBytes, limitPixels, targetSize } from '../domain/photo';
 import { decode, reencode } from '../infrastructure/canvas';
 import { imagesToPdf } from '../infrastructure/images-to-pdf';
 
@@ -13,6 +13,8 @@ interface Result {
   name: string;
   size: number;
   detail: string;
+  /** The settings this result was made with; it is hidden once they change. */
+  key: string;
 }
 
 const MAX_FILES = 50;
@@ -55,6 +57,13 @@ export class PhotoPage {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly results = signal<Result[]>([]);
+  protected readonly note = signal<string | null>(null);
+  protected readonly progress = signal<string | null>(null);
+  private runId = 0;
+  private readonly settingsKey = computed(() =>
+    JSON.stringify([this.mode(), this.files().map((f) => [f.name, f.size, f.lastModified]), this.width(), this.height(), this.keepRatio(), this.format(), this.quality(), this.pageSize()]),
+  );
+  protected readonly shown = computed(() => this.results().filter((r) => r.key === this.settingsKey()));
   protected readonly dragging = signal(false);
   protected readonly multiple = computed(() => this.mode() === 'pdf');
   protected readonly lossy = computed(() => this.format() !== 'png');
@@ -90,10 +99,17 @@ export class PhotoPage {
 
   private add(list: File[]) {
     const images = list.filter((f) => f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif|heic|heif)$/i.test(f.name));
+    this.note.set(
+      images.length < list.length
+        ? `${list.length - images.length} ${list.length - images.length === 1 ? 'file was' : 'files were'} skipped because ${list.length - images.length === 1 ? 'it is' : 'they are'} not an image.`
+        : null,
+    );
     if (images.length === 0) return;
     this.clearResults();
     this.error.set(null);
-    this.files.set(this.multiple() ? [...this.files(), ...images].slice(0, MAX_FILES) : [images[0]]);
+    const all = this.multiple() ? [...this.files(), ...images] : [images[0]];
+    if (all.length > MAX_FILES) this.note.set(`Only the first ${MAX_FILES} images are used.`);
+    this.files.set(all.slice(0, MAX_FILES));
   }
 
   protected remove(i: number) {
@@ -122,24 +138,33 @@ export class PhotoPage {
   protected async run() {
     const files = this.files();
     if (files.length === 0 || this.busy()) return;
+    const id = ++this.runId;
+    const mode = this.mode();
+    const key = this.settingsKey();
+    const outExt = mode === 'pdf' ? 'pdf' : EXT[this.outFormat(files[0])];
     this.busy.set(true);
     this.error.set(null);
+    this.progress.set(null);
     this.clearResults();
     try {
-      const out = this.mode() === 'pdf' ? await this.makePdf(files) : await this.makeImage(files[0]);
+      const out = { ...(mode === 'pdf' ? await this.makePdf(files) : await this.makeImage(files[0])), key };
+      if (id !== this.runId || key !== this.settingsKey()) {
+        URL.revokeObjectURL(out.url); // the settings changed while this was running
+        return;
+      }
       this.results.set([out]);
       const ext = (files[0].name.split('.').pop() ?? '').toLowerCase();
       void this.stats.record({
         tool: 'photo',
-        converter: this.mode(),
+        converter: mode,
         inputExt: /^[a-z0-9]{1,8}$/.test(ext) ? ext : 'img',
-        outputExt: this.mode() === 'pdf' ? 'pdf' : EXT[this.outFormat(files[0])],
+        outputExt: outExt,
         sizeBytes: files.reduce((n, f) => n + f.size, 0),
       });
     } catch (e) {
-      this.error.set(e instanceof ToolError || e instanceof PhotoError ? e.message : 'Something went wrong.');
+      if (id === this.runId) this.error.set(e instanceof ToolError || e instanceof PhotoError ? e.message : 'Something went wrong.');
     } finally {
-      this.busy.set(false);
+      if (id === this.runId) { this.busy.set(false); this.progress.set(null); }
     }
   }
 
@@ -155,13 +180,14 @@ export class PhotoPage {
       const resize = this.mode() === 'resize';
       const size = resize
         ? targetSize(d.width, d.height, { width: this.width(), height: this.height(), keepRatio: this.keepRatio() })
-        : { width: d.width, height: d.height };
+        : limitPixels(d.width, d.height);
       const format = this.outFormat(file);
       const blob = await reencode(d.bitmap, size.width, size.height, format, resize ? this.quality() / 100 : 0.92);
       return {
         url: URL.createObjectURL(blob),
         name: fileName(file.name, resize ? 'resized' : 'clean', format),
         size: blob.size,
+        key: '',
         detail: `${size.width} × ${size.height} · ${format.toUpperCase()} · ${formatBytes(file.size)} → ${formatBytes(blob.size)}`,
       };
     } finally {
@@ -170,11 +196,12 @@ export class PhotoPage {
   }
 
   private async makePdf(files: File[]): Promise<Result> {
-    const blob = await imagesToPdf(files, this.pageSize());
+    const blob = await imagesToPdf(files, this.pageSize(), (n) => this.progress.set(`${n} of ${files.length}`));
     return {
       url: URL.createObjectURL(blob),
       name: `${baseName(files[0].name)}${files.length > 1 ? `-and-${files.length - 1}-more` : ''}.pdf`,
       size: blob.size,
+      key: '',
       detail: `${files.length} ${files.length === 1 ? 'page' : 'pages'} · ${formatBytes(blob.size)}`,
     };
   }

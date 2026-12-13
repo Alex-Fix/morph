@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baseName, fileName, pageFor, PhotoError, targetSize } from './photo';
+import { baseName, fileName, limitPixels, pageFor, PhotoError, targetSize } from './photo';
 
 describe('targetSize', () => {
   it('keeps the ratio from one side', () => {
@@ -20,12 +20,23 @@ describe('targetSize', () => {
   });
 });
 
+describe('limitPixels', () => {
+  it('leaves normal photos alone', () => expect(limitPixels(4032, 3024)).toEqual({ width: 4032, height: 3024, scaled: false }));
+  it('scales a 48 MP photo into the limit', () => {
+    const r = limitPixels(8064, 6048);
+    expect(r.scaled).toBe(true);
+    expect(r.width * r.height).toBeLessThanOrEqual(16_000_000);
+    expect(Math.abs(r.width / r.height - 8064 / 6048)).toBeLessThan(0.01);
+  });
+});
+
 describe('names and pages', () => {
   it('builds names', () => {
     expect(baseName('a.b.jpg')).toBe('a.b');
     expect(fileName('photo.HEIC', 'small', 'jpeg')).toBe('photo-small.jpg');
   });
   it('fits the page', () => {
+    expect(pageFor('fit', 30000, 15000).width).toBe(14400);
     expect(pageFor('fit', 300, 200)).toMatchObject({ width: 300, height: 200 });
     const p = pageFor('a4', 1000, 500);
     expect(p.width).toBeGreaterThan(p.height);
