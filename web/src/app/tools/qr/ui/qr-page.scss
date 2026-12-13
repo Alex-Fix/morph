@@ -7,7 +7,7 @@ select { height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid va
 .panes section { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .pane-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; color: var(--muted); min-height: 30px; }
 .actions { display: flex; gap: 8px; }
-.btn { height: 30px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--control-border); background: var(--surface); font: 13px var(--font); color: var(--text); cursor: pointer; }
+.btn { height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--control-border); background: var(--surface); font: 13px var(--font); color: var(--text); cursor: pointer; }
 .btn.primary { border: 0; background: var(--link); color: var(--on-link); font-weight: 600; }
 .btn:disabled { opacity: 0.45; cursor: default; }
 textarea { flex: 1; min-height: 260px; margin: 0; box-sizing: border-box; padding: 16px; border-radius: 14px; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); background: var(--surface); resize: vertical; border: 1px solid var(--control-border); }

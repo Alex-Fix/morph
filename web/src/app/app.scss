@@ -49,4 +49,4 @@ main:focus { outline: 0; }
 .update button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 /* Keep the end of the page and of the open menu clear of the update banner. */
 .shell.has-update main { padding-bottom: 110px; }
-.shell.has-update nav.open { padding-bottom: 110px; }
+.shell.has-update nav { padding-bottom: 110px; }

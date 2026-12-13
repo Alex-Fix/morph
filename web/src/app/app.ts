@@ -60,7 +60,9 @@ export class App implements OnInit {
   protected skipToMain(ev: Event) {
     ev.preventDefault();
     this.menuOpen.set(false);
-    this.doc.getElementById('main')?.focus();
+    const main = this.doc.getElementById('main');
+    main?.removeAttribute('inert'); // the template clears it on the next render; focus needs it gone now
+    main?.focus();
   }
 
   protected onNavClick(ev: Event) {
