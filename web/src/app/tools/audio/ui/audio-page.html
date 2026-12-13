@@ -1,0 +1,63 @@
+<header class="head">
+  <div>
+    <h1>Audio converter</h1>
+    @if (file(); as f) { <p class="hint num">{{ f.name }} · {{ ext() }} · {{ bytes(f.size) }}</p> }
+  </div>
+  <label class="btn">{{ file() ? 'Open another file' : 'Open audio or video' }}
+    <input type="file" accept="audio/*,video/*,.mkv,.flac,.opus,.m4a" (change)="onPick($event)" hidden />
+  </label>
+</header>
+
+@if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
+
+@if (file()) {
+  <section aria-label="Output settings">
+    <div class="controls">
+      <div class="segmented" role="group" aria-label="Convert to">
+        @for (f of formats; track f) {
+          <button type="button" [attr.aria-pressed]="target() === f" [disabled]="busy()" (click)="set(target, f)">{{ label(f) }}</button>
+        }
+      </div>
+      @if (showBitrate()) {
+        <label class="field">Quality
+          <select [ngModel]="bitrate()" [disabled]="busy()" (ngModelChange)="set(bitrate, +$event)">
+            @for (b of bitrates; track b) { <option [ngValue]="b">{{ b }} kbps</option> }
+          </select></label>
+      }
+    </div>
+    <div class="controls">
+      <label class="field">Start (optional)
+        <input type="text" inputmode="decimal" placeholder="0:00" autocomplete="off" [ngModel]="startText()" [disabled]="busy()" (ngModelChange)="set(startText, $event)" /></label>
+      <label class="field">End (optional)
+        <input type="text" inputmode="decimal" placeholder="1:30" autocomplete="off" [ngModel]="endText()" [disabled]="busy()" (ngModelChange)="set(endText, $event)" /></label>
+    </div>
+    @if (trimError(); as t) { <p class="err" role="alert">{{ t }}</p> }
+    <p class="hint">Use seconds (90) or minutes:seconds (1:30) to keep only part of the file. For a video, the sound is taken out.</p>
+    @if (!busy()) {
+      <div class="controls"><button type="button" class="btn primary" [disabled]="!!trimError()" (click)="convert()">Convert</button></div>
+    }
+  </section>
+
+  @if (busy()) {
+    <section aria-live="polite">
+      <label for="ap">{{ pct() > 0 ? 'Converting…' : 'Loading the audio engine…' }} <span class="num">{{ pct() }}%</span></label>
+      <progress id="ap" max="100" [value]="pct()"></progress>
+      <div class="controls"><button type="button" class="btn" (click)="cancel()">Cancel</button></div>
+    </section>
+  }
+
+  @if (output(); as o) {
+    <section aria-label="Result">
+      <audio [src]="o.url" controls aria-label="Converted audio preview"></audio>
+      <div class="row">
+        <span class="value num">{{ label(target()) }} · {{ bytes(o.blob.size) }}</span>
+        <a class="btn primary" [href]="o.url" [download]="o.name">Download {{ o.name }}</a>
+      </div>
+    </section>
+  }
+} @else {
+  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Drop an audio or video file">
+    <p class="big">Drop an audio or video file here</p>
+    <p class="hint">Convert to MP3, M4A, OGG, FLAC or WAV, trim it, or pull the sound out of a video. It all happens on this device and nothing is uploaded.</p>
+  </section>
+}
