@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import { algorithmFor, ChecksumError, cleanExpected, sameHex } from './checksum';
+import { CertError, fingerprint, parseCertificate } from './cert';
+import { decryptText, encryptText, SealError } from './seal';
+
+const RSA = `-----BEGIN CERTIFICATE-----
+MIIEUDCCAzigAwIBAgIUA4gN9N43uc2tHerPrID7mvA4nAAwDQYJKoZIhvcNAQEL
+BQAwgYoxCzAJBgNVBAYTAkRFMQ8wDQYDVQQIDAZCZXJsaW4xDzANBgNVBAcMBkJl
+cmxpbjETMBEGA1UECgwKTW9ycGggVGVzdDEMMAoGA1UECwwDRGV2MRUwEwYDVQQD
+DAxleGFtcGxlLnRlc3QxHzAdBgkqhkiG9w0BCQEWEG9wc0BleGFtcGxlLnRlc3Qw
+HhcNMjYxMjEzMTc0MjE0WhcNMzYxMjEwMTc0MjE0WjCBijELMAkGA1UEBhMCREUx
+DzANBgNVBAgMBkJlcmxpbjEPMA0GA1UEBwwGQmVybGluMRMwEQYDVQQKDApNb3Jw
+aCBUZXN0MQwwCgYDVQQLDANEZXYxFTATBgNVBAMMDGV4YW1wbGUudGVzdDEfMB0G
+CSqGSIb3DQEJARYQb3BzQGV4YW1wbGUudGVzdDCCASIwDQYJKoZIhvcNAQEBBQAD
+ggEPADCCAQoCggEBAMvZBahGF0V4EthdY1mPBMW7YUaO6n3DevQcqch3nZAAl8Uw
+YNCoDtsD/85OG+eULYkPvhUwa1ojY3TbNFSqhKPUzR8FriqvHP5Cz3VbXy+LVmrG
+p8gHKnFoKWUsc6R2gM+32n+F+sy/GqDfYm5BacucgHcjJlDqryVvRFRCysz+NyXK
+3ZoWaJQEF4cXSUHfUgpIR/2022f4K54xkx9C6ueKxwSTNh3d8ykRdiU8D/NaL0gu
+S/6XEuMKHMYK18C0QK6iJxkLJYZbNFf6aMhX6mwmJmzp14xKJMVE5miSuVpekNIQ
+1yS83kF3yoo/PcYKBYquidxHJCNFldA5NGLhDu0CAwEAAaOBqzCBqDAdBgNVHQ4E
+FgQUeRgTj3v4mJSKyXko3CIqA+u6AyIwHwYDVR0jBBgwFoAUeRgTj3v4mJSKyXko
+3CIqA+u6AyIwVQYDVR0RBE4wTIIMZXhhbXBsZS50ZXN0gg4qLmV4YW1wbGUudGVz
+dIcEwAACAYEOYUBleGFtcGxlLnRlc3SGFmh0dHBzOi8vZXhhbXBsZS50ZXN0L3gw
+DwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAQEAfCyiKmKgXF1u3xw4
+6q5lW01ioEGYEpYCQna2Z5N1I0KdC9c8Zi9zP0ddWRnUmOmGjT4zvCHL5ULHyemd
+cbfKFObiNj8qSEdv5bAodzx2Xffx/GSzMTmCK5drKM/z6n4ypxzoUwSU7I82eIx2
+jNHvELxqlz3jZkJjm35zlzGveH6m2+IR9nonzeDY+TL8s+LQa+kzZ0IYPiokGeJI
+t4TfDhYGaxdkeVVhEqO9ugx/bG98tk9sB3rN0iB46WpcmJdixE1ejn9V/tz/rJ8F
+sfsZ0P+kaxpNmtCqwMjP9CRH1zWyg7/jDZN1C/AIyNdeyCSmIDC//MoQtWPORr5u
+MCtWzg==
+-----END CERTIFICATE-----`;
+const EC = `-----BEGIN CERTIFICATE-----
+MIIBeTCCAR+gAwIBAgIUb7M0qx1xo5XxQofyogyOXiUTKPMwCgYIKoZIzj0EAwIw
+EjEQMA4GA1UEAwwHZWMudGVzdDAeFw0yNjEyMTMxNzQyMTRaFw0yNzAxMTIxNzQy
+MTRaMBIxEDAOBgNVBAMMB2VjLnRlc3QwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNC
+AATlS2Ad8SKKhVDc81u2SvwXmhYWSmiQGGfawId/03/Degm6SLLN6rH2Pt9LwhTi
+hfYIeiTo1+lW5lgA7TuTxMHTo1MwUTAdBgNVHQ4EFgQUta+bK4+gEBkxbkK2Mfl8
+d9zaewEwHwYDVR0jBBgwFoAUta+bK4+gEBkxbkK2Mfl8d9zaewEwDwYDVR0TAQH/
+BAUwAwEB/zAKBggqhkjOPQQDAgNIADBFAiEA+gDzPhlA1RBk2mmsEhKmOw+W3RVN
+sLXPp5K7p03Qr+ICIGQa3J8jN+i6PrmkES0FDIQQ5ahIjF3laAL9RBjJ2jDk
+-----END CERTIFICATE-----`;
+const PUB = `-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE5UtgHfEiioVQ3PNbtkr8F5oWFkpo
+kBhn2sCHf9N/w3oJukiyzeqx9j7fS8IU4oX2CHok6NfpVuZYAO07k8TB0w==
+-----END PUBLIC KEY-----`;
+
+describe('checksum', () => {
+  it('cleans common formats', () => {
+    const h = 'A'.repeat(64);
+    expect(cleanExpected(`SHA256:${h}`)).toBe('a'.repeat(64));
+    expect(cleanExpected(`${h}  file.iso`)).toBe('a'.repeat(64));
+    expect(cleanExpected('AB:CD:EF:01')).toBe('abcdef01');
+  });
+  it('picks the algorithm by length and explains MD5', () => {
+    expect(algorithmFor('a'.repeat(40))).toBe('SHA-1');
+    expect(algorithmFor('a'.repeat(128))).toBe('SHA-512');
+    expect(() => algorithmFor('a'.repeat(32))).toThrow(/MD5/);
+    expect(() => algorithmFor('a'.repeat(10))).toThrow(ChecksumError);
+  });
+  it('rejects non-hex and compares', () => {
+    expect(() => cleanExpected('xyz')).toThrow(ChecksumError);
+    expect(() => cleanExpected('  ')).toThrow(ChecksumError);
+    expect(sameHex('abc', 'abc')).toBe(true);
+    expect(sameHex('abc', 'abd')).toBe(false);
+  });
+});
+
+describe('encryption', () => {
+  it('round-trips text, including unicode', async () => {
+    const token = await encryptText('héllo 😀 world', 'correct horse', 100_000);
+    expect(await decryptText(token, 'correct horse')).toBe('héllo 😀 world');
+  });
+  it('uses a fresh salt and iv every time', async () => {
+    expect(await encryptText('a', 'p', 100_000)).not.toBe(await encryptText('a', 'p', 100_000));
+  });
+  it('rejects a wrong password, tampering and junk', async () => {
+    const token = await encryptText('secret', 'pw', 100_000);
+    await expect(decryptText(token, 'other')).rejects.toThrow(/Wrong password/);
+    const bytes = atob(token).split('');
+    bytes[bytes.length - 1] = String.fromCharCode(bytes[bytes.length - 1].charCodeAt(0) ^ 1);
+    await expect(decryptText(btoa(bytes.join('')), 'pw')).rejects.toThrow(SealError);
+    await expect(decryptText('hello', 'pw')).rejects.toThrow(SealError);
+    await expect(decryptText(token, '')).rejects.toThrow(SealError);
+  });
+});
+
+describe('certificate', () => {
+  it('reads an RSA certificate', async () => {
+    const c = parseCertificate(RSA);
+    expect(c.kind).toBe('certificate');
+    expect(c.version).toBe(3);
+    expect(c.subject).toContain('CN=example.test');
+    expect(c.subject).toContain('O=Morph Test');
+    expect(c.subject).toContain('emailAddress=ops@example.test');
+    expect(c.issuer).toBe(c.subject);
+    expect(c.signature).toBe('SHA-256 with RSA');
+    expect(c.keyAlgorithm).toBe('RSA');
+    expect(c.keyDetail).toBe('2048 bits');
+    expect(c.isCa).toBe(true);
+    expect(c.alternativeNames).toEqual(['DNS: example.test', 'DNS: *.example.test', 'IP: 192.0.2.1', 'Email: a@example.test', 'URI: https://example.test/x']);
+    expect(c.notAfter!.getTime()).toBeGreaterThan(c.notBefore!.getTime());
+    expect(await fingerprint(c.der)).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  });
+  it('reads an EC certificate and a public key', () => {
+    const c = parseCertificate(EC);
+    expect(c.keyAlgorithm).toBe('EC');
+    expect(c.keyDetail).toBe('P-256');
+    expect(c.subject).toBe('CN=ec.test');
+    const k = parseCertificate(PUB);
+    expect(k.kind).toBe('public key');
+    expect(k.keyDetail).toBe('P-256');
+  });
+  it('refuses private keys and junk', () => {
+    expect(() => parseCertificate('-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----')).toThrow(/private key/);
+    expect(() => parseCertificate('hello')).toThrow(CertError);
+    expect(() => parseCertificate('-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----')).toThrow(CertError);
+    expect(() => parseCertificate('-----BEGIN CERTIFICATE-----\n!!!\n-----END CERTIFICATE-----')).toThrow(CertError);
+  });
+});
