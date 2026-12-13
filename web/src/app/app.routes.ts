@@ -21,6 +21,7 @@ export const routes: Routes = [
   { path: 'utils', title: 'Everyday utilities · Morph', loadComponent: () => import('./tools/utils/ui/utils-page').then((m) => m.UtilsPage) },
   { path: 'audio', title: 'Audio converter · Morph', loadComponent: () => import('./tools/audio/ui/audio-page').then((m) => m.AudioPage) },
   { path: 'imgedit', title: 'Image editor · Morph', loadComponent: () => import('./tools/imgedit/ui/imgedit-page').then((m) => m.ImgeditPage) },
+  { path: 'format', title: 'Formatters & JSON diff · Morph', loadComponent: () => import('./tools/format/ui/format-page').then((m) => m.FormatPage) },
   { path: 'privacy', title: 'Privacy · Morph', loadComponent: () => import('./pages/privacy/privacy-page').then((m) => m.PrivacyPage) },
   { path: '**', redirectTo: '' },
 ];

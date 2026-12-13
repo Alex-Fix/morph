@@ -1,0 +1,61 @@
+<header class="head">
+  <h1>Formatters &amp; JSON diff</h1>
+  <div class="controls">
+    <div class="segmented" role="group" aria-label="Tool">
+      @for (m of modes; track m.id) {
+        <button type="button" [attr.aria-pressed]="mode() === m.id" (click)="setMode(m.id)">{{ m.label }}</button>
+      }
+    </div>
+  </div>
+</header>
+
+@if (mode() === 'diff') {
+  <div class="panes">
+    <section aria-label="Left JSON"><div class="pane-head"><span>Before</span></div>
+      <textarea aria-label="Left JSON" spellcheck="false" autocapitalize="off" [ngModel]="left()" (ngModelChange)="left.set($event)"></textarea></section>
+    <section aria-label="Right JSON"><div class="pane-head"><span>After</span></div>
+      <textarea aria-label="Right JSON" spellcheck="false" autocapitalize="off" [ngModel]="right()" (ngModelChange)="right.set($event)"></textarea></section>
+  </div>
+  <section aria-label="Differences">
+    <div class="pane-head"><span>{{ diff().result ? (diff().result!.identical ? 'No differences' : diff().result!.changes.length + (diff().result!.truncated ? '+' : '') + ' differences') : 'Differences' }}</span>
+      <button type="button" class="btn" [disabled]="!diff().result || diff().result!.identical" (click)="copy()">{{ copied() ? 'Copied' : 'Copy' }}</button></div>
+    @if (diff().error; as e) { <p class="err" role="alert">{{ e }}</p> }
+    @else if (diff().result; as r) {
+      @if (r.identical) { <p class="ok" role="status">These are the same. Key order is ignored.</p> }
+      <ul class="list" aria-label="Differences">
+        @for (c of r.changes; track $index) {
+          <li><span class="name num"><b>{{ symbol(c.kind) }}</b> {{ c.path }}</span>
+            <span class="size num">@if (c.before !== undefined) { {{ c.before }} }@if (c.before !== undefined && c.after !== undefined) { → }@if (c.after !== undefined) { {{ c.after }} }</span></li>
+        }
+      </ul>
+      @if (r.truncated) { <p class="hint">Only the first 2,000 differences are shown.</p> }
+    }
+  </section>
+  <p class="hint">Compared on this device. Arrays are compared item by item, by position.</p>
+} @else {
+  <div class="controls">
+    @if (mode() === 'sql') {
+      <label class="field">Dialect
+        <select [ngModel]="dialect()" (ngModelChange)="dialect.set($event)">@for (d of dialects; track d.id) { <option [value]="d.id">{{ d.label }}</option> }</select></label>
+      <label class="field">Keywords
+        <select [ngModel]="keywordCase()" (ngModelChange)="keywordCase.set($event)"><option value="upper">UPPER</option><option value="lower">lower</option><option value="preserve">As typed</option></select></label>
+    }
+    @if (mode() === 'css') {
+      <div class="segmented" role="group" aria-label="Language">
+        @for (f of ['css', 'scss', 'less']; track f) { <button type="button" [attr.aria-pressed]="cssFlavor() === f" (click)="cssFlavor.set($any(f))">{{ f.toUpperCase() }}</button> }
+      </div>
+    }
+    <div class="segmented" role="group" aria-label="Indentation">
+      <button type="button" [attr.aria-pressed]="indent() === 2" (click)="indent.set(2)">2 spaces</button>
+      <button type="button" [attr.aria-pressed]="indent() === 4" (click)="indent.set(4)">4 spaces</button>
+      <button type="button" [attr.aria-pressed]="indent() === 'tab'" (click)="indent.set('tab')">Tab</button>
+    </div>
+  </div>
+  <section aria-label="Input"><div class="pane-head"><span>{{ mode().toUpperCase() }}</span></div>
+    <textarea [attr.aria-label]="mode().toUpperCase() + ' input'" spellcheck="false" autocapitalize="off" [ngModel]="current()" (ngModelChange)="setCode($event)"></textarea></section>
+  <section aria-label="Result"><div class="pane-head"><span>Formatted@if (out().busy) { · working… }</span>
+    <button type="button" class="btn" [disabled]="!out().text" (click)="copy()">{{ copied() ? 'Copied' : 'Copy' }}</button></div>
+    @if (out().error; as e) { <p class="err" role="alert">{{ e }}</p> } @else { <pre aria-live="polite">{{ out().text }}</pre> }
+  </section>
+  <p class="hint">Formatted on this device. The formatter loads the first time you use each language.</p>
+}
