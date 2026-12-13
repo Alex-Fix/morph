@@ -7,7 +7,7 @@ export const MAX_DIGITS = 2000;
 
 /** Parses an integer in the given base. Understands a leading sign and 0x/0b/0o prefixes for matching bases. */
 export function parseInt2(text: string, base: number): bigint {
-  let s = text.trim().toLowerCase().replace(/[\s_,]/g, '');
+  let s = text.trim().toLowerCase().replace(/[\s_]/g, '');
   if (s === '') throw new BaseError('Enter a number.');
   let neg = false;
   if (s[0] === '-' || s[0] === '+') { neg = s[0] === '-'; s = s.slice(1); }
