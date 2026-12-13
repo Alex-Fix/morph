@@ -9,6 +9,7 @@ import { StatsService } from './core/stats/stats.service';
 import { GROUPS, TOOLS, ToolInfo } from './core/tools/tool-registry';
 import { ToolPrefs, toolIdFromUrl } from './core/tools/tool-prefs';
 import { AppUpdate } from './core/update/app-update';
+import { SeoService } from './core/seo/seo.service';
 
 @Component({
   imports: [RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet],
@@ -22,6 +23,7 @@ export class App implements OnInit {
   private readonly router = inject(Router);
   protected readonly prefs = inject(ToolPrefs);
   protected readonly update = inject(AppUpdate);
+  private readonly seo = inject(SeoService);
   /** Phone layout only: whether the tool menu is expanded. Closes when a link is chosen. */
   protected readonly menuOpen = signal(false);
   protected readonly version = APP_VERSION_VALUE;
@@ -62,5 +64,6 @@ export class App implements OnInit {
   ngOnInit() {
     this.stats.start();
     this.update.start();
+    this.seo.start();
   }
 }
