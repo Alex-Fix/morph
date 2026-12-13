@@ -26,7 +26,13 @@ for (const file of htmlFiles(browser)) {
   pages++;
 }
 if (pages === 0) throw new Error(`No HTML pages found in ${browser}`);
-const csp = buildCsp([...hashes].sort());
+const allowed = [...hashes].sort();
+const csp = buildCsp(allowed);
+// Final check on the finished pages: every inline script must be covered by the policy that is about to be written.
+for (const file of htmlFiles(browser)) {
+  const missing = inlineScriptHashes(readFileSync(file, 'utf8')).filter((h) => !allowed.includes(h));
+  if (missing.length) throw new Error(`${file} has an inline script the policy does not allow: ${missing.join(' ')}`);
+}
 writeFileSync(join(root, 'dist', 'web', 'security-headers.conf'), nginxSnippet(csp));
 writeFileSync(join(browser, '_headers'), headersFile(csp));
 console.log(`CSP: ${hashes.size} inline script hash(es) from ${pages} pages; wrote security-headers.conf and _headers.`);

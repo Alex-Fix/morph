@@ -13,6 +13,14 @@ describe('csp-lib', () => {
     // sha256("alert(1)") in base64
     expect(csp.inlineScriptHashes('<script>alert(1)</script>')).toEqual(["'sha256-bhHHL3z2vDgxUt0W3dWQOrprscmda2Y5pLsLg4GF+pI='"]);
   });
+  it('does not mistake data-src or data-type for src or type', () => {
+    expect(csp.inlineScriptHashes('<script data-src="a">x()</script>')).toHaveLength(1);
+    expect(csp.inlineScriptHashes('<script data-type="application/json">x()</script>')).toHaveLength(1);
+    expect(csp.inlineScriptHashes('<script src="a.js"></script>')).toHaveLength(0);
+  });
+  it('puts nothing in the nginx snippet that needs escaping inside double quotes', () => {
+    expect(csp.buildCsp(["'sha256-a+b/c='"])).not.toMatch(/["$\\]/);
+  });
   it('finds inline event handlers, which a hash cannot allow', () => {
     expect(csp.inlineHandlers('<a href="x" onclick="go()">x</a><link onload="y()">')).toEqual(['onclick', 'onload']);
     expect(csp.inlineHandlers('<p data-online="1">ok</p>')).toEqual([]);
