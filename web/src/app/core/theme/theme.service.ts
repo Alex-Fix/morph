@@ -1,4 +1,4 @@
-import { DOCUMENT, Injectable, inject, signal } from '@angular/core';
+import { DOCUMENT, DestroyRef, Injectable, inject, signal } from '@angular/core';
 
 export type ThemeChoice = 'auto' | 'light' | 'dark';
 export const THEME_KEY = 'morph.theme';
@@ -18,12 +18,15 @@ export class ThemeService {
   constructor() {
     this.apply(this._choice());
     // Keep other open tabs in step.
-    this.root.ownerDocument.defaultView?.addEventListener('storage', (e) => {
+    const win = this.root.ownerDocument.defaultView;
+    const onStorage = (e: StorageEvent) => {
       if (e.key !== THEME_KEY) return;
       const next = parseTheme(e.newValue);
       this._choice.set(next);
       this.apply(next);
-    });
+    };
+    win?.addEventListener('storage', onStorage);
+    inject(DestroyRef).onDestroy(() => win?.removeEventListener('storage', onStorage));
   }
 
   set(choice: ThemeChoice): void {
