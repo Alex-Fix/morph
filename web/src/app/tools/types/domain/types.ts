@@ -43,7 +43,8 @@ function merge(a: T, b: T): T {
   const items: T[] = [];
   const add = (t: T) => {
     if (t.k === 'u') return t.items.forEach(add);
-    const i = items.findIndex((x) => x.k === t.k && (t.k !== 'p' || (x as typeof t).name === t.name));
+    const isNum = (n: string) => n === 'integer' || n === 'number';
+    const i = items.findIndex((x) => x.k === t.k && (t.k !== 'p' || (x as typeof t).name === t.name || (isNum((x as typeof t).name) && isNum(t.name))));
     if (i < 0) items.push(t);
     else items[i] = merge(items[i], t);
   };
@@ -61,9 +62,9 @@ const singular = (s: string) => {
   const one = /ies$/i.test(s) ? s.replace(/ies$/i, 'y') : /(ss|us)$/i.test(s) ? s : s.replace(/s$/i, '');
   return one === s ? `${s} item` : one; // "list" -> "ListItem", never the same name as the array
 };
-const TYPE_NAMES = new Set(['List', 'Object', 'String', 'Task', 'Type', 'Array', 'Date', 'Map', 'Set', 'Record', 'Promise']);
+const TYPE_NAMES = new Set(['List', 'Object', 'String', 'Task', 'Type', 'Array', 'Date', 'Map', 'Set', 'Record', 'Promise', 'Number', 'Boolean', 'Error', 'Function', 'Symbol', 'Response', 'Request', 'Event', 'Node', 'Element', 'Dictionary', 'Int64', 'Double', 'Int32', 'Int']);
+const OBJECT_MEMBERS = new Set(['Equals', 'GetType', 'ToString', 'GetHashCode', 'Finalize', 'MemberwiseClone', 'ReferenceEquals']);
 const ID = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
-const CS_RESERVED = new Set(['class', 'string', 'int', 'object', 'namespace', 'public', 'new', 'default', 'event', 'params', 'operator', 'base', 'lock', 'checked']);
 
 export function jsonToTypes(source: string, lang: Lang, rootName = 'Root'): string {
   if (source.length > MAX_INPUT) throw new TypesError(`Input is too large (limit ${MAX_INPUT.toLocaleString('en')} characters).`);
@@ -110,12 +111,17 @@ export function jsonToTypes(source: string, lang: Lang, rootName = 'Root'): stri
       }
       case 'o': {
         const name = unique(hint);
+        const taken = new Set<string>([name]);
         const props = [...t.fields].map(([k, f]) => {
           let type = cs(f.t, k);
           if (f.opt && !type.endsWith('?')) type = `${type}?`;
+          // Property names must differ from each other, the class name and System.Object members.
           let prop = pascal(k);
-          if (CS_RESERVED.has(prop.toLowerCase())) prop = `@${prop}`;
-          const attr = prop.replace('@', '') !== k ? `  [JsonPropertyName(${JSON.stringify(k)})]\n` : '';
+          if (OBJECT_MEMBERS.has(prop)) prop += 'Value';
+          const start = prop;
+          for (let i = 2; taken.has(prop); i++) prop = start + i;
+          taken.add(prop);
+          const attr = prop !== k ? `  [JsonPropertyName(${JSON.stringify(k)})]\n` : '';
           return `${attr}  public ${type} ${prop} { get; set; }`;
         });
         decls.push(`public class ${name}\n{\n${props.join('\n')}\n}`);
@@ -124,7 +130,7 @@ export function jsonToTypes(source: string, lang: Lang, rootName = 'Root'): stri
     }
   };
 
-  const base = pascal(rootName) || 'Root';
+  const base = /[A-Za-z0-9]/.test(rootName) ? pascal(rootName) : 'Root';
   if (lang === 'ts') {
     const top = ts(root, base);
     if (root.k !== 'o') decls.push(`export type ${unique(base)} = ${top};`);
