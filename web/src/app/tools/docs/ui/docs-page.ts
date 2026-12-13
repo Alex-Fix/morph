@@ -69,6 +69,18 @@ export class DocsPage {
     this.mode.set(m);
     this.error.set(null);
     this.copied.set(false);
+    this.clearDownload();
+  }
+
+  protected setDocxView(v: 'preview' | 'html' | 'text') {
+    this.docxView.set(v);
+    this.copied.set(false);
+    this.clearDownload();
+  }
+
+  private clearDownload() {
+    this.download.set(null);
+    this.revoke();
   }
 
   protected setDirection(d: Direction) {
@@ -110,8 +122,7 @@ export class DocsPage {
     this.busy.set(true);
     this.error.set(null);
     this.docx.set(null);
-    this.download.set(null);
-    this.revoke();
+    this.clearDownload();
     try {
       const r = await docxToHtml(file);
       this.docx.set({ ...r, name: file.name });
@@ -125,6 +136,7 @@ export class DocsPage {
 
   protected setMd(v: string) {
     this.md.set(v);
+    this.clearDownload();
     clearTimeout(this.mdTimer);
     this.mdTimer = setTimeout(() => this.renderMarkdown(), 250);
   }
@@ -135,9 +147,11 @@ export class DocsPage {
       const html = await markdownToHtml(this.md());
       if (run !== this.mdRun) return;
       this.mdHtml.set(html);
-      this.error.set(null);
+      if (this.mode() === 'markdown') this.error.set(null);
     } catch (e) {
-      if (run === this.mdRun) this.error.set(e instanceof ToolError ? e.message : 'Something went wrong.');
+      if (run !== this.mdRun) return;
+      this.mdHtml.set('');
+      if (this.mode() === 'markdown') this.error.set(e instanceof ToolError ? e.message : 'Something went wrong.');
     }
   }
 

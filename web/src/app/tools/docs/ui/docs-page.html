@@ -24,16 +24,16 @@
     @if (docx(); as d) {
       <div class="controls">
         <div class="segmented" role="group" aria-label="View">
-          <button type="button" [attr.aria-pressed]="docxView() === 'preview'" (click)="docxView.set('preview')">Preview</button>
-          <button type="button" [attr.aria-pressed]="docxView() === 'html'" (click)="docxView.set('html')">HTML</button>
-          <button type="button" [attr.aria-pressed]="docxView() === 'text'" (click)="docxView.set('text')">Plain text</button>
+          <button type="button" [attr.aria-pressed]="docxView() === 'preview'" (click)="setDocxView('preview')">Preview</button>
+          <button type="button" [attr.aria-pressed]="docxView() === 'html'" (click)="setDocxView('html')">HTML</button>
+          <button type="button" [attr.aria-pressed]="docxView() === 'text'" (click)="setDocxView('text')">Plain text</button>
         </div>
         <button type="button" class="btn" (click)="copy(docxView() === 'text' ? d.text : d.html, 'docx-copy')">{{ copied() ? 'Copied' : 'Copy' }}</button>
         <button type="button" class="btn" (click)="downloadFile(docxView() === 'text' ? d.text : htmlDoc(d.html), docxView() === 'text' ? 'document.txt' : outName(d.name), docxView() === 'text' ? 'text/plain' : 'text/html')">Prepare download</button>
         @if (download(); as dl) { <a class="btn primary" [href]="dl.url" [download]="dl.name">Download {{ dl.name }}</a> }
       </div>
       @switch (docxView()) {
-        @case ('preview') { <div class="preview" [innerHTML]="d.html" aria-label="Document preview" role="region"></div> }
+        @case ('preview') { <div class="preview" [innerHTML]="d.html" aria-label="Document preview" role="region" tabindex="0"></div> }
         @case ('html') { <pre>{{ d.html }}</pre> }
         @default { <pre>{{ d.text }}</pre> }
       }
@@ -50,7 +50,7 @@
           <button type="button" class="btn" (click)="downloadFile(htmlDoc(mdHtml()), 'document.html', 'text/html')">Prepare download</button>
           @if (download(); as dl) { <a class="btn primary" [href]="dl.url" [download]="dl.name">Download</a> }
         </span></div>
-        <div class="preview" [innerHTML]="mdHtml()" role="region" aria-label="Rendered Markdown"></div></section>
+        <div class="preview" [innerHTML]="mdHtml()" role="region" aria-label="Rendered Markdown" tabindex="0"></div></section>
     </div>
     <p class="hint">Rendered on this device and cleaned so scripts, styles and images are removed.</p>
   }
