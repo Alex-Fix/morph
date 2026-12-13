@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { NOT_TEXT, looksBinary } from '../../../core/files/text-guard';
 import { StatsService } from '../../../core/stats/stats.service';
 import { CsvResult } from '../domain/csv-parse';
 import { CSV_RUNNER } from '../infrastructure/csv-runner';
@@ -10,7 +11,9 @@ export class CsvToolService {
 
   /** Only the size is reported; the file name and content never leave this method. */
   async open(file: File): Promise<CsvResult> {
-    return this.openText(await file.text(), file.size);
+    const text = await file.text();
+    if (looksBinary(text)) throw new Error(NOT_TEXT);
+    return this.openText(text, file.size);
   }
 
   /** Pasted text: same path as a file. Only the byte size is reported. */

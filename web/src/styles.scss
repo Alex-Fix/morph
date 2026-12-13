@@ -5,8 +5,8 @@
   --star: #f2b632;
   --link: #4da3ff;
   --on-link: #04182e;
-  --focus: rgba(77, 163, 255, 0.75);
-  --focus-soft: rgba(77, 163, 255, 0.45);
+  --focus: #4da3ff;
+  --control-border: #8e8e93;
   --fill: #2c2c2e;
   --border: #3a3a3c;
   --ok: #30d158;
@@ -44,8 +44,8 @@
   --star: #8f5f00;
   --link: #0066cc;
   --on-link: #ffffff;
-  --focus: rgba(0, 102, 204, 0.5);
-  --focus-soft: rgba(0, 102, 204, 0.35);
+  --focus: #0066cc;
+  --control-border: #86868b;
   --fill: #e3e3e8;
   --border: #d1d1d6;
   --ok: #1e8e3e;
@@ -80,8 +80,8 @@
   --star: #f2b632;
   --link: #a78bfa;
   --on-link: #1a0b3d;
-  --focus: rgba(167, 139, 250, 0.8);
-  --focus-soft: rgba(167, 139, 250, 0.45);
+  --focus: #a78bfa;
+  --control-border: #7a76a8;
   --fill: #1a1730;
   --border: #2e2a50;
   --ok: #30d158;
@@ -116,8 +116,8 @@
   --star: #f2b632;
   --link: #5fd19a;
   --on-link: #04200f;
-  --focus: rgba(95, 209, 154, 0.8);
-  --focus-soft: rgba(95, 209, 154, 0.45);
+  --focus: #5fd19a;
+  --control-border: #5f8672;
   --fill: #1c2c25;
   --border: #2c4237;
   --ok: #30d158;
@@ -152,8 +152,8 @@
   --star: #7a5200;
   --link: #8f4a0f;
   --on-link: #ffffff;
-  --focus: rgba(143, 74, 15, 0.55);
-  --focus-soft: rgba(143, 74, 15, 0.35);
+  --focus: #8f4a0f;
+  --control-border: #8a7b55;
   --fill: #e8dcc0;
   --border: #d8c9a6;
   --ok: #2f7d32;
@@ -204,9 +204,24 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); -web
 }
 
 /* Touch devices: every button, select and link-button is at least 44px tall (Apple's minimum tap target). */
+/* One visible keyboard focus ring everywhere; components only add to it, never remove it. */
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* File pickers wrapped in a label stay in the tab order (a [hidden] input is not focusable); the label shows the ring. */
+label input[type='file'][hidden] { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip-path: inset(50%); pointer-events: none; }
+label:has(> input[type='file']:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
+label { position: relative; }
+
+@media (forced-colors: active) {
+  :focus-visible { outline-color: Highlight; }
+  .btn, input, select, textarea, pre, .box { border: 1px solid ButtonText; }
+  .segmented button[aria-pressed='true'], .btn[aria-pressed='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .segmented button[aria-pressed='true']:focus-visible, .btn[aria-pressed='true']:focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+}
+
 @media (hover: none) and (pointer: coarse) {
   .btn, select, .segmented button, th button { min-height: 44px !important; }
-  label.link, button.link { display: inline-flex; align-items: center; min-height: 44px; }
+  label.link, button.link, a.link-target { display: inline-flex; align-items: center; min-height: 44px; }
   label.search, label.row { min-height: 44px; box-sizing: border-box; }
   label.indent, label.level { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
 }

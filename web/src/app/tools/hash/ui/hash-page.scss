@@ -8,10 +8,9 @@ h1 { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 700; letter-spa
 section { display: flex; flex-direction: column; gap: 8px; }
 .pane-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; color: var(--muted); min-height: 30px; }
 .link { font: 400 13px var(--font); color: var(--link); cursor: pointer; background: none; border: 0; padding: 0; }
-.btn { height: 30px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); font: 13px var(--font); color: var(--text); cursor: pointer; flex: none; }
+.btn { height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--control-border); background: var(--surface); font: 13px var(--font); color: var(--text); cursor: pointer; flex: none; }
 textarea, pre, .filebox { margin: 0; box-sizing: border-box; padding: 16px; border-radius: 14px; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); background: var(--surface); }
-textarea { min-height: 180px; resize: vertical; border: 1px solid var(--border); outline: 0; }
-textarea:focus-visible { box-shadow: 0 0 0 3px var(--focus-soft); }
+textarea { min-height: 180px; resize: vertical; border: 1px solid var(--control-border); }
 pre { min-height: 120px; overflow: auto; white-space: pre-wrap; word-break: break-all; box-shadow: inset 0 0 0 1px var(--hairline-2); }
 .filebox { box-shadow: inset 0 0 0 1px var(--hairline-2); }
 .row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }

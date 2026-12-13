@@ -21,6 +21,14 @@ main > :not(router-outlet) { flex: 1; }
   nav .brand { display: none; }
   .shell > .topbar { display: flex; }
 }
+main:focus { outline: 0; }
+.skip { position: absolute; left: 12px; top: -64px; z-index: 20; padding: 12px 18px; border-radius: 10px; background: var(--surface); color: var(--link); font-weight: 600; text-decoration: none; box-shadow: 0 0 0 2px var(--focus); }
+.skip:focus { top: 12px; }
+/* Desktop: the sidebar stays in view and scrolls on its own, so the page height is set by the tool, not by the tool list. */
+@media not ((max-width: 720px) or ((max-height: 480px) and (pointer: coarse))) {
+  nav { position: sticky; top: 0; align-self: flex-start; height: 100vh; height: 100dvh; overflow-y: auto; box-sizing: border-box; scroll-padding: 12px; }
+  .foot { position: sticky; bottom: -20px; z-index: 1; margin-bottom: -20px; padding: 8px 0 20px; background: var(--sidebar); box-shadow: 0 -1px 0 var(--sidebar-border); }
+}
 .foot { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }
 .version { padding: 0 10px; font-size: 12px; color: var(--muted); }
 .topbar { display: none; flex: 0 0 100%; box-sizing: border-box; min-height: calc(var(--topbar-h) + env(safe-area-inset-top)); align-items: center; justify-content: space-between; padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); background: var(--sidebar); border-bottom: 1px solid var(--sidebar-border); position: sticky; top: 0; z-index: 10; }
@@ -42,4 +50,4 @@ main > :not(router-outlet) { flex: 1; }
 .update button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 /* Keep the end of the page and of the open menu clear of the update banner. */
 .shell.has-update main { padding-bottom: 110px; }
-.shell.has-update nav.open { padding-bottom: 110px; }
+.shell.has-update nav { padding-bottom: 110px; }
