@@ -1,59 +1,25 @@
-# Web
+# Morph web app
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.1.
+Angular app for Morph (see the [root README](../README.md) for the overview, tools and setup).
 
-## Development server
-
-To start a local development server, run:
+## Commands
 
 ```bash
-ng serve
+npm ci                    # install (do not run while ng serve is running)
+npx ng serve              # http://localhost:4200, proxies /api to http://localhost:5216
+npx ng build              # production build in dist/web
+npx ng test --no-watch    # Vitest unit tests
+npm run check:assets      # verifies the versioned ffmpeg folder matches the installed packages
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Structure
 
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
+```
+src/app/core/         shell helpers: tool registry, ToolRunner/worker host, stats outbox and service, app version
+src/app/pages/        home and privacy pages
+src/app/tools/<tool>/ domain (pure TS) · application (services, stats) · infrastructure (workers, runners) · ui
+public/               icons and manifest
+ngsw-config.json      service worker: app shell prefetched, ffmpeg core cached lazily
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Each tool is a lazy route. Heavy libraries (pdf-lib, ffmpeg.wasm, qrcode-generator) load only when their tool opens.
