@@ -87,3 +87,16 @@ describe('theme palettes', () => {
     expect(meta.content).toBe('#f5f5f7');
   });
 });
+
+describe('theme sync', () => {
+  it('index.html allow-list and styles.scss cover every theme', async () => {
+    const nodeFs = 'node:fs'; // dynamic so the browser tsconfig needs no node types
+    const { readFileSync } = (await import(/* @vite-ignore */ nodeFs)) as { readFileSync: (p: string, enc: string) => string };
+    const html = readFileSync('src/index.html', 'utf8');
+    const scss = readFileSync('src/styles.scss', 'utf8');
+    for (const t of THEMES.filter((x) => x.id !== 'auto')) {
+      expect(html, `index.html allow-list: ${t.id}`).toContain(`"${t.id}"`);
+      if (t.id !== 'light') expect(scss, `styles.scss: ${t.id}`).toContain(`[data-theme='${t.id}']`);
+    }
+  });
+});

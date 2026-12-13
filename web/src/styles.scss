@@ -39,7 +39,7 @@
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
   --text: #1d1d1f;
   --text-2: #3a3a3c;
-  --muted: #6e6e73;
+  --muted: #5f5f64;
   --link: #0066cc;
   --on-link: #ffffff;
   --focus: rgba(0, 102, 204, 0.5);
@@ -144,7 +144,7 @@
 @mixin paper-palette {
   --text: #3b3224;
   --text-2: #5a4d38;
-  --muted: #7d6e56;
+  --muted: #605239;
   --link: #8f4a0f;
   --on-link: #ffffff;
   --focus: rgba(143, 74, 15, 0.55);
