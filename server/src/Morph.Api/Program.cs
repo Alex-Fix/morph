@@ -65,6 +65,21 @@ if (builder.Configuration.GetValue("Database:AutoMigrate", app.Environment.IsDev
     await Schema.EnsureAsync(app.Services.GetRequiredService<NpgsqlDataSource>());
 
 if (builder.Configuration.GetValue("ForwardedHeaders:Enabled", false)) app.UseForwardedHeaders();
+
+// The API only returns JSON or plain text, so browsers are told to treat every response that way and never to render or cache it.
+app.Use(async (ctx, next) =>
+{
+    ctx.Response.OnStarting(() =>
+    {
+        var h = ctx.Response.Headers;
+        h["X-Content-Type-Options"] = "nosniff";
+        h["Referrer-Policy"] = "no-referrer";
+        h["Cache-Control"] = "no-store";
+        h["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
+        return Task.CompletedTask;
+    });
+    await next();
+});
 app.UseCors();
 app.UseRateLimiter();
 
