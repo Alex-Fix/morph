@@ -34,7 +34,7 @@ describe('yaml-json', () => {
   it('applies merge keys and refuses huge input', () => {
     const r = yamlToJson('base: &b {x: 1}\nchild:\n  <<: *b\n  y: 2\n');
     expect(JSON.parse(r.text).child).toEqual({ x: 1, y: 2 });
-    expect(() => yamlToJson('a'.repeat(1_000_001))).toThrow(/too large/);
+    expect(() => yamlToJson('a'.repeat(200_001))).toThrow(/too large/);
   });
 
   it('reports invalid JSON', () => {

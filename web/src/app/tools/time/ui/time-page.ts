@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { copyText } from '../../../core/platform/clipboard';
 import { StatsService } from '../../../core/stats/stats.service';
 import { CronError, describe, nextRuns, parseCron } from '../domain/cron';
-import { formats, parseInstant, TimeError } from '../domain/time';
+import { formatRun, formats, parseInstant, TimeError } from '../domain/time';
 
 type Mode = 'time' | 'cron';
 
@@ -36,8 +36,7 @@ export class TimePage {
   protected readonly schedule = computed(() => {
     try {
       const c = parseCron(this.cron());
-      const fmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: this.utc() ? 'UTC' : undefined, weekday: 'short' });
-      return { text: describe(c), runs: nextRuns(c, new Date(), 5, this.utc()).map((d) => ({ label: fmt.format(d), iso: d.toISOString() })), error: null as string | null };
+      return { text: describe(c), runs: nextRuns(c, new Date(), 5, this.utc()).map((d) => ({ label: formatRun(d, this.utc()), iso: d.toISOString() })), error: null as string | null };
     } catch (e) {
       return { text: '', runs: [], error: e instanceof CronError ? e.message : 'Something went wrong.' };
     }

@@ -10,10 +10,11 @@ export class ConvertError extends Error {
 
 export interface Converted { text: string; documents: number }
 
-export const MAX_INPUT = 1_000_000;
+/** Parsing runs on the page and slows sharply past this size (about 0.5 s at 200 KB, 3 s at 500 KB). */
+export const MAX_INPUT = 200_000;
 
 function guard(source: string) {
-  if (source.length > MAX_INPUT) throw new ConvertError('That is too large to convert here (over 1 MB of text).');
+  if (source.length > MAX_INPUT) throw new ConvertError('That is too large to convert here (over 200 KB of text).');
 }
 
 export function yamlToJson(source: string, indent = 2): Converted {

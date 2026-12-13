@@ -51,3 +51,10 @@ export function formats(date: Date, now: Date = new Date()): TimeRow[] {
     { label: 'Relative', value: relative(date, now) },
   ];
 }
+
+/** A readable date and time for a cron run, in local time or UTC. */
+export function formatRun(date: Date, utc: boolean): string {
+  return new Intl.DateTimeFormat(undefined, {
+    weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: utc ? 'UTC' : undefined,
+  }).format(date);
+}

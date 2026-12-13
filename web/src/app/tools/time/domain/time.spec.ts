@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CronError, describe as explain, nextRuns, parseCron } from './cron';
-import { formats, parseInstant, relative, TimeError } from './time';
+import { formatRun, formats, parseInstant, relative, TimeError } from './time';
 
 const NOW = new Date('2026-12-13T10:30:00Z');
 
@@ -80,5 +80,14 @@ describe('cron', () => {
     expect(runs[0].getUTCDay()).toBe(1);
     expect(() => parseCron('1-2-3 * * * *')).toThrow(/not a valid range/);
     expect(() => parseCron('- * * * *')).toThrow(CronError);
+  });
+});
+
+describe('formatRun', () => {
+  it('formats local and UTC run times without throwing', () => {
+    const d = new Date('2026-12-14T09:15:00Z');
+    expect(formatRun(d, true)).toMatch(/Mon/);
+    expect(formatRun(d, true)).toMatch(/2026/);
+    expect(() => formatRun(d, false)).not.toThrow();
   });
 });
