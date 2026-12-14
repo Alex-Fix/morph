@@ -14,6 +14,7 @@ export const TOOLS: readonly ToolInfo[] = [
   { id: 'csv', name: 'CSV viewer', group: 'Data', glyph: 'CSV', color: '#1e7f3e', ready: true, description: 'Open a large CSV as a sortable, searchable table.' },
   { id: 'image', name: 'Image converter', group: 'Images', glyph: 'IMG', color: '#7a3fc9', ready: true, description: 'Convert between PNG, JPEG and WebP, right in your browser.' },
   { id: 'pdf', name: 'PDF merge & split', group: 'Documents', glyph: 'PDF', color: '#c62d3b', ready: true, description: 'Merge several PDFs into one, or pull pages and ranges out into new files.' },
+  { id: 'svg', name: 'SVG optimizer', group: 'Images', glyph: 'SVG', color: '#ff7a1a', ready: true, description: 'Make an SVG file smaller by removing editor data, comments and extra digits, and compare it with the original.' },
   { id: 'batch', name: 'Batch image converter', group: 'Images', glyph: 'ZIP', color: '#7d5ba6', ready: true, description: 'Convert and shrink many images at once, then download them together as one ZIP file.' },
   { id: 'topdf', name: 'Text to PDF', group: 'Documents', glyph: 'TXT', color: '#c0392b', ready: true, description: 'Turn Markdown or plain text into a clean PDF, with page size, font and page numbers.' },
   { id: 'imgedit', name: 'Image editor', group: 'Images', glyph: 'Ed', color: '#b0452f', ready: true, description: 'Crop, rotate and flip an image, make a favicon and app-icon pack, or compare two images.' },
