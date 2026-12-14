@@ -73,3 +73,9 @@ main:focus { outline: 0; }
 .shell.is-offline main { padding-bottom: 80px; }
 @media (forced-colors: active) { .offline-pill { border: 1px solid CanvasText; } }
 .offline-pill.raised { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 72px); }
+button.item.quick { width: 100%; display: flex; justify-content: space-between; align-items: center; border: 0; background: transparent; font: inherit; font-size: 14px; text-align: left; cursor: pointer; min-height: 36px; }
+button.item.quick:hover { background: var(--hover); }
+button.item.quick:focus-visible { outline: 3px solid var(--focus); }
+button.item.quick kbd { font: 12px ui-monospace, Menlo, monospace; color: var(--muted); padding: 1px 6px; border-radius: 6px; box-shadow: 0 0 0 1px var(--hairline); }
+@media (hover: none) and (pointer: coarse) { button.item.quick { min-height: 44px; } }
+@media (hover: none) and (pointer: coarse) { button.item.quick kbd { display: none; } }

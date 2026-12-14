@@ -67,7 +67,10 @@
     }
   } @else {
     <div class="pane-head"><span>Result</span>
-      <button type="button" class="btn" (click)="copy('result', converted())">{{ copied() === 'result' ? 'Copied' : 'Copy' }}</button>
+      <span class="actions">
+        <app-send-to from="hash" [text]="converted()" />
+        <button type="button" class="btn" (click)="copy('result', converted())">{{ copied() === 'result' ? 'Copied' : 'Copy' }}</button>
+      </span>
     </div>
     <pre aria-label="Result text">{{ converted() }}</pre>
   }

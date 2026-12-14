@@ -15,6 +15,7 @@ export interface GuideStep {
 export const STEPS: readonly GuideStep[] = [
   { id: 'tour', title: 'Take the guided tour', body: 'A 5-stop walk through the real screen: search, tools, favorites, themes and feedback. Use Next, or the keyboard; Esc stops it.', auto: 'tour' },
   { id: 'find', title: 'Find a tool', body: 'The home page lists every tool. Type in the search box to narrow it down, for example "pdf" or "json". On a phone, open the Menu at the top.', link: { to: '/', label: 'Open the tool list' } },
+  { id: 'quick', title: 'Jump with the keyboard', body: 'Press Ctrl+K (⌘K on a Mac) anywhere to open quick open: type part of a tool name, use the arrow keys and press Enter. Results from JSON, YAML, Encode and Hash have a “Send to…” menu that passes the text to the next tool, in memory only.' },
   { id: 'convert', title: 'Convert a file', body: 'Choose or drop a file and pick what to turn it into. It never leaves your device, so even large or private files are fine. Try a photo in the Image toolkit.', link: { to: '/image', label: 'Open the Image toolkit' } },
   { id: 'json', title: 'Try a tool right here', body: 'Paste some JSON below and format it. This is the same code the JSON tool uses.' },
   { id: 'favorite', title: 'Pin your favorites', body: 'Select the star next to a tool in the sidebar (or on the home page) to keep it at the top. Morph also remembers recently used tools.', link: { to: '/', label: 'Pick a favorite' }, auto: 'favorite' },

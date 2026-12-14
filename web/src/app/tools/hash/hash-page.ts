@@ -2,13 +2,15 @@ import { copyText } from '../../core/platform/clipboard';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToolError } from '../../core/tool-runner/tool-runner';
+import { SendTo } from '../../shared/send-to';
+import { Handoff } from '../../core/handoff/handoff';
 import { HashToolService } from './hash-tool.service';
 import { CodecDirection, HASH_ALGORITHMS, HashAlgorithm, HashMode, parseJwt, ParsedJwt, transform, utf8 } from './hash-format';
 import { extensionOf } from '../../core/stats/sanitize';
 
 @Component({
   selector: 'app-hash-page',
-  imports: [FormsModule],
+  imports: [FormsModule, SendTo],
   providers: [HashToolService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hash-page.html',
@@ -16,6 +18,7 @@ import { extensionOf } from '../../core/stats/sanitize';
 })
 export class HashPage {
   private readonly tool = inject(HashToolService);
+  private readonly handoff = inject(Handoff);
 
   protected readonly algorithms = HASH_ALGORITHMS;
   protected readonly mode = signal<HashMode>('hash');
@@ -35,6 +38,11 @@ export class HashPage {
   private seq = 0;
 
   constructor() {
+    const h = this.handoff.take('hash');
+    if (h) {
+      this.mode.set('hash');
+      this.text.set(h.text);
+    }
     effect(() => {
       const mode = this.mode();
       const direction = this.direction();

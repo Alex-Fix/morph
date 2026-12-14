@@ -2,18 +2,21 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormsModule } from '@angular/forms';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
+import { Handoff } from '../../core/handoff/handoff';
+import { SendTo } from '../../shared/send-to';
 import { pascal } from './infer';
 import { generate, Lang, LANGS, TypeOptions, TypesError, DEFAULT_OPTIONS } from './types';
 
 @Component({
   selector: 'app-types-page',
-  imports: [FormsModule],
+  imports: [FormsModule, SendTo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './types-page.html',
   styleUrl: './types-page.scss',
 })
 export class TypesPage {
   private readonly stats = inject(StatsService);
+  private readonly handoff = inject(Handoff);
 
   protected readonly langs = LANGS;
   protected readonly lang = signal<Lang>('ts');
@@ -21,6 +24,11 @@ export class TypesPage {
   protected readonly detect = signal(DEFAULT_OPTIONS.detect);
   protected readonly input = signal('{\n  "id": 1,\n  "name": "Ada",\n  "joined": "2024-05-01T10:00:00Z",\n  "tags": ["a", "b"],\n  "address": { "city": "London", "zip": null }\n}');
   protected readonly copied = signal(false);
+
+  constructor() {
+    const h = this.handoff.take('types');
+    if (h) this.input.set(h.text);
+  }
 
   // Per-language options.
   protected readonly tsStyle = signal<'interface' | 'type'>('interface');

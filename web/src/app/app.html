@@ -34,6 +34,7 @@
       </div>
     }
     <div class="foot">
+      <button type="button" class="item quick" (click)="palette.open(); menuOpen.set(false)">Quick open <kbd>{{ shortcut }}</kbd></button>
       <app-theme-switch />
       <a class="item" routerLink="/offline" routerLinkActive="active">Offline use</a>
       <a class="item" routerLink="/feedback" routerLinkActive="active">Feedback</a>
@@ -70,3 +71,4 @@
 </div>
 <app-tour />
 <app-welcome />
+<app-palette #palette />

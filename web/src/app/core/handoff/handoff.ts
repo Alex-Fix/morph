@@ -1,0 +1,83 @@
+import { Injectable, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { TOOLS } from '../tools/tool-registry';
+
+/** A place a result can be sent. `mode` is a tool-specific setting the receiving page applies. */
+export interface Target { tool: string; label: string; mode?: string }
+
+export const MAX_HANDOFF = 2_000_000;
+const MAX_AGE_MS = 10_000;
+
+/** Which tools can take a text result from which. Only pairs where the text really is the other tool's input. */
+const FLOWS: Record<string, readonly Target[]> = {
+  json: [
+    { tool: 'types', label: 'JSON to types' },
+    { tool: 'yaml', label: 'YAML ⇄ JSON (to YAML)', mode: 'json-to-yaml' },
+    { tool: 'format', label: 'Formatters & JSON diff (compare)' },
+    { tool: 'hash', label: 'Hash, Base64 & JWT (hash)', mode: 'hash' },
+    { tool: 'encode', label: 'Encode & decode' },
+    { tool: 'text', label: 'Text tools (count)', mode: 'count' },
+  ],
+  yaml: [
+    { tool: 'json', label: 'JSON formatter' },
+    { tool: 'types', label: 'JSON to types' },
+    { tool: 'text', label: 'Text tools (count)', mode: 'count' },
+  ],
+  encode: [
+    { tool: 'json', label: 'JSON formatter' },
+    { tool: 'hash', label: 'Hash, Base64 & JWT (hash)', mode: 'hash' },
+    { tool: 'qr', label: 'QR code' },
+    { tool: 'text', label: 'Text tools (count)', mode: 'count' },
+  ],
+  hash: [
+    { tool: 'json', label: 'JSON formatter' },
+    { tool: 'encode', label: 'Encode & decode' },
+    { tool: 'qr', label: 'QR code' },
+    { tool: 'text', label: 'Text tools (count)', mode: 'count' },
+  ],
+  types: [
+    { tool: 'text', label: 'Text tools (count)', mode: 'count' },
+  ],
+  text: [
+    { tool: 'json', label: 'JSON formatter' },
+    { tool: 'hash', label: 'Hash, Base64 & JWT (hash)', mode: 'hash' },
+    { tool: 'qr', label: 'QR code' },
+    { tool: 'encode', label: 'Encode & decode' },
+  ],
+};
+
+/** Where a result from this tool can go. Never lists the tool itself. */
+export function targetsFor(from: string): readonly Target[] {
+  const ready = new Set(TOOLS.filter((t) => t.ready).map((t) => t.id));
+  return (FLOWS[from] ?? []).filter((t) => t.tool !== from && ready.has(t.tool));
+}
+
+interface Pending { tool: string; text: string; mode?: string; at: number }
+
+/**
+ * Hands a piece of text from one tool to the next. The text stays in this tab's memory:
+ * it is not stored, not sent anywhere, and is forgotten after a few seconds or once the target takes it.
+ */
+@Injectable({ providedIn: 'root' })
+export class Handoff {
+  private readonly router = inject(Router);
+  private pending: Pending | null = null;
+
+  send(text: string, target: Target): boolean {
+    if (!text || text.length > MAX_HANDOFF) return false;
+    this.pending = { tool: target.tool, text, mode: target.mode, at: Date.now() };
+    const mine = this.pending;
+    // If the move is cancelled or fails, do not keep the text around for a later visit.
+    const drop = () => { if (this.pending === mine) this.pending = null; };
+    this.router.navigate(['/', target.tool]).then((ok) => { if (!ok) drop(); }, drop);
+    return true;
+  }
+
+  /** The text waiting for this tool, if any. Returns it once. */
+  take(tool: string, now = Date.now()): { text: string; mode?: string } | null {
+    const p = this.pending;
+    if (!p || p.tool !== tool) return null;
+    this.pending = null;
+    return now - p.at > MAX_AGE_MS ? null : { text: p.text, mode: p.mode };
+  }
+}

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { copyText } from '../../core/platform/clipboard';
+import { Handoff } from '../../core/handoff/handoff';
 import { StatsService } from '../../core/stats/stats.service';
 import { DiffError, diffLines, sideBySide, summary } from './diff';
 import { formatTable, parseTable, TableAlign, TableError, TableFormat } from './table';
@@ -29,6 +30,7 @@ type Mode = 'diff' | 'regex' | 'glob' | 'case' | 'count' | 'unicode' | 'data' | 
 })
 export class TextPage {
   private readonly stats = inject(StatsService);
+  private readonly handoff = inject(Handoff);
   private readonly runner = inject(REGEX_RUNNER);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -127,6 +129,11 @@ export class TextPage {
   protected readonly read = computed(() => readability(this.text()));
 
   constructor() {
+    const h = this.handoff.take('text');
+    if (h) {
+      this.text.set(h.text);
+      this.mode.set(h.mode === 'count' ? 'count' : 'case');
+    }
     // Debounce the heavy tools so typing stays responsive.
     effect((onCleanup) => {
       const l = this.left(), r = this.right();
