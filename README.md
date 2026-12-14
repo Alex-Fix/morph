@@ -30,7 +30,7 @@ One lazy-loaded page per tool, all processed on the device. The list below mirro
 | Formatters & JSON diff (`/format`) | Compare two JSON documents, and tidy up SQL, HTML and CSS. |
 | YAML ⇄ JSON (`/yaml`) | Convert YAML to JSON and back, with clear errors that point to the line. |
 | Encode & decode (`/encode`) | URL, HTML entity, Unicode escape and hex encoding and decoding. |
-| JSON to types (`/types`) | Generate TypeScript interfaces or C# classes from a sample of JSON. |
+| JSON to types (`/types`) | Generate TypeScript, C#, Go, Python, Java, Kotlin, Rust or JSON Schema types from a sample of JSON (several samples, date/UUID detection, per-language options). |
 | Everyday utilities (`/utils`) | Convert units (length, weight, volume, area, time, pressure, energy, power, angle, fuel economy and more), make a strong password, switch number bases, and generate placeholder text. |
 | Text tools (`/text`) | Compare two texts line by line or side by side, test a regular expression, change letter case, count words, and turn spreadsheet cells into a Markdown, plain text or HTML table. |
 

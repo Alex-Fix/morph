@@ -1,24 +1,67 @@
 <header class="head">
   <h1>JSON to types</h1>
   <div class="controls">
-    <div class="segmented" role="group" aria-label="Language">
-      <button type="button" [attr.aria-pressed]="lang() === 'ts'" (click)="lang.set('ts')">TypeScript</button>
-      <button type="button" [attr.aria-pressed]="lang() === 'csharp'" (click)="lang.set('csharp')">C#</button>
-    </div>
+    <label class="field">Language
+      <select [ngModel]="lang()" (ngModelChange)="lang.set($event)" name="lang">
+        @for (l of langs; track l.id) { <option [value]="l.id">{{ l.label }}</option> }
+      </select>
+    </label>
     <label class="field">Root name
-      <input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="root()" (ngModelChange)="root.set($event)" />
+      <input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="root()" (ngModelChange)="root.set($event)" name="root" />
     </label>
   </div>
 </header>
 
+<section class="opts" aria-label="Options">
+  @switch (lang()) {
+    @case ('ts') {
+      <label class="field">Declare with
+        <select [ngModel]="tsStyle()" (ngModelChange)="tsStyle.set($event)" name="tsStyle"><option value="interface">interface</option><option value="type">type alias</option></select>
+      </label>
+      <label class="field">Missing fields are
+        <select [ngModel]="tsMissing()" (ngModelChange)="tsMissing.set($event)" name="tsMissing"><option value="optional">optional (?:)</option><option value="nullable">nullable (| null)</option></select>
+      </label>
+      <label class="check"><input type="checkbox" [ngModel]="tsReadonly()" (ngModelChange)="tsReadonly.set($event)" name="tsRo" /> readonly</label>
+      <label class="check"><input type="checkbox" [ngModel]="tsExport()" (ngModelChange)="tsExport.set($event)" name="tsEx" /> export</label>
+    }
+    @case ('csharp') {
+      <label class="field">Declare with
+        <select [ngModel]="csRecord()" (ngModelChange)="csRecord.set($event)" name="csRec"><option [ngValue]="false">class</option><option [ngValue]="true">record</option></select>
+      </label>
+      <label class="field">JSON library
+        <select [ngModel]="csLib()" (ngModelChange)="csLib.set($event)" name="csLib"><option value="stj">System.Text.Json</option><option value="newtonsoft">Newtonsoft.Json</option></select>
+      </label>
+      <label class="check"><input type="checkbox" [ngModel]="csArray()" (ngModelChange)="csArray.set($event)" name="csArr" /> arrays instead of List&lt;T&gt;</label>
+      <label class="check"><input type="checkbox" [ngModel]="csNullable()" (ngModelChange)="csNullable.set($event)" name="csNull" /> nullable reference types (string?)</label>
+    }
+    @case ('go') {
+      <label class="check"><input type="checkbox" [ngModel]="goPointers()" (ngModelChange)="goPointers.set($event)" name="goPtr" /> pointers for missing fields</label>
+    }
+    @case ('python') {
+      <label class="field">Style
+        <select [ngModel]="pyStyle()" (ngModelChange)="pyStyle.set($event)" name="pyStyle"><option value="dataclass">dataclass</option><option value="pydantic">pydantic model</option><option value="typeddict">TypedDict</option></select>
+      </label>
+    }
+    @case ('java') {
+      <label class="field">Declare with
+        <select [ngModel]="javaRecord()" (ngModelChange)="javaRecord.set($event)" name="javaRec"><option [ngValue]="true">record</option><option [ngValue]="false">class</option></select>
+      </label>
+    }
+  }
+  <label class="check"><input type="checkbox" [ngModel]="detect()" (ngModelChange)="detect.set($event)" name="detect" /> Detect dates and UUIDs</label>
+</section>
+
 <section aria-label="Input">
-  <div class="pane-head"><span>JSON</span></div>
-  <textarea aria-label="JSON input" spellcheck="false" autocapitalize="off" [ngModel]="input()" (ngModelChange)="input.set($event)"></textarea>
+  <div class="pane-head"><span>JSON sample</span></div>
+  <textarea aria-label="JSON input" spellcheck="false" autocapitalize="off" [ngModel]="input()" (ngModelChange)="input.set($event)" name="input"></textarea>
 </section>
 
 <section aria-label="Result">
-  <div class="pane-head"><span>{{ lang() === 'ts' ? 'TypeScript' : 'C#' }}</span>
-    <button type="button" class="btn" [disabled]="!result().text" (click)="copy()">{{ copied() ? 'Copied' : 'Copy' }}</button>
+  <div class="pane-head"><span>{{ info().label }}</span>
+    <span class="acts">
+      <button type="button" class="btn" [disabled]="!result().text" (click)="download()">Download {{ fileName() }}</button>
+      <button type="button" class="btn" [disabled]="!result().text" (click)="copy()">{{ copied() ? 'Copied' : 'Copy' }}</button>
+    </span>
   </div>
   @if (result().error; as e) {
     <p class="err" role="alert">{{ e }}</p>
@@ -26,4 +69,4 @@
     <pre>{{ result().text }}</pre>
   }
 </section>
-<p class="hint">Types are guessed from your sample, so check them. Fields missing from some objects become optional, and mixed values become unions. Nothing is uploaded.</p>
+<p class="hint">Types are guessed from your sample, so check them. Fields missing from some objects become optional, and mixed values become unions. Paste several documents, one per line (JSON Lines), to combine them as samples. With date detection on, strings that look like dates or UUIDs get the language's own type where there is one. Nothing is uploaded.</p>
