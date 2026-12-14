@@ -108,7 +108,7 @@ Read feedback in the Grafana dashboard's last panel, or `SELECT * FROM feedback 
 
 ## Notes for contributors
 
-- Layout, per tool: `src/app/tools/<tool>/{domain,application,infrastructure,ui}`; heavy work runs in a Web Worker behind a `ToolRunner`.
+- Layout, per tool: one flat folder `src/app/tools/<tool>/` (page, services, workers, pure logic and specs side by side); heavy work runs in a Web Worker behind a `ToolRunner`.
 - Add a tool in three places: the tool slice, `core/tools/tool-registry.ts` and `app.routes.ts`.
 - Stats must stay content-free. Run the `security-privacy-review` checklist (`.claude/skills`) before changing the stats pipeline, API, file handling or deploy config.
 - The ffmpeg core is served from `/ffmpeg/<core>-<lib>/`. After upgrading `@ffmpeg/*`, update `FFMPEG_CORE_VERSION` and `angular.json`; `npm run check:assets` tells you if they drift.
