@@ -40,6 +40,10 @@ describe('video-format', () => {
     expect(webm.join(' ')).toContain('trunc(iw/2)*2');
     expect(webm).toContain('libvorbis');
     expect(webm.at(-1)).toBe('output.webm');
+    const fromGif = buildArgs('gif', 'webm');
+    expect(fromGif).toContain('yuva420p');
+    expect(fromGif).toContain('-auto-alt-ref');
+    expect(webm).not.toContain('yuva420p');
     const gif = buildArgs('mp4', 'gif');
     expect(gif).toContain('-an');
     expect(gif.at(-1)).toBe('output.gif');

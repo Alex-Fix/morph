@@ -29,7 +29,7 @@
         <button type="button" class="btn primary" (click)="save()" [disabled]="!valid()">Save file</button>
       </span>
     </div>
-    <pre aria-label="Formatted JSON" [class.dim]="!valid()">{{ output() }}</pre>
+    <pre aria-label="Formatted JSON" [class.dim]="!valid()">{{ valid() ? output() : 'The formatted result appears here once the JSON is valid.' }}</pre>
   </section>
 </div>
 

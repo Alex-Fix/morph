@@ -64,14 +64,17 @@ export function buildArgs(inputExt: string, to: VideoFormat): string[] {
         '-movflags', '+faststart',
         out,
       ];
-    case 'webm':
+    case 'webm': {
+      // GIFs can be transparent: keep the alpha plane (VP8 needs auto-alt-ref off for that).
+      const alpha = inputExt === 'gif';
       return [
         ...input,
         '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2',
-        '-c:v', 'libvpx', '-pix_fmt', 'yuv420p', '-b:v', '1M', '-crf', '10', '-deadline', 'realtime', '-cpu-used', '8',
+        '-c:v', 'libvpx', '-pix_fmt', alpha ? 'yuva420p' : 'yuv420p', ...(alpha ? ['-auto-alt-ref', '0'] : []), '-b:v', '1M', '-crf', '10', '-deadline', 'realtime', '-cpu-used', '8',
         '-c:a', 'libvorbis', '-b:a', '96k',
         out,
       ];
+    }
     case 'gif':
       return [...input, '-vf', 'fps=12,scale=480:-1:flags=lanczos', '-an', '-loop', '0', out];
   }

@@ -46,8 +46,8 @@
     </section>
   }
 } @else {
-  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Drop a video">
-    <p class="big">Drop a video here</p>
-    <p class="hint">or choose one with the button. Converted to MP4, WebM or GIF on this device, never uploaded. Large files can take a while.</p>
+  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Choose or drop a video">
+    <p class="big">Choose or drop a video</p>
+    <p class="hint">Converted to MP4, WebM or GIF on this device, never uploaded. Large files can take a while.</p>
   </section>
 }

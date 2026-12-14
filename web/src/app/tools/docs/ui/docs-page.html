@@ -14,7 +14,7 @@
 @switch (mode()) {
   @case ('docx') {
     <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Choose a Word file">
-      <p class="big">Drop a .docx file here</p>
+      <p class="big">Choose or drop a .docx file</p>
       <label class="btn primary">{{ docx() ? 'Choose another file' : 'Choose a file' }}
         <input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" (change)="onPick($event)" hidden />
       </label>

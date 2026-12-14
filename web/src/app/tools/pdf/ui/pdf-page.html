@@ -13,8 +13,8 @@
 @if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
 
 @if (mode() === 'merge') {
-  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Drop PDFs to merge">
-    <p class="big">Drop PDFs here</p>
+  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Choose or drop PDFs to merge">
+    <p class="big">Choose or drop PDFs</p>
     <label class="btn">Choose PDFs
       <input type="file" accept="application/pdf,.pdf" multiple (change)="onPick($event)" hidden />
     </label>
@@ -77,8 +77,8 @@
       }
     </footer>
   } @else {
-    <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Drop a PDF">
-      <p class="big">Drop a PDF here</p>
+    <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Choose or drop a PDF">
+      <p class="big">Choose or drop a PDF</p>
       <label class="btn">Choose a PDF
         <input type="file" accept="application/pdf,.pdf" (change)="onPick($event)" hidden />
       </label>
