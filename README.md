@@ -14,6 +14,7 @@ One lazy-loaded page per tool, all processed on the device. The list below mirro
 | PDF merge & split (`/pdf`) | Merge several PDFs into one, or pull pages and ranges out into new files. |
 | SVG optimizer (`/svg`) | Make an SVG file smaller by removing editor data, comments and extra digits, and compare it with the original. |
 | Batch image converter (`/batch`) | Convert and shrink many images at once, then download them together as one ZIP file. |
+| Markdown editor (`/markdown`) | Write Markdown with a live preview and a toolbar (bold, lists, tasks, tables, code), copy or download as .md or sanitized HTML, and convert HTML (or a pasted web page) back to Markdown. |
 | Text to PDF (`/topdf`) | Turn Markdown or plain text into a clean PDF, with page size, font and page numbers. |
 | Image editor (`/imgedit`) | Crop, rotate and flip an image, make a favicon and app-icon pack, or compare two images. |
 | Image toolkit (`/photo`) | Resize and compress photos, see and remove hidden location and camera data, or combine images into a PDF. |
