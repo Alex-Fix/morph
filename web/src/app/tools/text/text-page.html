@@ -145,6 +145,8 @@ Group {{ $index + 1 }}: {{ g === '' ? '(empty)' : g }}}</span>
       <button type="button" class="btn" (click)="copy(converted())">{{ copied() ? 'Copied' : 'Copy' }}</button></div>
       <pre>{{ converted() }}</pre></section>
   }
+  @case ('unicode') { <app-unicode-tool /> }
+  @case ('data') { <app-testdata-tool /> }
   @case ('table') {
     <div class="controls">
       <div class="segmented" role="group" aria-label="Output format">
@@ -181,7 +183,16 @@ Group {{ $index + 1 }}: {{ g === '' ? '(empty)' : g }}}</span>
       <div class="stat"><b>{{ counts().lines }}</b><span>Lines</span></div>
       <div class="stat"><b>{{ counts().sentences }}</b><span>Sentences</span></div>
       <div class="stat"><b>{{ counts().readingMinutes }} min</b><span>Reading time</span></div>
+      <div class="stat"><b>{{ counts().speakingMinutes }} min</b><span>Speaking time</span></div>
+      <div class="stat"><b>{{ counts().uniqueWords }}</b><span>Unique words</span></div>
+      <div class="stat"><b>{{ counts().paragraphs }}</b><span>Paragraphs</span></div>
+      <div class="stat"><b>{{ counts().bytes }}</b><span>Bytes (UTF-8)</span></div>
+      @if (read(); as r) {
+        <div class="stat"><b>{{ r.ease }}</b><span>Reading ease: {{ r.label }}</span></div>
+        <div class="stat"><b>{{ r.grade }}</b><span>School grade level</span></div>
+      }
     </section>
+    @if (!read() && counts().words > 0) { <p class="hint">Reading scores need at least a few English words.</p> }
   }
 }
 <p class="hint">Everything runs on this device. Your text is never uploaded.</p>

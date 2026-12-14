@@ -87,3 +87,34 @@ describe('word diff and side by side', () => {
     expect(rows[3].right?.n).toBe(4);
   });
 });
+
+describe('slug, readability and extra counts', () => {
+  it('makes URL slugs', async () => {
+    const { convertCase, slugify } = await import('./text');
+    expect(slugify('  Héllo, Wörld! Straße & Co. ')).toBe('hello-world-strasse-co');
+    expect(convertCase('One Two\nThree  Four', 'slug')).toBe('one-two\nthree-four');
+    expect(slugify('日本語 テスト')).toBe('日本語-テスト');
+    expect(slugify('हिन्दी')).toBe('हिन्दी');
+    expect(slugify('GROẞ')).toBe('gross');
+    expect(slugify("don't stop")).toBe('dont-stop');
+    expect(slugify('한국어').normalize('NFC')).toBe('한국어');
+  });
+  it('scores readability and handles little text', async () => {
+    const { readability, syllables } = await import('./text');
+    expect(readability('Hi there.')).toBeNull();
+    const easy = readability('The cat sat on the mat. The dog ran to the park. We all had fun.')!;
+    const hard = readability('Notwithstanding considerable organizational complexity, institutional communication necessitates comprehensive documentation.')!;
+    expect(easy.ease).toBeGreaterThan(hard.ease);
+    expect(easy.grade).toBeLessThan(hard.grade);
+    expect(syllables('beautiful')).toBe(3);
+    expect(syllables('the')).toBe(1);
+  });
+  it('counts unique words, paragraphs, speaking time and bytes', async () => {
+    const { stats } = await import('./text');
+    const s = stats('a b a\n\nc é');
+    expect(s.uniqueWords).toBe(4);
+    expect(s.paragraphs).toBe(2);
+    expect(s.bytes).toBe(11);
+    expect(s.speakingMinutes).toBe(1);
+  });
+});
