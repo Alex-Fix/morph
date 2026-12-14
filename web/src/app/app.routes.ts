@@ -28,5 +28,6 @@ export const routes: Routes = [
   { path: 'batch', loadComponent: () => import('./tools/batch/ui/batch-page').then((m) => m.BatchPage) },
   { path: 'topdf', loadComponent: () => import('./tools/topdf/ui/topdf-page').then((m) => m.ToPdfPage) },
   { path: 'privacy', loadComponent: () => import('./pages/privacy/privacy-page').then((m) => m.PrivacyPage) },
+  { path: 'feedback', loadComponent: () => import('./pages/feedback/feedback-page').then((m) => m.FeedbackPage) },
   { path: '**', redirectTo: '' },
 ];

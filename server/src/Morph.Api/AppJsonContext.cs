@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Morph.Api.Features.Feedback;
 using Morph.Api.Features.Stats.Ingest;
 
 namespace Morph.Api;
@@ -7,4 +8,6 @@ namespace Morph.Api;
 [JsonSerializable(typeof(StatsBatch))]
 [JsonSerializable(typeof(AcceptedResponse))]
 [JsonSerializable(typeof(ErrorResponse))]
+[JsonSerializable(typeof(FeedbackSubmission))]
+[JsonSerializable(typeof(FeedbackAccepted))]
 public partial class AppJsonContext : JsonSerializerContext;
