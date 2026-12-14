@@ -1,0 +1,17 @@
+@use '../../shared/tool-page.scss';
+
+.drop { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 36px 20px; text-align: center; border-radius: 16px; border: 2px dashed var(--control-border); background: var(--surface); }
+.drop.over { border-color: var(--link); }
+.big { margin: 0; font-size: 17px; font-weight: 600; }
+a.btn, label.btn { display: inline-flex; align-items: center; text-decoration: none; }
+.panes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.panes > section { min-width: 0; }
+@media (max-width: 720px) { .panes { grid-template-columns: minmax(0, 1fr); } }
+textarea { width: 100%; }
+.preview { padding: 16px 20px; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--hairline-2); overflow: auto; max-height: 70vh; line-height: 1.6; overflow-wrap: anywhere; }
+.preview :is(h1, h2, h3) { line-height: 1.25; }
+.preview table { border-collapse: collapse; }
+.preview :is(td, th) { border: 1px solid var(--border); padding: 4px 8px; }
+.preview pre { background: var(--fill); padding: 10px; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.preview :is(code) { font-family: ui-monospace, Menlo, monospace; }
+.preview a { color: var(--link); }

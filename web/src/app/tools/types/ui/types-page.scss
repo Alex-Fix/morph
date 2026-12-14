@@ -1,5 +1,0 @@
-@use '../../../shared/tool-page.scss';
-.opts { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; padding: 12px 14px; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
-.acts { display: inline-flex; gap: 8px; flex-wrap: wrap; }
-.check { min-height: 36px; }
-@media (pointer: coarse) { .check { min-height: 44px; } }

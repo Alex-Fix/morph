@@ -20,7 +20,7 @@ Build "Morph", a browser toolbox (image convert, PDF split/merge, video convert,
 - `docs/design/`
 
 **Frontend**
-- Clean architecture with vertical slices: `src/app/tools/<tool>/{domain,application,infrastructure,ui}`, plus `core/` (shell, stats outbox, runner abstractions).
+- Vertical slices, one flat folder per tool: `src/app/tools/<tool>/` (page, services, workers, pure logic and specs together; layer subfolders were dropped as needless ceremony), plus `core/` (shell, stats outbox, runner abstractions).
 - Each tool is a lazy-loaded route. A tool's wasm is loaded only when the tool opens.
 - Execution model (option B): each tool runs in its own Web Worker (Comlink) behind a typed `ToolRunner<TIn, TOut>` port. The UI gets progress and cancel and is never blocked. Trivial tools (JSON) may run inline behind the same port.
 - PWA: service worker precaches the shell and tool bundles, including wasm assets, for offline use.

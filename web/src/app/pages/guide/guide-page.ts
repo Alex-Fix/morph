@@ -8,7 +8,7 @@ import { ThemeService } from '../../core/theme/theme.service';
 import { TourService } from '../../core/tour/tour.service';
 import { ThemeSwitch } from '../../core/theme/theme-switch';
 import { ToolPrefs } from '../../core/tools/tool-prefs';
-import { formatJson } from '../../tools/json/domain/json-format';
+import { formatJson } from '../../tools/json/json-format';
 import { AutoState, countDone, GUIDE_KEY, GuideStep, isDone, parseDone, STEPS, toggleDone } from './guide';
 
 const SAMPLE = '{"name":"Morph","private":true,"tools":["json","pdf","image"],"nested":{"a":1,"b":[1,2,3]}}';
