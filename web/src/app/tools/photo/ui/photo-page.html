@@ -59,6 +59,22 @@
       </section>
     }
     @case ('strip') {
+      <section aria-label="What this photo hides">
+        @if (hidden().state === 'reading') {
+          <p class="hint" role="status">Looking for hidden details…</p>
+        } @else if (hidden().state === 'done') {
+          @if (hidden().items.length) {
+            <p class="hint" role="status"><strong>This photo carries {{ hidden().items.length }} hidden {{ hidden().items.length === 1 ? 'detail' : 'details' }}.</strong> Details marked <em>can identify you</em> show who, where or when. Removing metadata leaves them out of the copy.</p>
+            <dl class="exif">
+              @for (i of hidden().items; track $index) {
+                <div [class.sens]="i.sensitive"><dt>{{ i.label }}</dt><dd>{{ i.value }}@if (i.sensitive) { <span class="tag">can identify you</span> }</dd></div>
+              }
+            </dl>
+          } @else {
+            <p class="hint">No camera or location details (EXIF) were found. Other kinds of hidden data, such as XMP or IPTC, are not checked here, and other formats than JPEG may hold some too. Saving a clean copy removes them all.</p>
+          }
+        }
+      </section>
       <p class="hint">Saves a clean copy with only the picture: location, camera, date and other hidden details are left out. The picture is saved again at high quality, so the file size may change slightly. Formats other than PNG and WebP are saved as JPEG (animated GIFs become a still image), and very large photos are scaled down to fit the browser.</p>
     }
     @case ('pdf') {
