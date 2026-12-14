@@ -27,7 +27,7 @@ export const TOOLS: readonly ToolInfo[] = [
   { id: 'qr', name: 'QR code', group: 'Utilities', glyph: 'QR', color: '#636366', ready: true, description: 'Turn text or a link into a QR code you can save as PNG or SVG.' },
   { id: 'ids', name: 'UUID & ULID', group: 'Developer', glyph: 'ID', color: '#0a7ea4', ready: true, description: 'Generate UUID v4 and v7 or ULID identifiers, one or a thousand at a time.' },
   { id: 'time', name: 'Time & cron', group: 'Developer', glyph: 'T', color: '#8e5a00', ready: true, description: 'Convert Unix timestamps and dates, see a time in many time zones, and read what a cron expression means and when it runs next.' },
-  { id: 'color', name: 'Color', group: 'Developer', glyph: 'Aa', color: '#c2185b', ready: true, description: 'Convert HEX, RGB, HSL and OKLCH, and check text contrast against WCAG.' },
+  { id: 'color', name: 'Color', group: 'Developer', glyph: 'Aa', color: '#c2185b', ready: true, description: 'Convert HEX, RGB, HSL and OKLCH, check text contrast against WCAG, and pull the main colors out of an image.' },
   { id: 'gen', name: 'JWT, cron & mock data', group: 'Developer', glyph: 'JWT', color: '#6a4c93', ready: true, description: 'Build a new signed test JWT, put together a cron schedule with plain choices, and make fake rows as JSON, CSV or SQL.' },
   { id: 'format', name: 'Formatters & JSON diff', group: 'Developer', glyph: 'SQL', color: '#00796b', ready: true, description: 'Compare two JSON documents, and tidy up SQL, HTML and CSS.' },
   { id: 'yaml', name: 'YAML ⇄ JSON', group: 'Developer', glyph: 'YML', color: '#4a5bd0', ready: true, description: 'Convert YAML to JSON and back, with clear errors that point to the line.' },

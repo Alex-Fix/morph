@@ -3,6 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { copyText } from '../../../core/platform/clipboard';
 import { StatsService } from '../../../core/stats/stats.service';
 import { ColorError, contrast, formatColor, parseColor, toHex } from '../domain/color';
+import { extractPalette, PaletteColor } from '../domain/palette';
+import { readPixels } from '../infrastructure/image-pixels';
 
 @Component({
   selector: 'app-color-page',
@@ -17,6 +19,10 @@ export class ColorPage {
   protected readonly text = signal('#0066cc');
   protected readonly background = signal('#ffffff');
   protected readonly copied = signal<string | null>(null);
+  protected readonly palette = signal<PaletteColor[]>([]);
+  protected readonly paletteBusy = signal(false);
+  protected readonly paletteError = signal<string | null>(null);
+  private paletteRun = 0;
 
   protected readonly parsed = computed(() => {
     try {
@@ -42,6 +48,33 @@ export class ColorPage {
   /** Round down, so 2.995 does not read as a passing 3.00. */
   protected ratioText(r: number): string {
     return (Math.floor(r * 100) / 100).toFixed(2);
+  }
+
+  protected async onImage(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const run = ++this.paletteRun;
+    this.paletteBusy.set(true);
+    this.paletteError.set(null);
+    try {
+      const colors = extractPalette(await readPixels(file), 6);
+      if (run !== this.paletteRun) return;
+      this.palette.set(colors);
+      if (colors.length === 0) this.paletteError.set('This image has no visible pixels.');
+      void this.stats.record({ tool: 'color', converter: 'image-palette', inputExt: 'img', sizeBytes: file.size });
+    } catch {
+      if (run !== this.paletteRun) return;
+      this.palette.set([]);
+      this.paletteError.set('This file could not be opened as an image.');
+    } finally {
+      if (run === this.paletteRun) this.paletteBusy.set(false);
+    }
+  }
+
+  protected percent(share: number): string {
+    return share < 0.01 ? '<1%' : `${Math.round(share * 100)}%`;
   }
 
   protected pick(hex: string) {

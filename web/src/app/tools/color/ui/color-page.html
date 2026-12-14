@@ -50,3 +50,28 @@
     }
   }
 </section>
+
+<section aria-label="Colors from an image">
+  <div class="pane-head"><span>Colors from an image</span>
+    <label class="btn">{{ palette().length ? 'Choose another image' : 'Choose an image' }}
+      <input type="file" accept="image/*" (change)="onImage($event)" hidden />
+    </label>
+  </div>
+  <p class="hint" role="status">@if (paletteBusy()) { Reading the image… } @else if (palette().length) { {{ palette().length }} {{ palette().length === 1 ? 'color' : 'colors' }} found. }</p>
+  @if (paletteError(); as e) { <p class="err" role="alert">{{ e }}</p> }
+  @if (palette().length) {
+    <ul class="swatches" aria-label="Main colors of the image">
+      @for (c of palette(); track $index) {
+        <li>
+          <button type="button" class="swatch" [style.background]="c.hex" [attr.aria-label]="'Use ' + c.hex + ', ' + percent(c.share) + ' of the image'" (click)="pick(c.hex)"></button>
+          <span class="num">{{ c.hex }}</span>
+          <span class="share">{{ percent(c.share) }}</span>
+          <button type="button" class="btn" [attr.aria-label]="'Copy ' + c.hex" (click)="copy('HEX', c.hex)">Copy</button>
+        </li>
+      }
+    </ul>
+    <p class="hint">Choose a swatch to look at it above. The image is read on this device and never uploaded.</p>
+  } @else if (!paletteBusy() && !paletteError()) {
+    <p class="hint">Pick a photo or a logo to find its main colors. Everything stays on this device.</p>
+  }
+</section>
