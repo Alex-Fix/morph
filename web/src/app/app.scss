@@ -64,3 +64,8 @@ main:focus { outline: 0; }
 @media (forced-colors: active) { .q { border: 1px solid ButtonText; } .dot { background: Highlight; } }
 .guide-link.active { background: var(--fill); }
 @media (max-width: 360px) { .guide-link .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+.offline-pill { display: flex; align-items: center; gap: 10px; white-space: nowrap; position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20; max-width: calc(100vw - 24px); padding: 8px 14px; border-radius: 999px; background: var(--surface); color: var(--text); font-size: 13px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18), 0 0 0 1px var(--hairline); }
+.offline-pill a { color: var(--link); display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }
+.shell.is-offline main { padding-bottom: 80px; }
+@media (forced-colors: active) { .offline-pill { border: 1px solid CanvasText; } }
+.offline-pill.raised { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 72px); }
