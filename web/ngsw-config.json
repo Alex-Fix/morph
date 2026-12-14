@@ -13,6 +13,7 @@
           "/index.csr.html",
           "/index.html",
           "/manifest.webmanifest",
+          "/offline.json",
           "/*.css",
           "/*.js",
           "/*.wasm"

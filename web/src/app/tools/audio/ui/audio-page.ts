@@ -1,3 +1,5 @@
+import { RouterLink } from '@angular/router';
+import { OfflineService } from '../../../core/offline/offline.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToolAbortedError } from '../../../core/tool-runner/tool-runner';
@@ -8,7 +10,7 @@ interface Output { blob: Blob; url: string; name: string }
 
 @Component({
   selector: 'app-audio-page',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   providers: [AudioToolService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './audio-page.html',
@@ -16,6 +18,7 @@ interface Output { blob: Blob; url: string; name: string }
 })
 export class AudioPage {
   private readonly tool = inject(AudioToolService);
+  protected readonly offline = inject(OfflineService);
   private abort?: AbortController;
 
   protected readonly formats = AUDIO_FORMATS;

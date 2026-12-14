@@ -40,8 +40,9 @@
 
     @if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
 
+    @if (!offline.online()) { <p class="hint" role="status">You are offline. Feedback needs a connection; your text stays here until you are back online.</p> }
     <div class="actions">
-      <button type="submit" class="btn primary" [disabled]="busy() || !ready()">{{ busy() ? 'Sending…' : 'Send' }}</button>
+      <button type="submit" class="btn primary" [disabled]="busy() || !ready() || !offline.online()">{{ busy() ? 'Sending…' : 'Send' }}</button>
     </div>
   </form>
 

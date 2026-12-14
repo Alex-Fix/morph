@@ -11,6 +11,7 @@ import { StatsService } from './core/stats/stats.service';
 import { GROUPS, TOOLS, ToolInfo } from './core/tools/tool-registry';
 import { ToolPrefs, toolIdFromUrl } from './core/tools/tool-prefs';
 import { AppUpdate } from './core/update/app-update';
+import { OfflineService } from './core/offline/offline.service';
 import { SeoService } from './core/seo/seo.service';
 
 @Component({
@@ -27,6 +28,7 @@ export class App implements OnInit {
   protected readonly prefs = inject(ToolPrefs);
   protected readonly update = inject(AppUpdate);
   private readonly seo = inject(SeoService);
+  protected readonly offline = inject(OfflineService);
   /** Phone layout only: whether the tool menu is expanded. Closes when a link is chosen. */
   protected readonly menuOpen = signal(false);
   protected readonly version = APP_VERSION_VALUE;
@@ -76,5 +78,6 @@ export class App implements OnInit {
     this.stats.start();
     this.update.start();
     this.seo.start();
+    this.offline.start();
   }
 }
