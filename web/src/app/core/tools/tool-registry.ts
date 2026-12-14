@@ -33,7 +33,7 @@ export const TOOLS: readonly ToolInfo[] = [
   { id: 'encode', name: 'Encode & decode', group: 'Developer', glyph: '%', color: '#6b4fa3', ready: true, description: 'URL, HTML entity, Unicode escape and hex encoding and decoding.' },
   { id: 'types', name: 'JSON to types', group: 'Developer', glyph: 'TS', color: '#2b6cb0', ready: true, description: 'Generate TypeScript interfaces or C# classes from a sample of JSON.' },
   { id: 'utils', name: 'Everyday utilities', group: 'Utilities', glyph: 'Ut', color: '#8a6d1d', ready: true, description: 'Convert units, make a strong password, switch number bases, and generate placeholder text.' },
-  { id: 'text', name: 'Text tools', group: 'Utilities', glyph: 'Tx', color: '#2f6f4f', ready: true, description: 'Compare two texts line by line, test a regular expression, change letter case, and count words.' },
+  { id: 'text', name: 'Text tools', group: 'Utilities', glyph: 'Tx', color: '#2f6f4f', ready: true, description: 'Compare two texts line by line or side by side, test a regular expression, change letter case, count words, and turn spreadsheet cells into a Markdown, plain text or HTML table.' },
 ];
 
 export const GROUPS = ['Data', 'Images', 'Documents', 'Media', 'Utilities', 'Developer'] as const;

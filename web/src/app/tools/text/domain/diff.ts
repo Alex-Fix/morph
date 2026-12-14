@@ -51,3 +51,67 @@ export function diffLines(a: string, b: string): DiffLine[] {
 export function summary(d: readonly DiffLine[]): { added: number; removed: number } {
   return { added: d.filter((l) => l.kind === 'add').length, removed: d.filter((l) => l.kind === 'del').length };
 }
+
+/** A piece of a line. `changed` pieces are the words that differ from the paired line. */
+export interface Seg { text: string; changed: boolean }
+
+const TOKEN = /\s+|[\p{L}\p{N}_]+|[^\s\p{L}\p{N}_]/gu;
+const MAX_TOKENS = 200;
+
+/** Word-level difference between two lines. Returns null when either line is too long to compare cheaply. */
+export function wordSegments(a: string, b: string): { left: Seg[]; right: Seg[] } | null {
+  const x = a.match(TOKEN) ?? [];
+  const y = b.match(TOKEN) ?? [];
+  if (x.length > MAX_TOKENS || y.length > MAX_TOKENS) return null;
+  const n = x.length, m = y.length, w = m + 1;
+  const t = new Uint16Array((n + 1) * w);
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) t[i * w + j] = x[i] === y[j] ? t[(i + 1) * w + j + 1] + 1 : Math.max(t[(i + 1) * w + j], t[i * w + j + 1]);
+  const left: Seg[] = [], right: Seg[] = [];
+  const add = (list: Seg[], text: string, changed: boolean) => {
+    const last = list[list.length - 1];
+    if (last && last.changed === changed) last.text += text;
+    else list.push({ text, changed });
+  };
+  let i = 0, j = 0, shared = 0;
+  while (i < n && j < m) {
+    if (x[i] === y[j]) { if (x[i].trim() !== '') shared++; add(left, x[i], false); add(right, y[j], false); i++; j++; }
+    else if (t[(i + 1) * w + j] >= t[i * w + j + 1]) add(left, x[i++], true);
+    else add(right, y[j++], true);
+  }
+  while (i < n) add(left, x[i++], true);
+  while (j < m) add(right, y[j++], true);
+  // Lines that share little are shown whole: highlighting nearly every word helps nobody.
+  const words = x.filter((v) => v.trim() !== '').length + y.filter((v) => v.trim() !== '').length;
+  if (words > 0 && (2 * shared) / words < 0.3) return null;
+  return { left, right };
+}
+
+export interface DiffRow { kind: DiffKind; text: string; n: number | null; segs: Seg[] }
+export interface SideRow { left: DiffRow | null; right: DiffRow | null }
+
+/**
+ * Lines laid out for a side-by-side view. A run of removed lines followed by added lines is paired up
+ * line by line, and the words that changed inside each pair are marked.
+ */
+export function sideBySide(lines: readonly DiffLine[]): SideRow[] {
+  const rows: SideRow[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (l.kind === 'same') { const whole = [{ text: l.text, changed: false }]; rows.push({ left: { kind: 'same', text: l.text, n: l.a, segs: whole }, right: { kind: 'same', text: l.text, n: l.b, segs: whole } }); i++; continue; }
+    const dels: DiffLine[] = [], adds: DiffLine[] = [];
+    while (i < lines.length && lines[i].kind === 'del') dels.push(lines[i++]);
+    while (i < lines.length && lines[i].kind === 'add') adds.push(lines[i++]);
+    for (let k = 0; k < Math.max(dels.length, adds.length); k++) {
+      const d = dels[k], a = adds[k];
+      const left: DiffRow | null = d ? { kind: 'del', text: d.text, n: d.a, segs: [{ text: d.text, changed: false }] } : null;
+      const right: DiffRow | null = a ? { kind: 'add', text: a.text, n: a.b, segs: [{ text: a.text, changed: false }] } : null;
+      if (left && right) {
+        const w = wordSegments(left.text, right.text);
+        if (w) { left.segs = w.left; right.segs = w.right; }
+      }
+      rows.push({ left, right });
+    }
+  }
+  return rows;
+}
