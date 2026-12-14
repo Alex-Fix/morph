@@ -3,17 +3,6 @@
   <p class="lead">Convert, edit and inspect files right in your browser. Nothing is uploaded: your files are processed on this device and never leave it.</p>
 </header>
 
-@if (tour.showBanner()) {
-  <section class="banner" aria-label="Take the tour">
-    <div class="b-text"><div class="p-title">New here? Take the 2-minute tour</div><div class="p-text">We will point out search, tools, favorites and themes on the real screen.</div></div>
-    <div class="b-actions">
-      <button type="button" class="b-btn primary" (click)="startTour()">Start the tour</button>
-      <a class="b-btn" routerLink="/guide">Open the guide</a>
-      <button type="button" class="b-btn" (click)="dismissBanner()">Not now</button>
-    </div>
-  </section>
-}
-
 <section class="about" aria-label="About Morph">
   <div><div class="p-title">Private by design</div><div class="p-text">Conversion runs locally with WebAssembly and web workers. There are no accounts and no ads.</div></div>
   <div><div class="p-title">Works offline</div><div class="p-text">Install Morph as an app. The tools you have used keep working without a connection.</div></div>

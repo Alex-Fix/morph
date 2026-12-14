@@ -36,7 +36,7 @@ One lazy-loaded page per tool, all processed on the device. The list below mirro
 
 ## Other pages
 
-- `/guide`: interactive guide: checklist, live demo and a spotlight tour of the real UI (progress stays on the device). Linked from the top of the sidebar and the mobile top bar (with a dot until the tour is done) and, on first visit, from a dismissible banner on the home page.
+- `/guide`: interactive guide: checklist, live demo and a spotlight tour of the real UI (progress stays on the device). Linked from the top of the sidebar and the mobile top bar (with a dot until the tour is done) and, on a visitor's first visit, from a welcome dialog (Start the tour / Open the guide / Not now) shown once per device, or once per page load if the browser blocks storage (`core/tour/welcome.ts`; it waits while someone is typing or the phone menu is open).
 - `/feedback`: bug / feature form; messages go to the `feedback` table (see the API config below).
 - `/privacy`: what is and is not sent, and the statistics switch.
 
