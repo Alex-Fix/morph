@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToolError } from '../../../core/tool-runner/tool-runner';
 import { StatsService } from '../../../core/stats/stats.service';
+import { ExifItem, readExif } from '../domain/exif';
 import { EXT, OutFormat, PageSize, PhotoError, baseName, fileName, formatBytes, limitPixels, targetSize } from '../domain/photo';
 import { decode, reencode } from '../infrastructure/canvas';
 import { imagesToPdf } from '../infrastructure/images-to-pdf';
@@ -68,8 +69,30 @@ export class PhotoPage {
   protected readonly multiple = computed(() => this.mode() === 'pdf');
   protected readonly lossy = computed(() => this.format() !== 'png');
 
+  /** What the first photo hides, shown in "Remove metadata" so people see what they are removing. */
+  protected readonly hidden = signal<{ state: 'idle' | 'reading' | 'done'; items: ExifItem[] }>({ state: 'idle', items: [] });
+  private hiddenRun = 0;
+
   constructor() {
     inject(DestroyRef).onDestroy(() => this.clearResults());
+    effect(() => {
+      const file = this.mode() === 'strip' ? this.files()[0] : undefined;
+      void this.readHidden(file);
+    });
+  }
+
+  private async readHidden(file: File | undefined) {
+    const run = ++this.hiddenRun;
+    if (!file) { this.hidden.set({ state: 'idle', items: [] }); return; }
+    this.hidden.set({ state: 'reading', items: [] });
+    let items: ExifItem[] = [];
+    try {
+      // The EXIF block sits at the start of a JPEG, so the first 256 KB are enough.
+      items = readExif(await file.slice(0, 262144).arrayBuffer()).items;
+    } catch {
+      items = [];
+    }
+    if (run === this.hiddenRun) this.hidden.set({ state: 'done', items });
   }
 
   protected setMode(m: Mode) {

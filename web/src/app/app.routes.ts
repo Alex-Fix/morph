@@ -9,6 +9,7 @@ export const routes: Routes = [
   { path: 'pdf', loadComponent: () => import('./tools/pdf/ui/pdf-page').then((m) => m.PdfPage) },
   { path: 'video', loadComponent: () => import('./tools/video/ui/video-page').then((m) => m.VideoPage) },
   { path: 'hash', loadComponent: () => import('./tools/hash/ui/hash-page').then((m) => m.HashPage) },
+  { path: 'svg', loadComponent: () => import('./tools/svg/ui/svg-page').then((m) => m.SvgPage) },
   { path: 'qr', loadComponent: () => import('./tools/qr/ui/qr-page').then((m) => m.QrPage) },
   { path: 'ids', loadComponent: () => import('./tools/ids/ui/ids-page').then((m) => m.IdsPage) },
   { path: 'time', loadComponent: () => import('./tools/time/ui/time-page').then((m) => m.TimePage) },

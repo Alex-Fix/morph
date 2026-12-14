@@ -146,6 +146,38 @@ export function sitemapXml(tools, site) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
 }
 
+/** The page nginx serves with a 404 status for unknown addresses. Plain HTML, so it needs no script. */
+export function notFoundHtml() {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Page not found · ${SITE_NAME}</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: Canvas; color: CanvasText; }
+main { max-width: 32rem; text-align: center; }
+h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.5px; }
+p { margin: 0 0 20px; opacity: 0.8; }
+a { display: inline-block; padding: 12px 20px; border-radius: 10px; background: LinkText; color: Canvas; font-weight: 600; text-decoration: none; }
+a:focus-visible { outline: 3px solid CanvasText; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+<h1>This page does not exist</h1>
+<p>The address may be mistyped, or the page has moved. Every ${SITE_NAME} tool runs in your browser and is listed on the home page.</p>
+<a href="/">See all tools</a>
+</main>
+</body>
+</html>
+`;
+}
+
 export function robotsTxt(site) {
   return `User-agent: *\nAllow: /\nDisallow: /api/\n${site ? `\nSitemap: ${absolute(site, '/sitemap.xml')}\n` : ''}`;
 }

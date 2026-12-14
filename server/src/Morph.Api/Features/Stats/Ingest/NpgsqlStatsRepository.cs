@@ -25,6 +25,23 @@ public sealed class NpgsqlStatsRepository(NpgsqlDataSource dataSource) : IStatsR
         WHERE event_id IN (SELECT event_id FROM stats_events WHERE received_at < @Cutoff LIMIT 5000 FOR UPDATE SKIP LOCKED)
         """;
 
+    public async Task<bool> PingAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(2));
+            await using var conn = await dataSource.OpenConnectionAsync(timeout.Token);
+            await using var cmd = new NpgsqlCommand("SELECT 1", conn);
+            await cmd.ExecuteScalarAsync(timeout.Token);
+            return true;
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            return false;
+        }
+    }
+
     public async Task<int> DeleteReceivedBeforeAsync(DateTimeOffset cutoff, CancellationToken ct)
     {
         await using var conn = await dataSource.OpenConnectionAsync(ct);

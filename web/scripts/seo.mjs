@@ -3,7 +3,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { countToolLines, llmsFullTxt, llmsTxt, parseTools, renderPage, robotsTxt, sitemapXml } from './seo-lib.mjs';
+import { countToolLines, llmsFullTxt, llmsTxt, notFoundHtml, parseTools, renderPage, robotsTxt, sitemapXml } from './seo-lib.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist', 'web', 'browser');
@@ -23,6 +23,7 @@ const write = (rel, text) => {
 write('index.html', renderPage(template, { kind: 'home', tools, site }));
 for (const tool of tools.filter((t) => t.ready)) write(`${tool.id}/index.html`, renderPage(template, { kind: 'tool', tool, tools, site }));
 write('privacy/index.html', renderPage(template, { kind: 'privacy', tools, site }));
+write('404.html', notFoundHtml());
 write('robots.txt', robotsTxt(site));
 write('llms.txt', llmsTxt(tools, site));
 write('llms-full.txt', llmsFullTxt(tools, site));
