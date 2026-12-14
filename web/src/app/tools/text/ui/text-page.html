@@ -21,8 +21,31 @@
       @if (diff().error; as e) {
         <p class="err" role="alert">{{ e }}</p>
       } @else {
-        <div class="pane-head"><span role="status">{{ diff().added }} added, {{ diff().removed }} removed</span></div>
-        @if (diff().lines.length) {
+        <div class="pane-head"><span role="status">{{ diff().added }} added, {{ diff().removed }} removed</span>
+          <div class="segmented" role="group" aria-label="Layout">
+            <button type="button" [attr.aria-pressed]="diffView() === 'unified'" (click)="diffView.set('unified')">Unified</button>
+            <button type="button" [attr.aria-pressed]="diffView() === 'side'" (click)="diffView.set('side')">Side by side</button>
+          </div>
+        </div>
+        @if (diff().lines.length && diffView() === 'side') {
+          <div class="side" role="group" aria-label="Side by side differences">
+            @for (r of sideRows(); track $index) {
+              <div class="cell" [class]="r.left?.kind ?? 'empty'">
+                @if (r.left; as c) {
+                  <span class="n" aria-hidden="true">{{ c.n }}</span>
+                  <span class="t"><span class="sr-only">{{ c.kind === 'del' ? 'Removed: ' : '' }}</span>@for (s of c.segs; track $index) { @if (s.changed) { <mark>{{ s.text }}</mark> } @else { <span>{{ s.text }}</span> } }</span>
+                }
+              </div>
+              <div class="cell" [class]="r.right?.kind ?? 'empty'">
+                @if (r.right; as c) {
+                  <span class="n" aria-hidden="true">{{ c.n }}</span>
+                  <span class="t"><span class="sr-only">{{ c.kind === 'add' ? 'Added: ' : '' }}</span>@for (s of c.segs; track $index) { @if (s.changed) { <mark>{{ s.text }}</mark> } @else { <span>{{ s.text }}</span> } }</span>
+                }
+              </div>
+            }
+          </div>
+          @if (diff().hidden > 0) { <p class="hint">Showing the first 600 lines. {{ diff().hidden }} more are not shown; the counts above include them.</p> }
+        } @else if (diff().lines.length) {
           <div class="diff" role="group" aria-label="Line differences">
             @for (l of diff().lines; track $index) {
               <div [class]="l.kind">
@@ -82,6 +105,32 @@ Group {{ $index + 1 }}: {{ g === '' ? '(empty)' : g }}}</span>
     <section aria-label="Result"><div class="pane-head"><span>Result</span>
       <button type="button" class="btn" (click)="copy(converted())">{{ copied() ? 'Copied' : 'Copy' }}</button></div>
       <pre>{{ converted() }}</pre></section>
+  }
+  @case ('table') {
+    <div class="controls">
+      <div class="segmented" role="group" aria-label="Output format">
+        <button type="button" [attr.aria-pressed]="tableFormat() === 'markdown'" (click)="tableFormat.set('markdown')">Markdown</button>
+        <button type="button" [attr.aria-pressed]="tableFormat() === 'ascii'" (click)="tableFormat.set('ascii')">Plain text</button>
+        <button type="button" [attr.aria-pressed]="tableFormat() === 'html'" (click)="tableFormat.set('html')">HTML</button>
+      </div>
+      <label class="check"><input type="checkbox" [checked]="tableHeader()" (change)="tableHeader.set($any($event.target).checked)" /> First row is a header</label>
+      <label class="field inline">Align
+        <select [disabled]="tableFormat() === 'html'" (change)="tableAlign.set($any($event.target).value)">
+          <option value="left" [selected]="tableAlign() === 'left'">Left</option>
+          <option value="center" [selected]="tableAlign() === 'center'">Center</option>
+          <option value="right" [selected]="tableAlign() === 'right'">Right</option>
+        </select>
+      </label>
+    </div>
+    <div class="panes">
+      <section aria-label="Input"><div class="pane-head"><span>Spreadsheet cells, CSV or TSV</span></div>
+        <textarea aria-label="Table data" spellcheck="false" [ngModel]="tableInput()" (ngModelChange)="tableInput.set($event)"></textarea></section>
+      <section aria-label="Result"><div class="pane-head"><span>{{ table().rows }} rows, {{ table().cols }} columns</span>
+        <button type="button" class="btn" (click)="copy(table().text)" [disabled]="!table().text">{{ copied() ? 'Copied' : 'Copy' }}</button></div>
+        <textarea aria-label="Table result" readonly spellcheck="false" [value]="table().text"></textarea></section>
+    </div>
+    @if (table().error; as e) { <p class="err" role="alert">{{ e }}</p> }
+    @else if (!tableInput().trim()) { <p class="hint">Paste cells from a spreadsheet, or type CSV, to make a table.</p> }
   }
   @case ('count') {
     <section aria-label="Input"><div class="pane-head"><span>Text</span></div>

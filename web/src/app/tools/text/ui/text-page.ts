@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, injec
 import { FormsModule } from '@angular/forms';
 import { copyText } from '../../../core/platform/clipboard';
 import { StatsService } from '../../../core/stats/stats.service';
-import { DiffError, diffLines, summary } from '../domain/diff';
+import { DiffError, diffLines, sideBySide, summary } from '../domain/diff';
+import { formatTable, parseTable, TableAlign, TableError, TableFormat } from '../domain/table';
 import { ToolAbortedError } from '../../../core/tool-runner/tool-runner';
 import { Match, validFlags } from '../domain/regex';
 import { REGEX_RUNNER } from '../infrastructure/regex-runner';
@@ -13,7 +14,7 @@ const DEBOUNCE_MS = 250;
 const MAX_ROWS = 600;
 const REGEX_TIMEOUT_MS = 2000;
 
-type Mode = 'diff' | 'regex' | 'case' | 'count';
+type Mode = 'diff' | 'regex' | 'case' | 'count' | 'table';
 
 @Component({
   selector: 'app-text-page',
@@ -32,6 +33,7 @@ export class TextPage {
     { id: 'regex', label: 'Regex' },
     { id: 'case', label: 'Case' },
     { id: 'count', label: 'Count' },
+    { id: 'table', label: 'Table' },
   ];
   protected readonly cases: readonly { id: CaseKind; label: string }[] = [
     { id: 'camel', label: 'camelCase' },
@@ -53,12 +55,28 @@ export class TextPage {
   protected readonly right = signal('');
   private readonly leftD = signal('');
   private readonly rightD = signal('');
+  protected readonly diffView = signal<'unified' | 'side'>('unified');
+  protected readonly sideRows = computed(() => (this.diffView() === 'side' ? sideBySide(this.diff().lines) : []));
   protected readonly diff = computed(() => {
     try {
       const lines = diffLines(this.leftD(), this.rightD());
       return { lines: lines.slice(0, MAX_ROWS), hidden: Math.max(0, lines.length - MAX_ROWS), ...summary(lines), error: null as string | null };
     } catch (e) {
       return { lines: [], hidden: 0, added: 0, removed: 0, error: e instanceof DiffError ? e.message : 'Something went wrong.' };
+    }
+  });
+
+  // table builder
+  protected readonly tableInput = signal('Name,Role,City\nAda,Engineer,London\nLin,Designer,Taipei');
+  protected readonly tableFormat = signal<TableFormat>('markdown');
+  protected readonly tableHeader = signal(true);
+  protected readonly tableAlign = signal<TableAlign>('left');
+  protected readonly table = computed(() => {
+    try {
+      const rows = parseTable(this.tableInput());
+      return { text: formatTable(rows, this.tableFormat(), this.tableHeader(), this.tableAlign()), rows: rows.length, cols: rows[0]?.length ?? 0, error: null as string | null };
+    } catch (e) {
+      return { text: '', rows: 0, cols: 0, error: e instanceof TableError ? e.message : 'Something went wrong.' };
     }
   });
 

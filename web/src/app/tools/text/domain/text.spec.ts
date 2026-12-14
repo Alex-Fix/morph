@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { convertCase, stats, words } from './text';
-import { DiffError, diffLines, summary } from './diff';
+import { DiffError, diffLines, sideBySide, summary, wordSegments } from './diff';
 import { runRegex, RegexError } from './regex';
 
 describe('case', () => {
@@ -64,5 +64,26 @@ describe('regex', () => {
   it('does not loop on empty matches and caps results', () => {
     expect(runRegex('x*', '', 'abc').matches.length).toBe(4);
     expect(runRegex('a', '', 'a'.repeat(900)).truncated).toBe(true);
+  });
+});
+
+describe('word diff and side by side', () => {
+  it('marks the words that changed', () => {
+    const w = wordSegments('the quick brown fox', 'the slow brown fox')!;
+    expect(w.left.filter((s) => s.changed).map((s) => s.text)).toEqual(['quick']);
+    expect(w.right.filter((s) => s.changed).map((s) => s.text)).toEqual(['slow']);
+    expect(w.left.map((s) => s.text).join('')).toBe('the quick brown fox');
+  });
+  it('gives up on very long lines', () => {
+    expect(wordSegments('a '.repeat(500), 'b '.repeat(500))).toBeNull();
+    expect(wordSegments('alpha beta gamma', 'one two three four')).toBeNull();
+  });
+  it('pairs removed and added lines', () => {
+    const rows = sideBySide(diffLines('a\nb c\nc', 'a\nb x\nc\nd'));
+    expect(rows.map((r) => [r.left?.kind, r.right?.kind])).toEqual([['same', 'same'], ['del', 'add'], ['same', 'same'], [undefined, 'add']]);
+    expect(rows[1].left?.segs?.some((x) => x.changed)).toBe(true);
+    expect(rows[0].left?.segs).toEqual([{ text: 'a', changed: false }]);
+    expect(rows[3].left).toBeNull();
+    expect(rows[3].right?.n).toBe(4);
   });
 });
