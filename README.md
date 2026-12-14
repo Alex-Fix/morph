@@ -33,7 +33,7 @@ One lazy-loaded page per tool, all processed on the device. The list below mirro
 | Encode & decode (`/encode`) | URL, HTML entity, Unicode escape and hex encoding and decoding. |
 | JSON to types (`/types`) | Generate TypeScript, C#, Go, Python, Java, Kotlin, Rust or JSON Schema types from a sample of JSON (several samples, date/UUID detection, per-language options). |
 | Everyday utilities (`/utils`) | Convert units (length, weight, volume, area, time, pressure, energy, power, angle, fuel economy and more), make a strong password, switch number bases, and generate placeholder text. |
-| Text tools (`/text`) | Compare texts, test and explain regular expressions, test glob patterns against paths, change letter case, count words, and turn spreadsheet cells into a Markdown or HTML table. |
+| Text tools (`/text`) | Compare texts, test regular expressions and globs, change case or make slugs, count words with readability, inspect Unicode and invisible characters, make test data, and build tables. |
 
 The sidebar (and the phone menu) has a search box that filters the tool list as you type; Enter opens the first match and Escape clears it.
 

@@ -35,7 +35,7 @@ export const TOOLS: readonly ToolInfo[] = [
   { id: 'encode', name: 'Encode & decode', group: 'Developer', glyph: '%', color: '#6b4fa3', ready: true, description: 'URL, HTML entity, Unicode escape and hex encoding and decoding.' },
   { id: 'types', name: 'JSON to types', group: 'Developer', glyph: 'TS', color: '#2b6cb0', ready: true, description: 'Generate TypeScript, C#, Go, Python, Java, Kotlin, Rust or JSON Schema types from a sample of JSON.' },
   { id: 'utils', name: 'Everyday utilities', group: 'Utilities', glyph: 'Ut', color: '#8a6d1d', ready: true, description: 'Convert units (length, weight, volume, area, time, pressure, energy, power, angle, fuel economy and more), make a strong password, switch number bases, and generate placeholder text.' },
-  { id: 'text', name: 'Text tools', group: 'Utilities', glyph: 'Tx', color: '#2f6f4f', ready: true, description: 'Compare texts, test and explain regular expressions, test glob patterns against paths, change letter case, count words, and turn spreadsheet cells into a Markdown or HTML table.' },
+  { id: 'text', name: 'Text tools', group: 'Utilities', glyph: 'Tx', color: '#2f6f4f', ready: true, description: 'Compare texts, test regular expressions and globs, change case or make slugs, count words with readability, inspect Unicode and invisible characters, make test data, and build tables.' },
 ];
 
 export const GROUPS = ['Data', 'Images', 'Documents', 'Media', 'Utilities', 'Developer'] as const;

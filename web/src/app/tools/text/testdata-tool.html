@@ -1,0 +1,32 @@
+<div class="pills" role="group" aria-label="What to make">
+  <button type="button" class="btn" [attr.aria-pressed]="kind() === 'records'" (click)="kind.set('records')">Records</button>
+  <button type="button" class="btn" [attr.aria-pressed]="kind() === 'lorem'" (click)="kind.set('lorem')">Placeholder text</button>
+</div>
+<section aria-label="Options">
+  @if (kind() === 'records') {
+    <fieldset class="fields"><legend class="pane-head"><span>Fields</span></legend>
+      @for (f of fields; track f.id) {
+        <label class="check"><input type="checkbox" [ngModel]="has(f.id)" (ngModelChange)="toggle(f.id, $event)" [name]="'f-' + f.id" /> {{ f.label }}</label>
+      }
+    </fieldset>
+  }
+  <div class="opts">
+    <label class="field">{{ kind() === 'lorem' ? 'How many' : 'Rows (up to ' + maxRows + ')' }}
+      <input type="number" min="1" [max]="kind() === 'lorem' ? 200 : maxRows" [ngModel]="count()" (ngModelChange)="count.set(num($event))" name="count" /></label>
+    @if (kind() === 'records') {
+      <label class="field">Format
+        <select [ngModel]="format()" (ngModelChange)="format.set($event)" name="format"><option value="json">JSON</option><option value="csv">CSV</option><option value="lines">Lines</option></select></label>
+    } @else {
+      <label class="field">Unit
+        <select [ngModel]="unit()" (ngModelChange)="unit.set($event)" name="unit"><option value="paragraphs">Paragraphs</option><option value="sentences">Sentences</option><option value="words">Words</option></select></label>
+    }
+    <label class="field">Seed (same seed, same result)
+      <input type="number" [ngModel]="seed()" (ngModelChange)="seed.set(num($event))" name="seed" /></label>
+    <button type="button" class="btn" (click)="reroll()">New random seed</button>
+  </div>
+</section>
+<section aria-label="Result"><div class="pane-head"><span>Result</span>
+  <button type="button" class="btn" [disabled]="!output()" (click)="copy()">{{ copied() ? 'Copied' : 'Copy' }}</button></div>
+  @if (output()) { <pre>{{ output() }}</pre> } @else { <p class="hint">Pick at least one field.</p> }
+  <p class="hint">All names, emails and numbers are made up. Emails use reserved example domains and phone numbers use the 555-01xx range and IP addresses the documentation ranges.</p>
+</section>

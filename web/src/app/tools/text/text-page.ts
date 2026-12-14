@@ -9,18 +9,20 @@ import { Match, validFlags } from './regex';
 import { GlobError, GlobOptions, GlobResult, MAX_PATHS, runGlobs } from './glob';
 import { explainRegex, PRESETS, redosRisk } from './regex-explain';
 import { REGEX_RUNNER } from './regex-runner';
-import { CaseKind, convertCase, stats } from './text';
+import { CaseKind, convertCase, readability, stats } from './text';
+import { UnicodeTool } from './unicode-tool';
+import { TestDataTool } from './testdata-tool';
 
 const DEBOUNCE_MS = 250;
 /** Rendering thousands of rows is what freezes the page, so the list is capped. */
 const MAX_ROWS = 600;
 const REGEX_TIMEOUT_MS = 2000;
 
-type Mode = 'diff' | 'regex' | 'glob' | 'case' | 'count' | 'table';
+type Mode = 'diff' | 'regex' | 'glob' | 'case' | 'count' | 'unicode' | 'data' | 'table';
 
 @Component({
   selector: 'app-text-page',
-  imports: [FormsModule],
+  imports: [FormsModule, UnicodeTool, TestDataTool],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './text-page.html',
   styleUrl: './text-page.scss',
@@ -36,6 +38,8 @@ export class TextPage {
     { id: 'glob', label: 'Glob' },
     { id: 'case', label: 'Case' },
     { id: 'count', label: 'Count' },
+    { id: 'unicode', label: 'Unicode' },
+    { id: 'data', label: 'Test data' },
     { id: 'table', label: 'Table' },
   ];
   protected readonly cases: readonly { id: CaseKind; label: string }[] = [
@@ -48,6 +52,7 @@ export class TextPage {
     { id: 'sentence', label: 'Sentence case' },
     { id: 'upper', label: 'UPPER' },
     { id: 'lower', label: 'lower' },
+    { id: 'slug', label: 'url-slug' },
   ];
 
   protected readonly mode = signal<Mode>('diff');
@@ -119,6 +124,7 @@ export class TextPage {
   protected readonly kind = signal<CaseKind>('camel');
   protected readonly converted = computed(() => convertCase(this.text(), this.kind()));
   protected readonly counts = computed(() => stats(this.text()));
+  protected readonly read = computed(() => readability(this.text()));
 
   constructor() {
     // Debounce the heavy tools so typing stays responsive.
