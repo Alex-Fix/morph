@@ -64,3 +64,7 @@ main:focus { outline: 0; }
 @media (forced-colors: active) { .q { border: 1px solid ButtonText; } .dot { background: Highlight; } }
 .guide-link.active { background: var(--fill); }
 @media (max-width: 360px) { .guide-link .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+.menu-search { box-sizing: border-box; width: 100%; min-height: 36px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--control-border); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; }
+.menu-search:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.no-match { margin: 0; padding: 0 10px; font-size: 13px; color: var(--muted); }
+@media (hover: none) and (pointer: coarse) { .menu-search { min-height: 44px; font-size: 16px; } }

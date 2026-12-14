@@ -9,6 +9,8 @@
   </header>
   <nav id="tools-nav" aria-label="Tools" [class.open]="menuOpen()" (click)="onNavClick($event)">
     <a class="brand" routerLink="/"><span class="logo">M</span><span>Morph</span></a>
+    <input class="menu-search" type="search" aria-label="Search tools in the menu" placeholder="Search tools" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="query()" (ngModelChange)="query.set($event)" (keydown.enter)="openFirst()" (keydown.escape)="clearQuery($event)" />
+    @if (noMatch()) { <p class="no-match" role="status">No tool matches "{{ query() }}".</p> }
     <a class="item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">All tools</a>
     <a class="item guide-item" routerLink="/guide" routerLinkActive="active"><span class="q" aria-hidden="true">?</span><span>Guide: how to use Morph</span>@if (!tour.finished()) { <span class="dot" aria-hidden="true"></span><span class="sr-only"> (tour not finished)</span> }</a>
     @if (favoriteTools().length) {
@@ -19,7 +21,7 @@
         }
       </div>
     }
-    @for (g of groups; track g.name) {
+    @for (g of groups(); track g.name) {
       <div class="group">
         <div class="label">{{ g.name }}</div>
         @for (t of g.tools; track t.id) {

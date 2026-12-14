@@ -1,5 +1,6 @@
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
@@ -15,7 +16,7 @@ import { AppUpdate } from './core/update/app-update';
 import { SeoService } from './core/seo/seo.service';
 
 @Component({
-  imports: [TourOverlay, Welcome, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet],
+  imports: [FormsModule, TourOverlay, Welcome, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet],
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.scss',
@@ -31,9 +32,16 @@ export class App implements OnInit {
   /** Phone layout only: whether the tool menu is expanded. Closes when a link is chosen. */
   protected readonly menuOpen = signal(false);
   protected readonly version = APP_VERSION_VALUE;
-  protected readonly groups = GROUPS.map((g) => ({ name: g, tools: TOOLS.filter((t) => t.group === g) }));
-
-  protected readonly favoriteTools = computed(() => this.prefs.favorites().map((id) => TOOLS.find((t) => t.id === id)).filter((t): t is ToolInfo => !!t));
+  /** What was typed in the menu's search box. */
+  protected readonly query = signal('');
+  private readonly match = (t: ToolInfo) => {
+    const q = this.query().trim().toLowerCase();
+    return !q || `${t.name} ${t.group} ${t.description}`.toLowerCase().includes(q);
+  };
+  protected readonly groups = computed(() => GROUPS.map((g) => ({ name: g, tools: TOOLS.filter((t) => t.group === g && this.match(t)) })).filter((g) => g.tools.length));
+  protected readonly favoriteTools = computed(() => this.prefs.favorites().map((id) => TOOLS.find((t) => t.id === id)).filter((t): t is ToolInfo => !!t && this.match(t)));
+  protected readonly searching = computed(() => this.query().trim() !== '');
+  protected readonly noMatch = computed(() => this.searching() && this.groups().length === 0);
 
   private readonly doc = inject(DOCUMENT);
 
@@ -58,6 +66,24 @@ export class App implements OnInit {
     const was = this.prefs.isFavorite(id);
     this.prefs.toggleFavorite(id);
     if (was && fromFavorites) setTimeout(() => this.doc.querySelector<HTMLElement>(`nav .group:not([aria-label]) .star[data-id="${id}"]`)?.focus());
+  }
+
+  /** Enter opens the first match, Escape clears the box. */
+  protected openFirst(): void {
+    const q = this.query().trim().toLowerCase();
+    const all = this.groups().flatMap((g) => g.tools).filter((t) => t.ready);
+    // A name match beats a match in the description: "pdf" opens the PDF tool, not a photo tool that mentions PDF.
+    const first = all.find((t) => t.name.toLowerCase().includes(q)) ?? all[0];
+    if (!first) return;
+    this.query.set('');
+    this.menuOpen.set(false);
+    void this.router.navigate(['/', first.id]);
+  }
+
+  protected clearQuery(ev: Event): void {
+    if (!this.searching()) return; // let Escape close the phone menu
+    ev.stopPropagation();
+    this.query.set('');
   }
 
   /** Close the menu when a tool is chosen, but not when tapping padding, labels or the theme picker. */

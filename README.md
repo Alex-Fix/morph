@@ -34,6 +34,8 @@ One lazy-loaded page per tool, all processed on the device. The list below mirro
 | Everyday utilities (`/utils`) | Convert units (length, weight, volume, area, time, pressure, energy, power, angle, fuel economy and more), make a strong password, switch number bases, and generate placeholder text. |
 | Text tools (`/text`) | Compare two texts line by line or side by side, test a regular expression, change letter case, count words, and turn spreadsheet cells into a Markdown, plain text or HTML table. |
 
+The sidebar (and the phone menu) has a search box that filters the tool list as you type; Enter opens the first match and Escape clears it.
+
 ## Other pages
 
 - `/guide`: interactive guide: checklist, live demo and a spotlight tour of the real UI (progress stays on the device). Linked from the top of the sidebar and the mobile top bar (with a dot until the tour is done) and, on a visitor's first visit, from a welcome dialog (Start the tour / Open the guide / Not now) shown once per device, or once per page load if the browser blocks storage (`core/tour/welcome.ts`; it waits while someone is typing or the phone menu is open).
