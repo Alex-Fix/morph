@@ -19,7 +19,7 @@ A browser toolbox. Convert, edit and inspect files **on your own device**: nothi
 ```
 web/      Angular app (standalone components, lazy routes, PWA)
 server/   .NET 11 minimal API that ingests anonymous stats (Native AOT ready)
-deploy/   docker compose for dev dependencies (Postgres, Grafana) and Grafana provisioning
+deploy/   docker compose for dev dependencies (Postgres, Grafana), an optional Cloudflare Tunnel, nginx config
 docs/     design notes
 .claude/  project agents and skills
 ```
