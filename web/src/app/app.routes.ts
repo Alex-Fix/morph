@@ -16,6 +16,7 @@ export const routes: Routes = [
   { path: 'color', loadComponent: () => import('./tools/color/color-page').then((m) => m.ColorPage) },
   { path: 'yaml', loadComponent: () => import('./tools/yaml/yaml-page').then((m) => m.YamlPage) },
   { path: 'encode', loadComponent: () => import('./tools/encode/encode-page').then((m) => m.EncodePage) },
+  { path: 'markdown', loadComponent: () => import('./tools/markdown/markdown-page').then((m) => m.MarkdownPage) },
   { path: 'types', loadComponent: () => import('./tools/types/types-page').then((m) => m.TypesPage) },
   { path: 'text', loadComponent: () => import('./tools/text/text-page').then((m) => m.TextPage) },
   { path: 'docs', loadComponent: () => import('./tools/docs/docs-page').then((m) => m.DocsPage) },

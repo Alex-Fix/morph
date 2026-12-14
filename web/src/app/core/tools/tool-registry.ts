@@ -16,6 +16,7 @@ export const TOOLS: readonly ToolInfo[] = [
   { id: 'pdf', name: 'PDF merge & split', group: 'Documents', glyph: 'PDF', color: '#c62d3b', ready: true, description: 'Merge several PDFs into one, or pull pages and ranges out into new files.' },
   { id: 'svg', name: 'SVG optimizer', group: 'Images', glyph: 'SVG', color: '#ff7a1a', ready: true, description: 'Make an SVG file smaller by removing editor data, comments and extra digits, and compare it with the original.' },
   { id: 'batch', name: 'Batch image converter', group: 'Images', glyph: 'ZIP', color: '#7d5ba6', ready: true, description: 'Convert and shrink many images at once, then download them together as one ZIP file.' },
+  { id: 'markdown', name: 'Markdown editor', group: 'Documents', glyph: 'MD', color: '#4b5563', ready: true, description: 'Write Markdown with a live preview and a toolbar, copy or download it as .md or HTML, and turn HTML back into Markdown.' },
   { id: 'topdf', name: 'Text to PDF', group: 'Documents', glyph: 'TXT', color: '#c0392b', ready: true, description: 'Turn Markdown or plain text into a clean PDF, with page size, font and page numbers.' },
   { id: 'imgedit', name: 'Image editor', group: 'Images', glyph: 'Ed', color: '#b0452f', ready: true, description: 'Crop, rotate and flip an image, make a favicon and app-icon pack, or compare two images.' },
   { id: 'photo', name: 'Image toolkit', group: 'Images', glyph: 'Px', color: '#a0408c', ready: true, description: 'Resize and compress photos, see and remove hidden location and camera data, or combine images into a PDF.' },
