@@ -53,3 +53,5 @@ input[type='password'] { height: 36px; box-sizing: border-box; padding: 0 12px; 
 .list .size { color: var(--text-2); }
 .list .state { color: var(--text-2); min-width: 80px; }
 .list .state.bad { color: var(--bad); }
+.field.inline { width: 100%; display: inline-flex; flex-direction: row; align-items: center; gap: 6px; flex-wrap: wrap; max-width: 100%; }
+.field.inline select { min-width: 0; max-width: 100%; flex: 1 1 0; }

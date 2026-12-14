@@ -6,6 +6,8 @@ import { DiffError, diffLines, sideBySide, summary } from './diff';
 import { formatTable, parseTable, TableAlign, TableError, TableFormat } from './table';
 import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { Match, validFlags } from './regex';
+import { GlobError, GlobOptions, GlobResult, MAX_PATHS, runGlobs } from './glob';
+import { explainRegex, PRESETS, redosRisk } from './regex-explain';
 import { REGEX_RUNNER } from './regex-runner';
 import { CaseKind, convertCase, stats } from './text';
 
@@ -14,7 +16,7 @@ const DEBOUNCE_MS = 250;
 const MAX_ROWS = 600;
 const REGEX_TIMEOUT_MS = 2000;
 
-type Mode = 'diff' | 'regex' | 'case' | 'count' | 'table';
+type Mode = 'diff' | 'regex' | 'glob' | 'case' | 'count' | 'table';
 
 @Component({
   selector: 'app-text-page',
@@ -31,6 +33,7 @@ export class TextPage {
   protected readonly modes: readonly { id: Mode; label: string }[] = [
     { id: 'diff', label: 'Diff' },
     { id: 'regex', label: 'Regex' },
+    { id: 'glob', label: 'Glob' },
     { id: 'case', label: 'Case' },
     { id: 'count', label: 'Count' },
     { id: 'table', label: 'Table' },
@@ -85,6 +88,31 @@ export class TextPage {
   protected readonly flags = signal('');
   protected readonly sample = signal('');
   protected readonly regex = signal<{ matches: Match[]; truncated: boolean; error: string | null; busy: boolean }>({ matches: [], truncated: false, error: null, busy: false });
+
+  protected readonly presets = PRESETS;
+  protected readonly explanation = computed(() => explainRegex(this.pattern()));
+  protected readonly risk = computed(() => redosRisk(this.pattern()));
+
+  protected usePreset(id: string) {
+    const p = PRESETS.find((x) => x.id === id);
+    if (!p) return;
+    this.pattern.set(p.pattern);
+    this.flags.set(validFlags(p.flags));
+    this.sample.set(p.sample);
+  }
+
+  // glob
+  protected readonly globPatterns = signal('src/**/*.ts\n!**/*.spec.ts\n*.{json,md}');
+  protected readonly globPaths = signal('src/app/app.ts\nsrc/app/app.spec.ts\nsrc/main.ts\npackage.json\nREADME.md\n.env\nnode_modules/x/index.js');
+  protected readonly globDot = signal(false);
+  protected readonly globCase = signal(true);
+  protected readonly globBase = signal(false);
+  protected readonly maxPaths = MAX_PATHS;
+  protected readonly glob = computed<{ r: GlobResult | null; error: string | null }>(() => {
+    const o: GlobOptions = { dot: this.globDot(), caseSensitive: this.globCase(), matchBase: this.globBase() };
+    try { return { r: runGlobs(this.globPatterns(), this.globPaths(), o), error: null }; }
+    catch (e) { return { r: null, error: e instanceof GlobError ? e.message : 'Something went wrong.' }; }
+  });
 
   // case + count share one text box
   protected readonly text = signal('');

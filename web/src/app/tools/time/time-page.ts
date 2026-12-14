@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormsModule } from '@angular/forms';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
-import { CronError, describe, nextRuns, parseCron } from './cron';
-import { formatRun, formats, parseInstant, TimeError } from './time';
+import { CronError, describe, nextRunsIn, parseCron } from './cron';
+import { formatRunIn, formats, parseInstant, TimeError } from './time';
 import { allZones, convertToZones, COMMON_ZONES, ZoneError, zonedToInstant } from './zones';
 
 type Mode = 'time' | 'cron' | 'zones';
@@ -24,7 +24,7 @@ export class TimePage {
   protected readonly mode = signal<Mode>('time');
   protected readonly input = signal(String(Math.floor(Date.now() / 1000)));
   protected readonly cron = signal('*/15 9-17 * * 1-5');
-  protected readonly utc = signal(false);
+  protected readonly cronZone = signal(Intl.DateTimeFormat().resolvedOptions().timeZone);
   protected readonly copied = signal<string | null>(null);
   protected readonly zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -70,7 +70,7 @@ export class TimePage {
   protected readonly schedule = computed(() => {
     try {
       const c = parseCron(this.cron());
-      return { text: describe(c), runs: nextRuns(c, new Date(), 5, this.utc()).map((d) => ({ label: formatRun(d, this.utc()), iso: d.toISOString() })), error: null as string | null };
+      return { text: describe(c), runs: nextRunsIn(c, new Date(), 5, this.cronZone()).map((d) => ({ label: formatRunIn(d, this.cronZone()), iso: d.toISOString() })), error: null as string | null };
     } catch (e) {
       return { text: '', runs: [], error: e instanceof CronError ? e.message : 'Something went wrong.' };
     }

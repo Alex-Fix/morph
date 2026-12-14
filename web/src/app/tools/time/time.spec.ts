@@ -91,3 +91,36 @@ describe('formatRun', () => {
     expect(() => formatRun(d, false)).not.toThrow();
   });
 });
+
+describe('cron in a time zone', () => {
+  const from = new Date('2026-12-14T10:00:00Z');
+  it('lists wall-clock times in the chosen zone', async () => {
+    const { parseCron, nextRunsIn } = await import('./cron');
+    const runs = nextRunsIn(parseCron('30 9 * * *'), from, 3, 'Asia/Tokyo');
+    expect(runs.map((d) => d.toISOString())).toEqual(['2026-12-15T00:30:00.000Z', '2026-12-16T00:30:00.000Z', '2026-12-17T00:30:00.000Z']);
+  });
+  it('uses the zone for day of week and month', async () => {
+    const { parseCron, nextRunsIn } = await import('./cron');
+    // 20:00 UTC Sunday is already Monday 07:00 in Sydney, so Monday 09:00 there is 22:00 UTC the same day.
+    const r = nextRunsIn(parseCron('0 9 * * 1'), new Date('2026-12-13T20:00:00Z'), 1, 'Australia/Sydney');
+    expect(r[0].toISOString()).toBe('2026-12-13T22:00:00.000Z');
+  });
+  it('skips a time that does not exist on a clock change and keeps going', async () => {
+    const { parseCron, nextRunsIn } = await import('./cron');
+    const r = nextRunsIn(parseCron('30 2 * * *'), new Date('2026-03-27T12:00:00Z'), 3, 'Europe/Berlin');
+    expect(r.map((d) => d.toISOString())).toEqual(['2026-03-28T01:30:00.000Z', '2026-03-30T00:30:00.000Z', '2026-03-31T00:30:00.000Z']);
+  });
+  it('finds rare schedules and returns nothing for impossible ones', async () => {
+    const { parseCron, nextRunsIn } = await import('./cron');
+    expect(nextRunsIn(parseCron('0 0 29 2 *'), from, 1, 'UTC')[0].toISOString()).toBe('2028-02-29T00:00:00.000Z');
+    expect(nextRunsIn(parseCron('0 0 31 2 *'), from, 1, 'UTC')).toEqual([]);
+  });
+  it('is quick for every-minute schedules and rejects unknown zones', async () => {
+    const { parseCron, nextRunsIn } = await import('./cron');
+    const t = Date.now();
+    const r = nextRunsIn(parseCron('* * * * *'), new Date('2026-12-14T04:58:30Z'), 5, 'America/New_York');
+    expect(r.map((d) => d.toISOString().slice(11, 16))).toEqual(['04:59', '05:00', '05:01', '05:02', '05:03']);
+    expect(Date.now() - t).toBeLessThan(500);
+    expect(() => nextRunsIn(parseCron('* * * * *'), from, 1, 'Nope/Zone')).toThrow();
+  });
+});

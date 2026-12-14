@@ -25,7 +25,7 @@ One lazy-loaded page per tool, all processed on the device. The list below mirro
 | Hash, Base64 & JWT (`/hash`) | SHA hashes of text or files, Base64 and URL encoding, and a JWT decoder to read a token you already have. |
 | QR code (`/qr`) | Turn text or a link into a QR code you can save as PNG or SVG. |
 | UUID & ULID (`/ids`) | Generate UUID v4 and v7 or ULID identifiers, one or a thousand at a time. |
-| Time & cron (`/time`) | Convert Unix timestamps and dates, see a time in many time zones, and read what a cron expression means and when it runs next. |
+| Time & cron (`/time`) | Convert Unix timestamps and dates, see a time in many time zones, and read what a cron expression means and when it runs next in any time zone. |
 | Color (`/color`) | Convert HEX, RGB, HSL and OKLCH, check text contrast against WCAG, and pull the main colors out of an image. |
 | JWT, cron & mock data (`/gen`) | Build a new signed test JWT, put together a cron schedule with plain choices, and make fake rows as JSON, CSV or SQL. |
 | Formatters & JSON diff (`/format`) | Compare two JSON documents, and tidy up SQL, HTML and CSS. |
@@ -33,7 +33,7 @@ One lazy-loaded page per tool, all processed on the device. The list below mirro
 | Encode & decode (`/encode`) | URL, HTML entity, Unicode escape and hex encoding and decoding. |
 | JSON to types (`/types`) | Generate TypeScript, C#, Go, Python, Java, Kotlin, Rust or JSON Schema types from a sample of JSON (several samples, date/UUID detection, per-language options). |
 | Everyday utilities (`/utils`) | Convert units (length, weight, volume, area, time, pressure, energy, power, angle, fuel economy and more), make a strong password, switch number bases, and generate placeholder text. |
-| Text tools (`/text`) | Compare two texts line by line or side by side, test a regular expression, change letter case, count words, and turn spreadsheet cells into a Markdown, plain text or HTML table. |
+| Text tools (`/text`) | Compare texts, test and explain regular expressions, test glob patterns against paths, change letter case, count words, and turn spreadsheet cells into a Markdown or HTML table. |
 
 The sidebar (and the phone menu) has a search box that filters the tool list as you type; Enter opens the first match and Escape clears it.
 

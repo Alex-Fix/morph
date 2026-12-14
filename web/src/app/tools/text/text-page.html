@@ -63,7 +63,11 @@
   }
   @case ('regex') {
     <section aria-label="Pattern">
-      <div class="pane-head"><span>Pattern (JavaScript syntax)</span></div>
+      <div class="pane-head"><span>Pattern (JavaScript syntax)</span>
+        <label class="field inline">Examples
+          <select (change)="usePreset($any($event.target).value); $any($event.target).value = ''"><option value="">Choose…</option>@for (p of presets; track p.id) { <option [value]="p.id">{{ p.label }}</option> }</select>
+        </label>
+      </div>
       <div class="pat"><span aria-hidden="true">/</span>
         <input type="text" aria-label="Regular expression" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="pattern()" (ngModelChange)="pattern.set($event)" placeholder="(\d+)-(\d+)" />
         <span aria-hidden="true">/</span></div>
@@ -73,6 +77,12 @@
         <label class="check"><input type="checkbox" [ngModel]="hasFlag('s')" (ngModelChange)="setFlag('s', $event)" /> Dot matches newline (s)</label>
         <label class="check"><input type="checkbox" [ngModel]="hasFlag('u')" (ngModelChange)="setFlag('u', $event)" /> Unicode (u)</label>
       </div>
+      @if (risk(); as w) { <p class="warn" role="status"><strong>Slow pattern warning.</strong> {{ w }}</p> }
+      @if (pattern() && explanation().length) {
+        <details class="explain"><summary>Explain this pattern</summary>
+          <ul>@for (x of explanation(); track $index) { <li [style.padding-left.px]="x.depth * 16"><code>{{ x.token }}</code> {{ x.meaning }}</li> }</ul>
+        </details>
+      }
     </section>
     <section aria-label="Test text"><div class="pane-head"><span>Test text</span></div>
       <textarea aria-label="Test text" spellcheck="false" [ngModel]="sample()" (ngModelChange)="sample.set($event)"></textarea></section>
@@ -91,6 +101,35 @@ Group {{ $index + 1 }}: {{ g === '' ? '(empty)' : g }}}</span>
           }
         </div>
         @if (regex().truncated) { <p class="hint">Showing the first 500 matches.</p> }
+      }
+    </section>
+  }
+  @case ('glob') {
+    <div class="panes">
+      <section aria-label="Patterns"><div class="pane-head"><span>Patterns (one per line)</span></div>
+        <textarea aria-label="Glob patterns" spellcheck="false" autocapitalize="off" [ngModel]="globPatterns()" (ngModelChange)="globPatterns.set($event)"></textarea>
+        <p class="hint">* any name part, ** any folders, ? one character, [a-z] a range, &#123;a,b&#125; choices. Start a line with ! to exclude, # for a comment. Later lines win.</p></section>
+      <section aria-label="Paths"><div class="pane-head"><span>Paths to test (one per line, up to {{ maxPaths }})</span></div>
+        <textarea aria-label="Paths" spellcheck="false" autocapitalize="off" [ngModel]="globPaths()" (ngModelChange)="globPaths.set($event)"></textarea></section>
+    </div>
+    <div class="flags">
+      <label class="check"><input type="checkbox" [ngModel]="globDot()" (ngModelChange)="globDot.set($event)" /> Match dot files (.env)</label>
+      <label class="check"><input type="checkbox" [ngModel]="globCase()" (ngModelChange)="globCase.set($event)" /> Case sensitive</label>
+      <label class="check"><input type="checkbox" [ngModel]="globBase()" (ngModelChange)="globBase.set($event)" /> Patterns without / match the file name anywhere</label>
+    </div>
+    <section aria-label="Results" aria-live="polite">
+      @if (glob().error; as e) { <p class="err" role="alert">{{ e }}</p> }
+      @else if (glob().r; as g) {
+        <div class="pane-head"><span>{{ g.matched }} of {{ g.rows.length }} paths match</span></div>
+        <div class="matches">
+          @for (row of g.rows; track $index) {
+            <div class="row" [class.hit]="row.matched">
+              <span class="key">{{ row.matched ? 'Match' : 'No match' }}</span>
+              <span class="value num pre">{{ row.path }}@if (row.by) { — {{ row.by }} }</span>
+            </div>
+          }
+        </div>
+        @if (g.truncated) { <p class="hint">Only the first {{ maxPaths }} paths were tested.</p> }
       }
     </section>
   }
