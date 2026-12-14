@@ -4,15 +4,41 @@ A browser toolbox. Convert, edit and inspect files **on your own device**: nothi
 
 ## Tools
 
-| Tool | What it does | How |
-| --- | --- | --- |
-| JSON formatter | Pretty-print or minify, with errors as you type | worker |
-| CSV viewer | Open large CSV as a sortable, searchable table | worker |
-| Image converter | PNG / JPEG / WebP | worker, native canvas APIs |
-| PDF merge & split | Merge PDFs, extract pages and ranges | worker, pdf-lib |
-| Video converter | MP4 (H.264/AAC), WebM (VP8/Vorbis), GIF | worker, ffmpeg.wasm (single thread, loaded on first use) |
-| Hash, Base64 & JWT | SHA-1/256/384/512 of text or files, Base64 and URL encode/decode, JWT decoder (no signature check) | WebCrypto |
-| QR code | Text or link to QR, save as PNG or SVG | qrcode-generator |
+One lazy-loaded page per tool, all processed on the device. The list below mirrors `web/src/app/core/tools/tool-registry.ts` (the source of truth; update both when adding a tool).
+
+| Tool | What it does |
+| --- | --- |
+| JSON formatter (`/json`) | Pretty-print or minify JSON and catch syntax errors as you type. |
+| CSV viewer and editor (`/csv`) | Open a large CSV as a sortable, searchable table, then edit cells, rows and columns and download it. |
+| Image converter (`/image`) | Convert between PNG, JPEG and WebP, right in your browser. |
+| PDF merge & split (`/pdf`) | Merge several PDFs into one, or pull pages and ranges out into new files. |
+| SVG optimizer (`/svg`) | Make an SVG file smaller by removing editor data, comments and extra digits, and compare it with the original. |
+| Batch image converter (`/batch`) | Convert and shrink many images at once, then download them together as one ZIP file. |
+| Text to PDF (`/topdf`) | Turn Markdown or plain text into a clean PDF, with page size, font and page numbers. |
+| Image editor (`/imgedit`) | Crop, rotate and flip an image, make a favicon and app-icon pack, or compare two images. |
+| Image toolkit (`/photo`) | Resize and compress photos, see and remove hidden location and camera data, or combine images into a PDF. |
+| Document converters (`/docs`) | Turn Word files and Markdown into clean HTML, and convert between CSV and JSON. |
+| Video converter (`/video`) | Change the format or size of a video with ffmpeg. |
+| Audio converter (`/audio`) | Convert audio to MP3, M4A, OGG, FLAC or WAV, trim it, or pull the sound out of a video. |
+| Crypto helpers (`/crypto`) | Check a download against its checksum, encrypt text with a password, and read a certificate or public key. |
+| Hash, Base64 & JWT (`/hash`) | SHA hashes of text or files, Base64 and URL encoding, and a JWT decoder to read a token you already have. |
+| QR code (`/qr`) | Turn text or a link into a QR code you can save as PNG or SVG. |
+| UUID & ULID (`/ids`) | Generate UUID v4 and v7 or ULID identifiers, one or a thousand at a time. |
+| Time & cron (`/time`) | Convert Unix timestamps and dates, see a time in many time zones, and read what a cron expression means and when it runs next. |
+| Color (`/color`) | Convert HEX, RGB, HSL and OKLCH, check text contrast against WCAG, and pull the main colors out of an image. |
+| JWT, cron & mock data (`/gen`) | Build a new signed test JWT, put together a cron schedule with plain choices, and make fake rows as JSON, CSV or SQL. |
+| Formatters & JSON diff (`/format`) | Compare two JSON documents, and tidy up SQL, HTML and CSS. |
+| YAML ⇄ JSON (`/yaml`) | Convert YAML to JSON and back, with clear errors that point to the line. |
+| Encode & decode (`/encode`) | URL, HTML entity, Unicode escape and hex encoding and decoding. |
+| JSON to types (`/types`) | Generate TypeScript interfaces or C# classes from a sample of JSON. |
+| Everyday utilities (`/utils`) | Convert units (length, weight, volume, area, time, pressure, energy, power, angle, fuel economy and more), make a strong password, switch number bases, and generate placeholder text. |
+| Text tools (`/text`) | Compare two texts line by line or side by side, test a regular expression, change letter case, count words, and turn spreadsheet cells into a Markdown, plain text or HTML table. |
+
+## Other pages
+
+- `/guide`: interactive guide: checklist, live demo and a spotlight tour of the real UI (progress stays on the device).
+- `/feedback`: bug / feature form; messages go to the `feedback` table (see the API config below).
+- `/privacy`: what is and is not sent, and the statistics switch.
 
 ## Repository layout
 

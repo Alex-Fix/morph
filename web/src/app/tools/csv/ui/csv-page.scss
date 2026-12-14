@@ -27,3 +27,30 @@ th button:focus-visible { outline: 3px solid var(--focus); }
 .paste { width: min(560px, 90%); margin-top: 12px; }
 .paste textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--control-border); border-radius: 10px; background: var(--surface); color: var(--text); font: 13px ui-monospace, monospace; resize: vertical; }
 @media (hover: none) and (pointer: coarse) { .search input { height: 44px; } }
+
+.btn.primary { background: var(--link); border-color: var(--link); color: var(--on-link); font-weight: 600; }
+.btn[aria-pressed='true'] { background: var(--fill); box-shadow: inset 0 0 0 2px var(--focus); }
+.btn:focus-visible, .mini:focus-visible, .cell:focus-visible, select:focus-visible, .editbar input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+label.btn { position: relative; }
+label.btn input[type='file'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+label.btn:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.hint { margin: 0; font-size: 13px; color: var(--text-2); }
+.editbar { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
+.group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lab { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); }
+.editbar input[type='text'], .editbar select { height: 36px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--control-border); border-radius: 10px; background: var(--surface); color: var(--text); font: 14px var(--font); max-width: 100%; }
+.note { margin: 0; min-height: 1.4em; font-size: 13px; color: var(--text-2); }
+.cell { width: 100%; min-width: 110px; box-sizing: border-box; height: 32px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text); font: 13px var(--font); }
+.cell:hover { border-color: var(--control-border); }
+.cell:focus { border-color: var(--focus); background: var(--surface); }
+.hd { margin-top: 4px; font-weight: 600; }
+.sel { background: var(--accent-bg); }
+.acts { white-space: nowrap; }
+.mini { font: 12px var(--font); padding: 0 10px; height: 28px; margin-right: 4px; border-radius: 8px; border: 1px solid var(--control-border); background: var(--surface); color: var(--text); cursor: pointer; }
+@media (hover: none) and (pointer: coarse) { .btn, .mini { min-height: 44px; } .editbar input[type='text'], .editbar select, .cell { height: 44px; font-size: 16px; } .check { min-height: 44px; } }
+@media (forced-colors: active) { .sel { outline: 1px solid Highlight; } }
+@media (forced-colors: active) { .btn[aria-pressed='true'] { outline: 2px solid Highlight; } }
+.multi { height: auto; min-height: 56px; padding: 6px 8px; resize: vertical; font: 13px var(--font); }
+.sortbtn { margin-right: 6px; }
+@media (hover: none) and (pointer: coarse) { th button { min-width: 44px; min-height: 44px; } }
