@@ -1,4 +1,4 @@
-<div class="shell" [class.has-update]="update.ready() || update.broken()">
+<div class="shell" [class.has-update]="update.ready() || update.broken()" [class.is-offline]="!offline.online()">
   <a class="skip" href="#main" (click)="skipToMain($event)">Skip to content</a>
   <header class="topbar">
     <a class="brand" routerLink="/" (click)="menuOpen.set(false)"><span class="logo">M</span><span>Morph</span></a>
@@ -35,6 +35,7 @@
     }
     <div class="foot">
       <app-theme-switch />
+      <a class="item" routerLink="/offline" routerLinkActive="active">Offline use</a>
       <a class="item" routerLink="/feedback" routerLinkActive="active">Feedback</a>
       <a class="item" routerLink="/privacy" routerLinkActive="active">Privacy</a>
       <a class="item" href="https://github.com/Alex-Fix/morph" target="_blank" rel="noopener noreferrer">GitHub<span class="sr-only"> (opens in a new tab)</span></a>
@@ -56,6 +57,9 @@
   </div>
 }
 <div role="status">
+  @if (!offline.online()) {
+    <div class="offline-pill" [class.raised]="update.ready() || update.broken()">@if (offline.controlled()) { Offline. Saved tools still work. } @else { You are offline. }<a routerLink="/offline">Details</a></div>
+  }
   @if (update.ready() && !update.broken()) {
     <div class="update">
       <span>A new version of Morph is ready.</span>

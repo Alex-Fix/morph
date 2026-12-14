@@ -48,6 +48,7 @@
 } @else {
   <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Choose or drop a video">
     <p class="big">Choose or drop a video</p>
+    @if (!offline.online() && !offline.heavyCached()) { <p class="err" role="status">You are offline and the conversion engine is not saved on this device yet. Connect once and use <a routerLink="/offline">Offline use</a> to save it.</p> }
     <p class="hint">Converted to MP4, WebM or GIF on this device, never uploaded. Large files can take a while.</p>
   </section>
 }
