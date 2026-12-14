@@ -66,6 +66,7 @@ export class GuidePage {
 
   protected reset(): void {
     this.done.set([]);
+    this.tour.reset();
     this.jsonOut.set('');
     this.jsonError.set(null);
     this.save();

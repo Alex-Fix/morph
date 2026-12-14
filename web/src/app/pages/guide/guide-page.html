@@ -9,6 +9,7 @@
   </p>
   <progress [value]="count()" [max]="total" aria-label="Guide progress"></progress>
   @if (count() > 0) { <button type="button" class="link" (click)="reset()">Start over</button> }
+  <p class="hint-line">Steps about your own settings (favorites, theme, offline, install) follow what is really set up, so they stay done.</p>
 </section>
 
 <ol class="steps">

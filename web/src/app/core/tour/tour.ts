@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { Box, placeCard } from './placement';
 import { TourService } from './tour.service';
 
@@ -40,6 +40,7 @@ import { TourService } from './tour.service';
     .btn { height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--control-border); background: var(--surface); font: 14px var(--font); color: var(--text); cursor: pointer; }
     .btn.primary { background: var(--link); border-color: var(--link); color: var(--on-link); font-weight: 600; }
     .link { font: inherit; background: none; border: 0; padding: 8px 4px; min-height: 44px; color: var(--link); cursor: pointer; text-decoration: underline; }
+    @media (forced-colors: active) { .hole { box-shadow: none; outline: 3px solid Highlight; } .veil { background: transparent; } .card { border: 1px solid CanvasText; } }
     .btn:focus-visible, .link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
     @media (hover: none) and (pointer: coarse) { .btn { min-height: 44px; min-width: 44px; } }
   `,
@@ -73,12 +74,19 @@ export class TourOverlay {
   }
   private readonly injector = inject(Injector);
 
-  protected onKey(e: KeyboardEvent): void {
-    if (e.key === 'Escape') { e.preventDefault(); this.tour.stop(false); }
+  /** Esc ends the tour wherever focus is, because the page behind the card stays usable. */
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    if (this.tour.active()) this.tour.stop(false);
   }
 
-  private show(): void {
+  protected onKey(_e: KeyboardEvent): void { /* Esc is handled on the document */ }
+
+  private show(tries = 0): void {
+    if (!this.tour.step()) return;
     const el = this.find();
+    // The page may still be drawing (a lazy route, the tool grid): look again a few times before giving up on a highlight.
+    if (!el && tries < 10) { setTimeout(() => this.show(tries + 1), 100); return; }
     el?.scrollIntoView({ block: 'center', inline: 'nearest' });
     this.measure();
     this.cardRef()?.nativeElement.focus({ preventScroll: true });
