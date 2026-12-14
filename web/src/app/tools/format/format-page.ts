@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { copyText } from '../../core/platform/clipboard';
+import { Handoff } from '../../core/handoff/handoff';
 import { StatsService } from '../../core/stats/stats.service';
 import { DiffError, JsonDiff, diffJson, parseSide } from './json-diff';
 import { DIALECTS, FormatOptions, Language, formatCode } from './format';
@@ -22,6 +23,7 @@ const SAMPLES: Record<Language, string> = {
 })
 export class FormatPage {
   private readonly stats = inject(StatsService);
+  private readonly handoff = inject(Handoff);
   private seq = 0;
 
   protected readonly modes: readonly { id: Mode; label: string }[] = [
@@ -43,6 +45,8 @@ export class FormatPage {
   protected readonly out = signal<{ text: string; error: string | null; busy: boolean }>({ text: '', error: null, busy: false });
 
   constructor() {
+    const h = this.handoff.take('format');
+    if (h) { this.left.set(h.text); this.right.set(''); } // do not compare against the built-in sample
     effect(() => {
       if (this.mode() !== 'diff') return;
       const l = this.left(), r = this.right();

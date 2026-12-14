@@ -1,6 +1,8 @@
 import { copyText } from '../../core/platform/clipboard';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { SendTo } from '../../shared/send-to';
+import { Handoff } from '../../core/handoff/handoff';
 import { JsonToolService } from './json-tool.service';
 import { JsonIndent, JsonMode } from './json-format';
 
@@ -8,7 +10,7 @@ const SAMPLE = '{"project":"morph","version":"0.1.0","tools":["json","csv"],"off
 
 @Component({
   selector: 'app-json-page',
-  imports: [FormsModule],
+  imports: [FormsModule, SendTo],
   providers: [JsonToolService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './json-page.html',
@@ -16,6 +18,7 @@ const SAMPLE = '{"project":"morph","version":"0.1.0","tools":["json","csv"],"off
 })
 export class JsonPage {
   private readonly tool = inject(JsonToolService);
+  private readonly handoff = inject(Handoff);
 
   protected readonly input = signal(SAMPLE);
   protected readonly mode = signal<JsonMode>('pretty');
@@ -27,6 +30,8 @@ export class JsonPage {
   protected readonly valid = computed(() => this.error() === null);
 
   constructor() {
+    const h = this.handoff.take('json');
+    if (h) this.input.set(h.text);
     effect(() => {
       const job = { text: this.input(), mode: this.mode(), indent: this.indent() };
       void this.process(job);

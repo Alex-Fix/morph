@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToolError } from '../../core/tool-runner/tool-runner';
+import { Handoff } from '../../core/handoff/handoff';
 import { QrToolService } from './qr-tool.service';
 import { buildQr, drawQr, QR_LEVELS, QrLevel, QrMatrix, toSvg } from './qr-format';
 
@@ -14,10 +15,16 @@ import { buildQr, drawQr, QR_LEVELS, QrLevel, QrMatrix, toSvg } from './qr-forma
 })
 export class QrPage {
   private readonly tool = inject(QrToolService);
+  private readonly handoff = inject(Handoff);
 
   protected readonly levels = QR_LEVELS;
   protected readonly text = signal('https://example.com');
   protected readonly level = signal<QrLevel>('M');
+
+  constructor() {
+    const h = this.handoff.take('qr');
+    if (h) this.text.set(h.text);
+  }
 
   private readonly result = computed<{ matrix: QrMatrix | null; error: string | null }>(() => {
     try {

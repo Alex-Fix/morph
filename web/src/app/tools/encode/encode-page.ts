@@ -2,17 +2,20 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormsModule } from '@angular/forms';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
+import { SendTo } from '../../shared/send-to';
+import { Handoff } from '../../core/handoff/handoff';
 import { convert, Direction, EncodeError, Kind } from './encode';
 
 @Component({
   selector: 'app-encode-page',
-  imports: [FormsModule],
+  imports: [FormsModule, SendTo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './encode-page.html',
   styleUrl: '../../shared/tool-page.scss',
 })
 export class EncodePage {
   private readonly stats = inject(StatsService);
+  private readonly handoff = inject(Handoff);
 
   protected readonly kinds: readonly { id: Kind; label: string }[] = [
     { id: 'url', label: 'URL' },
@@ -24,6 +27,11 @@ export class EncodePage {
   protected readonly dir = signal<Direction>('encode');
   protected readonly input = signal('');
   protected readonly copied = signal(false);
+
+  constructor() {
+    const h = this.handoff.take('encode');
+    if (h) this.input.set(h.text);
+  }
 
   protected readonly result = computed(() => {
     try {

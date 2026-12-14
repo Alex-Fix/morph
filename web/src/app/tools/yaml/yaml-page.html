@@ -15,7 +15,10 @@
 
 <section aria-label="Result">
   <div class="pane-head"><span>{{ direction() === 'yaml-to-json' ? 'JSON' : 'YAML' }}</span>
-    <button type="button" class="btn" [disabled]="!result().text" (click)="copy()">{{ copied() ? 'Copied' : 'Copy' }}</button>
+    <span class="actions">
+      @if (direction() === 'yaml-to-json') { <app-send-to from="yaml" [text]="result().text" /> }
+      <button type="button" class="btn" [disabled]="!result().text" (click)="copy()">{{ copied() ? 'Copied' : 'Copy' }}</button>
+    </span>
   </div>
   @if (result().error; as e) {
     <p class="err" role="alert">{{ e }}</p>

@@ -60,6 +60,7 @@
   <div class="pane-head"><span>{{ info().label }}</span>
     <span class="acts">
       <button type="button" class="btn" [disabled]="!result().text" (click)="download()">Download {{ fileName() }}</button>
+      <app-send-to from="types" [text]="result().text" />
       <button type="button" class="btn" [disabled]="!result().text" (click)="copy()">{{ copied() ? 'Copied' : 'Copy' }}</button>
     </span>
   </div>

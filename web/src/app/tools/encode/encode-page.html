@@ -21,6 +21,7 @@
 <section aria-label="Result">
   <div class="pane-head"><span>Result</span>
     <span class="controls">
+      <app-send-to from="encode" [text]="result().error ? '' : result().text" />
       <button type="button" class="btn" [disabled]="!!result().error || !result().text" (click)="swap()">Use as input</button>
       <button type="button" class="btn" [disabled]="!result().text" (click)="copy()">{{ copied() ? 'Copied' : 'Copy' }}</button>
     </span>

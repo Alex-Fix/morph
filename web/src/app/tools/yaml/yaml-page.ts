@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { SendTo } from '../../shared/send-to';
+import { Handoff } from '../../core/handoff/handoff';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
 import { ConvertError, jsonToYaml, YamlDirection, yamlToJson } from './yaml-json';
@@ -9,17 +11,26 @@ const SAMPLE_JSON = '{\n  "name": "Morph",\n  "private": true,\n  "tools": ["jso
 
 @Component({
   selector: 'app-yaml-page',
-  imports: [FormsModule],
+  imports: [FormsModule, SendTo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './yaml-page.html',
-  styleUrl: '../../shared/tool-page.scss',
+  styleUrl: './yaml-page.scss',
 })
 export class YamlPage {
   private readonly stats = inject(StatsService);
+  private readonly handoff = inject(Handoff);
 
   protected readonly direction = signal<YamlDirection>('yaml-to-json');
   protected readonly input = signal(SAMPLE_YAML);
   protected readonly copied = signal(false);
+
+  constructor() {
+    const h = this.handoff.take('yaml');
+    if (h) {
+      this.direction.set(h.mode === 'json-to-yaml' ? 'json-to-yaml' : 'yaml-to-json');
+      this.input.set(h.text);
+    }
+  }
 
   protected readonly result = computed(() => {
     const text = this.input();

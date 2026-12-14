@@ -15,9 +15,10 @@ import { ToolPrefs, toolIdFromUrl } from './core/tools/tool-prefs';
 import { AppUpdate } from './core/update/app-update';
 import { OfflineService } from './core/offline/offline.service';
 import { SeoService } from './core/seo/seo.service';
+import { Palette, shortcutLabel } from './core/palette/palette';
 
 @Component({
-  imports: [FormsModule, TourOverlay, Welcome, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet],
+  imports: [FormsModule, TourOverlay, Welcome, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet, Palette],
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.scss',
@@ -46,6 +47,7 @@ export class App implements OnInit {
   protected readonly noMatch = computed(() => this.searching() && this.groups().length === 0);
 
   private readonly doc = inject(DOCUMENT);
+  protected readonly shortcut = shortcutLabel(typeof navigator === 'undefined' ? '' : navigator.platform);
 
   constructor() {
     // While the menu panel is open the page behind it must not scroll.

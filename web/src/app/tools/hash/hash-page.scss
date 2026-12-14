@@ -24,3 +24,4 @@ pre { min-height: 120px; overflow: auto; white-space: pre-wrap; word-break: brea
 .times { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--surface); font-size: 13px; }
 .times dt { font-weight: 600; color: var(--muted); }
 .times dd { margin: 0; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

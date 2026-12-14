@@ -25,6 +25,7 @@
   <section aria-label="Output">
     <div class="pane-head"><span>Output</span>
       <span class="actions">
+        <app-send-to from="json" [text]="valid() ? output() : ''" />
         <button type="button" class="btn" (click)="copy()" [disabled]="!valid()">{{ copied() ? 'Copied' : 'Copy' }}</button>
         <button type="button" class="btn primary" (click)="save()" [disabled]="!valid()">Save file</button>
       </span>
