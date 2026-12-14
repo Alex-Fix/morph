@@ -41,13 +41,4 @@ a { color: var(--link); }
 .chip:hover { background: var(--hover); }
 .chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .chip-icon { width: 30px; height: 30px; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.tour { grid-column: 1 / -1; margin: 0; font-size: 14px; }
 
-.banner { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; padding: 16px 18px; border-radius: 16px; background: var(--accent-bg); box-shadow: 0 0 0 1px var(--link); }
-.b-text { flex: 1 1 280px; }
-.b-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.b-btn { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--control-border); background: var(--surface); color: var(--text); font: 14px var(--font); text-decoration: none; cursor: pointer; }
-.b-btn.primary { background: var(--link); border-color: var(--link); color: var(--on-link); font-weight: 600; }
-.b-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-@media (hover: none) and (pointer: coarse) { .b-btn { min-height: 44px; } }
-@media (forced-colors: active) { .banner { border: 1px solid CanvasText; } }

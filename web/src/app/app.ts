@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { TourOverlay } from './core/tour/tour';
+import { Welcome } from './core/tour/welcome';
 import { TourService } from './core/tour/tour.service';
 import { APP_VERSION_VALUE } from './core/version/app-version';
 import { ThemeSwitch } from './core/theme/theme-switch';
@@ -15,7 +16,7 @@ import { OfflineService } from './core/offline/offline.service';
 import { SeoService } from './core/seo/seo.service';
 
 @Component({
-  imports: [TourOverlay, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet],
+  imports: [TourOverlay, Welcome, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet],
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.scss',
