@@ -18,3 +18,4 @@ export function countToolLines(source: string): number;
 export function robotsTxt(site?: string): string;
 export function llmsTxt(tools: SeoTool[], site?: string): string;
 export function llmsFullTxt(tools: SeoTool[], site?: string): string;
+export function notFoundHtml(): string;
