@@ -8,11 +8,8 @@ export const PRIVACY_TITLE = 'Privacy | Morph';
 export const PRIVACY_DESCRIPTION = 'Morph processes files on your device and never uploads them. See exactly what anonymous statistics are shared and how to switch them off.';
 export const FEEDBACK_TITLE = 'Feedback | Morph';
 export const FEEDBACK_DESCRIPTION = 'Report a bug or ask for a new tool or feature in Morph. Your message is stored on our server; no files or tool inputs are attached.';
-<<<<<<< HEAD
 export const GUIDE_TITLE = 'Guide | Morph';
 export const GUIDE_DESCRIPTION = 'A short hands-on tour of Morph: find a tool, convert a file, pin favorites, use it offline, install it and see what is shared.';
-=======
->>>>>>> origin/main
 const TAIL = ' Runs in your browser; nothing is uploaded.';
 
 /** Number of tool entries in the registry source, so the build can fail when the parser misses one. */
@@ -106,18 +103,14 @@ function fallbackFeedback() {
   return `<h1>Feedback</h1><p>${esc(FEEDBACK_DESCRIPTION)}</p><p><a href="/">All Morph tools</a></p>`;
 }
 
-<<<<<<< HEAD
 function fallbackGuide() {
   return `<h1>Guide</h1><p>${esc(GUIDE_DESCRIPTION)}</p><p><a href="/">All Morph tools</a></p>`;
 }
 
-=======
->>>>>>> origin/main
 const HIDE = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap" inert aria-hidden="true';
 
 /**
  * Builds one static HTML page from the app's index.html.
-<<<<<<< HEAD
  * page: { kind: 'home' | 'tool' | 'privacy' | 'feedback' | 'guide', tool?, tools, site, ogImage }
  */
 export function renderPage(template, page) {
@@ -129,19 +122,6 @@ export function renderPage(template, page) {
   const image = site ? absolute(site, '/og-image.png') : null;
   const ld = kind === 'home' ? jsonLdHome(tools, site) : kind === 'tool' ? jsonLdTool(tool, site) : null;
   const fallback = kind === 'home' ? fallbackHome(tools) : kind === 'tool' ? fallbackTool(tool) : kind === 'feedback' ? fallbackFeedback() : kind === 'guide' ? fallbackGuide() : fallbackPrivacy();
-=======
- * page: { kind: 'home' | 'tool' | 'privacy' | 'feedback', tool?, tools, site, ogImage }
- */
-export function renderPage(template, page) {
-  const { kind, tool, tools, site } = page;
-  const path = kind === 'home' ? '/' : kind === 'privacy' ? '/privacy' : kind === 'feedback' ? '/feedback' : `/${tool.id}`;
-  const title = kind === 'home' ? HOME_TITLE : kind === 'privacy' ? PRIVACY_TITLE : kind === 'feedback' ? FEEDBACK_TITLE : seoTitle(tool.name);
-  const description = kind === 'home' ? HOME_DESCRIPTION : kind === 'privacy' ? PRIVACY_DESCRIPTION : kind === 'feedback' ? FEEDBACK_DESCRIPTION : seoDescription(tool.description);
-  const url = absolute(site, path);
-  const image = site ? absolute(site, '/og-image.png') : null;
-  const ld = kind === 'home' ? jsonLdHome(tools, site) : kind === 'tool' ? jsonLdTool(tool, site) : null;
-  const fallback = kind === 'home' ? fallbackHome(tools) : kind === 'tool' ? fallbackTool(tool) : kind === 'feedback' ? fallbackFeedback() : fallbackPrivacy();
->>>>>>> origin/main
 
   const head = [
     `<meta name="description" content="${esc(description)}" />`,
