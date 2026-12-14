@@ -41,3 +41,4 @@ a { color: var(--link); }
 .chip:hover { background: var(--hover); }
 .chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .chip-icon { width: 30px; height: 30px; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.tour { grid-column: 1 / -1; margin: 0; font-size: 14px; }

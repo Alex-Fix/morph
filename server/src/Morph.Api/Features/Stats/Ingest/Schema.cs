@@ -26,6 +26,18 @@ public static class Schema
         CREATE INDEX IF NOT EXISTS ix_stats_events_occurred_at ON stats_events (occurred_at);
         CREATE INDEX IF NOT EXISTS ix_stats_events_received_at ON stats_events (received_at);
         CREATE INDEX IF NOT EXISTS ix_stats_events_tool ON stats_events (tool, occurred_at);
+        -- Bug reports and feature requests that people choose to send. Free text they wrote; no IP, no install id.
+        CREATE TABLE IF NOT EXISTS feedback (
+            id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+            created_at    timestamptz NOT NULL DEFAULT now(),
+            kind          text NOT NULL CHECK (kind IN ('bug','feature')),
+            message       text NOT NULL,
+            contact       text NULL,
+            app_version   text NULL,
+            page          text NULL,
+            status        text NOT NULL DEFAULT 'new'
+        );
+        CREATE INDEX IF NOT EXISTS ix_feedback_created_at ON feedback (created_at);
         """;
 
     public static async Task EnsureAsync(NpgsqlDataSource dataSource, CancellationToken ct = default)

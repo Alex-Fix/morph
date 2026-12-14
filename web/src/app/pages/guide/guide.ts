@@ -2,7 +2,7 @@
 export const GUIDE_KEY = 'morph.guide';
 
 /** Steps that Morph can see for itself. Everything else is ticked by the person. */
-export type AutoCheck = 'favorite' | 'theme' | 'offline' | 'installed';
+export type AutoCheck = 'tour' | 'favorite' | 'theme' | 'offline' | 'installed';
 
 export interface GuideStep {
   readonly id: string;
@@ -13,6 +13,7 @@ export interface GuideStep {
 }
 
 export const STEPS: readonly GuideStep[] = [
+  { id: 'tour', title: 'Take the guided tour', body: 'A 5-stop walk through the real screen: search, tools, favorites, themes and feedback. Use Next, or the keyboard; Esc stops it.', auto: 'tour' },
   { id: 'find', title: 'Find a tool', body: 'The home page lists every tool. Type in the search box to narrow it down, for example "pdf" or "json". On a phone, open the Menu at the top.', link: { to: '/', label: 'Open the tool list' } },
   { id: 'convert', title: 'Convert a file', body: 'Choose or drop a file and pick what to turn it into. It never leaves your device, so even large or private files are fine. Try a photo in the Image toolkit.', link: { to: '/image', label: 'Open the Image toolkit' } },
   { id: 'json', title: 'Try a tool right here', body: 'Paste some JSON below and format it. This is the same code the JSON tool uses.' },

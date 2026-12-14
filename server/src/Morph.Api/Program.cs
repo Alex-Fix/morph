@@ -1,6 +1,7 @@
 using System.Net;
 using System.Threading.RateLimiting;
 using Morph.Api;
+using Morph.Api.Features.Feedback;
 using Morph.Api.Features.Stats.Ingest;
 using Morph.Api.Features.Stats.Retention;
 using Npgsql;
@@ -14,6 +15,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(
     builder.Configuration.GetConnectionString("Morph") ?? "Host=localhost;Database=morph;Username=morph"));
 builder.Services.AddSingleton<IStatsRepository, NpgsqlStatsRepository>();
+builder.Services.AddSingleton<IFeedbackRepository, NpgsqlFeedbackRepository>();
 builder.Services.AddSingleton(RetentionOptions.From(builder.Configuration));
 builder.Services.AddHostedService<StatsRetentionService>();
 
@@ -30,6 +32,12 @@ builder.Services.AddRateLimiter(o =>
         ctx.HttpContext.Response.Headers.RetryAfter = "60";
         return ValueTask.CompletedTask;
     };
+    // Feedback is typed by a person, so a few messages an hour per address is plenty and keeps spam out of the database.
+    var feedbackPermits = builder.Configuration.GetValue("RateLimit:FeedbackPerHour", 5);
+    o.AddPolicy(FeedbackEndpoint.RateLimitPolicy, http =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            FeedbackEndpoint.PartitionKey(http.Connection.RemoteIpAddress),
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = feedbackPermits, Window = TimeSpan.FromHours(1), QueueLimit = 0 }));
     o.AddPolicy(IngestEndpoint.RateLimitPolicy, http =>
         RateLimitPartition.GetSlidingWindowLimiter(
             http.Connection.RemoteIpAddress ?? IPAddress.None,
@@ -101,6 +109,7 @@ app.MapGet("/api/health", async (IStatsRepository repo, TimeProvider time, Cance
         : Results.Text("{\"status\":\"unavailable\"}", "application/json", statusCode: StatusCodes.Status503ServiceUnavailable);
 });
 app.MapStatsIngest();
+app.MapFeedback();
 
 app.Run();
 

@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { StatsToggle } from '../../core/stats/stats-toggle';
 import { ThemeService } from '../../core/theme/theme.service';
+import { TourService } from '../../core/tour/tour.service';
 import { ThemeSwitch } from '../../core/theme/theme-switch';
 import { ToolPrefs } from '../../core/tools/tool-prefs';
 import { formatJson } from '../../tools/json/domain/json-format';
@@ -22,6 +23,7 @@ const SAMPLE = '{"name":"Morph","private":true,"tools":["json","pdf","image"],"n
 export class GuidePage {
   private readonly prefs = inject(ToolPrefs);
   private readonly theme = inject(ThemeService);
+  protected readonly tour = inject(TourService);
   private readonly doc = inject(DOCUMENT);
   private readonly win = this.doc.defaultView;
 
@@ -31,6 +33,7 @@ export class GuidePage {
   private readonly installed = signal(!!this.win?.matchMedia?.('(display-mode: standalone)').matches);
 
   protected readonly auto = computed<AutoState>(() => ({
+    tour: this.tour.finished(),
     favorite: this.prefs.favorites().length > 0,
     theme: this.theme.choice() !== 'auto',
     offline: this.offlineReady(),

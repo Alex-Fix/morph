@@ -30,6 +30,7 @@
           @if (jsonError(); as e) { <p class="err" role="alert">{{ e }}</p> }
           @if (jsonOut()) { <pre aria-label="Formatted result">{{ jsonOut() }}</pre> }
         }
+        @case ('tour') { <div class="actions"><button type="button" class="btn primary" (click)="tour.start()">{{ tour.finished() ? 'Take the tour again' : 'Start the tour' }}</button></div> }
         @case ('theme') { <app-theme-switch /> }
         @case ('privacy') { <app-stats-toggle /> }
         @case ('offline') {

@@ -5,13 +5,15 @@ import { NavigationEnd, Router, RouterStateSnapshot, TitleStrategy } from '@angu
 import { filter } from 'rxjs';
 import { toolIdFromUrl } from '../tools/tool-prefs';
 import { TOOLS } from '../tools/tool-registry';
-import { HOME_DESCRIPTION, HOME_TITLE, PRIVACY_DESCRIPTION, PRIVACY_TITLE, seoDescription, seoTitle } from './seo-text';
+import { HOME_DESCRIPTION, HOME_TITLE, FEEDBACK_DESCRIPTION, FEEDBACK_TITLE, GUIDE_DESCRIPTION, GUIDE_TITLE, PRIVACY_DESCRIPTION, PRIVACY_TITLE, seoDescription, seoTitle } from './seo-text';
 
 export interface PageMeta { title: string; description: string }
 
 export function pageMeta(url: string): PageMeta {
   const id = toolIdFromUrl(url);
   if (id === 'privacy') return { title: PRIVACY_TITLE, description: PRIVACY_DESCRIPTION };
+  if (id === 'feedback') return { title: FEEDBACK_TITLE, description: FEEDBACK_DESCRIPTION };
+  if (id === 'guide') return { title: GUIDE_TITLE, description: GUIDE_DESCRIPTION };
   const tool = TOOLS.find((t) => t.id === id && t.ready);
   return tool ? { title: seoTitle(tool.name), description: seoDescription(tool.description) } : { title: HOME_TITLE, description: HOME_DESCRIPTION };
 }
@@ -66,7 +68,7 @@ export class SeoService {
     const origin = this.canonicalOrigin();
     if (!origin) return;
     const path = '/' + url.split(/[?#]/)[0].split('/').filter(Boolean).slice(0, 1).join('/');
-    const known = path === '/' || path === '/privacy' || TOOLS.some((t) => t.ready && path === `/${t.id}`);
+    const known = path === '/' || path === '/privacy' || path === '/feedback' || path === '/guide' || TOOLS.some((t) => t.ready && path === `/${t.id}`);
     const href = origin + (known ? path : '/');
     this.meta.updateTag({ property: 'og:url', content: href });
     let link = this.doc.querySelector<HTMLLinkElement>('link[rel="canonical"]');

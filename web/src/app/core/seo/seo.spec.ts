@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as lib from '../../../../scripts/seo-lib.mjs';
 import { TOOLS } from '../tools/tool-registry';
-import { HOME_DESCRIPTION, HOME_TITLE, PRIVACY_DESCRIPTION, PRIVACY_TITLE, seoDescription, seoTitle } from './seo-text';
+import { HOME_DESCRIPTION, HOME_TITLE, FEEDBACK_DESCRIPTION, FEEDBACK_TITLE, GUIDE_DESCRIPTION, GUIDE_TITLE, PRIVACY_DESCRIPTION, PRIVACY_TITLE, seoDescription, seoTitle } from './seo-text';
 import { pageMeta } from './seo.service';
 
 // The tests run from web/. node:fs is loaded dynamically so the browser tsconfig needs no node types.
@@ -28,7 +28,7 @@ describe('build script and app agree', () => {
     }
   });
   it('uses the same wording', () => {
-    expect([lib.HOME_TITLE, lib.HOME_DESCRIPTION, lib.PRIVACY_TITLE, lib.PRIVACY_DESCRIPTION]).toEqual([HOME_TITLE, HOME_DESCRIPTION, PRIVACY_TITLE, PRIVACY_DESCRIPTION]);
+    expect([lib.HOME_TITLE, lib.HOME_DESCRIPTION, lib.PRIVACY_TITLE, lib.PRIVACY_DESCRIPTION, lib.FEEDBACK_TITLE, lib.FEEDBACK_DESCRIPTION, lib.GUIDE_TITLE, lib.GUIDE_DESCRIPTION]).toEqual([HOME_TITLE, HOME_DESCRIPTION, PRIVACY_TITLE, PRIVACY_DESCRIPTION, FEEDBACK_TITLE, FEEDBACK_DESCRIPTION, GUIDE_TITLE, GUIDE_DESCRIPTION]);
     for (const t of TOOLS) {
       expect(lib.seoTitle(t.name)).toBe(seoTitle(t.name));
       expect(lib.seoDescription(t.description)).toBe(seoDescription(t.description));
@@ -64,6 +64,8 @@ describe('static pages', () => {
     { kind: 'home' as const, tools },
     ...tools.filter((t) => t.ready).map((tool) => ({ kind: 'tool' as const, tool, tools })),
     { kind: 'privacy' as const, tools },
+    { kind: 'feedback' as const, tools },
+    { kind: 'guide' as const, tools },
   ];
   it('each has one h1, one title, one description, a canonical and valid JSON-LD', () => {
     for (const p of pages()) {
@@ -140,7 +142,7 @@ describe('sitemap, robots and llms.txt', () => {
   });
   it('every route has a static page, because the host answers 404 for anything else', () => {
     const routes = [...read('src/app/app.routes.ts').matchAll(/path: '([^']+)'/g)].map((m) => m[1]).filter((p) => p !== '**');
-    const pages = new Set([...tools.filter((t) => t.ready).map((t) => t.id), 'privacy']);
+    const pages = new Set([...tools.filter((t) => t.ready).map((t) => t.id), 'privacy', 'feedback', 'guide']);
     for (const r of routes) expect(pages.has(r), `route "${r}" has no static page; add it to scripts/seo.mjs`).toBe(true);
   });
   it('has a not-found page that search engines skip and that needs no script', () => {

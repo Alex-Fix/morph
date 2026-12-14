@@ -1,0 +1,16 @@
+@use '../../shared/tool-page.scss';
+:host { max-width: 760px; }
+header h1 { margin: 0 0 6px; font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -0.6px; }
+header p { margin: 0; font-size: 15px; color: var(--muted); }
+.card { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; border-radius: 16px; background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 0 0 1px var(--hairline); font-size: 14px; line-height: 1.5; }
+.card h2 { margin: 0; font-size: 17px; font-weight: 600; }
+.card p { margin: 0; color: var(--muted); }
+.segmented { align-self: flex-start; }
+textarea { font: 15px/1.5 var(--font); min-height: 160px; }
+input[type='text'] { font: 15px var(--font); }
+.hint { margin-top: -6px; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+.trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+a { color: var(--link); }
+@media (hover: none) and (pointer: coarse) { textarea, input[type='text'] { font-size: 16px; } }

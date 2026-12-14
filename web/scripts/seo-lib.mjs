@@ -6,6 +6,10 @@ export const HOME_TITLE = 'Morph: private tools for files, PDFs, images and code
 export const HOME_DESCRIPTION = 'Private browser tools: convert images, video and PDFs, format JSON, hash, QR and more. Everything runs on your device.';
 export const PRIVACY_TITLE = 'Privacy | Morph';
 export const PRIVACY_DESCRIPTION = 'Morph processes files on your device and never uploads them. See exactly what anonymous statistics are shared and how to switch them off.';
+export const FEEDBACK_TITLE = 'Feedback | Morph';
+export const FEEDBACK_DESCRIPTION = 'Report a bug or ask for a new tool or feature in Morph. Your message is stored on our server; no files or tool inputs are attached.';
+export const GUIDE_TITLE = 'Guide | Morph';
+export const GUIDE_DESCRIPTION = 'A short hands-on tour of Morph: find a tool, convert a file, pin favorites, use it offline, install it and see what is shared.';
 const TAIL = ' Runs in your browser; nothing is uploaded.';
 
 /** Number of tool entries in the registry source, so the build can fail when the parser misses one. */
@@ -95,21 +99,29 @@ function fallbackPrivacy() {
   return `<h1>Privacy</h1><p>${esc(PRIVACY_DESCRIPTION)}</p><p><a href="/">All Morph tools</a></p>`;
 }
 
+function fallbackFeedback() {
+  return `<h1>Feedback</h1><p>${esc(FEEDBACK_DESCRIPTION)}</p><p><a href="/">All Morph tools</a></p>`;
+}
+
+function fallbackGuide() {
+  return `<h1>Guide</h1><p>${esc(GUIDE_DESCRIPTION)}</p><p><a href="/">All Morph tools</a></p>`;
+}
+
 const HIDE = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap" inert aria-hidden="true';
 
 /**
  * Builds one static HTML page from the app's index.html.
- * page: { kind: 'home' | 'tool' | 'privacy', tool?, tools, site, ogImage }
+ * page: { kind: 'home' | 'tool' | 'privacy' | 'feedback' | 'guide', tool?, tools, site, ogImage }
  */
 export function renderPage(template, page) {
   const { kind, tool, tools, site } = page;
-  const path = kind === 'home' ? '/' : kind === 'privacy' ? '/privacy' : `/${tool.id}`;
-  const title = kind === 'home' ? HOME_TITLE : kind === 'privacy' ? PRIVACY_TITLE : seoTitle(tool.name);
-  const description = kind === 'home' ? HOME_DESCRIPTION : kind === 'privacy' ? PRIVACY_DESCRIPTION : seoDescription(tool.description);
+  const path = kind === 'home' ? '/' : kind === 'privacy' ? '/privacy' : kind === 'feedback' ? '/feedback' : kind === 'guide' ? '/guide' : `/${tool.id}`;
+  const title = kind === 'home' ? HOME_TITLE : kind === 'privacy' ? PRIVACY_TITLE : kind === 'feedback' ? FEEDBACK_TITLE : kind === 'guide' ? GUIDE_TITLE : seoTitle(tool.name);
+  const description = kind === 'home' ? HOME_DESCRIPTION : kind === 'privacy' ? PRIVACY_DESCRIPTION : kind === 'feedback' ? FEEDBACK_DESCRIPTION : kind === 'guide' ? GUIDE_DESCRIPTION : seoDescription(tool.description);
   const url = absolute(site, path);
   const image = site ? absolute(site, '/og-image.png') : null;
   const ld = kind === 'home' ? jsonLdHome(tools, site) : kind === 'tool' ? jsonLdTool(tool, site) : null;
-  const fallback = kind === 'home' ? fallbackHome(tools) : kind === 'tool' ? fallbackTool(tool) : fallbackPrivacy();
+  const fallback = kind === 'home' ? fallbackHome(tools) : kind === 'tool' ? fallbackTool(tool) : kind === 'feedback' ? fallbackFeedback() : kind === 'guide' ? fallbackGuide() : fallbackPrivacy();
 
   const head = [
     `<meta name="description" content="${esc(description)}" />`,

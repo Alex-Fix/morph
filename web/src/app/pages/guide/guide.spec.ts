@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { countDone, isDone, parseDone, STEPS, toggleDone } from './guide';
 
-const none = { favorite: false, theme: false, offline: false, installed: false };
+const none = { tour: false, favorite: false, theme: false, offline: false, installed: false };
 
 describe('guide progress', () => {
   it('has unique step ids and a title and text for each', () => {
@@ -27,7 +27,7 @@ describe('guide progress', () => {
   });
   it('detects only the steps that have a check', () => {
     const find = STEPS.find((s) => s.id === 'find')!;
-    expect(isDone(find, [], { favorite: true, theme: true, offline: true, installed: true })).toBe(false);
+    expect(isDone(find, [], { tour: true, favorite: true, theme: true, offline: true, installed: true })).toBe(false);
     expect(isDone(STEPS.find((s) => s.id === 'favorite')!, [], { ...none, favorite: true })).toBe(true);
   });
 });

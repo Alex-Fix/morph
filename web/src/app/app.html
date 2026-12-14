@@ -32,7 +32,9 @@
     <div class="foot">
       <app-theme-switch />
       <a class="item" routerLink="/guide" routerLinkActive="active">Guide</a>
+      <a class="item" routerLink="/feedback" routerLinkActive="active">Feedback</a>
       <a class="item" routerLink="/privacy" routerLinkActive="active">Privacy</a>
+      <a class="item" href="https://github.com/Alex-Fix/morph" target="_blank" rel="noopener noreferrer">GitHub<span class="sr-only"> (opens in a new tab)</span></a>
       <span class="version num" aria-label="App version">Morph v{{ version }}</span>
     </div>
   </nav>
@@ -59,3 +61,4 @@
     </div>
   }
 </div>
+<app-tour />
