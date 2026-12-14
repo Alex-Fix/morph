@@ -11,7 +11,7 @@ export interface ToolInfo {
 /** Metadata only. Tool code is lazy-loaded through app.routes.ts. */
 export const TOOLS: readonly ToolInfo[] = [
   { id: 'json', name: 'JSON formatter', group: 'Data', glyph: '{ }', color: '#0064d2', ready: true, description: 'Pretty-print or minify JSON and catch syntax errors as you type.' },
-  { id: 'csv', name: 'CSV viewer', group: 'Data', glyph: 'CSV', color: '#1e7f3e', ready: true, description: 'Open a large CSV as a sortable, searchable table.' },
+  { id: 'csv', name: 'CSV viewer and editor', group: 'Data', glyph: 'CSV', color: '#1e7f3e', ready: true, description: 'Open a large CSV as a sortable, searchable table, then edit cells, rows and columns and download it.' },
   { id: 'image', name: 'Image converter', group: 'Images', glyph: 'IMG', color: '#7a3fc9', ready: true, description: 'Convert between PNG, JPEG and WebP, right in your browser.' },
   { id: 'pdf', name: 'PDF merge & split', group: 'Documents', glyph: 'PDF', color: '#c62d3b', ready: true, description: 'Merge several PDFs into one, or pull pages and ranges out into new files.' },
   { id: 'svg', name: 'SVG optimizer', group: 'Images', glyph: 'SVG', color: '#ff7a1a', ready: true, description: 'Make an SVG file smaller by removing editor data, comments and extra digits, and compare it with the original.' },

@@ -28,4 +28,9 @@ export class CsvToolService {
       throw error;
     }
   }
+
+  /** After a download: only the format and byte size are reported, never the content or the file name. */
+  recordExport(format: string, sizeBytes: number): void {
+    void this.stats.record({ tool: 'csv', converter: 'edit', inputExt: 'csv', outputExt: format, sizeBytes });
+  }
 }

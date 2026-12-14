@@ -3,7 +3,7 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   { path: '', loadComponent: () => import('./pages/home/home-page').then((m) => m.HomePage) },
   { path: 'json', loadComponent: () => import('./tools/json/ui/json-page').then((m) => m.JsonPage) },
-  { path: 'csv', loadComponent: () => import('./tools/csv/ui/csv-page').then((m) => m.CsvPage) },
+  { path: 'csv', loadComponent: () => import('./tools/csv/ui/csv-page').then((m) => m.CsvPage), canDeactivate: [(c: { canLeave(): boolean }) => c.canLeave()] },
   { path: 'image', loadComponent: () => import('./tools/image/ui/image-page').then((m) => m.ImagePage) },
   { path: 'photo', loadComponent: () => import('./tools/photo/ui/photo-page').then((m) => m.PhotoPage) },
   { path: 'pdf', loadComponent: () => import('./tools/pdf/ui/pdf-page').then((m) => m.PdfPage) },
