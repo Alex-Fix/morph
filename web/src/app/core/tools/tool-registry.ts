@@ -17,7 +17,7 @@ export const TOOLS: readonly ToolInfo[] = [
   { id: 'batch', name: 'Batch image converter', group: 'Images', glyph: 'ZIP', color: '#7d5ba6', ready: true, description: 'Convert and shrink many images at once, then download them together as one ZIP file.' },
   { id: 'topdf', name: 'Text to PDF', group: 'Documents', glyph: 'TXT', color: '#c0392b', ready: true, description: 'Turn Markdown or plain text into a clean PDF, with page size, font and page numbers.' },
   { id: 'imgedit', name: 'Image editor', group: 'Images', glyph: 'Ed', color: '#b0452f', ready: true, description: 'Crop, rotate and flip an image, make a favicon and app-icon pack, or compare two images.' },
-  { id: 'photo', name: 'Image toolkit', group: 'Images', glyph: 'Px', color: '#a0408c', ready: true, description: 'Resize and compress photos, remove hidden location and camera data, or combine images into a PDF.' },
+  { id: 'photo', name: 'Image toolkit', group: 'Images', glyph: 'Px', color: '#a0408c', ready: true, description: 'Resize and compress photos, see and remove hidden location and camera data, or combine images into a PDF.' },
   { id: 'docs', name: 'Document converters', group: 'Documents', glyph: 'Doc', color: '#3f6fb5', ready: true, description: 'Turn Word files and Markdown into clean HTML, and convert between CSV and JSON.' },
   { id: 'video', name: 'Video converter', group: 'Media', glyph: 'MP4', color: '#00757f', ready: true, description: 'Change the format or size of a video with ffmpeg.' },
   { id: 'audio', name: 'Audio converter', group: 'Media', glyph: 'MP3', color: '#0f7a6c', ready: true, description: 'Convert audio to MP3, M4A, OGG, FLAC or WAV, trim it, or pull the sound out of a video.' },
