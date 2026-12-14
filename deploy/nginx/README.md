@@ -20,6 +20,10 @@ With nginx on the host: change `upstream morph_api` to the API's address (for ex
 
 If you enable Strict-Transport-Security in nginx, do not also set a different value in Cloudflare. `includeSubDomains` with a year-long max-age is hard to undo, so be sure every subdomain supports https first.
 
+## Health check
+
+`GET /api/health` returns `{"status":"ok"}` (200) when the API can reach its database and `{"status":"unavailable"}` (503) when it cannot. It exposes no details, so it is safe to point an uptime monitor at it. The API also answers `GET /health` with `ok` on its own port, without touching the database, for a plain liveness probe.
+
 ## What the policy allows, and why
 
 The Content-Security-Policy is written by `web/scripts/csp.mjs` at build time:

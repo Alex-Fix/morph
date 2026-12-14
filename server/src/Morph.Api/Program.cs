@@ -84,6 +84,22 @@ app.UseCors();
 app.UseRateLimiter();
 
 app.MapGet("/health", () => Results.Text("ok"));
+// For uptime monitors, through the proxy as /api/health. 200 when the database answers, 503 when it does not (no details are exposed).
+// Polling is cached for a few seconds so that unauthenticated callers cannot hold database connections.
+var healthTtl = TimeSpan.FromSeconds(builder.Configuration.GetValue("Health:CacheSeconds", 5));
+var healthLock = new object();
+var healthAt = DateTimeOffset.MinValue;
+var healthOk = false;
+app.MapGet("/api/health", async (IStatsRepository repo, TimeProvider time, CancellationToken ct) =>
+{
+    bool? cached = null;
+    lock (healthLock) { if (time.GetUtcNow() - healthAt < healthTtl) cached = healthOk; }
+    var ok = cached ?? await repo.PingAsync(ct);
+    if (cached is null) lock (healthLock) { healthOk = ok; healthAt = time.GetUtcNow(); }
+    return ok
+        ? Results.Text("{\"status\":\"ok\"}", "application/json")
+        : Results.Text("{\"status\":\"unavailable\"}", "application/json", statusCode: StatusCodes.Status503ServiceUnavailable);
+});
 app.MapStatsIngest();
 
 app.Run();
