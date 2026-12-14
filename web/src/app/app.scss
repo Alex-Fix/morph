@@ -53,3 +53,14 @@ main:focus { outline: 0; }
 .shell.has-update nav { padding-bottom: 110px; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.q { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--link); color: var(--on-link); font-size: 12px; font-weight: 700; }
+.guide-item { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--link); margin-left: auto; }
+.guide-item .dot { margin-left: auto; }
+.guide-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; margin-left: auto; margin-right: 4px; border-radius: 8px; font-size: 15px; font-weight: 600; color: var(--link); text-decoration: none; }
+.guide-link .dot { margin-left: 0; }
+.guide-link:focus-visible, .guide-item:focus-visible { outline: 3px solid var(--focus); }
+@media (forced-colors: active) { .q { border: 1px solid ButtonText; } .dot { background: Highlight; } }
+.guide-link.active { background: var(--fill); }
+@media (max-width: 360px) { .guide-link .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }

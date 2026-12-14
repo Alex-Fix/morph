@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { NavigationStart, Router } from '@angular/router';
 
 export const TOUR_KEY = 'morph.tour';
+export const BANNER_KEY = 'morph.tour-banner';
 
 export interface TourStep {
   /** CSS selectors tried in order; the first one that is on screen is highlighted. None on screen: the card is centred. */
@@ -36,6 +37,14 @@ export class TourService {
   readonly active = computed(() => this._index() !== null);
   readonly step = computed(() => { const i = this._index(); return i === null ? null : TOUR_STEPS[i]; });
   readonly finished = signal(this.read());
+  private readonly bannerDismissed = signal(this.readKey(BANNER_KEY) === 'dismissed');
+  /** The home page invites first-time visitors to the tour until they take it or dismiss the invitation. */
+  readonly showBanner = computed(() => !this.finished() && !this.bannerDismissed());
+
+  dismissBanner(): void {
+    this.bannerDismissed.set(true);
+    try { this.win?.localStorage.setItem(BANNER_KEY, 'dismissed'); } catch { /* storage blocked */ }
+  }
 
   constructor() {
     // The person went somewhere else (clicked a tool, the browser's Back button): the tour no longer fits the page.
@@ -93,7 +102,11 @@ export class TourService {
   }
 
   private read(): boolean {
-    try { return this.win?.localStorage.getItem(TOUR_KEY) === 'done'; } catch { return false; }
+    return this.readKey(TOUR_KEY) === 'done';
+  }
+
+  private readKey(key: string): string | null {
+    try { return this.win?.localStorage.getItem(key) ?? null; } catch { return null; }
   }
 
   private write(): void {

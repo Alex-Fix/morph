@@ -2,6 +2,7 @@
   <a class="skip" href="#main" (click)="skipToMain($event)">Skip to content</a>
   <header class="topbar">
     <a class="brand" routerLink="/" (click)="menuOpen.set(false)"><span class="logo">M</span><span>Morph</span></a>
+    <a class="guide-link" routerLink="/guide" routerLinkActive="active" [attr.aria-label]="tour.finished() ? 'Guide: how to use Morph' : 'Guide: how to use Morph, tour not finished'" (click)="menuOpen.set(false)"><span class="q" aria-hidden="true">?</span><span class="word">Guide</span>@if (!tour.finished()) { <span class="dot" aria-hidden="true"></span> }</a>
     <button type="button" class="menu" [attr.aria-expanded]="menuOpen()" aria-controls="tools-nav" (click)="menuOpen.set(!menuOpen())">
       {{ menuOpen() ? 'Close' : 'Menu' }}
     </button>
@@ -9,6 +10,7 @@
   <nav id="tools-nav" aria-label="Tools" [class.open]="menuOpen()" (click)="onNavClick($event)">
     <a class="brand" routerLink="/"><span class="logo">M</span><span>Morph</span></a>
     <a class="item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">All tools</a>
+    <a class="item guide-item" routerLink="/guide" routerLinkActive="active"><span class="q" aria-hidden="true">?</span><span>Guide: how to use Morph</span>@if (!tour.finished()) { <span class="dot" aria-hidden="true"></span><span class="sr-only"> (tour not finished)</span> }</a>
     @if (favoriteTools().length) {
       <div class="group" role="group" aria-label="Favorite tools">
         <div class="label">Favorites</div>
@@ -31,7 +33,6 @@
     }
     <div class="foot">
       <app-theme-switch />
-      <a class="item" routerLink="/guide" routerLinkActive="active">Guide</a>
       <a class="item" routerLink="/feedback" routerLinkActive="active">Feedback</a>
       <a class="item" routerLink="/privacy" routerLinkActive="active">Privacy</a>
       <a class="item" href="https://github.com/Alex-Fix/morph" target="_blank" rel="noopener noreferrer">GitHub<span class="sr-only"> (opens in a new tab)</span></a>
