@@ -49,10 +49,10 @@
     </span>
   </footer>
 } @else {
-  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Drop a file">
+  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Choose or drop a file">
     @if (busy()) { <p>Opening…</p> } @else {
-      <p class="big">Drop a CSV file here</p>
-      <p class="hint">or choose one with the button, or paste CSV text (Ctrl+V on a computer). Everything is read on this device and never uploaded.</p>
+      <p class="big">Choose or drop a CSV file</p>
+      <p class="hint">or paste CSV text (Ctrl+V on a computer). Everything is read on this device and never uploaded.</p>
       <label class="paste"><span class="sr">Paste CSV text</span>
         <textarea #box rows="4" placeholder="Paste CSV text here"></textarea>
       </label>

@@ -13,7 +13,7 @@
 @if (note(); as n) { <p class="hint" role="status">{{ n }}</p> }
 
 <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Choose images">
-  <p class="big">{{ multiple() ? 'Drop images here, in the order you want the pages' : 'Drop an image here' }}</p>
+  <p class="big">{{ multiple() ? 'Choose or drop images, in the order you want the pages' : 'Choose or drop an image' }}</p>
   <label class="btn primary">{{ files().length ? (multiple() ? 'Add more images' : 'Choose another image') : (multiple() ? 'Choose images' : 'Choose an image') }}
     <input type="file" accept="image/*" [multiple]="multiple()" (change)="onPick($event)" hidden />
   </label>

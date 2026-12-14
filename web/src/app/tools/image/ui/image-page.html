@@ -47,8 +47,8 @@
     </footer>
   }
 } @else {
-  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Drop an image">
-    <p class="big">Drop a PNG, JPEG or WebP image here</p>
-    <p class="hint">or choose one with the button, or paste an image (Ctrl+V on a computer). Everything is converted on this device and never uploaded.</p>
+  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Choose or drop an image">
+    <p class="big">Choose or drop a PNG, JPEG or WebP image</p>
+    <p class="hint">or paste an image (Ctrl+V on a computer). Everything is converted on this device and never uploaded.</p>
   </section>
 }

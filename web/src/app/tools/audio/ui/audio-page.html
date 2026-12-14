@@ -57,8 +57,8 @@
     </section>
   }
 } @else {
-  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Drop an audio or video file">
-    <p class="big">Drop an audio or video file here</p>
+  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Choose or drop an audio or video file">
+    <p class="big">Choose or drop an audio or video file</p>
     <p class="hint">Convert to MP3, M4A, OGG, FLAC or WAV, trim it, or pull the sound out of a video. It all happens on this device and nothing is uploaded.</p>
   </section>
 }

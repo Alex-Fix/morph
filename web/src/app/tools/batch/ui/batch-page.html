@@ -9,8 +9,8 @@
 @if (note(); as n) { <p class="hint" role="status">{{ n }}</p> }
 
 @if (entries().length === 0) {
-  <section class="drop" [class.over]="dragging()" aria-label="Drop images">
-    <p class="big">Drop images here</p>
+  <section class="drop" [class.over]="dragging()" aria-label="Choose or drop images">
+    <p class="big">Choose or drop images</p>
     <p class="hint">Convert and shrink up to 200 images at once, then download them in one ZIP. Everything happens on this device.</p>
   </section>
 } @else {
