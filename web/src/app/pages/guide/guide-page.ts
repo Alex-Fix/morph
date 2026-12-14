@@ -1,0 +1,93 @@
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { ToolError } from '../../core/tool-runner/tool-runner';
+import { StatsToggle } from '../../core/stats/stats-toggle';
+import { ThemeService } from '../../core/theme/theme.service';
+import { ThemeSwitch } from '../../core/theme/theme-switch';
+import { ToolPrefs } from '../../core/tools/tool-prefs';
+import { formatJson } from '../../tools/json/domain/json-format';
+import { AutoState, countDone, GUIDE_KEY, GuideStep, isDone, parseDone, STEPS, toggleDone } from './guide';
+
+const SAMPLE = '{"name":"Morph","private":true,"tools":["json","pdf","image"],"nested":{"a":1,"b":[1,2,3]}}';
+
+@Component({
+  selector: 'app-guide-page',
+  imports: [FormsModule, RouterLink, StatsToggle, ThemeSwitch],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './guide-page.html',
+  styleUrl: './guide-page.scss',
+})
+export class GuidePage {
+  private readonly prefs = inject(ToolPrefs);
+  private readonly theme = inject(ThemeService);
+  private readonly doc = inject(DOCUMENT);
+  private readonly win = this.doc.defaultView;
+
+  protected readonly steps = STEPS;
+  private readonly done = signal<string[]>(this.load());
+  private readonly offlineReady = signal(!!this.win?.navigator.serviceWorker?.controller);
+  private readonly installed = signal(!!this.win?.matchMedia?.('(display-mode: standalone)').matches);
+
+  protected readonly auto = computed<AutoState>(() => ({
+    favorite: this.prefs.favorites().length > 0,
+    theme: this.theme.choice() !== 'auto',
+    offline: this.offlineReady(),
+    installed: this.installed(),
+  }));
+  protected readonly count = computed(() => countDone(this.done(), this.auto()));
+  protected readonly total = STEPS.length;
+  protected readonly allDone = computed(() => this.count() === this.total);
+
+  protected readonly jsonIn = signal(SAMPLE);
+  protected readonly jsonOut = signal('');
+  protected readonly jsonError = signal<string | null>(null);
+
+  constructor() {
+    const sw = this.win?.navigator.serviceWorker;
+    if (sw) {
+      const onChange = () => this.offlineReady.set(!!sw.controller);
+      sw.addEventListener('controllerchange', onChange);
+      inject(DestroyRef).onDestroy(() => sw.removeEventListener('controllerchange', onChange));
+    }
+  }
+
+  protected isDone(step: GuideStep): boolean { return isDone(step, this.done(), this.auto()); }
+  protected isTicked(step: GuideStep): boolean { return this.done().includes(step.id); }
+
+  protected toggle(step: GuideStep): void {
+    this.done.set(toggleDone(this.done(), step.id));
+    this.save();
+  }
+
+  protected reset(): void {
+    this.done.set([]);
+    this.jsonOut.set('');
+    this.jsonError.set(null);
+    this.save();
+  }
+
+  protected runJson(): void {
+    try {
+      this.jsonOut.set(formatJson({ text: this.jsonIn(), mode: 'pretty', indent: 2 }).text);
+      this.jsonError.set(null);
+      if (!this.done().includes('json')) { this.done.set([...this.done(), 'json']); this.save(); }
+    } catch (e) {
+      this.jsonOut.set('');
+      this.jsonError.set(e instanceof ToolError ? e.message : 'That is not valid JSON.');
+    }
+  }
+
+  private load(): string[] {
+    try { return parseDone(this.doc.defaultView?.localStorage.getItem(GUIDE_KEY) ?? null); } catch { return []; }
+  }
+
+  private save(): void {
+    try {
+      const ls = this.win?.localStorage;
+      if (!ls) return;
+      if (this.done().length) ls.setItem(GUIDE_KEY, JSON.stringify(this.done())); else ls.removeItem(GUIDE_KEY);
+    } catch { /* storage blocked: progress lasts until the page closes */ }
+  }
+}

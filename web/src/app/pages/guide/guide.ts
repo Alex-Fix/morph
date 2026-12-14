@@ -1,0 +1,57 @@
+/** The steps of the interactive guide, and the pure rules for tracking progress. */
+export const GUIDE_KEY = 'morph.guide';
+
+/** Steps that Morph can see for itself. Everything else is ticked by the person. */
+export type AutoCheck = 'favorite' | 'theme' | 'offline' | 'installed';
+
+export interface GuideStep {
+  readonly id: string;
+  readonly title: string;
+  readonly body: string;
+  readonly link?: { readonly to: string; readonly label: string };
+  readonly auto?: AutoCheck;
+}
+
+export const STEPS: readonly GuideStep[] = [
+  { id: 'find', title: 'Find a tool', body: 'The home page lists every tool. Type in the search box to narrow it down, for example "pdf" or "json". On a phone, open the Menu at the top.', link: { to: '/', label: 'Open the tool list' } },
+  { id: 'convert', title: 'Convert a file', body: 'Choose or drop a file and pick what to turn it into. It never leaves your device, so even large or private files are fine. Try a photo in the Image toolkit.', link: { to: '/image', label: 'Open the Image toolkit' } },
+  { id: 'json', title: 'Try a tool right here', body: 'Paste some JSON below and format it. This is the same code the JSON tool uses.' },
+  { id: 'favorite', title: 'Pin your favorites', body: 'Select the star next to a tool in the sidebar (or on the home page) to keep it at the top. Morph also remembers recently used tools.', link: { to: '/', label: 'Pick a favorite' }, auto: 'favorite' },
+  { id: 'theme', title: 'Choose a look', body: 'Auto follows your device. Pick Light, Dark or another theme here; it is remembered on this device only.', auto: 'theme' },
+  { id: 'offline', title: 'Use it offline', body: 'After the first visit Morph keeps working without a connection, for the tools you have opened. Turn on airplane mode and reload to see for yourself.', auto: 'offline' },
+  { id: 'install', title: 'Install it like an app', body: 'In Chrome or Edge use the install icon in the address bar; on iPhone use Share, then Add to Home Screen. Morph then opens in its own window.', auto: 'installed' },
+  { id: 'privacy', title: 'Check what is shared', body: 'Files and text never leave your browser. Morph can send anonymous usage numbers (no file names or content). You decide:' },
+  { id: 'feedback', title: 'Tell us what is missing', body: 'Found a bug or want a tool added? Send it from the feedback page.', link: { to: '/feedback', label: 'Open feedback' } },
+];
+
+const IDS: ReadonlySet<string> = new Set(STEPS.map((s) => s.id));
+
+/** Reads the stored list of finished step ids, dropping anything unknown or repeated. */
+export function parseDone(raw: string | null): string[] {
+  if (!raw) return [];
+  try {
+    const data: unknown = JSON.parse(raw);
+    if (!Array.isArray(data)) return [];
+    const out: string[] = [];
+    for (const v of data) if (typeof v === 'string' && IDS.has(v) && !out.includes(v)) out.push(v);
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+export function toggleDone(done: readonly string[], id: string): string[] {
+  if (!IDS.has(id)) return [...done];
+  return done.includes(id) ? done.filter((x) => x !== id) : [...done, id];
+}
+
+export type AutoState = Readonly<Record<AutoCheck, boolean>>;
+
+/** A step counts when the person ticked it, or when Morph can see it has happened. */
+export function isDone(step: GuideStep, done: readonly string[], auto: AutoState): boolean {
+  return done.includes(step.id) || (step.auto !== undefined && auto[step.auto]);
+}
+
+export function countDone(done: readonly string[], auto: AutoState): number {
+  return STEPS.filter((s) => isDone(s, done, auto)).length;
+}

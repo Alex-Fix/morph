@@ -1,0 +1,53 @@
+<header>
+  <h1>Guide</h1>
+  <p>A short hands-on tour. Each step takes under a minute, and Morph ticks off the ones it can see you did.</p>
+</header>
+
+<section class="card progress" aria-label="Progress">
+  <p class="count num" role="status">
+    @if (allDone()) { All {{ total }} steps done. You know your way around. } @else { {{ count() }} of {{ total }} steps done }
+  </p>
+  <progress [value]="count()" [max]="total" aria-label="Guide progress"></progress>
+  @if (count() > 0) { <button type="button" class="link" (click)="reset()">Start over</button> }
+</section>
+
+<ol class="steps">
+  @for (s of steps; track s.id; let i = $index) {
+    <li class="card step" [class.done]="isDone(s)">
+      <div class="head">
+        <span class="n num" aria-hidden="true">{{ i + 1 }}</span>
+        <h2 [id]="'s-' + s.id">{{ s.title }}</h2>
+        <span class="state" [class.on]="isDone(s)">{{ isDone(s) ? 'Done' : 'To do' }}</span>
+      </div>
+      <p>{{ s.body }}</p>
+
+      @switch (s.id) {
+        @case ('json') {
+          <label class="field"><span>JSON to format</span>
+            <textarea [ngModel]="jsonIn()" (ngModelChange)="jsonIn.set($event)" name="json" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+          </label>
+          <div class="actions"><button type="button" class="btn primary" (click)="runJson()">Format it</button></div>
+          @if (jsonError(); as e) { <p class="err" role="alert">{{ e }}</p> }
+          @if (jsonOut()) { <pre aria-label="Formatted result">{{ jsonOut() }}</pre> }
+        }
+        @case ('theme') { <app-theme-switch /> }
+        @case ('privacy') { <app-stats-toggle /> }
+        @case ('offline') {
+          <p class="status" role="status">{{ auto().offline ? 'Ready: this device has saved Morph for offline use.' : 'Not ready yet. Keep this page open for a few seconds, or reload once, so Morph can save itself.' }}</p>
+        }
+        @case ('install') {
+          <p class="status">{{ auto().installed ? 'You are running the installed app.' : 'You are using Morph in a browser tab.' }}</p>
+        }
+      }
+
+      <div class="actions">
+        @if (s.link; as l) { <a class="btn" [routerLink]="l.to">{{ l.label }}</a> }
+        @if (!s.auto && s.id !== 'json') {
+          <label class="check"><input type="checkbox" [checked]="isTicked(s)" (change)="toggle(s)" /> Mark “{{ s.title }}” as done</label>
+        }
+      </div>
+    </li>
+  }
+</ol>
+
+<p class="back"><a routerLink="/">Back to all tools</a></p>
