@@ -11,6 +11,20 @@ describe('units', () => {
     expect(convertUnit('length', 1, 'mi', 'km')).toBeCloseTo(1.609344, 6);
     expect(convertUnit('mass', 1, 'lb', 'oz')).toBeCloseTo(16, 6);
     expect(convertUnit('data', 1, 'GiB', 'MiB')).toBe(1024);
+    expect(convertUnit('area', 1, 'ac', 'm2')).toBeCloseTo(4046.8564224, 6);
+    expect(convertUnit('time', 2, 'h', 'min')).toBe(120);
+    expect(convertUnit('pressure', 1, 'atm', 'kPa')).toBeCloseTo(101.325, 6);
+    expect(convertUnit('energy', 1, 'kWh', 'kJ')).toBeCloseTo(3600, 6);
+    expect(convertUnit('power', 1, 'hp', 'kW')).toBeCloseTo(0.7457, 4);
+    expect(convertUnit('angle', Math.PI, 'rad', 'deg')).toBeCloseTo(180, 9);
+    expect(convertUnit('fuel', 8, 'l100', 'kpl')).toBeCloseTo(12.5, 6);
+    expect(convertUnit('fuel', 30, 'mpgus', 'l100')).toBeCloseTo(7.8405, 3);
+    expect(convertUnit('fuel', 12.5, 'kpl', 'mpgus')).toBeCloseTo(29.4018, 3);
+    expect(() => convertUnit('fuel', 0, 'mpgus', 'l100')).toThrow(UnitError);
+    expect(() => convertUnit('fuel', -5, 'l100', 'kpl')).toThrow(UnitError);
+    expect(() => convertUnit('fuel', 1e-320, 'kpl', 'l100')).toThrow(UnitError);
+    expect(convertUnit('fuel', 30, 'mpguk', 'mpgus')).toBeCloseTo(24.98, 1);
+    expect(convertUnit('fuel', 10, 'l100', 'l100')).toBeCloseTo(10, 9);
     expect(convertUnit('speed', 36, 'kmh', 'ms')).toBeCloseTo(10, 9);
   });
   it('handles temperature', () => {

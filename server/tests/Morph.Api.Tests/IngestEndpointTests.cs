@@ -14,6 +14,8 @@ public class IngestEndpointTests
     {
         private readonly HashSet<Guid> _seen = [];
         public int Calls;
+        public bool Healthy = true;
+        public Task<bool> PingAsync(CancellationToken ct) => Task.FromResult(Healthy);
         public Task<int> DeleteReceivedBeforeAsync(DateTimeOffset cutoff, CancellationToken ct) => Task.FromResult(0);
         public Task<int> InsertAsync(IReadOnlyList<StatsEvent> events, CancellationToken ct)
         {
@@ -22,13 +24,14 @@ public class IngestEndpointTests
         }
     }
 
-    private static (HttpClient client, FakeRepo repo) Create(int permits = 30)
+    private static (HttpClient client, FakeRepo repo) Create(int permits = 30, int healthCacheSeconds = 0)
     {
         var repo = new FakeRepo();
         var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
         {
             b.UseSetting("Database:AutoMigrate", "false");
             b.UseSetting("Retention:Months", "0");
+            b.UseSetting("Health:CacheSeconds", healthCacheSeconds.ToString());
             b.UseSetting("RateLimit:PermitsPerMinute", permits.ToString());
             b.ConfigureServices(s =>
             {
@@ -50,6 +53,27 @@ public class IngestEndpointTests
     {
         var (c, _) = Create();
         Assert.Equal("ok", await c.GetStringAsync("/health"));
+    }
+
+    [Fact] public async Task Api_health_reports_database_state()
+    {
+        var (c, repo) = Create();
+        var ok = await c.GetAsync("/api/health");
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.Equal("{\"status\":\"ok\"}", await ok.Content.ReadAsStringAsync());
+        Assert.Equal("no-store", ok.Headers.CacheControl?.ToString());
+        repo.Healthy = false;
+        var down = await c.GetAsync("/api/health");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, down.StatusCode);
+        Assert.Equal("{\"status\":\"unavailable\"}", await down.Content.ReadAsStringAsync());
+    }
+
+    [Fact] public async Task Api_health_answers_from_a_short_cache()
+    {
+        var (c, repo) = Create(healthCacheSeconds: 60);
+        Assert.Equal(HttpStatusCode.OK, (await c.GetAsync("/api/health")).StatusCode);
+        repo.Healthy = false;
+        Assert.Equal(HttpStatusCode.OK, (await c.GetAsync("/api/health")).StatusCode);
     }
 
     [Fact] public async Task Responses_carry_security_headers()

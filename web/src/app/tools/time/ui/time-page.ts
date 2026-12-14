@@ -4,8 +4,12 @@ import { copyText } from '../../../core/platform/clipboard';
 import { StatsService } from '../../../core/stats/stats.service';
 import { CronError, describe, nextRuns, parseCron } from '../domain/cron';
 import { formatRun, formats, parseInstant, TimeError } from '../domain/time';
+import { allZones, convertToZones, COMMON_ZONES, ZoneError, zonedToInstant } from '../domain/zones';
 
-type Mode = 'time' | 'cron';
+type Mode = 'time' | 'cron' | 'zones';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const nowLocal = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 
 @Component({
   selector: 'app-time-page',
@@ -23,6 +27,36 @@ export class TimePage {
   protected readonly utc = signal(false);
   protected readonly copied = signal<string | null>(null);
   protected readonly zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  // time zones
+  protected readonly zoneList = allZones().includes(this.zone) ? allZones() : [this.zone, ...allZones()];
+  protected readonly zoneInput = signal(nowLocal());
+  protected readonly zoneSource = signal(this.zone);
+  protected readonly zoneTargets = signal<string[]>([...new Set([this.zone, ...COMMON_ZONES.slice(0, 5)])]);
+  protected readonly zoneResult = computed(() => {
+    try {
+      const at = zonedToInstant(this.zoneInput(), this.zoneSource());
+      return { rows: convertToZones(at.ms, this.zoneSource(), this.zoneTargets()), shifted: at.shifted, error: null as string | null };
+    } catch (e) {
+      return { rows: [], shifted: false, error: e instanceof ZoneError ? e.message : 'Something went wrong.' };
+    }
+  });
+  protected readonly addable = computed(() => this.zoneList.filter((z) => !this.zoneTargets().includes(z)));
+
+  protected addZone(z: string) {
+    if (z && !this.zoneTargets().includes(z)) this.zoneTargets.update((l) => [...l, z]);
+  }
+
+  protected removeZone(z: string) {
+    this.zoneTargets.update((l) => l.filter((x) => x !== z));
+    // The button that had focus is gone, so keep keyboard users in place.
+    setTimeout(() => document.getElementById('add-zone')?.focus());
+  }
+
+  protected zoneNow() {
+    this.zoneInput.set(nowLocal());
+    this.zoneSource.set(this.zone);
+  }
 
   protected readonly instant = computed(() => {
     try {
@@ -50,6 +84,6 @@ export class TimePage {
     await copyText(value);
     this.copied.set(key);
     setTimeout(() => this.copied.set(null), 1500);
-    void this.stats.record({ tool: 'time', converter: this.mode() === 'cron' ? 'cron' : 'timestamp', inputExt: 'txt', sizeBytes: value.length });
+    void this.stats.record({ tool: 'time', converter: this.mode() === 'cron' ? 'cron' : this.mode() === 'zones' ? 'time-zones' : 'timestamp', inputExt: 'txt', sizeBytes: value.length });
   }
 }
