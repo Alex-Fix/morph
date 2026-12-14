@@ -23,6 +23,7 @@ const write = (rel, text) => {
 write('index.html', renderPage(template, { kind: 'home', tools, site }));
 for (const tool of tools.filter((t) => t.ready)) write(`${tool.id}/index.html`, renderPage(template, { kind: 'tool', tool, tools, site }));
 write('privacy/index.html', renderPage(template, { kind: 'privacy', tools, site }));
+write('feedback/index.html', renderPage(template, { kind: 'feedback', tools, site }));
 write('404.html', notFoundHtml());
 write('robots.txt', robotsTxt(site));
 write('llms.txt', llmsTxt(tools, site));

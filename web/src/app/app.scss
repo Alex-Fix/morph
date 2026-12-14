@@ -51,3 +51,5 @@ main:focus { outline: 0; }
 /* Keep the end of the page and of the open menu clear of the update banner. */
 .shell.has-update main { padding-bottom: 110px; }
 .shell.has-update nav { padding-bottom: 110px; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

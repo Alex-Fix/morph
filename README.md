@@ -75,7 +75,10 @@ Do not run `npm ci` while `ng serve` is running: it deletes `node_modules` under
 | `Retention:Months` | 13 | stats older than this (by the time the server received them) are deleted; `0` keeps everything |
 | `Retention:IntervalHours` | 24 | how often the cleanup runs; it also runs about a minute after start-up. If you change the retention period, update the sentence on the Privacy page (`web/src/app/pages/privacy/privacy-page.html`) too |
 | `ForwardedHeaders:Enabled` + `KnownProxies` | off | behind a reverse proxy both are required, or the API refuses to start |
-| `Database:AutoMigrate` | on in Development only | creates tables and indexes at start-up. On a large existing table, create `ix_stats_events_received_at` yourself first with `CREATE INDEX CONCURRENTLY` |
+| `RateLimit:FeedbackPerHour` | 5 | feedback messages per hour per IPv4 address (or IPv6 /64). Needs `ForwardedHeaders` behind a proxy, or everyone shares one bucket |
+| `Database:AutoMigrate` | on in Development only | creates tables (`stats_events`, `feedback`) and indexes at start-up. In production run it once after deploying a version that adds a table, or `POST /api/feedback` fails with 500. On a large existing table, create `ix_stats_events_received_at` yourself first with `CREATE INDEX CONCURRENTLY` |
+
+Read feedback in the Grafana dashboard's last panel, or `SELECT * FROM feedback ORDER BY created_at DESC`. Mark handled with `UPDATE feedback SET status='done' WHERE id=…` and delete a person's message on request with `DELETE FROM feedback WHERE id=…`.
 
 ## Notes for contributors
 
