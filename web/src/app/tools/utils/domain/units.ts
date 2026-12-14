@@ -23,9 +23,36 @@ export const CATEGORIES: readonly Category[] = [
     { id: 'B', label: 'Bytes (B)', factor: 1 }, { id: 'KB', label: 'Kilobytes (KB, 1000)', factor: 1e3 }, { id: 'MB', label: 'Megabytes (MB)', factor: 1e6 },
     { id: 'GB', label: 'Gigabytes (GB)', factor: 1e9 }, { id: 'TB', label: 'Terabytes (TB)', factor: 1e12 }, { id: 'KiB', label: 'Kibibytes (KiB, 1024)', factor: 1024 },
     { id: 'MiB', label: 'Mebibytes (MiB)', factor: 1024 ** 2 }, { id: 'GiB', label: 'Gibibytes (GiB)', factor: 1024 ** 3 }, { id: 'TiB', label: 'Tebibytes (TiB)', factor: 1024 ** 4 }, { id: 'bit', label: 'Bits', factor: 0.125 } ] },
+  { id: 'area', label: 'Area', units: [
+    { id: 'm2', label: 'Square meters (m²)', factor: 1 }, { id: 'cm2', label: 'Square centimeters (cm²)', factor: 1e-4 }, { id: 'km2', label: 'Square kilometers (km²)', factor: 1e6 },
+    { id: 'ha', label: 'Hectares (ha)', factor: 1e4 }, { id: 'in2', label: 'Square inches (in²)', factor: 0.00064516 }, { id: 'ft2', label: 'Square feet (ft²)', factor: 0.09290304 },
+    { id: 'yd2', label: 'Square yards (yd²)', factor: 0.83612736 }, { id: 'ac', label: 'Acres', factor: 4046.8564224 }, { id: 'mi2', label: 'Square miles (mi²)', factor: 2589988.110336 } ] },
+  { id: 'time', label: 'Time', units: [
+    { id: 's', label: 'Seconds (s)', factor: 1 }, { id: 'ms', label: 'Milliseconds (ms)', factor: 0.001 }, { id: 'min', label: 'Minutes', factor: 60 },
+    { id: 'h', label: 'Hours', factor: 3600 }, { id: 'd', label: 'Days', factor: 86400 }, { id: 'wk', label: 'Weeks', factor: 604800 },
+    { id: 'yr', label: 'Years (365 days)', factor: 31536000 } ] },
+  { id: 'pressure', label: 'Pressure', units: [
+    { id: 'Pa', label: 'Pascals (Pa)', factor: 1 }, { id: 'kPa', label: 'Kilopascals (kPa)', factor: 1000 }, { id: 'bar', label: 'Bar', factor: 1e5 },
+    { id: 'atm', label: 'Atmospheres (atm)', factor: 101325 }, { id: 'psi', label: 'PSI', factor: 6894.757293168 }, { id: 'mmHg', label: 'mmHg (torr)', factor: 133.322387415 } ] },
+  { id: 'energy', label: 'Energy', units: [
+    { id: 'J', label: 'Joules (J)', factor: 1 }, { id: 'kJ', label: 'Kilojoules (kJ)', factor: 1000 }, { id: 'cal', label: 'Calories (cal)', factor: 4.184 },
+    { id: 'kcal', label: 'Kilocalories (kcal)', factor: 4184 }, { id: 'Wh', label: 'Watt-hours (Wh)', factor: 3600 }, { id: 'kWh', label: 'Kilowatt-hours (kWh)', factor: 3.6e6 },
+    { id: 'BTU', label: 'BTU', factor: 1055.05585262 } ] },
+  { id: 'power', label: 'Power', units: [
+    { id: 'W', label: 'Watts (W)', factor: 1 }, { id: 'kW', label: 'Kilowatts (kW)', factor: 1000 }, { id: 'MW', label: 'Megawatts (MW)', factor: 1e6 },
+    { id: 'hp', label: 'Horsepower (mechanical)', factor: 745.69987158227 }, { id: 'PS', label: 'Horsepower (metric, PS)', factor: 735.49875 } ] },
+  { id: 'angle', label: 'Angle', units: [
+    { id: 'deg', label: 'Degrees (°)', factor: 1 }, { id: 'rad', label: 'Radians', factor: 180 / Math.PI }, { id: 'grad', label: 'Gradians', factor: 0.9 }, { id: 'turn', label: 'Turns', factor: 360 } ] },
+  { id: 'fuel', label: 'Fuel economy', units: [
+    { id: 'l100', label: 'Liters per 100 km', factor: 1 }, { id: 'kpl', label: 'Kilometers per liter', factor: 1 }, { id: 'mpgus', label: 'Miles per gallon (US)', factor: 1 }, { id: 'mpguk', label: 'Miles per gallon (UK)', factor: 1 } ] },
   { id: 'temp', label: 'Temperature', units: [
     { id: 'C', label: 'Celsius (°C)', factor: 1 }, { id: 'F', label: 'Fahrenheit (°F)', factor: 1 }, { id: 'K', label: 'Kelvin (K)', factor: 1 } ] },
 ];
+
+// Fuel economy is not linear: kilometers per liter and miles per gallon are the inverse of liters per 100 km.
+const FUEL_K: Record<string, number> = { kpl: 100, mpgus: 235.214583333, mpguk: 282.480936331 };
+const toL100 = (v: number, u: string) => (u === 'l100' ? v : FUEL_K[u] / v);
+const fromL100 = (l: number, u: string) => (u === 'l100' ? l : FUEL_K[u] / l);
 
 export class UnitError extends Error {}
 
@@ -44,6 +71,12 @@ export function convertUnit(category: string, value: number, from: string, to: s
     c = Math.max(c, -273.15);
     const out = fromCelsius(c, to);
     return Math.abs(out) < 1e-9 ? 0 : out;
+  }
+  if (cat.id === 'fuel') {
+    if (value <= 0) throw new UnitError('Fuel economy must be more than zero.');
+    const f = fromL100(toL100(value, from), to);
+    if (!Number.isFinite(f)) throw new UnitError('That number is too small or too large to convert.');
+    return f;
   }
   const r = (value * a.factor) / b.factor;
   if (!Number.isFinite(r)) throw new UnitError('That number is too large to convert.');
