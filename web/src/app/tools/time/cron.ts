@@ -1,3 +1,5 @@
+import { isZone, offsetMinutes, zonedToInstant } from './zones';
+
 export class CronError extends Error {}
 
 interface Field { raw: string; values: Set<number>; any: boolean }
@@ -101,6 +103,48 @@ export function nextRuns(c: Cron, from: Date, count: number, utc = false): Date[
     } else {
       out.push(new Date(t.getTime()));
       t.setTime(t.getTime() + 60_000);
+    }
+  }
+  return out;
+}
+
+/**
+ * The next `count` times the expression fires after `from`, as wall-clock times in an IANA time zone.
+ * Works day by day, so it stays quick for rare schedules. Times skipped by a clock change are not listed.
+ */
+export function nextRunsIn(c: Cron, from: Date, count: number, zone: string): Date[] {
+  if (!isZone(zone)) throw new CronError('Unknown time zone.');
+  const out: Date[] = [];
+  const startMs = Math.floor(from.getTime() / 60_000) * 60_000 + 60_000;
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(from);
+  const [y, m, d] = day.split('-').map(Number);
+  const hours = [...c.hour.values].sort((a, b) => a - b);
+  const minutes = [...c.minute.values].sort((a, b) => a - b);
+  const p2 = (n: number) => String(n).padStart(2, '0');
+  for (let i = 0; i < 8 * 366 && out.length < count; i++) {
+    const cal = new Date(Date.UTC(y, m - 1, d + i));
+    const dom = cal.getUTCDate(), dow = cal.getUTCDay(), month = cal.getUTCMonth() + 1;
+    if (!c.month.values.has(month)) continue;
+    const domOk = c.dom.values.has(dom), dowOk = c.dow.values.has(dow);
+    if (!(!c.dom.any && !c.dow.any ? domOk || dowOk : domOk && dowOk)) continue;
+    const date = `${cal.getUTCFullYear()}-${p2(month)}-${p2(dom)}`;
+    // Most days have one UTC offset all day: then a wall-clock time is just the offset away. Days with a clock change are done carefully.
+    const midnight = Date.UTC(cal.getUTCFullYear(), month - 1, dom);
+    const offA = offsetMinutes(midnight - 15 * 3_600_000, zone), offB = offsetMinutes(midnight + 37 * 3_600_000, zone);
+    for (const h of hours) for (const mi of minutes) {
+      const naive = midnight + (h * 60 + mi) * 60_000;
+      if (offA === offB) {
+        const ms = naive - offA * 60_000;
+        if (ms < startMs) continue;
+        out.push(new Date(ms));
+        if (out.length >= count) return out;
+        continue;
+      }
+      if (naive + 14 * 3_600_000 < startMs) continue;
+      const r = zonedToInstant(`${date}T${p2(h)}:${p2(mi)}`, zone);
+      if (r.shifted || r.ms < startMs) continue;
+      out.push(new Date(r.ms));
+      if (out.length >= count) return out;
     }
   }
   return out;

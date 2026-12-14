@@ -27,7 +27,7 @@ export const TOOLS: readonly ToolInfo[] = [
   { id: 'hash', name: 'Hash, Base64 & JWT', group: 'Utilities', glyph: '#', color: '#b25e00', ready: true, description: 'SHA hashes of text or files, Base64 and URL encoding, and a JWT decoder to read a token you already have.' },
   { id: 'qr', name: 'QR code', group: 'Utilities', glyph: 'QR', color: '#636366', ready: true, description: 'Turn text or a link into a QR code you can save as PNG or SVG.' },
   { id: 'ids', name: 'UUID & ULID', group: 'Developer', glyph: 'ID', color: '#0a7ea4', ready: true, description: 'Generate UUID v4 and v7 or ULID identifiers, one or a thousand at a time.' },
-  { id: 'time', name: 'Time & cron', group: 'Developer', glyph: 'T', color: '#8e5a00', ready: true, description: 'Convert Unix timestamps and dates, see a time in many time zones, and read what a cron expression means and when it runs next.' },
+  { id: 'time', name: 'Time & cron', group: 'Developer', glyph: 'T', color: '#8e5a00', ready: true, description: 'Convert Unix timestamps and dates, see a time in many time zones, and read what a cron expression means and when it runs next in any time zone.' },
   { id: 'color', name: 'Color', group: 'Developer', glyph: 'Aa', color: '#c2185b', ready: true, description: 'Convert HEX, RGB, HSL and OKLCH, check text contrast against WCAG, and pull the main colors out of an image.' },
   { id: 'gen', name: 'JWT, cron & mock data', group: 'Developer', glyph: 'JWT', color: '#6a4c93', ready: true, description: 'Build a new signed test JWT, put together a cron schedule with plain choices, and make fake rows as JSON, CSV or SQL.' },
   { id: 'format', name: 'Formatters & JSON diff', group: 'Developer', glyph: 'SQL', color: '#00796b', ready: true, description: 'Compare two JSON documents, and tidy up SQL, HTML and CSS.' },
@@ -35,7 +35,7 @@ export const TOOLS: readonly ToolInfo[] = [
   { id: 'encode', name: 'Encode & decode', group: 'Developer', glyph: '%', color: '#6b4fa3', ready: true, description: 'URL, HTML entity, Unicode escape and hex encoding and decoding.' },
   { id: 'types', name: 'JSON to types', group: 'Developer', glyph: 'TS', color: '#2b6cb0', ready: true, description: 'Generate TypeScript, C#, Go, Python, Java, Kotlin, Rust or JSON Schema types from a sample of JSON.' },
   { id: 'utils', name: 'Everyday utilities', group: 'Utilities', glyph: 'Ut', color: '#8a6d1d', ready: true, description: 'Convert units (length, weight, volume, area, time, pressure, energy, power, angle, fuel economy and more), make a strong password, switch number bases, and generate placeholder text.' },
-  { id: 'text', name: 'Text tools', group: 'Utilities', glyph: 'Tx', color: '#2f6f4f', ready: true, description: 'Compare two texts line by line or side by side, test a regular expression, change letter case, count words, and turn spreadsheet cells into a Markdown, plain text or HTML table.' },
+  { id: 'text', name: 'Text tools', group: 'Utilities', glyph: 'Tx', color: '#2f6f4f', ready: true, description: 'Compare texts, test and explain regular expressions, test glob patterns against paths, change letter case, count words, and turn spreadsheet cells into a Markdown or HTML table.' },
 ];
 
 export const GROUPS = ['Data', 'Images', 'Documents', 'Media', 'Utilities', 'Developer'] as const;

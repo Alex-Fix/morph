@@ -52,6 +52,11 @@ export function formats(date: Date, now: Date = new Date()): TimeRow[] {
   ];
 }
 
+/** A run time written in the given IANA time zone, with the zone name. */
+export function formatRunIn(date: Date, zone: string): string {
+  return new Intl.DateTimeFormat(undefined, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: zone, timeZoneName: 'short' }).format(date);
+}
+
 /** A readable date and time for a cron run, in local time or UTC. */
 export function formatRun(date: Date, utc: boolean): string {
   return new Intl.DateTimeFormat(undefined, {

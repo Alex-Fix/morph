@@ -32,3 +32,8 @@ textarea { width: 100%; }
 .side .empty { background: var(--fill); }
 .side mark { background: rgba(255, 190, 0, 0.45); color: inherit; border-radius: 3px; font-weight: 700; }
 @media (forced-colors: active) { .side .add .t::before { content: '+ '; } .side .del .t::before { content: '- '; } .side mark { background: Highlight; color: HighlightText; } }
+.warn, .explain { font-size: 14px }
+.warn { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--accent-bg) }
+.explain summary { cursor: pointer; min-height: 44px; display: flex; align-items: center }
+.explain ul { margin: 6px 0 0; padding: 0; list-style: none }
+.explain code { font-family: ui-monospace, monospace; background: var(--fill); padding: 1px 6px; border-radius: 6px }

@@ -78,12 +78,14 @@
     } @else {
       <div class="row"><span class="key">Meaning</span><span class="value">{{ schedule().text }}</span></div>
       <div class="pane-head"><span>Next {{ schedule().runs.length }} runs</span>
-        <label class="check"><input type="checkbox" [ngModel]="utc()" (ngModelChange)="utc.set($event)" /> Show in UTC</label>
+        <label class="field inline">Time zone
+          <select [ngModel]="cronZone()" (ngModelChange)="cronZone.set($event)" name="cronZone">@for (z of zoneList; track z) { <option [value]="z">{{ z }}</option> }</select>
+        </label>
       </div>
       @for (r of schedule().runs; track r.iso) {
         <div class="row">
           <span class="value num">{{ r.label }}</span>
-          <button type="button" class="btn" [attr.aria-label]="'Copy ' + r.iso" (click)="copy(r.iso, r.iso)">{{ copied() === r.iso ? 'Copied' : 'Copy ISO' }}</button>
+          <button type="button" class="btn" [attr.aria-label]="'Copy ISO ' + r.iso" (click)="copy(r.iso, r.iso)">{{ copied() === r.iso ? 'Copied' : 'Copy ISO' }}</button>
         </div>
       } @empty {
         <p class="hint">This never runs in the next few years (for example 31 February).</p>
