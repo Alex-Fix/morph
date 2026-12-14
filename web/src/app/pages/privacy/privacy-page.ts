@@ -11,6 +11,7 @@ export const STATS_FIELDS: readonly { name: string; what: string }[] = [
   { name: 'App version and time', what: 'Which version of Morph you ran and when.' },
   { name: 'Anonymous install ID', what: 'A random ID stored in this browser so repeat use can be counted. It is not linked to you and is deleted when you switch statistics off.' },
   { name: 'Theme choice', what: 'If you pick a theme other than Auto, that choice is kept in this browser only (key morph.theme). It is never sent to us.' },
+  { name: 'Language choice', what: 'If you pick an interface language, that choice is kept in this browser only (key morph.lang). It is never sent to us. This is separate from your browser language, which is part of the statistics above.' },
 ];
 
 @Component({

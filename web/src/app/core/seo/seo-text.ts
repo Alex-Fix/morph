@@ -12,6 +12,8 @@ export const FEEDBACK_DESCRIPTION = 'Report a bug or ask for a new tool or featu
 export const OFFLINE_TITLE = 'Offline use | Morph';
 export const OFFLINE_DESCRIPTION = 'Use Morph without a connection: save every tool on this device, see what is stored and clear it. Nothing leaves your device.';
 export const GUIDE_TITLE = 'Guide | Morph';
+export const SHORTCUTS_TITLE = 'Keyboard shortcuts | Morph';
+export const SHORTCUTS_DESCRIPTION = 'Every keyboard shortcut in Morph: quick open with Ctrl+K, closing dialogs, the tour, the Markdown editor and the CSV editor.';
 export const GUIDE_DESCRIPTION = 'A short hands-on tour of Morph: find a tool, convert a file, pin favorites, use it offline, install it and see what is shared.';
 const TAIL = ' Runs in your browser; nothing is uploaded.';
 

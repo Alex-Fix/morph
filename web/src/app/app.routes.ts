@@ -30,6 +30,7 @@ export const routes: Routes = [
   { path: 'topdf', loadComponent: () => import('./tools/topdf/topdf-page').then((m) => m.ToPdfPage) },
   { path: 'privacy', loadComponent: () => import('./pages/privacy/privacy-page').then((m) => m.PrivacyPage) },
   { path: 'offline', loadComponent: () => import('./pages/offline/offline-page').then((m) => m.OfflinePage) },
+  { path: 'shortcuts', loadComponent: () => import('./pages/shortcuts/shortcuts-page').then((m) => m.ShortcutsPage) },
   { path: 'guide', loadComponent: () => import('./pages/guide/guide-page').then((m) => m.GuidePage) },
   { path: 'feedback', loadComponent: () => import('./pages/feedback/feedback-page').then((m) => m.FeedbackPage) },
   { path: '**', redirectTo: '' },
