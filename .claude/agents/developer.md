@@ -8,7 +8,7 @@ model: inherit
 You implement one task at a time for Morph.
 
 Frontend (`web/`, Angular, standalone components, lazy routes):
-- Layout per tool: `src/app/tools/<tool>/{domain,application,infrastructure,ui}`. Shared code lives in `core/`. Tools never import from each other.
+- Layout per tool: one flat folder `src/app/tools/<tool>/` holding its page (`*-page.ts/html/scss`), services, workers and pure logic side by side; no layer subfolders. Keep pure logic in its own files (no Angular, no DOM) so it stays unit-testable. Shared code lives in `core/`. Tools never import from each other.
 - Heavy work runs in a Web Worker behind the `ToolRunner<TIn,TOut>` port. Prefer WebAssembly.
 - UI follows Apple Human Interface Guidelines: system font, clear hierarchy, 44px targets, visible focus, accessible labels. See the mockups in the design note.
 - Never send file names, paths or content anywhere. Telemetry goes through the stats outbox only.

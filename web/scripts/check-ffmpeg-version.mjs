@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const version = (pkg) => JSON.parse(readFileSync(`node_modules/${pkg}/package.json`, 'utf8')).version;
 const expected = `${version('@ffmpeg/core')}-${version('@ffmpeg/ffmpeg')}`;
-const source = readFileSync('src/app/tools/video/domain/video-format.ts', 'utf8');
+const source = readFileSync('src/app/tools/video/video-format.ts', 'utf8');
 const angularJson = readFileSync('angular.json', 'utf8');
 
 const errors = [];

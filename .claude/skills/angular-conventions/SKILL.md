@@ -5,7 +5,7 @@ description: Conventions for the Morph Angular app in web/. Use when adding or c
 
 # Angular conventions (web/)
 
-- Layout: `src/app/tools/<tool>/{domain,application,infrastructure,ui}` plus `core/`. Domain is pure TypeScript (no Angular, no DOM), so it is trivially unit-testable.
+- Layout: one flat folder per tool, `src/app/tools/<tool>/` (page, services, workers, pure logic and specs side by side; no domain/application/infrastructure/ui subfolders), plus `core/`. Keep the pure logic in separate files with no Angular or DOM, so it is trivially unit-testable.
 - Each tool is a lazy-loaded route and is registered in `core/tools/tool-registry.ts`. Wasm or heavy libs load only when the tool opens.
 - Work runs in a Web Worker behind a typed `ToolRunner<TIn, TOut>` (see existing `*-runner.ts`). Never block the UI thread; support cancel by terminating the worker.
 - Components: standalone, `ChangeDetectionStrategy.OnPush`, signals and `computed` for state, `inject()` for DI, new control flow (`@if`, `@for` with `track`).

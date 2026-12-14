@@ -1,0 +1,100 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { copyText } from '../../core/platform/clipboard';
+import { StatsService } from '../../core/stats/stats.service';
+import { ColorError, contrast, formatColor, parseColor, toHex } from './color';
+import { extractPalette, PaletteColor } from './palette';
+import { readPixels } from './image-pixels';
+
+@Component({
+  selector: 'app-color-page',
+  imports: [FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './color-page.html',
+  styleUrl: './color-page.scss',
+})
+export class ColorPage {
+  private readonly stats = inject(StatsService);
+
+  protected readonly text = signal('#0066cc');
+  protected readonly background = signal('#ffffff');
+  protected readonly copied = signal<string | null>(null);
+  protected readonly palette = signal<PaletteColor[]>([]);
+  protected readonly paletteBusy = signal(false);
+  protected readonly paletteError = signal<string | null>(null);
+  private paletteRun = 0;
+
+  protected readonly parsed = computed(() => {
+    try {
+      const rgb = parseColor(this.text());
+      const f = formatColor(rgb);
+      return { rgb, hex: f.hex, rows: [['HEX', f.hex], ['RGB', f.rgb], ['HSL', f.hsl], ['OKLCH', f.oklch]] as [string, string][], error: null as string | null };
+    } catch (e) {
+      return { rgb: null, hex: '#000000', rows: [] as [string, string][], error: e instanceof ColorError ? e.message : 'Something went wrong.' };
+    }
+  });
+
+  protected readonly check = computed(() => {
+    const fg = this.parsed().rgb;
+    if (!fg) return null;
+    try {
+      const bg = parseColor(this.background());
+      return { bg: toHex(bg), fg: toHex(fg), ...contrast(fg, bg), error: null as string | null };
+    } catch {
+      return { bg: '#ffffff', fg: '#000000', ratio: 0, aaNormal: false, aaLarge: false, aaaNormal: false, aaaLarge: false, error: 'The background is not a color I understand.' as string | null };
+    }
+  });
+
+  /** Round down, so 2.995 does not read as a passing 3.00. */
+  protected ratioText(r: number): string {
+    return (Math.floor(r * 100) / 100).toFixed(2);
+  }
+
+  protected async onImage(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const run = ++this.paletteRun;
+    this.paletteBusy.set(true);
+    this.paletteError.set(null);
+    try {
+      const colors = extractPalette(await readPixels(file), 6);
+      if (run !== this.paletteRun) return;
+      this.palette.set(colors);
+      if (colors.length === 0) this.paletteError.set('This image has no visible pixels.');
+      void this.stats.record({ tool: 'color', converter: 'image-palette', inputExt: 'img', sizeBytes: file.size });
+    } catch {
+      if (run !== this.paletteRun) return;
+      this.palette.set([]);
+      this.paletteError.set('This file could not be opened as an image.');
+    } finally {
+      if (run === this.paletteRun) this.paletteBusy.set(false);
+    }
+  }
+
+  protected percent(share: number): string {
+    return share < 0.01 ? '<1%' : `${Math.round(share * 100)}%`;
+  }
+
+  protected pick(hex: string) {
+    this.text.set(hex);
+  }
+
+  protected pickBackground(hex: string) {
+    this.background.set(hex);
+  }
+
+  protected swap() {
+    const t = this.text();
+    this.text.set(this.background());
+    this.background.set(t);
+  }
+
+  protected async copy(key: string, value: string) {
+    await copyText(value);
+    this.copied.set(key);
+    setTimeout(() => this.copied.set(null), 1500);
+    void this.stats.record({ tool: 'color', converter: key.toLowerCase(), inputExt: 'txt', sizeBytes: value.length });
+  }
+}
