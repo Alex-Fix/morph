@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, eff
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
+import { TourOverlay } from './core/tour/tour';
 import { APP_VERSION_VALUE } from './core/version/app-version';
 import { ThemeSwitch } from './core/theme/theme-switch';
 import { StatsService } from './core/stats/stats.service';
@@ -12,7 +13,7 @@ import { AppUpdate } from './core/update/app-update';
 import { SeoService } from './core/seo/seo.service';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet],
+  imports: [TourOverlay, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet],
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.scss',
