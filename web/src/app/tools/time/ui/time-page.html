@@ -3,12 +3,50 @@
   <div class="controls">
     <div class="segmented" role="group" aria-label="Mode">
       <button type="button" [attr.aria-pressed]="mode() === 'time'" (click)="mode.set('time')">Timestamp</button>
+      <button type="button" [attr.aria-pressed]="mode() === 'zones'" (click)="mode.set('zones')">Time zones</button>
       <button type="button" [attr.aria-pressed]="mode() === 'cron'" (click)="mode.set('cron')">Cron</button>
     </div>
   </div>
 </header>
 
-@if (mode() === 'time') {
+@if (mode() === 'zones') {
+  <section aria-label="Input">
+    <div class="pane-head"><span>Date and time in</span>
+      <button type="button" class="btn" (click)="zoneNow()">Now</button>
+    </div>
+    <div class="controls">
+      <input type="text" aria-label="Date and time" aria-describedby="zone-format" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="zoneInput()" (ngModelChange)="zoneInput.set($event)" placeholder="2026-12-13 10:30" />
+      <select aria-label="Source time zone" (change)="zoneSource.set($any($event.target).value)">
+        @for (z of zoneList; track z) { <option [value]="z" [selected]="z === zoneSource()">{{ z }}</option> }
+      </select>
+    </div>
+  </section>
+  <p id="zone-format" class="hint">Write the time as year-month-day hours:minutes, for example 2026-12-13 10:30 (1900 to 2200).</p>
+  <section aria-label="Result">
+    @if (zoneResult().error; as e) {
+      <p class="err" role="alert">{{ e }}</p>
+    } @else {
+      @for (r of zoneResult().rows; track r.zone) {
+        <div class="row">
+          <span class="key">{{ r.zone }} <small>{{ r.offset }}</small></span>
+          <span class="value num">{{ r.time }} <small>{{ r.date }}@if (r.dayShift !== 0) { ({{ r.dayShift > 0 ? 'next day' : 'previous day' }}) }</small></span>
+          <button type="button" class="btn" [attr.aria-label]="'Remove ' + r.zone" (click)="removeZone(r.zone)">Remove</button>
+        </div>
+      }
+      @if (zoneResult().rows.length === 0) { <p class="hint">Add a time zone to see the time there.</p> }
+      @if (zoneResult().shifted) { <p class="hint">That time does not exist in {{ zoneSource() }} (the clocks skip it), so it was moved forward.</p> }
+    }
+    <div class="controls">
+      <label class="field">Add a time zone
+        <select id="add-zone" #addSel>
+          <option value="">Choose a time zone…</option>
+          @for (z of addable(); track z) { <option [value]="z">{{ z }}</option> }
+        </select>
+      </label>
+      <button type="button" class="btn" (click)="addZone(addSel.value); addSel.value = ''">Add</button>
+    </div>
+  </section>
+} @else if (mode() === 'time') {
   <section aria-label="Input">
     <div class="pane-head"><span>Unix timestamp or date</span>
       <button type="button" class="btn" (click)="useNow()">Now</button>
