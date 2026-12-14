@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { TourOverlay } from './core/tour/tour';
+import { TourService } from './core/tour/tour.service';
 import { APP_VERSION_VALUE } from './core/version/app-version';
 import { ThemeSwitch } from './core/theme/theme-switch';
 import { StatsService } from './core/stats/stats.service';
@@ -22,6 +23,7 @@ import { SeoService } from './core/seo/seo.service';
 export class App implements OnInit {
   private readonly stats = inject(StatsService);
   private readonly router = inject(Router);
+  protected readonly tour = inject(TourService);
   protected readonly prefs = inject(ToolPrefs);
   protected readonly update = inject(AppUpdate);
   private readonly seo = inject(SeoService);
