@@ -64,6 +64,10 @@ main:focus { outline: 0; }
 @media (forced-colors: active) { .q { border: 1px solid ButtonText; } .dot { background: Highlight; } }
 .guide-link.active { background: var(--fill); }
 @media (max-width: 360px) { .guide-link .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+.menu-search { box-sizing: border-box; width: 100%; min-height: 36px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--control-border); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; }
+.menu-search:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.no-match { margin: 0; padding: 0 10px; font-size: 13px; color: var(--muted); }
+@media (hover: none) and (pointer: coarse) { .menu-search { min-height: 44px; font-size: 16px; } }
 .offline-pill { display: flex; align-items: center; gap: 10px; white-space: nowrap; position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20; max-width: calc(100vw - 24px); padding: 8px 14px; border-radius: 999px; background: var(--surface); color: var(--text); font-size: 13px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18), 0 0 0 1px var(--hairline); }
 .offline-pill a { color: var(--link); display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }
 .shell.is-offline main { padding-bottom: 80px; }

@@ -34,6 +34,8 @@ One lazy-loaded page per tool, all processed on the device. The list below mirro
 | Everyday utilities (`/utils`) | Convert units (length, weight, volume, area, time, pressure, energy, power, angle, fuel economy and more), make a strong password, switch number bases, and generate placeholder text. |
 | Text tools (`/text`) | Compare two texts line by line or side by side, test a regular expression, change letter case, count words, and turn spreadsheet cells into a Markdown, plain text or HTML table. |
 
+The sidebar (and the phone menu) has a search box that filters the tool list as you type; Enter opens the first match and Escape clears it.
+
 ## Other pages
 
 - `/offline`: offline use: connection status, "Make available offline" for the heavy ffmpeg files (progress, size, data-saver and low-storage checks), which tools work offline, storage in use and a "Remove offline data" control. `scripts/offline.mjs` writes `offline.json` (the lazily cached files and sizes) at build time and `npm run build` fails if a script, style or wasm file is not prefetched by the service worker, so a tool cannot silently stop working offline.
