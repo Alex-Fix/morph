@@ -36,6 +36,8 @@ describe('video-format', () => {
     expect(mp4.at(-1)).toBe('output.mp4');
     const webm = buildArgs('mp4', 'webm');
     expect(webm).toContain('libvpx');
+    expect(webm).toContain('yuv420p');
+    expect(webm.join(' ')).toContain('trunc(iw/2)*2');
     expect(webm).toContain('libvorbis');
     expect(webm.at(-1)).toBe('output.webm');
     const gif = buildArgs('mp4', 'gif');

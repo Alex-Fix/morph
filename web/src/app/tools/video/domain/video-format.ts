@@ -67,7 +67,8 @@ export function buildArgs(inputExt: string, to: VideoFormat): string[] {
     case 'webm':
       return [
         ...input,
-        '-c:v', 'libvpx', '-b:v', '1M', '-crf', '10', '-deadline', 'realtime', '-cpu-used', '8',
+        '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2',
+        '-c:v', 'libvpx', '-pix_fmt', 'yuv420p', '-b:v', '1M', '-crf', '10', '-deadline', 'realtime', '-cpu-used', '8',
         '-c:a', 'libvorbis', '-b:a', '96k',
         out,
       ];
