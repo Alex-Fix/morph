@@ -42,3 +42,4 @@ a { color: var(--link); }
 .chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .chip-icon { width: 30px; height: 30px; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 
+@media (hover: none) and (pointer: coarse) { .about a { display: inline-flex; align-items: center; min-height: 44px; } }

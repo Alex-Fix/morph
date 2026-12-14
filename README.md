@@ -39,7 +39,7 @@ The sidebar (and the phone menu) has a search box that filters the tool list as 
 
 ## Other pages
 
-- `/offline`: offline use: connection status, "Make available offline" for the heavy ffmpeg files (progress, size, data-saver and low-storage checks), which tools work offline, storage in use and a "Remove offline data" control. `scripts/offline.mjs` writes `offline.json` (the lazily cached files and sizes) at build time and `npm run build` fails if a script, style or wasm file is not prefetched by the service worker, so a tool cannot silently stop working offline.
+- `/offline`: offline use (linked from the menu and the home page "Works offline" tile): connection status, "Make available offline" for the heavy ffmpeg files (progress, size, data-saver and low-storage checks), which tools work offline, storage in use and a "Remove offline data" control. `scripts/offline.mjs` writes `offline.json` (the lazily cached files and sizes) at build time and `npm run build` fails if a script, style or wasm file is not prefetched by the service worker, so a tool cannot silently stop working offline.
 - `/guide`: interactive guide: checklist, live demo and a spotlight tour of the real UI (progress stays on the device). Linked from the top of the sidebar and the mobile top bar (with a dot until the tour is done) and, on a visitor's first visit, from a welcome dialog (Start the tour / Open the guide / Not now) shown once per device, or once per page load if the browser blocks storage (`core/tour/welcome.ts`; it waits while someone is typing or the phone menu is open).
 - `/feedback`: bug / feature form; messages go to the `feedback` table (see the API config below).
 - `/privacy`: what is and is not sent, and the statistics switch.
