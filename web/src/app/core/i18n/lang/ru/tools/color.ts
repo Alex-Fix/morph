@@ -36,4 +36,8 @@ export const dict: Dict = {
   'This file could not be opened as an image.': 'Не удалось открыть этот файл как изображение.',
   'Use a color like #0066cc, rgb(0, 102, 204), hsl(210, 100%, 40%) or oklch(0.52 0.17 255).': 'Используйте цвет вида #0066cc, rgb(0, 102, 204), hsl(210, 100%, 40%) или oklch(0.52 0.17 255).',
   'That color has a value I cannot read.': 'У этого цвета есть значение, которое я не могу прочитать.',
+  'Closest colors that pass': 'Ближайшие цвета, которые проходят',
+  'Use this text color': 'Использовать этот цвет текста',
+  'Use this background': 'Использовать этот фон',
+  'Text color': 'Цвет текста',
 };

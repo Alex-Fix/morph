@@ -21,12 +21,12 @@ One lazy-loaded page per tool, all processed on the device. The list below mirro
 | Document converters (`/docs`) | Turn Word files and Markdown into clean HTML, and convert between CSV and JSON. |
 | Video converter (`/video`) | Change the format or size of a video with ffmpeg. |
 | Audio converter (`/audio`) | Convert audio to MP3, M4A, OGG, FLAC or WAV, trim it, or pull the sound out of a video. |
-| Crypto helpers (`/crypto`) | Check a download against its checksum, encrypt text with a password, and read a certificate or public key. |
+| Crypto helpers (`/crypto`) | Check a download against its checksum, encrypt text with a password, and read a certificate, a certificate request (CSR: subject, key, signature, requested names) or a public key. |
 | Hash, Base64 & JWT (`/hash`) | SHA hashes of text or files, Base64 and URL encoding, and a JWT decoder to read a token you already have. |
 | QR code (`/qr`) | Turn text or a link into a QR code you can save as PNG or SVG. |
 | UUID & ULID (`/ids`) | Generate UUID v4 and v7 or ULID identifiers, one or a thousand at a time. |
 | Time & cron (`/time`) | Convert Unix timestamps and dates, see a time in many time zones, and read what a cron expression means and when it runs next in any time zone. |
-| Color (`/color`) | Convert HEX, RGB, HSL and OKLCH, check text contrast against WCAG, and pull the main colors out of an image. |
+| Color (`/color`) | Convert HEX, RGB, HSL and OKLCH, check text contrast against WCAG (with the closest text or background colors that pass AA and AAA, changing only lightness so the hue stays), and pull the main colors out of an image. |
 | JWT, cron & mock data (`/gen`) | Build a new signed test JWT, put together a cron schedule with plain choices, and make fake rows as JSON, CSV or SQL. |
 | Formatters & JSON diff (`/format`) | Compare two JSON documents, and tidy up SQL, HTML and CSS. |
 | Data converter (`/data`) | Convert between JSON, YAML, TOML, XML and CSV (any to any) with options: indent, number detection, CSV header and delimiter, XML root and attributes. Pasted text is checked for its format, and the result can be copied or saved. |

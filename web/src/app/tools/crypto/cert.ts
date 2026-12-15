@@ -1,7 +1,7 @@
 export class CertError extends Error {}
 
 export interface CertInfo {
-  kind: 'certificate' | 'public key';
+  kind: 'certificate' | 'certificate request' | 'public key';
   version?: number;
   serial?: string;
   signature?: string;
@@ -86,10 +86,11 @@ function hex(bytes: Uint8Array): string {
 function name(b: Uint8Array, n: Node): string {
   const parts: string[] = [];
   for (const rdn of children(b, n)) {
-    for (const atv of children(b, rdn)) {
+    // Several values in one RDN (CN=a + OU=b) are written with " + ", as openssl does.
+    parts.push(children(b, rdn).map((atv) => {
       const [o, v] = children(b, atv);
-      parts.push(`${NAME_OIDS[oid(b, o)] ?? oid(b, o)}=${text(b, v).replace(/([,\\])/g, '\\$1')}`);
-    }
+      return `${NAME_OIDS[oid(b, o)] ?? oid(b, o)}=${text(b, v).replace(/([,\\+])/g, '\\$1')}`;
+    }).join(' + '));
   }
   return parts.join(', ');
 }
@@ -178,10 +179,13 @@ function parseUnchecked(pem: string): CertInfo {
   const der = whole.slice(0, root.end); // ignore anything after the certificate itself
   if (root.tag !== 0x30) throw new CertError('This is not a valid certificate.');
   if (label === 'PUBLIC KEY') {
+    const [alg, bits] = children(der, root);
+    if (!alg || !bits || alg.tag !== 0x30 || bits.tag !== 0x03 || children(der, alg)[0]?.tag !== 0x06) throw new CertError('This is not a valid public key.');
     const k = keyInfo(der, root);
     return { kind: 'public key', keyAlgorithm: k.algorithm, keyDetail: k.detail, alternativeNames: [], der };
   }
-  if (label !== 'CERTIFICATE') throw new CertError(`Only certificates and public keys can be shown (this block is "${label}").`);
+  if (label === 'CERTIFICATE REQUEST' || label === 'NEW CERTIFICATE REQUEST') return parseRequest(der, root);
+  if (label !== 'CERTIFICATE') throw new CertError(`Only certificates, certificate requests and public keys can be shown (this block is "${label}").`);
   const tbs = children(der, root)[0];
   const f = children(der, tbs);
   let i = 0;
@@ -211,6 +215,27 @@ function parseUnchecked(pem: string): CertInfo {
     isCa: ext.isCa,
     der,
   };
+}
+
+/** A certificate signing request (PKCS #10): who it is for, the key, and the names asked for. */
+function parseRequest(der: Uint8Array<ArrayBuffer>, root: Node): CertInfo {
+  const [info, sigAlg] = children(der, root);
+  const f = children(der, info);
+  // version, subject, subjectPKInfo, [0] attributes
+  const version = der[f[0].body] + 1;
+  const subject = name(der, f[1]);
+  const k = keyInfo(der, f[2]);
+  let names: string[] = [];
+  const attrs = f.find((x) => x.tag === 0xa0);
+  if (attrs) {
+    for (const attr of children(der, attrs)) {
+      const kids = children(der, attr);
+      if (kids.length < 2 || children(der, kids[1]).length === 0) continue;
+      if (oid(der, kids[0]) === '1.2.840.113549.1.9.14') names = altNames(der, kids[1]).names; // extensionRequest
+    }
+  }
+  const sigOid = oid(der, children(der, sigAlg)[0]);
+  return { kind: 'certificate request', version, subject, signature: SIG_OIDS[sigOid] ?? sigOid, keyAlgorithm: k.algorithm, keyDetail: k.detail, alternativeNames: names, der };
 }
 
 /** SHA-256 fingerprint as colon-separated upper-case hex, the way browsers and openssl show it. */

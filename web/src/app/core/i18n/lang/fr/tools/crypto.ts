@@ -75,4 +75,5 @@ export const dict: Dict = {
   'This does not look like a valid certificate or public key.': 'Cela ne ressemble pas à un certificat ou une clé publique valide.',
   'This is not a valid certificate.': 'Ce n’est pas un certificat valide.',
   'Fingerprints need a secure connection (https).': 'Les empreintes nécessitent une connexion sécurisée (https).',
+  'Certificate request': 'Demande de certificat',
 };

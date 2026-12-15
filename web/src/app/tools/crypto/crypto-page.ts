@@ -51,7 +51,7 @@ export class CryptoPage {
     const i = this.certInfo().info;
     if (!i) return [];
     const t = (k: string) => this.i18n.t(k);
-    const rows: [string, string][] = [[t('Type'), i.kind === 'certificate' ? t('Certificate') : t('Public key')]];
+    const rows: [string, string][] = [[t('Type'), i.kind === 'certificate' ? t('Certificate') : i.kind === 'certificate request' ? t('Certificate request') : t('Public key')]];
     if (i.subject) rows.push([t('Subject'), i.subject]);
     if (i.issuer) rows.push([t('Issuer'), i.issuer]);
     if (i.notBefore && i.notAfter) {
@@ -143,7 +143,7 @@ export class CryptoPage {
     try {
       const info = parseCertificate(pem);
       this.certInfo.set({ info, fingerprint: '', error: null });
-      if (info.kind === 'certificate') {
+      if (info.kind !== 'public key') {
         const fp = await fingerprint(info.der).catch(() => '');
         if (this.certInfo().info === info) this.certInfo.update((s) => ({ ...s, fingerprint: fp }));
       }
