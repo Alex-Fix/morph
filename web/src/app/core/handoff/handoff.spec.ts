@@ -24,6 +24,11 @@ describe('Handoff', () => {
     h = TestBed.inject(Handoff);
   });
 
+  it('can replace the current history entry', () => {
+    h.send('x', { tool: 'json', label: 'JSON' }, true);
+    expect(navigate).toHaveBeenCalledWith(['/', 'json'], { replaceUrl: true });
+  });
+
   it('hands text to the target once', () => {
     expect(h.send('{"a":1}', { tool: 'types', label: 'JSON to types' })).toBe(true);
     expect(navigate).toHaveBeenCalledWith(['/', 'types'], { replaceUrl: false });

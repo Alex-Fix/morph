@@ -22,7 +22,7 @@ import { HELP } from './help-data';
     @if (tool(); as t) {
       <div class="bar"><button type="button" class="open" aria-haspopup="dialog" (click)="show()"><span class="q" aria-hidden="true">?</span>{{ i18n.t('Help') }}<span class="sr-only">: {{ i18n.t(t.name) }}</span></button></div>
     }
-    <dialog #dlg [attr.aria-label]="i18n.t('Help')" (close)="onClose()" (click)="onBackdrop($event)">
+    <dialog #dlg [attr.aria-label]="i18n.t('Help') + (tool() ? ': ' + i18n.t(tool()!.name) : '')" (close)="onClose()" (click)="onBackdrop($event)">
       @if (tool(); as t) {
         <div class="panel">
           <div class="top">
@@ -100,7 +100,10 @@ export class HelpButton {
     if (!t || !s) return;
     this.opener = null;
     this.close();
-    await this.router.navigateByUrl('/', { skipLocationChange: true });
+    const left = await this.router.navigateByUrl('/', { skipLocationChange: true }).catch(() => false);
+    // If the detour failed the tool is still showing; if the user picked another page meanwhile, leave them there.
+    if (!left) { this.doc.getElementById('main')?.focus(); return; }
+    if (this.router.url !== '/') return;
     this.handoff.send(s.text, { tool: t.id, label: t.name, mode: s.mode }, true);
     setTimeout(() => this.doc.getElementById('main')?.focus());
   }
