@@ -19,9 +19,10 @@ import { SeoService } from './core/seo/seo.service';
 import { I18n } from './core/i18n/i18n.service';
 import { LanguagePicker } from './core/i18n/language-picker';
 import { Palette, shortcutLabel } from './core/palette/palette';
+import { HelpButton } from './core/help/help';
 
 @Component({
-  imports: [FormsModule, TourOverlay, Welcome, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet, Palette, LanguagePicker],
+  imports: [FormsModule, TourOverlay, Welcome, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet, Palette, LanguagePicker, HelpButton],
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.scss',

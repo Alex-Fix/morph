@@ -26,7 +26,7 @@ describe('Handoff', () => {
 
   it('hands text to the target once', () => {
     expect(h.send('{"a":1}', { tool: 'types', label: 'JSON to types' })).toBe(true);
-    expect(navigate).toHaveBeenCalledWith(['/', 'types']);
+    expect(navigate).toHaveBeenCalledWith(['/', 'types'], { replaceUrl: false });
     expect(h.take('json')).toBeNull();
     expect(h.take('types')).toEqual({ text: '{"a":1}', mode: undefined });
     expect(h.take('types')).toBeNull();

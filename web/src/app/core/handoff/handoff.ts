@@ -71,13 +71,14 @@ export class Handoff {
   private readonly router = inject(Router);
   private pending: Pending | null = null;
 
-  send(text: string, target: Target): boolean {
+  /** `replace`: swap the current history entry instead of adding one (used to reload the page the user is already on). */
+  send(text: string, target: Target, replace = false): boolean {
     if (!text || text.length > MAX_HANDOFF) return false;
     this.pending = { tool: target.tool, text, mode: target.mode, at: Date.now() };
     const mine = this.pending;
     // If the move is cancelled or fails, do not keep the text around for a later visit.
     const drop = () => { if (this.pending === mine) this.pending = null; };
-    this.router.navigate(['/', target.tool]).then((ok) => { if (!ok) drop(); }, drop);
+    this.router.navigate(['/', target.tool], { replaceUrl: replace }).then((ok) => { if (!ok) drop(); }, drop);
     return true;
   }
 

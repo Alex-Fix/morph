@@ -1,0 +1,39 @@
+/** Help for one tool: three short steps, and for text tools an example that fills the tool in. The English text is the i18n key. */
+export interface ToolHelp {
+  readonly steps: readonly [string, string, string];
+  /** Example input. Only for tools that take pasted text; handed over like a result sent from another tool. */
+  readonly sample?: { readonly text: string; readonly mode?: string };
+}
+
+const JSON_SAMPLE = '{"name":"Morph","tags":["json","tools"],"nested":{"a":1,"b":[true,null]},"price":9.5}';
+
+export const HELP: Readonly<Record<string, ToolHelp>> = {
+  json: { steps: ['Paste JSON on the left, or choose a file.', 'Pick Pretty or Minify. Mistakes are shown with their place as you type.', 'Copy the result or save it as a file.'], sample: { text: JSON_SAMPLE } },
+  csv: { steps: ['Choose a CSV file, or drop one on the page.', 'Click a column heading to sort, or search to find rows.', 'Edit cells, rows and columns, then download the table.'] },
+  image: { steps: ['Choose or drop an image (you can also paste one).', 'Pick the format and quality you want.', 'Check the result next to the original, then download it.'] },
+  pdf: { steps: ['Choose Merge or Split, then choose your PDFs.', 'Put the files or pages in the order you want.', 'Make the new PDF and download it.'] },
+  svg: { steps: ['Choose an SVG file or paste its code.', 'Pick what to remove and how many decimals to keep.', 'Compare before and after, then copy or save the smaller file.'] },
+  batch: { steps: ['Choose or drop many images (up to 200).', 'Pick the format, quality and longest side.', 'Convert them all and download one ZIP.'] },
+  markdown: { steps: ['Write Markdown on the left and watch the preview.', 'Use the toolbar for headings, lists, links and tables.', 'Copy or download it as .md or HTML. Switch mode to turn HTML into Markdown.'] },
+  topdf: { steps: ['Paste text or Markdown, or choose a .md or .txt file.', 'Pick the page size, font and page numbers.', 'Make the PDF and download it.'] },
+  imgedit: { steps: ['Choose an image, then pick a tool: crop, rotate, favicon or compare.', 'Adjust it and check the preview.', 'Save the result. Nothing leaves your device.'] },
+  photo: { steps: ['Choose a photo, then pick a tool: resize, hidden data or images to PDF.', 'Set the size, or see what the photo reveals about where it was taken.', 'Download the result.'] },
+  docs: { steps: ['Pick a converter, then choose a Word file or paste Markdown.', 'Check the preview.', 'Copy or download the clean HTML or text.'] },
+  video: { steps: ['Choose or drop a video.', 'Pick MP4, WebM or GIF and a size.', 'Convert it, watch the preview and download it. Large files take a while.'] },
+  audio: { steps: ['Choose an audio or video file.', 'Pick the format and quality, and a start and end if you want only part.', 'Convert it and download the sound.'] },
+  crypto: { steps: ['Pick a tool: checksum, encrypt text or read a certificate.', 'Choose a file, or paste text, a checksum or a certificate.', 'The result appears at once. Nothing is uploaded.'] },
+  hash: { steps: ['Pick Hash, Base64 or JWT.', 'Paste text or choose a file, or paste a token for JWT.', 'Copy the result. Everything is computed on this device.'], sample: { text: 'hello world', mode: 'hash' } },
+  qr: { steps: ['Type or paste text or a link.', 'Pick the error correction level.', 'Save the code as PNG or SVG.'], sample: { text: 'https://example.com' } },
+  ids: { steps: ['Pick UUID v4, UUID v7 or ULID.', 'Choose how many you need and the format.', 'Copy one or all of them.'] },
+  time: { steps: ['Pick Timestamp, Time zones or Cron.', 'Type a Unix time, a date or a cron expression.', 'Read the result in plain words and copy what you need.'] },
+  color: { steps: ['Type or pick a color in any format.', 'See it in HEX, RGB, HSL and OKLCH, and check its contrast.', 'Or choose an image to find its main colors.'] },
+  gen: { steps: ['Pick a tool: JWT, cron or mock data.', 'Fill in the choices. Use test values only.', 'Copy the result.'] },
+  format: { steps: ['Pick JSON diff, SQL, HTML or CSS.', 'Paste your text (two versions for a diff).', 'Read the differences or copy the tidy result.'] },
+  data: { steps: ['Pick the format you have and the format you want.', 'Paste your data or choose a file. Use Detect format if unsure.', 'Copy the result or save it as a file.'], sample: { text: '[{"id":1,"name":"Ada","city":"London"},{"id":2,"name":"Linus","city":"Helsinki"}]' } },
+  query: { steps: ['Paste your JSON.', 'Pick JSONPath or jq and type a query, or choose an example.', 'The matches appear as you type. Copy them when they look right.'], sample: { text: '{"store":{"book":[{"title":"Sayings of the Century","price":8.95},{"title":"Moby Dick","price":8.99}],"bicycle":{"color":"red","price":19.95}}}' } },
+  yaml: { steps: ['Paste YAML or JSON.', 'Pick the direction.', 'Copy the result. Mistakes point to the line.'], sample: { text: 'name: Morph\ntags:\n  - yaml\n  - json\nsettings:\n  debug: false\n  retries: 3\n' } },
+  encode: { steps: ['Pick URL, HTML, Unicode or hex.', 'Choose Encode or Decode and paste your text.', 'Copy the result, or use it as the next input.'], sample: { text: 'Hello, wörld! 100% <ready> & more' } },
+  types: { steps: ['Paste a sample of JSON.', 'Pick the language and options.', 'Copy or download the types, and check them against your data.'], sample: { text: '{"id":1,"name":"Ada","email":null,"tags":["a","b"],"address":{"city":"London","zip":"N1"}}' } },
+  utils: { steps: ['Pick a utility: units, password, number bases or placeholder text.', 'Fill in the amount or the settings.', 'Copy the result.'] },
+  text: { steps: ['Pick a tool: compare, regex, case, count, Unicode or test data.', 'Paste your text.', 'Read the result and copy it.'], sample: { text: 'Morph runs in your browser. Your files and text stay on your device, so you can use it without an account.\n\nPaste your own text here to count words and see how easy it is to read.', mode: 'count' } },
+};
