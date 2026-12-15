@@ -161,7 +161,11 @@ function readExifOnly(buf: ArrayBuffer): ExifInfo {
 /** EXIF plus the XMP and IPTC details of a JPEG. */
 export function readExif(buf: ArrayBuffer): ExifInfo {
   const base = readExifOnly(buf);
-  const have = new Set(base.items.map((i) => `${i.label}\u0000${i.value}`));
-  const more = [...readIptc(buf), ...readXmp(buf)].filter((i) => !have.has(`${i.label}\u0000${i.value}`));
-  return { items: [...base.items, ...more], gps: base.gps };
+  const have = new Set<string>();
+  const items: ExifItem[] = [];
+  for (const i of [...base.items, ...readIptc(buf), ...readXmp(buf)]) {
+    const key = `${i.label}\u0000${i.value}`; // the same detail written in two places is shown once
+    if (!have.has(key)) { have.add(key); items.push(i); }
+  }
+  return { items, gps: base.gps };
 }

@@ -69,7 +69,8 @@ describe('readIptc', () => {
 describe('readExif with XMP and IPTC', () => {
   it('shows them even when there is no EXIF block and does not repeat items', () => {
     const r = readExif(jpeg(xmpSeg(XMP), iptcSeg(dataset(90, 'Gdańsk'))));
-    expect(r.items.map((i) => i.label)).toEqual(expect.arrayContaining(['City', 'City', 'Creator']));
+    expect(r.items.map((i) => i.label)).toEqual(expect.arrayContaining(['City', 'Creator']));
+    expect(r.items.filter((i) => i.label === 'City').length).toBe(1);
     expect(new Set(r.items.map((i) => i.label + i.value)).size).toBe(r.items.length);
   });
 });
