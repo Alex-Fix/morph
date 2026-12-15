@@ -52,4 +52,18 @@
   }
 </ol>
 
+<section class="recipes" aria-labelledby="recipes-h">
+  <h2 id="recipes-h">{{ i18n.t('Recipes') }}</h2>
+  <p class="hint-line">{{ i18n.t('Three steps each for common jobs. Everything happens on this device.') }}</p>
+  @for (r of recipes; track r.id) {
+    <article class="card recipe">
+      <h3>{{ i18n.t(r.title) }}</h3>
+      <ol>
+        @for (s of r.steps; track s) { <li>{{ i18n.t(s) }}</li> }
+      </ol>
+      <div class="actions"><a class="btn" [routerLink]="r.link.to">{{ i18n.t(r.link.label) }}</a></div>
+    </article>
+  }
+</section>
+
 <p class="back"><a routerLink="/">{{ i18n.t('Back to all tools') }}</a></p>

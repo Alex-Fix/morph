@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { countDone, isDone, parseDone, STEPS, toggleDone } from './guide';
+import { countDone, isDone, parseDone, RECIPES, STEPS, toggleDone } from './guide';
+import { TOOLS } from '../../core/tools/tool-registry';
 
 const none = { tour: false, favorite: false, theme: false, offline: false, installed: false };
+
+describe('guide recipes', () => {
+  it('have unique ids and link to tools that exist', () => {
+    expect(new Set(RECIPES.map((r) => r.id)).size).toBe(RECIPES.length);
+    for (const r of RECIPES) expect(TOOLS.some((t) => '/' + t.id === r.link.to && t.ready), r.id).toBe(true);
+  });
+});
 
 describe('guide progress', () => {
   it('has unique step ids and a title and text for each', () => {
