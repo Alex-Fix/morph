@@ -23,12 +23,14 @@
     }
     @for (g of groups(); track g.name) {
       <div class="group">
-        <div class="label">{{ i18n.t(g.name) }}</div>
-        @for (t of g.tools; track t.id) {
-          @if (t.ready) {
-            <ng-container *ngTemplateOutlet="row; context: { $implicit: t }" />
-          } @else {
-            <span class="item soon" aria-disabled="true">{{ i18n.t(t.name) }}</span>
+        <button type="button" class="label glabel" [attr.aria-expanded]="isOpen(g.name)" (click)="toggleGroup(g.name)"><span>{{ i18n.t(g.name) }}</span><span class="chev" aria-hidden="true">›</span></button>
+        @if (isOpen(g.name)) {
+          @for (t of g.tools; track t.id) {
+            @if (t.ready) {
+              <ng-container *ngTemplateOutlet="row; context: { $implicit: t }" />
+            } @else {
+              <span class="item soon" aria-disabled="true">{{ i18n.t(t.name) }}</span>
+            }
           }
         }
       </div>

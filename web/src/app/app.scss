@@ -9,7 +9,7 @@ a.item:hover { background: var(--hover); }
 a.item:focus-visible { outline: 3px solid var(--focus); }
 .item.active { background: var(--active); font-weight: 600; }
 .item.soon { color: var(--muted); cursor: default; }
-main { flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px max(40px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(40px, env(safe-area-inset-left)); display: flex; flex-direction: column; }
+main { flex: 999 1 440px; min-width: 0; box-sizing: border-box; padding: 32px max(40px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(40px, env(safe-area-inset-left)); display: flex; flex-direction: column; }
 main > :not(router-outlet):not(app-help-button) { flex: 1; }
 /* Phones: a top bar with a menu. Also phones held sideways, where a sidebar would eat the short screen. */
 @media (max-width: 720px), (max-height: 480px) and (pointer: coarse) {
@@ -79,3 +79,10 @@ button.item.quick:focus-visible { outline: 3px solid var(--focus); }
 button.item.quick kbd { font: 12px ui-monospace, Menlo, monospace; color: var(--muted); padding: 1px 6px; border-radius: 6px; box-shadow: 0 0 0 1px var(--hairline); }
 @media (hover: none) and (pointer: coarse) { button.item.quick { min-height: 44px; } }
 @media (hover: none) and (pointer: coarse) { button.item.quick kbd { display: none; } }
+.glabel { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: none; font: 600 12px var(--font); color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; cursor: pointer; }
+.glabel:hover { background: var(--hover); }
+.glabel:focus-visible { outline: 3px solid var(--focus); }
+.chev { font-size: 16px; transition: transform 0.15s; }
+.glabel[aria-expanded='true'] .chev { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+@media (hover: none) and (pointer: coarse) { .glabel { min-height: 44px; } }
