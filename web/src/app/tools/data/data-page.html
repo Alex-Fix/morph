@@ -1,0 +1,74 @@
+<header class="head">
+  <h1>{{ i18n.t('Data converter') }}</h1>
+  <div class="controls">
+    <label class="field row-field">{{ i18n.t('Convert from') }}
+      <select [ngModel]="from()" (ngModelChange)="setFrom($event)">
+        @for (f of formats; track f) { <option [value]="f">{{ label[f] }}</option> }
+      </select>
+    </label>
+    <button type="button" class="btn swap" [attr.aria-label]="i18n.t('Swap formats')" [attr.title]="i18n.t('Swap formats')" (click)="swap()">⇄</button>
+    <label class="field row-field">{{ i18n.t('Convert to') }}
+      <select [ngModel]="to()" (ngModelChange)="setTo($event)">
+        @for (f of formats; track f) { <option [value]="f">{{ label[f] }}</option> }
+      </select>
+    </label>
+  </div>
+</header>
+
+<div class="opts" role="group" [attr.aria-label]="i18n.t('Options')">
+  @if (usesIndent()) {
+    <label class="field row-field">{{ i18n.t('Indent') }}
+      <select [ngModel]="'' + indent()" (ngModelChange)="setIndent($event)">
+        <option value="2">{{ i18n.t('2 spaces') }}</option>
+        <option value="4">{{ i18n.t('4 spaces') }}</option>
+        <option value="0">{{ i18n.t('Tab') }}</option>
+      </select>
+    </label>
+  }
+  @if (usesTypes()) {
+    <label class="check"><input type="checkbox" [ngModel]="types()" (ngModelChange)="types.set($event)" /> {{ i18n.t('Detect numbers, true/false and empty values') }}</label>
+  }
+  @if (usesCsv()) {
+    <label class="check"><input type="checkbox" [ngModel]="header()" (ngModelChange)="header.set($event)" /> {{ i18n.t('First row has the column names') }}</label>
+  }
+  @if (to() === 'csv') {
+    <label class="field row-field">{{ i18n.t('Delimiter') }}
+      <select [ngModel]="delimiter()" (ngModelChange)="setDelimiter($event)">
+        <option value=",">{{ i18n.t('Comma') }}</option>
+        <option value=";">{{ i18n.t('Semicolon') }}</option>
+        <option value="&#9;">{{ i18n.t('Tab') }}</option>
+        <option value="|">{{ i18n.t('Pipe') }}</option>
+      </select>
+    </label>
+  }
+  @if (usesXml()) {
+    <label class="check"><input type="checkbox" [ngModel]="attributes()" (ngModelChange)="attributes.set($event)" /> {{ i18n.t('Read and write XML attributes') }}</label>
+  }
+  @if (to() === 'xml') {
+    <label class="field row-field">{{ i18n.t('Root element') }}
+      <input type="text" spellcheck="false" autocapitalize="off" [ngModel]="root()" (ngModelChange)="root.set($event)" />
+    </label>
+  }
+</div>
+
+<section [attr.aria-label]="i18n.t('Input')">
+  <div class="pane-head"><span>{{ label[from()] }}</span>
+    @if (canDetect()) { <button type="button" class="btn" (click)="detect()">{{ i18n.t('Detect format') }}</button> }
+  </div>
+  <textarea [attr.aria-label]="i18n.t('{format} input', { format: label[from()] })" spellcheck="false" autocapitalize="off" [ngModel]="input()" (ngModelChange)="input.set($event)"></textarea>
+</section>
+
+<section [attr.aria-label]="i18n.t('Result')">
+  <div class="pane-head"><span>{{ label[to()] }}</span>
+    <span class="actions">
+      <button type="button" class="btn" [disabled]="!result().text" (click)="copy()">{{ i18n.t(copied() ? 'Copied' : 'Copy') }}</button>
+      <button type="button" class="btn primary" [disabled]="!result().text" (click)="save()">{{ i18n.t('Save file') }}</button>
+    </span>
+  </div>
+  @if (result().error) {
+    <p class="err" role="alert">{{ errorText() }}</p>
+  } @else {
+    <pre aria-live="polite">{{ result().text }}</pre>
+  }
+</section>
+<p class="hint">{{ i18n.t('Converted on this device. Nothing is uploaded. Comments and formatting are not kept, and TOML cannot hold empty values.') }}</p>

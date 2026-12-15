@@ -120,6 +120,10 @@
       "name": "Biçimlendirici ve JSON farkı",
       "description": "İki JSON belgesini karşılaştırın ve SQL, HTML ile CSS'i düzenleyin."
     },
+    "data": {
+     "name": "Veri dönüştürücü",
+     "description": "JSON, YAML, TOML, XML ve CSV arasında dönüştürün; girinti, ayırıcı ve XML öznitelikleri seçenekleriyle."
+    },
     "yaml": {
       "name": "YAML ⇄ JSON",
       "description": "YAML'yi JSON'a ve geri çevirin; hatalar satırı net biçimde gösterir."
