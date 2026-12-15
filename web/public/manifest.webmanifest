@@ -12,7 +12,7 @@
   "display": "standalone",
   "scope": "./",
   "start_url": "./",
-  "background_color": "#f5f5f7",
+  "background_color": "#0e4f4a",
   "theme_color": "#f5f5f7",
   "icons": [
     {
