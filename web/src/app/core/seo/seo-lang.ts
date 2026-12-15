@@ -17,7 +17,6 @@ const LOADERS: Partial<Record<Lang, () => Promise<{ default: SeoLangData }>>> = 
   pl: () => import('./lang/pl.json'),
   uk: () => import('./lang/uk.json'),
   de: () => import('./lang/de.json'),
-  ru: () => import('./lang/ru.json'),
   es: () => import('./lang/es.json'),
   fr: () => import('./lang/fr.json'),
   pt: () => import('./lang/pt.json'),

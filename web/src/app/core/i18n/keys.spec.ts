@@ -5,7 +5,7 @@ type Fs = { readFileSync(p: string, enc?: string): any; readdirSync(p: string): 
 let fs: Fs;
 const read = (p: string) => fs.readFileSync(p, 'utf8') as string;
 const LANG_DIR = 'src/app/core/i18n/lang';
-const CODES = ['pl', 'uk', 'de', 'ru', 'es', 'fr', 'pt', 'it', 'tr'];
+const CODES = ['pl', 'uk', 'de', 'es', 'fr', 'pt', 'it', 'tr'];
 
 /** English key -> value of one dictionary file (one entry per line). */
 function entries(file: string): Map<string, string> {
