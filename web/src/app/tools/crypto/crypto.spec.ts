@@ -112,7 +112,27 @@ MEYCIQDli3jq0Wt2oS2lsRo7u6Ie4zN4bNkg+4VZnwtRyYfbNgIhAJeTh6TETxt9
 4W+Mz1oO46dQ4T6nrCqq/bz9CvxUy+Tl
 -----END CERTIFICATE REQUEST-----`;
 
+const CSR_ED = `-----BEGIN CERTIFICATE REQUEST-----
+MIHGMHoCAQAwGjEYMBYGA1UEAwwPZWQuZXhhbXBsZS50ZXN0MCowBQYDK2VwAyEA
+XmoPciTeNG/LM9j0A8mup73nkgJJRtdyJVCKukl8xv2gLTArBgkqhkiG9w0BCQ4x
+HjAcMBoGA1UdEQQTMBGCD2VkLmV4YW1wbGUudGVzdDAFBgMrZXADQQCqOS86kLPk
+usjPvPdwoydeSZNFyuM74BYcYWR+8NvFw7nfbD2wc97kYI69lSVW31XLLVqBb94U
+oKK9hvU0NX8C
+-----END CERTIFICATE REQUEST-----`;
+
 describe('certificate request', () => {
+  it('reads an Ed25519 request with a name', () => {
+    const r = parseCertificate(CSR_ED);
+    expect(r.keyAlgorithm).toBe('Ed25519');
+    expect(r.signature).toBe('Ed25519');
+    expect(r.alternativeNames).toEqual(['DNS: ed.example.test']);
+  });
+  it('ignores empty attributes instead of failing', () => {
+    const der = (b: number[]) => `-----BEGIN CERTIFICATE REQUEST-----\n${btoa(String.fromCharCode(...b))}\n-----END CERTIFICATE REQUEST-----`;
+    // SEQUENCE { SEQUENCE { INTEGER 0, SEQUENCE {}, SEQUENCE { SEQUENCE { OID 1.2.3 }, BIT STRING }, [0] { SEQUENCE {} } }, SEQUENCE { OID 1.3.101.112 }, BIT STRING }
+    const b = [0x30, 0x2a, 0x30, 0x18, 0x02, 0x01, 0x00, 0x30, 0x00, 0x30, 0x0d, 0x30, 0x05, 0x06, 0x03, 0x2a, 0x03, 0x04, 0x03, 0x00, 0x00, 0x00, 0xa0, 0x03, 0x30, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x01, 0x00];
+    expect(() => parseCertificate(der(b))).not.toThrow(TypeError);
+  });
   it('reads an RSA request with names', () => {
     const r = parseCertificate(CSR_RSA);
     expect(r.kind).toBe('certificate request');

@@ -226,8 +226,9 @@ function parseRequest(der: Uint8Array<ArrayBuffer>, root: Node): CertInfo {
   const attrs = f.find((x) => x.tag === 0xa0);
   if (attrs) {
     for (const attr of children(der, attrs)) {
-      const [id, values] = children(der, attr);
-      if (oid(der, id) === '1.2.840.113549.1.9.14' && values) names = altNames(der, values).names; // extensionRequest
+      const kids = children(der, attr);
+      if (kids.length < 2 || children(der, kids[1]).length === 0) continue;
+      if (oid(der, kids[0]) === '1.2.840.113549.1.9.14') names = altNames(der, kids[1]).names; // extensionRequest
     }
   }
   const sigOid = oid(der, children(der, sigAlg)[0]);

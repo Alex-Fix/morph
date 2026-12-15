@@ -69,4 +69,22 @@ describe('nearestPassing', () => {
     expect(nearestPassing(parseColor('#aaaaaa'), white, 7)!.ratio).toBeGreaterThanOrEqual(7);
     expect(nearestPassing(parseColor('#777777'), parseColor('#808080'), 21)).toBeNull();
   });
+  it('finds black or white when no tint of the hue passes', () => {
+    const r = nearestPassing(parseColor('#f11c73'), parseColor('#8b56ad'), 4.5);
+    expect(r).not.toBeNull();
+    expect(contrast(r!.color, parseColor('#8b56ad')).ratio).toBeGreaterThanOrEqual(4.5);
+  });
+  it('always returns a passing color when plain black or white passes', () => {
+    let seed = 7;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    for (let i = 0; i < 400; i++) {
+      const fg = { r: Math.floor(rnd() * 256), g: Math.floor(rnd() * 256), b: Math.floor(rnd() * 256) };
+      const bg = { r: Math.floor(rnd() * 256), g: Math.floor(rnd() * 256), b: Math.floor(rnd() * 256) };
+      for (const target of [4.5, 7]) {
+        const best = Math.max(contrast({ r: 0, g: 0, b: 0 }, bg).ratio, contrast({ r: 255, g: 255, b: 255 }, bg).ratio);
+        const r = nearestPassing(fg, bg, target);
+        if (best >= target) { expect(r, `${toHex(fg)} on ${toHex(bg)}`).not.toBeNull(); expect(contrast(r!.color, bg).ratio).toBeGreaterThanOrEqual(target); }
+      }
+    }
+  });
 });

@@ -120,14 +120,30 @@ export function nearestPassing(color: Rgb, other: Rgb, target: number): { color:
   if (passes(color)) return { color, ratio: contrast(color, other).ratio };
   let best: { color: Rgb; delta: number } | null = null;
   for (const end of [0, 1]) {
-    if (!passes(at(end))) continue;
-    let near = ok.l, far = end;
-    for (let i = 0; i < 32; i++) {
-      const mid = (near + far) / 2;
-      if (passes(at(mid))) far = mid; else near = mid;
+    // Walk towards black or white in small steps: clipping at the edges of the color range means passing is not smooth.
+    let prev = ok.l;
+    let found: number | null = null;
+    for (let i = 1; i <= 50; i++) {
+      const l = ok.l + ((end - ok.l) * i) / 50;
+      if (passes(at(l))) { found = l; break; }
+      prev = l;
     }
-    const c = at(far);
-    if (passes(c) && (!best || Math.abs(far - ok.l) < best.delta)) best = { color: c, delta: Math.abs(far - ok.l) };
+    let c: Rgb | null = null;
+    if (found !== null) {
+      let near = prev, far = found;
+      for (let i = 0; i < 24; i++) {
+        const mid = (near + far) / 2;
+        if (passes(at(mid))) far = mid; else near = mid;
+      }
+      c = at(far);
+    } else {
+      const pure: Rgb = end === 0 ? { r: 0, g: 0, b: 0 } : { r: 255, g: 255, b: 255 }; // no tint of this hue works; plain black or white may
+      if (passes(pure)) c = pure;
+    }
+    if (c && passes(c)) {
+      const delta = Math.abs(rgbToOklch(c).l - ok.l);
+      if (!best || delta < best.delta) best = { color: c, delta };
+    }
   }
   return best ? { color: best.color, ratio: contrast(best.color, other).ratio } : null;
 }
