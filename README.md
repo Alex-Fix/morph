@@ -6,6 +6,9 @@ A browser toolbox. Convert, edit and inspect files **on your own device**: nothi
 
 One lazy-loaded page per tool, all processed on the device. The list below mirrors `web/src/app/core/tools/tool-registry.ts` (the source of truth; update both when adding a tool).
 
+
+Tools are grouped by what you want to do: **Convert**, **Edit**, **Inspect**, **Generate**, **Secure** (see `GROUPS` in `core/tools/tool-registry.ts`).
+
 | Tool | What it does |
 | --- | --- |
 | JSON formatter (`/json`) | Pretty-print or minify JSON and catch syntax errors as you type. |
