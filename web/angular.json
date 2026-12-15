@@ -26,7 +26,10 @@
             "assets": [
               {
                 "glob": "**/*",
-                "input": "public"
+                "input": "public",
+                "ignore": [
+                  "models/**"
+                ]
               },
               {
                 "glob": "ffmpeg-core.*",
@@ -37,6 +40,11 @@
                 "glob": "jq.wasm",
                 "input": "node_modules/jq-wasm/dist/build",
                 "output": "jq/3.0.0-jq-1.8.2"
+              },
+              {
+                "glob": "ort-wasm-simd-threaded.{mjs,wasm}",
+                "input": "node_modules/onnxruntime-web/dist",
+                "output": "ort/1.31.0-dev.20260914-8d85527a0"
               },
               {
                 "glob": "{worker,const,errors}.js",
@@ -66,6 +74,32 @@
               "serviceWorker": "ngsw-config.json"
             },
             "development": {
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "public"
+                },
+                {
+                  "glob": "ffmpeg-core.*",
+                  "input": "node_modules/@ffmpeg/core/dist/esm",
+                  "output": "ffmpeg/0.12.10-0.12.15"
+                },
+                {
+                  "glob": "jq.wasm",
+                  "input": "node_modules/jq-wasm/dist/build",
+                  "output": "jq/3.0.0-jq-1.8.2"
+                },
+                {
+                  "glob": "ort-wasm-simd-threaded.{mjs,wasm}",
+                  "input": "node_modules/onnxruntime-web/dist",
+                  "output": "ort/1.31.0-dev.20260914-8d85527a0"
+                },
+                {
+                  "glob": "{worker,const,errors}.js",
+                  "input": "node_modules/@ffmpeg/ffmpeg/dist/esm",
+                  "output": "ffmpeg/0.12.10-0.12.15/worker"
+                }
+              ],
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true

@@ -19,7 +19,7 @@
 <section class="card" aria-labelledby="dl">
   <h2 id="dl" tabindex="-1">{{ i18n.t('Save video and audio tools') }}</h2>
   <p>
-    @if (offline.heavyBytes()) { {{ i18n.t('Converting video and audio uses ffmpeg, a large engine (about {size}) that is only saved when you ask. Everything else is already saved.', { size: size(offline.heavyBytes()) }) }} }
+    @if (offline.heavyBytes()) { {{ i18n.t('Converting video and audio uses ffmpeg, and transcribing speech uses a speech engine. Together they are large (about {size}) and only saved when you ask. Everything else is already saved.', { size: size(offline.heavyBytes()) }) }} }
     @else { {{ i18n.t('Converting video and audio uses ffmpeg, a large engine that is only saved when you ask. Everything else is already saved.') }} }
   </p>
   @if (offline.heavyCached()) {
@@ -45,6 +45,28 @@
   }
 </section>
 
+<section class="card" aria-labelledby="sp">
+  <h2 id="sp" tabindex="-1">{{ i18n.t('Speech models') }}</h2>
+  <p>{{ i18n.t('Speech to text in the Audio tool uses a model that is saved on this device only when you download it there. The files come from this site, and your sound never leaves your device.') }}</p>
+  <ul class="tools">
+    @for (m of speech.models; track m.id) {
+      <li>
+        <span>{{ i18n.t(m.name) }} <span class="tag num">· {{ size(m.bytes) }}</span></span>
+        @if (speech.state(m.id).status === 'ready') {
+          <span class="actions"><span class="tag ok">{{ i18n.t('Saved') }}</span>
+          <button type="button" class="btn" [attr.aria-label]="i18n.t('Remove model') + ': ' + i18n.t(m.name)" (click)="removeModel(m.id)">{{ i18n.t('Remove model') }}</button></span>
+        } @else if (speech.state(m.id).status === 'downloading') {
+          <span class="tag num" role="status">{{ i18n.t('Downloading… {pct}%', { pct: (speech.progress(m.id) * 100).toFixed(0) }) }}</span>
+        } @else {
+          <span class="tag">{{ i18n.t('Not downloaded') }}</span>
+        }
+      </li>
+    }
+  </ul>
+  @if (speech.anyReady()) { <p class="num">{{ i18n.t('The speech models use about {size} on this device.', { size: size(speech.readyBytes()) }) }}</p> }
+  <p><a routerLink="/audio">{{ i18n.t('Open Audio converter to download a model') }}</a></p>
+</section>
+
 <section class="card" aria-labelledby="tl">
   <h2 id="tl">{{ i18n.t('Which tools work offline') }}</h2>
   <ul class="tools">
@@ -61,7 +83,7 @@
 
 <section class="card" aria-labelledby="cl">
   <h2 id="cl" tabindex="-1">{{ i18n.t('Remove offline data') }}</h2>
-  <p>{{ i18n.t('Remove just the video and audio engine to free about {size}, or remove everything Morph saved for offline use. Morph saves itself again the next time you open it online. Your settings and favorites are not touched.', { size: size(offline.heavyBytes()) }) }}</p>
+  <p>{{ i18n.t('Remove just the video, audio and speech engines to free about {size}, or remove everything Morph saved for offline use. Morph saves itself again the next time you open it online. Your settings and favorites are not touched.', { size: size(offline.heavyBytes()) }) }}</p>
   @if (confirmClear(); as c) {
     <p id="cf" tabindex="-1" role="alert">{{ i18n.t(c === 'all' ? 'Remove everything saved for offline use?' : 'Remove the video and audio engine?') }}</p>
     <div class="actions">

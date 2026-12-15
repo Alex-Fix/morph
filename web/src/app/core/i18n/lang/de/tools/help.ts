@@ -45,8 +45,6 @@ export const dict: Dict = {
   'Pick MP4, WebM or GIF and a size.': 'Wähle MP4, WebM oder GIF und eine Größe.',
   'Convert it, watch the preview and download it. Large files take a while.': 'Wandle es um, sieh dir die Vorschau an und lade es herunter. Große Dateien dauern etwas.',
   'Choose an audio or video file.': 'Wähle eine Audio- oder Videodatei.',
-  'Pick the format and quality. To keep only part, drag the handles on the waveform.': 'Wähle Format und Qualität. Um nur einen Teil zu behalten, ziehe die Griffe in der Wellenform.',
-  'Convert it and download the sound.': 'Wandle sie um und lade den Ton herunter.',
   'Pick a tool: checksum, encrypt text or read a certificate.': 'Wähle ein Werkzeug: Prüfsumme, Text verschlüsseln oder Zertifikat lesen.',
   'Choose a file, or paste text, a checksum or a certificate.': 'Wähle eine Datei oder füge Text, eine Prüfsumme oder ein Zertifikat ein.',
   'The result appears at once. Nothing is uploaded.': 'Das Ergebnis erscheint sofort. Nichts wird hochgeladen.',
@@ -90,4 +88,6 @@ export const dict: Dict = {
   'Pick a tool: compare, regex, case, count, Unicode or test data.': 'Wähle ein Werkzeug: Vergleichen, Regex, Schreibweise, Zählen, Unicode oder Testdaten.',
   'Paste your text.': 'Füge deinen Text ein.',
   'Read the result and copy it.': 'Lies das Ergebnis und kopiere es.',
+  'Pick the format and quality, or switch to Transcribe to turn speech into text. To use only part, drag the handles on the waveform.': 'Wähle Format und Qualität oder wechsle zu Transkribieren, um Sprache in Text umzuwandeln. Um nur einen Teil zu verwenden, ziehe die Griffe an der Wellenform.',
+  'Convert it, or download the speech model once and transcribe. Then download the result.': 'Wandle die Datei um oder lade einmalig das Sprachmodell herunter und transkribiere. Lade dann das Ergebnis herunter.',
 };

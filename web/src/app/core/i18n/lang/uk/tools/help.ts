@@ -45,8 +45,6 @@ export const dict: Dict = {
   'Pick MP4, WebM or GIF and a size.': 'Виберіть MP4, WebM або GIF і розмір.',
   'Convert it, watch the preview and download it. Large files take a while.': 'Перетворіть, перегляньте результат і завантажте його. Великі файли обробляються довго.',
   'Choose an audio or video file.': 'Виберіть аудіо- або відеофайл.',
-  'Pick the format and quality. To keep only part, drag the handles on the waveform.': 'Виберіть формат і якість. Щоб залишити лише частину, перетягніть маркери на хвилі звуку.',
-  'Convert it and download the sound.': 'Перетворіть і завантажте звук.',
   'Pick a tool: checksum, encrypt text or read a certificate.': 'Виберіть інструмент: контрольна сума, шифрування тексту або читання сертифіката.',
   'Choose a file, or paste text, a checksum or a certificate.': 'Виберіть файл або вставте текст, контрольну суму чи сертифікат.',
   'The result appears at once. Nothing is uploaded.': 'Результат з’являється одразу. Нічого не завантажується на сервер.',
@@ -90,4 +88,6 @@ export const dict: Dict = {
   'Pick a tool: compare, regex, case, count, Unicode or test data.': 'Виберіть інструмент: порівняння, regex, регістр, підрахунок, Unicode або тестові дані.',
   'Paste your text.': 'Вставте свій текст.',
   'Read the result and copy it.': 'Прочитайте результат і скопіюйте його.',
+  'Pick the format and quality, or switch to Transcribe to turn speech into text. To use only part, drag the handles on the waveform.': 'Виберіть формат і якість або перейдіть на «Транскрибувати», щоб перетворити мовлення на текст. Щоб використати лише частину, перетягніть маркери на хвилі звуку.',
+  'Convert it, or download the speech model once and transcribe. Then download the result.': 'Перетворіть файл або один раз завантажте модель мовлення й транскрибуйте. Потім завантажте результат.',
 };

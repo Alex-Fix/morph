@@ -25,6 +25,21 @@ describe('WorkerToolRunner', () => {
     await expect(runner.run(1)).rejects.toBeInstanceOf(ToolError);
   });
 
+  it('passes extra events and transfers buffers to the worker', async () => {
+    const events: unknown[] = [];
+    let transferred: unknown;
+    const runner = new WorkerToolRunner<number, number>(() => {
+      const w = new FakeWorker((id, input, self) => { self.emit({ id, type: 'event', data: { text: 'hi' } }); self.emit({ id, type: 'result', output: input }); });
+      const post = w.postMessage.bind(w);
+      w.postMessage = ((msg: { id: number; input: number }, t?: unknown) => { transferred = t; post(msg); }) as typeof w.postMessage;
+      return w as unknown as Worker;
+    });
+    const buf = new ArrayBuffer(8);
+    expect(await runner.run(7, { onEvent: (e) => events.push(e), transfer: [buf] })).toBe(7);
+    expect(events).toEqual([{ text: 'hi' }]);
+    expect(transferred).toEqual([buf]);
+  });
+
   it('terminates the worker on abort', async () => {
     let worker!: FakeWorker;
     const runner = new WorkerToolRunner<number, number>(() => (worker = new FakeWorker(() => undefined)) as unknown as Worker);

@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Blocker, Connection, HeavyList, blocker, isSwCache, parseHeavyList } from './offline';
+import { Blocker, Connection, HeavyList, blocker, isEngineCache, isSwCache, parseHeavyList } from './offline';
 
 export type OfflineState = 'idle' | 'working' | 'done' | 'error';
 
@@ -108,7 +108,7 @@ export class OfflineService {
         await Promise.all(regs.map((r) => r.unregister()));
         this.controlled.set(false);
       }
-      const names = (await this.win.caches.keys()).filter((n) => isSwCache(n) && (scope === 'all' || n.includes(':assets:ffmpeg-core:')));
+      const names = (await this.win.caches.keys()).filter((n) => isSwCache(n) && (scope === 'all' || isEngineCache(n)));
       await Promise.all(names.map((n) => this.win.caches.delete(n)));
       this.state.set('idle');
       this.message.set(scope === 'all' ? 'Offline data removed. Morph saves itself again the next time you open it online.' : 'The video and audio engine was removed from this device.');

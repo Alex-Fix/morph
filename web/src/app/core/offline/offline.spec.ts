@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blocker, formatBytes, isSwCache, parseHeavyList } from './offline';
+import { blocker, formatBytes, isEngineCache, isSwCache, parseHeavyList } from './offline';
 
 describe('offline helpers', () => {
   it('formats sizes', () => {
@@ -29,5 +29,9 @@ describe('offline helpers', () => {
   it('only treats the service worker caches as its own', () => {
     expect(isSwCache('ngsw:/:abc:assets:app:cache')).toBe(true);
     expect(isSwCache('my-other-cache')).toBe(false);
+    expect(isEngineCache('ngsw:/:abc:assets:ffmpeg-core:cache')).toBe(true);
+    expect(isEngineCache('ngsw:/:abc:assets:ort-wasm:cache')).toBe(true);
+    expect(isEngineCache('ngsw:/:abc:assets:jq-wasm:cache')).toBe(false);
+    expect(isEngineCache('morph-speech-models-v1')).toBe(false);
   });
 });

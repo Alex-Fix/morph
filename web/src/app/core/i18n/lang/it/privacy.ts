@@ -50,4 +50,5 @@ export const privacy: Dict = {
   'The settings could not be saved: this browser blocks storage for the site.': 'Impossibile salvare le impostazioni: questo browser blocca l\'archiviazione per il sito.',
   'Loaded {n} setting. Reloading…': 'Caricata {n} impostazione. Ricaricamento…',
   'Loaded {n} settings. Reloading…': 'Caricate {n} impostazioni. Ricaricamento…',
+  'Speech models, if you download one. They come from this site, are stored in this browser only, and can be removed on the [offline use] page. Your sound is never uploaded.': 'I modelli vocali, se ne scarichi uno. Provengono da questo sito, sono salvati solo in questo browser e si possono rimuovere nella pagina [uso offline]. Il tuo audio non viene mai caricato.',
 };

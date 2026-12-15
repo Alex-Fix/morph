@@ -29,3 +29,6 @@ export function blocker(needed: number, est: Estimate, conn?: Connection): Block
 
 /** Only the service worker's own caches are touched, never other data. */
 export const isSwCache = (name: string): boolean => name.startsWith('ngsw:');
+
+/** The large engines that are saved on request: ffmpeg (video and audio) and the speech runtime. */
+export const isEngineCache = (name: string): boolean => isSwCache(name) && /:assets:(ffmpeg-core|ort-wasm):/.test(name);

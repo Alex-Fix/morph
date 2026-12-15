@@ -15,6 +15,11 @@ const jqVersion = version('jq-wasm');
 if (!angularJson.includes(`"output": "jq/${jqVersion}"`)) errors.push(`angular.json: missing "output": "jq/${jqVersion}"`);
 if (!readFileSync('src/app/tools/query/jq-assets.ts', 'utf8').includes(`JQ_VERSION = '${jqVersion}'`)) errors.push(`jq-assets.ts: JQ_VERSION must be '${jqVersion}'`);
 
+const ortVersion = version('onnxruntime-web');
+if (!angularJson.includes(`"output": "ort/${ortVersion}"`)) errors.push(`angular.json: missing "output": "ort/${ortVersion}"`);
+if (!readFileSync('src/app/tools/audio/stt-assets.ts', 'utf8').includes(`ORT_VERSION = '${ortVersion}'`)) errors.push(`stt-assets.ts: ORT_VERSION must be '${ortVersion}'`);
+if (!angularJson.includes('"models/**"')) errors.push('angular.json: the public assets must ignore models/** (the speech models are served by nginx, not built into the app)');
+
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);

@@ -9,7 +9,7 @@ export class WorkerToolRunner<TIn, TOut> implements ToolRunner<TIn, TOut> {
   constructor(private readonly createWorker: () => Worker) {}
 
   run(input: TIn, options: RunOptions = {}): Promise<TOut> {
-    const { signal, onProgress } = options;
+    const { signal, onProgress, onEvent, transfer } = options;
     if (signal?.aborted) return Promise.reject(new ToolAbortedError());
 
     const worker = (this.worker ??= this.createWorker());
@@ -25,6 +25,7 @@ export class WorkerToolRunner<TIn, TOut> implements ToolRunner<TIn, TOut> {
         const msg = ev.data;
         if (msg.id !== id) return;
         if (msg.type === 'progress') return onProgress?.(msg.fraction);
+        if (msg.type === 'event') return onEvent?.(msg.data);
         cleanup();
         if (msg.type === 'result') resolve(msg.output);
         else reject(new ToolError(msg.message, msg.kind));
@@ -42,7 +43,7 @@ export class WorkerToolRunner<TIn, TOut> implements ToolRunner<TIn, TOut> {
       worker.addEventListener('message', onMessage);
       worker.addEventListener('error', onError);
       signal?.addEventListener('abort', onAbort, { once: true });
-      worker.postMessage({ id, input } satisfies WorkerRequest<TIn>);
+      worker.postMessage({ id, input } satisfies WorkerRequest<TIn>, transfer ?? []);
     });
   }
 

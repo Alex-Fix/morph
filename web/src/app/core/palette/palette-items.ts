@@ -45,7 +45,7 @@ export const ALIASES: Record<string, string> = {
   image: 'png jpg jpeg webp heic convert',
   photo: 'resize compress exif',
   video: 'mp4 webm mov ffmpeg',
-  audio: 'mp3 wav ogg ffmpeg',
+  audio: 'mp3 wav ogg ffmpeg transcribe transcription speech to text subtitles srt vtt whisper stt dictation',
   markdown: 'md editor html',
   utils: 'units calculator percent',
   query: 'jq jsonpath filter extract select',

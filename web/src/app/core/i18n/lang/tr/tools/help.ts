@@ -45,8 +45,6 @@ export const dict: Dict = {
   'Pick MP4, WebM or GIF and a size.': 'MP4, WebM veya GIF ile bir boyut seçin.',
   'Convert it, watch the preview and download it. Large files take a while.': 'Dönüştürün, önizlemeyi izleyin ve indirin. Büyük dosyalar biraz sürer.',
   'Choose an audio or video file.': 'Bir ses veya video dosyası seçin.',
-  'Pick the format and quality. To keep only part, drag the handles on the waveform.': 'Biçimi ve kaliteyi seçin. Yalnızca bir bölümü tutmak için ses dalgasındaki tutamaçları sürükleyin.',
-  'Convert it and download the sound.': 'Dönüştürün ve sesi indirin.',
   'Pick a tool: checksum, encrypt text or read a certificate.': 'Bir araç seçin: sağlama toplamı, metin şifreleme veya sertifika okuma.',
   'Choose a file, or paste text, a checksum or a certificate.': 'Bir dosya seçin ya da metin, sağlama toplamı veya sertifika yapıştırın.',
   'The result appears at once. Nothing is uploaded.': 'Sonuç hemen görünür. Hiçbir şey yüklenmez.',
@@ -90,4 +88,6 @@ export const dict: Dict = {
   'Pick a tool: compare, regex, case, count, Unicode or test data.': 'Bir araç seçin: karşılaştırma, regex, büyük/küçük harf, sayma, Unicode veya test verileri.',
   'Paste your text.': 'Metninizi yapıştırın.',
   'Read the result and copy it.': 'Sonucu okuyun ve kopyalayın.',
+  'Pick the format and quality, or switch to Transcribe to turn speech into text. To use only part, drag the handles on the waveform.': 'Biçimi ve kaliteyi seçin ya da konuşmayı metne çevirmek için Yazıya dök’e geçin. Yalnızca bir bölümü kullanmak için dalga biçimindeki tutamaçları sürükleyin.',
+  'Convert it, or download the speech model once and transcribe. Then download the result.': 'Dönüştürün ya da konuşma modelini bir kez indirip yazıya dökün. Ardından sonucu indirin.',
 };
