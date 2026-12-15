@@ -57,7 +57,7 @@ function indentUnit(o: DataOptions): string | number {
 function parseXml(text: string, o: DataOptions): unknown {
   const bad = XMLValidator.validate(text);
   if (bad !== true) throw new DataError(`Not valid XML: ${bad.err.msg} (line ${bad.err.line}).`);
-  const p = new XMLParser({ ignoreAttributes: !o.attributes, attributeNamePrefix: '@_', parseTagValue: o.types, parseAttributeValue: o.types, trimValues: true, processEntities: true });
+  const p = new XMLParser({ ignoreAttributes: !o.attributes, attributeNamePrefix: '@_', parseTagValue: o.types, parseAttributeValue: o.types, trimValues: true, processEntities: true, ignoreDeclaration: true, ignorePiTags: true, numberParseOptions: { leadingZeros: false, hex: false, eNotation: false } });
   try {
     return p.parse(text) as unknown;
   } catch (e) {
@@ -95,7 +95,7 @@ export function parseData(format: DataFormat, text: string, o: DataOptions = DEF
         const values = docs.map((d) => d.toJS({ maxAliasCount: 100 }) as unknown).filter((v, i) => !(docs.length > 1 && v === null && i === docs.length - 1));
         return values.length === 1 ? values[0] : values;
       } catch (e) {
-        throw new DataError(/alias/i.test((e as Error).message) ? 'Too many aliases: this looks like an alias bomb, so it was not expanded.' : `Could not convert: ${(e as Error).message}`);
+        throw new DataError(/excessive alias|resource exhaustion/i.test((e as Error).message) ? 'Too many aliases: this looks like an alias bomb, so it was not expanded.' : `Could not convert: ${(e as Error).message}`);
       }
     }
     case 'toml':
@@ -118,7 +118,7 @@ function csvCell(v: unknown, d: string): string {
 }
 
 function toCsv(value: unknown, o: DataOptions): string {
-  const list: unknown[] = Array.isArray(value) ? value : [value];
+  const list: unknown[] = Array.isArray(value) ? (plain(value) as unknown[]) : [plain(value)];
   if (list.length === 0) return '';
   const d = o.delimiter;
   if (list.every((x) => Array.isArray(x))) return (list as unknown[][]).map((r) => r.map((c) => csvCell(c, d)).join(d)).join('\n');
@@ -131,14 +131,47 @@ function toCsv(value: unknown, o: DataOptions): string {
   return lines.join('\n');
 }
 
+/** TOML has no null: empty values in tables are left out; in lists they would shift the positions, so they are refused. */
 function dropNulls(v: unknown): unknown {
-  if (Array.isArray(v)) return v.filter((x) => x !== null && x !== undefined).map(dropNulls);
-  if (isPlain(v)) {
-    const out: Record<string, unknown> = {};
-    for (const [k, x] of Object.entries(v)) if (x !== null && x !== undefined) out[k] = dropNulls(x);
+  if (Array.isArray(v)) {
+    if (v.some((x) => x === null || x === undefined)) throw new DataError('TOML cannot hold an empty value inside a list.');
+    return v.map(dropNulls);
+  }
+  if (isPlain(v) && !(v instanceof Date)) {
+    const out = Object.create(null) as Record<string, unknown>;
+    for (const [k, x] of Object.entries(v)) if (x !== null && x !== undefined) Object.defineProperty(out, k, { value: dropNulls(x), enumerable: true, writable: true, configurable: true });
     return out;
   }
   return v;
+}
+
+/** Dates (from TOML or YAML) become ISO text, so XML and CSV never see a Date object. Other odd values become plain data. */
+function plain(v: unknown): unknown {
+  if (v instanceof Date) return v.toISOString();
+  if (Array.isArray(v)) return v.map(plain);
+  if (isPlain(v)) {
+    const out = Object.create(null) as Record<string, unknown>;
+    for (const [k, x] of Object.entries(v)) Object.defineProperty(out, k, { value: plain(x), enumerable: true, writable: true, configurable: true });
+    return out;
+  }
+  return v;
+}
+
+const NAME_RULE = 'XML element and attribute names must start with a letter and use only letters, digits, dots, dashes and underscores.';
+
+/** Every key becomes an element or attribute name, so each has to be a valid one. */
+function checkXmlNames(v: unknown, o: DataOptions): void {
+  if (Array.isArray(v)) { v.forEach((x) => checkXmlNames(x, o)); return; }
+  if (!isPlain(v)) return;
+  for (const [k, x] of Object.entries(v)) {
+    if (k === '#text') { if (isPlain(x) || Array.isArray(x)) throw new DataError(NAME_RULE); continue; }
+    if (o.attributes && k.startsWith('@_')) {
+      if (!XML_NAME.test(k.slice(2)) || (x !== null && typeof x === 'object')) throw new DataError(NAME_RULE);
+      continue;
+    }
+    if (!XML_NAME.test(k)) throw new DataError(NAME_RULE);
+    checkXmlNames(x, o);
+  }
 }
 
 /** Writes plain data in the given format. */
@@ -152,11 +185,13 @@ export function stringifyData(format: DataFormat, value: unknown, o: DataOptions
       if (!isPlain(value)) throw new DataError('TOML needs an object at the top level, like {"name": "value"}. A list or a single value cannot be written as TOML.');
       try { return stringifyToml(dropNulls(value) as Record<string, unknown>).trimEnd(); } catch (e) { throw new DataError(`Could not write TOML: ${(e as Error).message}`); }
     case 'xml': {
+      value = plain(value);
       const root = o.root.trim();
       if (!XML_NAME.test(root)) throw new DataError('The root element name must start with a letter and use only letters, digits, dots, dashes and underscores.');
       const keys = isPlain(value) ? Object.keys(value) : [];
       const single = keys.length === 1 && XML_NAME.test(keys[0]) && !keys[0].startsWith('@_') && !Array.isArray((value as Record<string, unknown>)[keys[0]]);
       const doc = single ? value : { [root]: Array.isArray(value) ? { item: value } : value ?? '' };
+      checkXmlNames(doc, o);
       try {
         const b = new XMLBuilder({ ignoreAttributes: !o.attributes, attributeNamePrefix: '@_', format: true, indentBy: o.indent === 0 ? '\t' : ' '.repeat(o.indent), suppressEmptyNode: true });
         return String(b.build(doc)).trimEnd();
@@ -175,12 +210,13 @@ export function convertData(from: DataFormat, to: DataFormat, text: string, o: D
 
 /** A best guess at the format of pasted text, or null when nothing fits. */
 export function detectFormat(text: string): DataFormat | null {
+  if (text.length > MAX_INPUT) return null;
   const t = text.trim();
   if (!t) return null;
   if (/^[[{]/.test(t)) { try { JSON.parse(t); return 'json'; } catch { /* maybe TOML table header */ } }
   if (/^<[?!A-Za-z]/.test(t)) return 'xml';
   if (/^\[[\w.-]+\]\s*$/m.test(t) || /^[\w.-]+\s*=\s*\S/m.test(t)) return 'toml';
-  if (/^---\s*$/m.test(t) || /^[\w"'-][^\n:]*:(\s|$)/m.test(t) || /^\s*-\s+\S/m.test(t)) return 'yaml';
+  if (/^---\s*$/m.test(t) || /^[\w"'-][^\n:]*:(\s|$)/m.test(t) || /^[ \t]*-[ \t]+\S/m.test(t)) return 'yaml';
   const first = t.split(/\r?\n/)[0];
   if (/[,;\t|]/.test(first)) return 'csv';
   try { JSON.parse(t); return 'json'; } catch { return null; }

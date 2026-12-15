@@ -19,4 +19,6 @@ export const dict: Dict = {
   'CSV needs a list of objects, like [{"a":1},{"a":2}], or a list of lists.': 'CSV necesita una lista de objetos, como [{"a":1},{"a":2}], o una lista de listas.',
   'TOML needs an object at the top level, like {"name": "value"}. A list or a single value cannot be written as TOML.': 'TOML necesita un objeto en el nivel superior, como {"name": "value"}. Una lista o un valor suelto no se puede escribir como TOML.',
   'The root element name must start with a letter and use only letters, digits, dots, dashes and underscores.': 'El nombre del elemento raíz debe empezar por una letra y usar solo letras, dígitos, puntos, guiones y guiones bajos.',
+  'XML element and attribute names must start with a letter and use only letters, digits, dots, dashes and underscores.': 'Los nombres de elementos y atributos XML deben empezar con una letra y usar solo letras, dígitos, puntos, guiones y guiones bajos.',
+  'TOML cannot hold an empty value inside a list.': 'TOML no admite un valor vacío dentro de una lista.',
 };

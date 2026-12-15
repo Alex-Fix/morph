@@ -69,6 +69,49 @@ describe('data converter', () => {
     expect(convertData('json', 'json', '{"a":1}', { ...O, indent: 0 })).toBe('{\n\t"a": 1\n}');
   });
 
+  it('leaves the XML declaration and processing instructions out of the data', () => {
+    expect(parseData('xml', '<?xml version="1.0" encoding="UTF-8"?><?pi x?><a>1</a>', O)).toEqual({ a: 1 });
+  });
+
+  it('keeps zero-padded, hex and exponent values as text when reading XML', () => {
+    expect(parseData('xml', '<a><zip>00501</zip><h>0x10</h><e>1e3</e><n>12</n></a>', O)).toEqual({ a: { zip: '00501', h: '0x10', e: '1e3', n: 12 } });
+  });
+
+  it('refuses keys that cannot be XML names instead of writing broken markup', () => {
+    expect(() => stringifyData('xml', [{ 'first name': 1 }], O)).toThrow(/must start with a letter/);
+    expect(() => stringifyData('xml', { a: { 'x><evil/><y': 1 } }, O)).toThrow(DataError);
+    expect(() => stringifyData('xml', { a: { '@_x"><evil/>': '1' } }, O)).toThrow(DataError);
+    expect(() => stringifyData('xml', { a: { '@_x': { y: 1 } } }, O)).toThrow(DataError);
+    expect(() => stringifyData('xml', { a: { '@_x': '1' } }, { ...O, attributes: false })).toThrow(DataError);
+    expect(stringifyData('xml', { a: { '@_x': '1', '#text': 'hi' } }, O)).toBe('<a x="1">hi</a>');
+  });
+
+  it('writes dates as ISO text in XML and CSV, and keeps TOML dates as dates', () => {
+    const v = parseData('toml', 'when = 1979-05-27T07:32:00Z\nd = 1979-05-27', O) as Record<string, unknown>;
+    expect(stringifyData('csv', [v], O)).toBe('when,d\n1979-05-27T07:32:00.000Z,1979-05-27');
+    expect(stringifyData('xml', v, { ...O, root: 'r' })).toContain('<when>1979-05-27T07:32:00.000Z</when>');
+    expect(stringifyData('toml', v, O)).toContain('when = 1979-05-27T07:32:00.000Z');
+  });
+
+  it('does not lose a __proto__ key and refuses nulls inside TOML lists', () => {
+    const v = JSON.parse('{"__proto__": {"x": 1}, "a": 1}') as unknown;
+    expect(stringifyData('toml', v, O)).toContain('[__proto__]');
+    expect(({} as { x?: number }).x).toBeUndefined();
+    expect(() => stringifyData('toml', { a: [1, null, 2] }, O)).toThrow(/empty value inside a list/);
+  });
+
+  it('tells an undefined alias from an alias bomb', () => {
+    expect(() => parseData('yaml', 'a: *nope', O)).toThrow(/Unresolved alias/);
+  });
+
+  it('guesses the format quickly even for whitespace-heavy or huge text', () => {
+    const t = performance.now();
+    expect(detectFormat('a' + '\n'.repeat(100_000) + 'x')).not.toBeUndefined();
+    expect(detectFormat(' \n'.repeat(100_000))).toBeNull();
+    expect(detectFormat('x'.repeat(600_000))).toBeNull();
+    expect(performance.now() - t).toBeLessThan(1500);
+  });
+
   it('guesses the format of pasted text', () => {
     expect(detectFormat('{"a":1}')).toBe('json');
     expect(detectFormat('<a/>')).toBe('xml');

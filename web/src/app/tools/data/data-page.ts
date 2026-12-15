@@ -6,6 +6,8 @@ import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
 import { DataError, DataFormat, DataOptions, DEFAULT_OPTIONS, FILE_EXT, FORMATS, FORMAT_LABEL, convertData, detectFormat } from './data-convert';
 
+/** Texts this long are converted after a short pause instead of on every keystroke. */
+const LARGE = 50_000;
 const SAMPLE = '{\n  "name": "Morph",\n  "private": true,\n  "tools": [\n    { "id": "json", "group": "Data" },\n    { "id": "yaml", "group": "Developer" }\n  ]\n}';
 
 /** Messages that end in a library's own wording: the start is translated, the detail stays as it is. */
@@ -32,6 +34,9 @@ export class DataPage {
   protected readonly from = signal<DataFormat>('json');
   protected readonly to = signal<DataFormat>('yaml');
   protected readonly input = signal(SAMPLE);
+  /** The text being converted: follows the input at once, or after a pause when the text is large and converting is slow. */
+  private readonly applied = signal(SAMPLE);
+  private pending: ReturnType<typeof setTimeout> | undefined;
   protected readonly copied = signal(false);
   protected readonly indent = signal<DataOptions['indent']>(DEFAULT_OPTIONS.indent);
   protected readonly types = signal(DEFAULT_OPTIONS.types);
@@ -44,6 +49,7 @@ export class DataPage {
     const h = this.handoff.take('data');
     if (h) {
       this.input.set(h.text);
+      this.applied.set(h.text);
       const guess = detectFormat(h.text);
       if (guess) this.setFrom(guess);
     }
@@ -54,7 +60,7 @@ export class DataPage {
   }));
 
   protected readonly result = computed(() => {
-    const text = this.input();
+    const text = this.applied();
     if (!text.trim()) return { text: '', error: null as string | null };
     try {
       return { text: convertData(this.from(), this.to(), text, this.options()), error: null as string | null };
@@ -79,14 +85,28 @@ export class DataPage {
   protected readonly usesIndent = computed(() => this.to() !== 'csv' && this.to() !== 'toml');
   protected readonly canDetect = computed(() => { const g = detectFormat(this.input()); return !!g && g !== this.from(); });
 
+  protected onInput(text: string) {
+    this.input.set(text);
+    clearTimeout(this.pending);
+    if (text.length < LARGE) this.applied.set(text);
+    else this.pending = setTimeout(() => this.applied.set(text), 400);
+  }
+
   protected setFrom(f: DataFormat) {
     if (f === this.to()) this.to.set(this.from());
     this.from.set(f);
+    this.fitIndent();
   }
 
   protected setTo(f: DataFormat) {
     if (f === this.from()) this.from.set(this.to());
     this.to.set(f);
+    this.fitIndent();
+  }
+
+  /** YAML cannot be indented with tabs. */
+  private fitIndent() {
+    if (this.to() === 'yaml' && this.indent() === 0) this.indent.set(2);
   }
 
   protected detect() {
@@ -100,7 +120,8 @@ export class DataPage {
     const f = this.from();
     this.from.set(this.to());
     this.to.set(f);
-    if (r.text) this.input.set(r.text);
+    this.fitIndent();
+    if (r.text) { this.input.set(r.text); this.applied.set(r.text); }
   }
 
   protected setIndent(v: string) {

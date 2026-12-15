@@ -21,7 +21,7 @@
       <select [ngModel]="'' + indent()" (ngModelChange)="setIndent($event)">
         <option value="2">{{ i18n.t('2 spaces') }}</option>
         <option value="4">{{ i18n.t('4 spaces') }}</option>
-        <option value="0">{{ i18n.t('Tab') }}</option>
+        @if (to() !== 'yaml') { <option value="0">{{ i18n.t('Tab') }}</option> }
       </select>
     </label>
   }
@@ -55,7 +55,7 @@
   <div class="pane-head"><span>{{ label[from()] }}</span>
     @if (canDetect()) { <button type="button" class="btn" (click)="detect()">{{ i18n.t('Detect format') }}</button> }
   </div>
-  <textarea [attr.aria-label]="i18n.t('{format} input', { format: label[from()] })" spellcheck="false" autocapitalize="off" [ngModel]="input()" (ngModelChange)="input.set($event)"></textarea>
+  <textarea [attr.aria-label]="i18n.t('{format} input', { format: label[from()] })" spellcheck="false" autocapitalize="off" [ngModel]="input()" (ngModelChange)="onInput($event)"></textarea>
 </section>
 
 <section [attr.aria-label]="i18n.t('Result')">

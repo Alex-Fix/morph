@@ -19,4 +19,6 @@ export const dict: Dict = {
   'CSV needs a list of objects, like [{"a":1},{"a":2}], or a list of lists.': 'CSV потрібен список об’єктів, наприклад [{"a":1},{"a":2}], або список списків.',
   'TOML needs an object at the top level, like {"name": "value"}. A list or a single value cannot be written as TOML.': 'TOML потребує об’єкта на верхньому рівні, наприклад {"name": "value"}. Список або одне значення не можна записати як TOML.',
   'The root element name must start with a letter and use only letters, digits, dots, dashes and underscores.': 'Назва кореневого елемента має починатися з літери та містити лише літери, цифри, крапки, дефіси й підкреслення.',
+  'XML element and attribute names must start with a letter and use only letters, digits, dots, dashes and underscores.': 'Імена елементів і атрибутів XML мають починатися з літери й містити лише літери, цифри, крапки, дефіси та підкреслення.',
+  'TOML cannot hold an empty value inside a list.': 'TOML не може містити порожнє значення всередині списку.',
 };
