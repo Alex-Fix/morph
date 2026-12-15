@@ -1,53 +1,53 @@
 <header>
-  <h1>Feedback</h1>
-  <p>Found something broken, or want a tool or feature added? Tell us here. It goes straight to the person who builds Morph.</p>
+  <h1>{{ i18n.t('Feedback') }}</h1>
+  <p>{{ i18n.t('Found something broken, or want a tool or feature added? Tell us here. It goes straight to the person who builds Morph.') }}</p>
 </header>
 
 @if (sent()) {
   <section class="card done" role="status">
-    <h2 id="done-h" tabindex="-1">Thank you, it was sent.</h2>
-    <p>We read every message. If you left a way to reach you, we may follow up.</p>
+    <h2 id="done-h" tabindex="-1">{{ i18n.t('Thank you, it was sent.') }}</h2>
+    <p>{{ i18n.t('We read every message. If you left a way to reach you, we may follow up.') }}</p>
     <div class="actions">
-      <button type="button" class="btn" (click)="another()">Send another</button>
-      <a class="btn" routerLink="/">Back to all tools</a>
+      <button type="button" class="btn" (click)="another()">{{ i18n.t('Send another') }}</button>
+      <a class="btn" routerLink="/">{{ i18n.t('Back to all tools') }}</a>
     </div>
   </section>
 } @else {
-  <form class="card" (ngSubmit)="submit()" aria-label="Send feedback">
-    <div class="segmented" role="group" aria-label="Type of feedback">
-      <button type="button" [attr.aria-pressed]="kind() === 'bug'" (click)="setKind('bug')">Report a bug</button>
-      <button type="button" [attr.aria-pressed]="kind() === 'feature'" (click)="setKind('feature')">Request a feature</button>
+  <form class="card" (ngSubmit)="submit()" [attr.aria-label]="i18n.t('Send feedback')">
+    <div class="segmented" role="group" [attr.aria-label]="i18n.t('Type of feedback')">
+      <button type="button" [attr.aria-pressed]="kind() === 'bug'" (click)="setKind('bug')">{{ i18n.t('Report a bug') }}</button>
+      <button type="button" [attr.aria-pressed]="kind() === 'feature'" (click)="setKind('feature')">{{ i18n.t('Request a feature') }}</button>
     </div>
 
     <label class="field">
-      <span>{{ kind() === 'bug' ? 'What went wrong?' : 'What would you like?' }}</span>
-      <textarea name="message" [ngModel]="message()" (ngModelChange)="message.set($event)" [placeholder]="placeholder()"
+      <span>{{ i18n.t(kind() === 'bug' ? 'What went wrong?' : 'What would you like?') }}</span>
+      <textarea name="message" [ngModel]="message()" (ngModelChange)="message.set($event)" [placeholder]="i18n.t(placeholder())"
         [attr.maxlength]="max" rows="7" required aria-describedby="msg-help"></textarea>
     </label>
-    <p id="msg-help" class="hint num">{{ left() }} characters left. Write at least 10 characters to enable Send. Do not include passwords or private data.</p>
+    <p id="msg-help" class="hint num">{{ i18n.t('{n} characters left. Write at least 10 characters to enable Send. Do not include passwords or private data.', { n: left() }) }}</p>
 
     <label class="field">
-      <span>E-mail or other way to reach you (optional)</span>
+      <span>{{ i18n.t('E-mail or other way to reach you (optional)') }}</span>
       <input type="text" name="contact" [ngModel]="contact()" (ngModelChange)="contact.set($event)" autocomplete="email"
         [attr.maxlength]="maxContact" aria-describedby="contact-help" />
     </label>
-    <p id="contact-help" class="hint">Only used to reply to this message. Leave it empty to stay anonymous.</p>
+    <p id="contact-help" class="hint">{{ i18n.t('Only used to reply to this message. Leave it empty to stay anonymous.') }}</p>
 
     <!-- Trap for simple bots. People never see or reach it. -->
     <div class="trap" inert>
-      <label>Company site <input type="text" name="hp_company_site" tabindex="-1" autocomplete="off" [ngModel]="trap()" (ngModelChange)="trap.set($event)" /></label>
+      <label>{{ i18n.t('Company site') }} <input type="text" name="hp_company_site" tabindex="-1" autocomplete="off" [ngModel]="trap()" (ngModelChange)="trap.set($event)" /></label>
     </div>
 
-    @if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
+    @if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 
-    @if (!offline.online()) { <p class="hint" role="status">You are offline. Feedback needs a connection; your text stays here until you are back online.</p> }
+    @if (!offline.online()) { <p class="hint" role="status">{{ i18n.t('You are offline. Feedback needs a connection; your text stays here until you are back online.') }}</p> }
     <div class="actions">
-      <button type="submit" class="btn primary" [disabled]="busy() || !ready() || !offline.online()">{{ busy() ? 'Sending…' : 'Send' }}</button>
+      <button type="submit" class="btn primary" [disabled]="busy() || !ready() || !offline.online()">{{ i18n.t(busy() ? 'Sending…' : 'Send') }}</button>
     </div>
   </form>
 
   <section class="card" aria-labelledby="what">
-    <h2 id="what">What is sent</h2>
-    <p>Only what you type here, plus the Morph version and the page you came from (for example "/json"). Your IP address is not stored, and no files or tool inputs are attached. This works even when anonymous statistics are switched off, because you chose to send it. Messages are kept as long as needed to deal with them; ask (using the contact you left) to have yours removed. See <a routerLink="/privacy">Privacy</a>.</p>
+    <h2 id="what">{{ i18n.t('What is sent') }}</h2>
+    <p>@for (p of i18n.rich('Only what you type here, plus the Morph version and the page you came from (for example "/json"). Your IP address is not stored, and no files or tool inputs are attached. This works even when anonymous statistics are switched off, because you chose to send it. Messages are kept as long as needed to deal with them; ask (using the contact you left) to have yours removed. See [Privacy].'); track $index) { @if (p.link) {<a routerLink="/privacy">{{ p.text }}</a>} @else {<ng-container>{{ p.text }}</ng-container>} }</p>
   </section>
 }

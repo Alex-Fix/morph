@@ -1,0 +1,32 @@
+type Dict = Readonly<Record<string, string>>;
+
+/** feedback: English text -> translation. */
+export const feedback: Dict = {
+  'Feedback': 'Відгуки',
+  'Found something broken, or want a tool or feature added? Tell us here. It goes straight to the person who builds Morph.': 'Щось не працює або хочете новий інструмент чи функцію? Напишіть тут. Це йде просто до людини, яка створює Morph.',
+  'Thank you, it was sent.': 'Дякуємо, надіслано.',
+  'We read every message. If you left a way to reach you, we may follow up.': 'Ми читаємо кожне повідомлення. Якщо ви залишили спосіб зв’язку, ми можемо відповісти.',
+  'Send another': 'Надіслати ще одне',
+  'Send feedback': 'Надіслати відгук',
+  'Type of feedback': 'Тип відгуку',
+  'Report a bug': 'Повідомити про помилку',
+  'Request a feature': 'Попросити про функцію',
+  'What went wrong?': 'Що пішло не так?',
+  'What would you like?': 'Чого б ви хотіли?',
+  'What did you do, what did you expect, and what happened instead? Which browser and device?': 'Що ви зробили, чого очікували і що сталося натомість? Який браузер і пристрій?',
+  'What would you like Morph to do, and what would you use it for?': 'Що мав би робити Morph і для чого ви б це використовували?',
+  '{n} characters left. Write at least 10 characters to enable Send. Do not include passwords or private data.': 'Залишилося символів: {n}. Напишіть щонайменше 10 символів, щоб увімкнути «Надіслати». Не вказуйте паролів чи приватних даних.',
+  'E-mail or other way to reach you (optional)': 'Електронна пошта чи інший спосіб зв’язку (необов’язково)',
+  'Only used to reply to this message. Leave it empty to stay anonymous.': 'Використовується лише для відповіді на це повідомлення. Залиште порожнім, щоб лишитися анонімним.',
+  'Company site': 'Сайт компанії',
+  'Please remove special control or text-direction characters.': 'Приберіть спеціальні керівні символи або символи напрямку тексту.',
+  'You have sent a few messages already. Please try again in an hour.': 'Ви вже надіслали кілька повідомлень. Спробуйте ще раз за годину.',
+  'The server could not accept this text. Please check it and try again.': 'Сервер не зміг прийняти цей текст. Перевірте його й спробуйте ще раз.',
+  'Could not send right now. Your text is still here, so you can try again in a moment.': 'Зараз надіслати не вдалося. Текст досі тут, тож можна спробувати за мить.',
+  'Could not reach the server. Check your connection; your text is still here.': 'Не вдалося зв’язатися із сервером. Перевірте з’єднання; текст досі тут.',
+  'You are offline. Feedback needs a connection; your text stays here until you are back online.': 'Ви офлайн. Для відгуку потрібне з’єднання; текст залишається тут, доки ви не будете онлайн.',
+  'Sending…': 'Надсилання…',
+  'Send': 'Надіслати',
+  'What is sent': 'Що надсилається',
+  'Only what you type here, plus the Morph version and the page you came from (for example "/json"). Your IP address is not stored, and no files or tool inputs are attached. This works even when anonymous statistics are switched off, because you chose to send it. Messages are kept as long as needed to deal with them; ask (using the contact you left) to have yours removed. See [Privacy].': 'Лише те, що ви тут напишете, плюс версія Morph і сторінка, з якої ви прийшли (наприклад, «/json»). Вашу IP-адресу не зберігають, а файли чи вхідні дані інструментів не додаються. Це працює навіть коли анонімну статистику вимкнено, бо ви самі вирішили надіслати. Повідомлення зберігають стільки, скільки потрібно, щоб ними зайнятися; попросіть (через залишений контакт) видалити своє. Див. [Конфіденційність].',
+};

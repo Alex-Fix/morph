@@ -1,0 +1,32 @@
+type Dict = Readonly<Record<string, string>>;
+
+/** feedback: English text -> translation. */
+export const feedback: Dict = {
+  'Feedback': 'Opinie',
+  'Found something broken, or want a tool or feature added? Tell us here. It goes straight to the person who builds Morph.': 'Coś nie działa albo chcesz nowe narzędzie lub funkcję? Napisz tutaj. Trafia to prosto do osoby, która tworzy Morph.',
+  'Thank you, it was sent.': 'Dziękujemy, wysłano.',
+  'We read every message. If you left a way to reach you, we may follow up.': 'Czytamy każdą wiadomość. Jeśli zostawiłeś(-aś) sposób kontaktu, możemy się odezwać.',
+  'Send another': 'Wyślij kolejną',
+  'Send feedback': 'Wyślij opinię',
+  'Type of feedback': 'Rodzaj opinii',
+  'Report a bug': 'Zgłoś błąd',
+  'Request a feature': 'Poproś o funkcję',
+  'What went wrong?': 'Co poszło nie tak?',
+  'What would you like?': 'Czego byś chciał(a)?',
+  'What did you do, what did you expect, and what happened instead? Which browser and device?': 'Co zrobiłeś(-aś), czego oczekiwałeś(-aś) i co stało się zamiast tego? Jaka przeglądarka i urządzenie?',
+  'What would you like Morph to do, and what would you use it for?': 'Co miałby robić Morph i do czego byś tego używał(a)?',
+  '{n} characters left. Write at least 10 characters to enable Send. Do not include passwords or private data.': 'Pozostało znaków: {n}. Napisz co najmniej 10 znaków, aby włączyć Wyślij. Nie podawaj haseł ani danych prywatnych.',
+  'E-mail or other way to reach you (optional)': 'E-mail lub inny sposób kontaktu (opcjonalnie)',
+  'Only used to reply to this message. Leave it empty to stay anonymous.': 'Używane tylko do odpowiedzi na tę wiadomość. Zostaw puste, aby pozostać anonimowym.',
+  'Company site': 'Strona firmy',
+  'Please remove special control or text-direction characters.': 'Usuń specjalne znaki sterujące lub kierunku tekstu.',
+  'You have sent a few messages already. Please try again in an hour.': 'Wysłano już kilka wiadomości. Spróbuj ponownie za godzinę.',
+  'The server could not accept this text. Please check it and try again.': 'Serwer nie mógł przyjąć tego tekstu. Sprawdź go i spróbuj ponownie.',
+  'Could not send right now. Your text is still here, so you can try again in a moment.': 'Nie można teraz wysłać. Tekst nadal tu jest, więc możesz spróbować za chwilę.',
+  'Could not reach the server. Check your connection; your text is still here.': 'Nie można połączyć się z serwerem. Sprawdź połączenie; tekst nadal tu jest.',
+  'You are offline. Feedback needs a connection; your text stays here until you are back online.': 'Jesteś offline. Opinie wymagają połączenia; tekst zostaje tutaj do powrotu online.',
+  'Sending…': 'Wysyłanie…',
+  'Send': 'Wyślij',
+  'What is sent': 'Co jest wysyłane',
+  'Only what you type here, plus the Morph version and the page you came from (for example "/json"). Your IP address is not stored, and no files or tool inputs are attached. This works even when anonymous statistics are switched off, because you chose to send it. Messages are kept as long as needed to deal with them; ask (using the contact you left) to have yours removed. See [Privacy].': 'Tylko to, co tu wpiszesz, oraz wersja Morph i strona, z której przychodzisz (na przykład „/json”). Twój adres IP nie jest zapisywany, a pliki ani dane z narzędzi nie są dołączane. Działa to także przy wyłączonych anonimowych statystykach, bo sam(a) zdecydowałeś(-aś) o wysłaniu. Wiadomości są przechowywane tak długo, jak trzeba, by się nimi zająć; poproś (przez zostawiony kontakt) o usunięcie swojej. Zobacz [Prywatność].',
+};

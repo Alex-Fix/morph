@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { I18n } from '../../core/i18n/i18n.service';
 import { SettingsBackupCard } from '../../core/settings/settings-backup-card';
 import { StatsToggle } from '../../core/stats/stats-toggle';
 
@@ -23,5 +24,6 @@ export const STATS_FIELDS: readonly { name: string; what: string }[] = [
   styleUrl: './privacy-page.scss',
 })
 export class PrivacyPage {
+  protected readonly i18n = inject(I18n);
   protected readonly fields = STATS_FIELDS;
 }

@@ -1,56 +1,56 @@
 <header>
-  <h1>Privacy</h1>
-  <p>Morph works on your files in your browser. They are never uploaded.</p>
+  <h1>{{ i18n.t('Privacy') }}</h1>
+  <p>{{ i18n.t('Morph works on your files in your browser. They are never uploaded.') }}</p>
 </header>
 
-<section class="card" aria-label="Statistics setting">
+<section class="card" [attr.aria-label]="i18n.t('Statistics setting')">
   <app-stats-toggle />
 </section>
 
 <section class="card" aria-labelledby="never">
-  <h2 id="never">What never leaves your device</h2>
+  <h2 id="never">{{ i18n.t('What never leaves your device') }}</h2>
   <ul>
-    <li>Your files, their contents and their names.</li>
-    <li>Anything you type or paste into a tool, such as JSON or CSV text. The one exception is the <a routerLink="/feedback">feedback form</a>, which sends only what you choose to write there.</li>
-    <li>Your IP address is not stored. The server uses it in memory only, to limit abuse.</li>
-    <li>No accounts, no advertising, no third-party trackers or analytics scripts.</li>
-    <li>The saved copy of Morph used for <a routerLink="/offline">offline use</a>. It is stored in this browser only and can be removed on that page.</li>
-    <li>Your favorite tools, recently used tools and theme. They are kept in this browser only, and clearing this site's data removes them.</li>
+    <li>{{ i18n.t('Your files, their contents and their names.') }}</li>
+    <li>@for (p of i18n.rich('Anything you type or paste into a tool, such as JSON or CSV text. The one exception is the [feedback form], which sends only what you choose to write there.'); track $index) { @if (p.link) {<a routerLink="/feedback">{{ p.text }}</a>} @else {<ng-container>{{ p.text }}</ng-container>} }</li>
+    <li>{{ i18n.t('Your IP address is not stored. The server uses it in memory only, to limit abuse.') }}</li>
+    <li>{{ i18n.t('No accounts, no advertising, no third-party trackers or analytics scripts.') }}</li>
+    <li>@for (p of i18n.rich('The saved copy of Morph used for [offline use]. It is stored in this browser only and can be removed on that page.'); track $index) { @if (p.link) {<a routerLink="/offline">{{ p.text }}</a>} @else {<ng-container>{{ p.text }}</ng-container>} }</li>
+    <li>{{ i18n.t('Your favorite tools, recently used tools and theme. They are kept in this browser only, and clearing this site\'s data removes them.') }}</li>
   </ul>
 </section>
 
 <section class="card" aria-labelledby="sent">
-  <h2 id="sent">What we do send when statistics are on</h2>
-  <p>After each conversion, Morph queues a small event and sends it to our server in batches. If you are offline it waits until you are back online. That is everything:</p>
+  <h2 id="sent">{{ i18n.t('What we do send when statistics are on') }}</h2>
+  <p>{{ i18n.t('After each conversion, Morph queues a small event and sends it to our server in batches. If you are offline it waits until you are back online. That is everything:') }}</p>
   <dl>
     @for (f of fields; track f.name) {
-      <dt>{{ f.name }}</dt>
-      <dd>{{ f.what }}</dd>
+      <dt>{{ i18n.t(f.name) }}</dt>
+      <dd>{{ i18n.t(f.what) }}</dd>
     }
   </dl>
-  <p>Error messages are cleaned in your browser first (paths, file names, links, e-mail addresses and quoted text are removed), and the server rejects anything that still looks like content.</p>
+  <p>{{ i18n.t('Error messages are cleaned in your browser first (paths, file names, links, e-mail addresses and quoted text are removed), and the server rejects anything that still looks like content.') }}</p>
 </section>
 
 <section class="card" aria-labelledby="use">
-  <h2 id="use">Why, and how long</h2>
-  <p>We use the numbers to see which tools people use, where conversions fail and how big the files are, so we can improve Morph. Events are only looked at in aggregate. Events are kept for 13 months after they reach the server, and a daily job then deletes older ones. Switching statistics off also deletes your install ID on this device, so new events can no longer be linked to earlier ones.</p>
+  <h2 id="use">{{ i18n.t('Why, and how long') }}</h2>
+  <p>{{ i18n.t('We use the numbers to see which tools people use, where conversions fail and how big the files are, so we can improve Morph. Events are only looked at in aggregate. Events are kept for 13 months after they reach the server, and a daily job then deletes older ones. Switching statistics off also deletes your install ID on this device, so new events can no longer be linked to earlier ones.') }}</p>
 </section>
 
 <section class="card" aria-labelledby="fb">
-  <h2 id="fb">If you send feedback</h2>
-  <p>The <a routerLink="/feedback">feedback form</a> stores your message, whether it is a bug or a feature request, the optional contact detail you typed, the Morph version, the page you came from and the time. It does not store your IP address or install ID, and it works whether statistics are on or off. Messages are read by the person who builds Morph and kept as long as needed to deal with them. To have yours removed, say so in a new message with the same contact detail.</p>
+  <h2 id="fb">{{ i18n.t('If you send feedback') }}</h2>
+  <p>@for (p of i18n.rich('The [feedback form] stores your message, whether it is a bug or a feature request, the optional contact detail you typed, the Morph version, the page you came from and the time. It does not store your IP address or install ID, and it works whether statistics are on or off. Messages are read by the person who builds Morph and kept as long as needed to deal with them. To have yours removed, say so in a new message with the same contact detail.'); track $index) { @if (p.link) {<a routerLink="/feedback">{{ p.text }}</a>} @else {<ng-container>{{ p.text }}</ng-container>} }</p>
 </section>
 
 <section class="card" aria-labelledby="control">
-  <h2 id="control">Your control</h2>
-  <p>Switch statistics off above at any time. Morph then stops sending, deletes anything still queued on this device and removes the install ID. Events already received carry no name, account or IP address, and the random install ID that grouped them is gone from this browser. Morph keeps working the same either way. You can also clear this site's data in your browser settings.</p>
+  <h2 id="control">{{ i18n.t('Your control') }}</h2>
+  <p>{{ i18n.t('Switch statistics off above at any time. Morph then stops sending, deletes anything still queued on this device and removes the install ID. Events already received carry no name, account or IP address, and the random install ID that grouped them is gone from this browser. Morph keeps working the same either way. You can also clear this site\'s data in your browser settings.') }}</p>
 </section>
 
 <section class="card" aria-labelledby="backup">
-  <h2 id="backup">Move your settings</h2>
-  <p>Morph remembers a few choices in this browser only: favorites, recently used tools, theme, language and guide progress. Save them to a small file to keep a copy or to move them to another browser or device, and load the file there. The file is created and read on this device and never sent anywhere. It does not contain your install ID or your statistics choice.</p>
+  <h2 id="backup">{{ i18n.t('Move your settings') }}</h2>
+  <p>{{ i18n.t('Morph remembers a few choices in this browser only: favorites, recently used tools, theme, language and guide progress. Save them to a small file to keep a copy or to move them to another browser or device, and load the file there. The file is created and read on this device and never sent anywhere. It does not contain your install ID or your statistics choice.') }}</p>
   <app-settings-backup />
-  <p>Sharing to Morph: if you share a link or text to the installed app, it is sent in the address of one page request to this site (so the site's server log can contain it) and Morph removes it from the address bar at once. Files you drop or open are never part of an address or a request.</p>
+  <p>{{ i18n.t('Sharing to Morph: if you share a link or text to the installed app, it is sent in the address of one page request to this site (so the site\'s server log can contain it) and Morph removes it from the address bar at once. Files you drop or open are never part of an address or a request.') }}</p>
 </section>
 
-<p class="back"><a class="link-target" routerLink="/">Back to all tools</a></p>
+<p class="back"><a class="link-target" routerLink="/">{{ i18n.t('Back to all tools') }}</a></p>

@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { I18n } from '../../core/i18n/i18n.service';
 import { formatBytes } from '../../core/offline/offline';
 import { OfflineService } from '../../core/offline/offline.service';
 import { TOOLS } from '../../core/tools/tool-registry';
@@ -16,6 +17,7 @@ const NEEDS_DOWNLOAD = new Set(['video', 'audio']);
   styleUrl: './offline-page.scss',
 })
 export class OfflinePage {
+  protected readonly i18n = inject(I18n);
   protected readonly offline = inject(OfflineService);
   protected readonly confirmClear = signal<'engine' | 'all' | null>(null);
   protected readonly size = formatBytes;

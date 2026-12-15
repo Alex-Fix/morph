@@ -53,7 +53,7 @@ export class App implements OnInit {
   private readonly doc = inject(DOCUMENT);
   private readonly url = signal(this.router.url);
   /** The page text is translated only on the home and shortcuts pages; screen readers should read the rest as English. */
-  protected readonly contentLang = computed(() => (/^\/(shortcuts)?([?#]|$)/.test(this.url()) ? this.i18n.lang() : 'en'));
+  protected readonly contentLang = computed(() => (/^\/(shortcuts|offline|privacy|feedback|open)?([?#]|$)/.test(this.url()) ? this.i18n.shown() : 'en'));
   protected readonly shortcut = shortcutLabel(typeof navigator === 'undefined' ? '' : navigator.platform);
 
   constructor() {

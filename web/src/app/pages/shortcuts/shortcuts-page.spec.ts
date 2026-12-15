@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DICTS } from '../../core/i18n/dictionaries';
+import { DICTS } from '../../core/i18n/test-dicts';
 import { SHORTCUT_GROUPS, showKeys } from './shortcuts-page';
 
 describe('shortcuts page', () => {
