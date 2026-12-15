@@ -32,6 +32,8 @@ export class LanguagePicker {
     this.i18n.set(v);
     // Each language has its own address, so a change opens the same page there (and keeps what is after the path).
     const loc = this.doc.defaultView?.location;
-    if (loc && langFromPath(loc.pathname) !== (v === 'en' ? null : v)) loc.assign(withLang(loc.pathname, v) + loc.search + loc.hash);
+    if (!loc || langFromPath(loc.pathname) === (v === 'en' ? null : v)) return;
+    const target = withLang(loc.pathname, v);
+    if (target.startsWith('/') && !target.startsWith('//')) loc.assign(target + loc.search + loc.hash);
   }
 }

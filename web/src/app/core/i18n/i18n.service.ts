@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject, signal } from '@angular/core';
 import { LOADERS } from './dictionaries';
-import { LANG_KEY, Lang, RichPart, langFromPath, splitRich, translate } from './i18n';
+import { LANG_KEY, Lang, RichPart, langFromPath, pickLang, splitRich, stripLang, translate } from './i18n';
 
 /** The interface language. Remembered in this browser only (key morph.lang) and never sent anywhere. */
 @Injectable({ providedIn: 'root' })
@@ -48,11 +48,19 @@ export class I18n {
   set(lang: Lang): void {
     this._lang.set(lang);
     void this.load(lang); // the previous texts stay until the new ones have loaded
-    try { localStorage.setItem(LANG_KEY, lang); } catch { /* blocked storage: the choice lasts until the page closes */ }
+    // Kept for the next visit; the session copy still stops a redirect back when permanent storage is blocked.
+    try { localStorage.setItem(LANG_KEY, lang); } catch { /* blocked storage */ }
+    try { sessionStorage.setItem(LANG_KEY, lang); } catch { /* blocked storage */ }
   }
 
-  /** The language in the address (`/pl/...`); the unprefixed site is English. A visitor's stored or browser language moves them to the prefixed address before the app starts (see main.ts). */
+  /** The language in the address (`/pl/...`); the unprefixed site is English, except /open, which is never moved (see `langRedirect`) and follows the visitor's own language. */
   private initial(): Lang {
-    return langFromPath(this.doc.defaultView?.location?.pathname ?? '/') ?? 'en';
+    const loc = this.doc.defaultView?.location;
+    const fromPath = langFromPath(loc?.pathname ?? '/');
+    if (fromPath || !loc || stripLang(loc.pathname) !== '/open') return fromPath ?? 'en';
+    let stored: string | null = null;
+    try { stored = localStorage.getItem(LANG_KEY) ?? sessionStorage.getItem(LANG_KEY); } catch { /* blocked */ }
+    const nav = this.doc.defaultView?.navigator;
+    return pickLang(stored, nav?.languages?.length ? nav.languages : nav?.language ? [nav.language] : []);
   }
 }

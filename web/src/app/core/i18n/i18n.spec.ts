@@ -83,6 +83,17 @@ describe('language addresses', () => {
     expect(baseFor('/uk/csv')).toBe('/uk/');
     expect(baseFor('/csv')).toBe('/');
   });
+  it('never produces a protocol-relative address', () => {
+    expect(stripLang('/pl//evil.com')).toBe('/evil.com');
+    expect(withLang('/pl//evil.com', 'en')).toBe('/evil.com');
+    expect(withLang('//evil.com', 'pl')).toBe('/pl/evil.com');
+    expect(withLang('/\\evil.com', 'en')).toBe('/evil.com');
+    expect(stripLang('')).toBe('/');
+  });
+  it('leaves /open where it is', () => {
+    expect(langRedirect('/open', 'pl', [])).toBeNull();
+    expect(langRedirect('/open', null, ['de'])).toBeNull();
+  });
   it('redirects only unprefixed addresses to a non-English choice', () => {
     expect(langRedirect('/json', 'pl', [])).toBe('/pl/json');
     expect(langRedirect('/', null, ['de-DE'])).toBe('/de/');

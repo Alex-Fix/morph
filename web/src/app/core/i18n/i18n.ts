@@ -54,8 +54,9 @@ export function langFromPath(pathname: string): Lang | null {
 /** The path without its language prefix: `/pl/json` -> `/json`, `/pl` -> `/`. */
 export function stripLang(pathname: string): string {
   const l = langFromPath(pathname);
-  if (!l) return pathname || '/';
-  return pathname.slice(l.length + 1) || '/';
+  const rest = l ? pathname.slice(l.length + 1) : pathname;
+  // One leading slash only: "//host" would be read as another site when used as an address.
+  return '/' + rest.replace(/^[\\/]+/, '');
 }
 
 /** The same page in another language: English has no prefix. */
@@ -74,6 +75,8 @@ export function baseFor(pathname: string): string {
 /** Where to send a first-time visitor on an unprefixed address: the stored choice, else the browser language. Null stays on English. */
 export function langRedirect(pathname: string, stored: string | null, browser: readonly string[]): string | null {
   if (langFromPath(pathname)) return null;
+  // Files opened with the installed app arrive with the launch of this very address; moving elsewhere would lose them.
+  if (stripLang(pathname) === '/open') return null;
   const lang = pickLang(stored, browser);
   return lang === 'en' ? null : withLang(pathname, lang);
 }

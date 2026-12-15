@@ -85,7 +85,7 @@ export class SeoService {
     const origin = this.canonicalOrigin();
     if (!origin) return;
     const path = '/' + url.split(/[?#]/)[0].split('/').filter(Boolean).slice(0, 1).join('/');
-    const known = path === '/' || path === '/privacy' || path === '/feedback' || path === '/guide' || path === '/offline' || path === '/shortcuts' || TOOLS.some((t) => t.ready && path === `/${t.id}`);
+    const known = path === '/' || path === '/privacy' || path === '/feedback' || path === '/guide' || path === '/offline' || path === '/shortcuts' || path === '/open' || TOOLS.some((t) => t.ready && path === `/${t.id}`);
     const shown = known ? path : '/';
     const at = (code: string) => origin + (code === 'en' ? '' : `/${code}`) + (code !== 'en' && shown === '/' ? '/' : shown);
     const href = at(lang);

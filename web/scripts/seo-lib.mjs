@@ -145,7 +145,7 @@ export function renderPage(template, page) {
   const ld = kind === 'home' ? jsonLdHome(tools, site, code, description) : kind === 'tool' ? jsonLdTool(tool, site, code, description) : null;
   const fallback = kind === 'home' ? fallbackHome(tools, description, ui, px) : kind === 'tool' ? fallbackTool(tool, ui, px) : fallbackPage(heading, description, ui, px);
   const codes = ['en', ...(page.langs ?? [])];
-  const alt = (c) => absolute(site, (c === 'en' ? '' : `/${c}`) + (base === '/' ? (c === 'en' ? '/' : '/') : base));
+  const alt = (c) => absolute(site, (c === 'en' ? '' : `/${c}`) + (base === '/' ? '/' : base));
   const alternates = site && page.langs?.length
     ? [...codes.map((c) => `<link rel="alternate" hreflang="${c}" href="${esc(alt(c))}" />`), `<link rel="alternate" hreflang="x-default" href="${esc(alt('en'))}" />`]
     : [];
