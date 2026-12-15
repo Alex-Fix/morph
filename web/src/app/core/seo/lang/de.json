@@ -50,7 +50,7 @@
   },
   "pdf": {
    "name": "PDF zusammenfügen und teilen",
-   "description": "Mehrere PDFs zu einem zusammenfügen oder Seiten und Bereiche in neue Dateien herausziehen."
+   "description": "PDFs zusammenfügen, teilen und umsortieren oder Text extrahieren und Seiten als PNG- oder JPEG-Bilder speichern, alles im Browser."
   },
   "svg": {
    "name": "SVG-Optimierer",

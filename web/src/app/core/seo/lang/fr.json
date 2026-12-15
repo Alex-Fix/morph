@@ -50,7 +50,7 @@
     },
     "pdf": {
       "name": "Fusion et découpage de PDF",
-      "description": "Fusionnez plusieurs PDF en un seul, ou extrayez des pages et des plages vers de nouveaux fichiers."
+      "description": "Fusionnez, divisez et réorganisez des PDF, ou extrayez le texte et enregistrez les pages en images PNG ou JPEG, dans votre navigateur."
     },
     "svg": {
       "name": "Optimiseur SVG",

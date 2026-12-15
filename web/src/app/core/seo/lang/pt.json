@@ -50,7 +50,7 @@
     },
     "pdf": {
       "name": "Unir e dividir PDF",
-      "description": "Una vários PDFs em um só ou extraia páginas e intervalos para novos arquivos."
+      "description": "Una, divida e reordene PDFs, ou extraia o texto e guarde as páginas como imagens PNG ou JPEG, tudo no navegador."
     },
     "svg": {
       "name": "Otimizador de SVG",

@@ -4,6 +4,24 @@ import { RunOptions, ToolAbortedError } from '../../core/tool-runner/tool-runner
 import { PageRange } from './page-ranges';
 import { PdfOutput, Rotation } from './pdf-job';
 import { PDF_RUNNER } from './pdf-runner';
+import { PageImage, Progress, extractText, openPdf, renderPages } from './pdf-reader';
+import { ImageFormat, PageText, selectPages } from './pdf-text';
+import { loadPdfjs } from './pdfjs-loader';
+
+export interface ReadOptions {
+  signal?: AbortSignal;
+  onProgress?: Progress;
+}
+
+export interface TextResult {
+  pages: PageText[];
+  truncated: boolean;
+}
+
+export interface ImagesResult {
+  images: PageImage[];
+  truncated: boolean;
+}
 
 @Injectable()
 export class PdfToolService {
@@ -29,9 +47,52 @@ export class PdfToolService {
     return this.report('organize', file.size, () => this.runner.run({ op: 'organize', file, ranges, rotate, reverse }, options));
   }
 
+  /** Text of the chosen pages (null ranges = all). Runs pdf.js in its own worker; the file never leaves the device. */
+  async text(file: Blob, ranges: PageRange[] | null, options: ReadOptions = {}): Promise<TextResult> {
+    return this.report('text', file.size, () =>
+      this.withDocument(file, async (doc) => {
+        const sel = selectPages(ranges, doc.numPages);
+        return { pages: await extractText(doc, sel.pages, options.onProgress, options.signal), truncated: sel.truncated };
+      }, options.signal), 'txt');
+  }
+
+  /** Each chosen page as an image. `onImage` fires as soon as a page is done. */
+  async images(file: Blob, ranges: PageRange[] | null, format: ImageFormat, scale: number, options: ReadOptions & { onImage?: (img: PageImage) => void } = {}): Promise<ImagesResult> {
+    return this.report('images', file.size, () =>
+      this.withDocument(file, async (doc) => {
+        const sel = selectPages(ranges, doc.numPages);
+        return { images: await renderPages(doc, sel.pages, format, scale, options.onProgress, options.signal, options.onImage), truncated: sel.truncated };
+      }, options.signal), format === 'png' ? 'png' : 'jpg');
+  }
+
+  private async withDocument<T>(file: Blob, work: (doc: import('pdfjs-dist').PDFDocumentProxy) => Promise<T>, signal?: AbortSignal): Promise<T> {
+    if (signal?.aborted) throw new ToolAbortedError();
+    const handle = await loadPdfjs();
+    // Cancel stops the pdf.js worker at once, so a heavy page cannot keep running.
+    const stop = () => handle.dispose();
+    signal?.addEventListener('abort', stop, { once: true });
+    try {
+      if (signal?.aborted) throw new ToolAbortedError();
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (signal?.aborted) throw new ToolAbortedError();
+      const open = await openPdf(handle.pdfjs, bytes);
+      try {
+        return await work(open.doc);
+      } finally {
+        await open.close().catch(() => undefined);
+      }
+    } catch (e) {
+      if (signal?.aborted) throw new ToolAbortedError();
+      throw e;
+    } finally {
+      signal?.removeEventListener('abort', stop);
+      handle.dispose();
+    }
+  }
+
   /** Only tool, converter, extensions and total byte size are reported. */
-  private async report(converter: 'merge' | 'split' | 'organize', sizeBytes: number, run: () => Promise<PdfOutput>) {
-    const base = { tool: 'pdf', converter, inputExt: 'pdf', outputExt: 'pdf', sizeBytes };
+  private async report<T>(converter: 'merge' | 'split' | 'organize' | 'text' | 'images', sizeBytes: number, run: () => Promise<T>, outputExt = 'pdf'): Promise<T> {
+    const base = { tool: 'pdf', converter, inputExt: 'pdf', outputExt, sizeBytes };
     try {
       const out = await run();
       void this.stats.record(base);

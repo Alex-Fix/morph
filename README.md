@@ -14,7 +14,7 @@ Tools are grouped by what you want to do: **Convert**, **Edit**, **Inspect**, **
 | JSON formatter (`/json`) | Pretty-print or minify JSON and catch syntax errors as you type. |
 | CSV viewer and editor (`/csv`) | Open a large CSV as a sortable, searchable table, then edit cells, rows and columns and download it. |
 | Image converter (`/image`) | Convert between PNG, JPEG and WebP, right in your browser. |
-| PDF merge & split (`/pdf`) | Merge several PDFs into one, or pull pages and ranges out into new files. |
+| PDF merge & split (`/pdf`) | Merge, split and reorder PDFs, or extract the text and save pages as PNG or JPEG images. All in your browser. |
 | SVG optimizer (`/svg`) | Make an SVG file smaller by removing editor data, comments and extra digits, and compare it with the original. |
 | Batch image converter (`/batch`) | Convert and shrink many images at once, then download them together as one ZIP file. |
 | Markdown editor (`/markdown`) | Write Markdown with a live preview and a toolbar (bold, lists, tasks, tables, code), copy or download as .md or sanitized HTML, and convert HTML (or a pasted web page) back to Markdown. |
@@ -139,6 +139,7 @@ Read feedback in the Grafana dashboard's last panel, or `SELECT * FROM feedback 
 - Add a tool in three places: the tool slice, `core/tools/tool-registry.ts` and `app.routes.ts`.
 - Stats must stay content-free. Run the `security-privacy-review` checklist (`.claude/skills`) before changing the stats pipeline, API, file handling or deploy config.
 - The ffmpeg core is served from `/ffmpeg/<core>-<lib>/`. After upgrading `@ffmpeg/*`, update `FFMPEG_CORE_VERSION` and `angular.json`; `npm run check:assets` tells you if they drift.
+- The PDF tool's "Text & images" mode uses `pdfjs-dist` (Apache-2.0, pinned exactly). It is loaded with a dynamic `import()` only when you press Extract or Save, so it is a lazy chunk; its worker is `tools/pdf/pdfjs.worker.ts` (a one-line import of `pdfjs-dist/build/pdf.worker.mjs`), bundled by esbuild and prefetched by the service worker like the other workers. Pages are drawn on a canvas on the main thread (at most 16 million pixels per page, 200 pages per run). Extraction runs on this device only; the usage event is content-free (tool `pdf`, converter `text` or `images`, extension and size). Known limits: pdf.js's wasm decoders (JPEG 2000 images), CMap files and standard-font data are not shipped, so JPEG 2000 images and some non-embedded CJK or standard fonts can render incompletely (text extraction still works); password-protected PDFs are rejected with a message; scanned PDFs have no text layer and OCR is not available.
 - The jq engine for the JSON query tool is served from `/jq/<version>/jq.wasm` (copied from `node_modules/jq-wasm` by `angular.json`, cached lazily by the service worker, immutable in nginx). After upgrading `jq-wasm`, update `JQ_VERSION` in `tools/query/jq-assets.ts` and the `angular.json` output folder; `npm run check:assets` fails when they drift.
 - The app version is `web/package.json`'s `version` (shown in the sidebar and sent with stats).
 - The ffmpeg.wasm build here crashes with VP9 and Opus; WebM uses VP8 and Vorbis.
