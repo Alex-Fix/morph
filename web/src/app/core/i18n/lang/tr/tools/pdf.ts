@@ -40,7 +40,6 @@ export const dict: Dict = {
   'Reverse the page order': 'Sayfa sırasını tersine çevir',
   'One PDF per range': 'Aralık başına bir PDF',
   'Single PDF': 'Tek PDF',
-  '{n} pages available': '{n} sayfa mevcut',
   'Choose or drop a PDF': 'Bir PDF seçin veya bırakın',
   'Choose a PDF': 'PDF seçin',
   'Results': 'Sonuçlar',

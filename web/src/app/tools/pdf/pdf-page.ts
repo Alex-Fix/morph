@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { PdfToolService } from './pdf-tool.service';
@@ -39,6 +40,7 @@ interface PageImageView {
 })
 export class PdfPage {
   private readonly tool = inject(PdfToolService);
+  private readonly doc = inject(DOCUMENT);
   protected readonly i18n = inject(I18n);
   private nextKey = 1;
 
@@ -319,6 +321,7 @@ export class PdfPage {
     if (!src || !this.canRead()) return;
     await this.read(async (ctrl) => {
       const out = await this.tool.text(src.file, this.ranges(), { signal: ctrl.signal, onProgress: (done, total) => this.progress.set({ n: Math.min(done + 1, total), total }) });
+      if (this.abort !== ctrl) return; // a newer run took over while this one was finishing
       this.textPages.set(out.pages);
       this.truncated.set(out.truncated);
       const url = URL.createObjectURL(new Blob([formatDocumentText(out.pages)], { type: 'text/plain;charset=utf-8' }));
@@ -340,6 +343,7 @@ export class PdfPage {
           this.images.update((l) => [...l, { page: img.page, name: imageName(img.page, format), url: URL.createObjectURL(img.blob), blob: img.blob }]);
         },
       });
+      if (this.abort !== ctrl) return;
       this.truncated.set(out.truncated);
     });
   }
@@ -360,6 +364,8 @@ export class PdfPage {
       if (this.abort === ctrl) {
         this.busy.set(false);
         this.progress.set(null);
+        // The button that was pressed is gone, so keyboard focus goes back to the actions.
+        setTimeout(() => this.doc.querySelector<HTMLElement>('.acts .btn')?.focus());
       }
     }
   }

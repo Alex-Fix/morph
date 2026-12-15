@@ -68,14 +68,24 @@ export class PdfToolService {
   private async withDocument<T>(file: Blob, work: (doc: import('pdfjs-dist').PDFDocumentProxy) => Promise<T>, signal?: AbortSignal): Promise<T> {
     if (signal?.aborted) throw new ToolAbortedError();
     const handle = await loadPdfjs();
+    // Cancel stops the pdf.js worker at once, so a heavy page cannot keep running.
+    const stop = () => handle.dispose();
+    signal?.addEventListener('abort', stop, { once: true });
     try {
-      const open = await openPdf(handle.pdfjs, new Uint8Array(await file.arrayBuffer()));
+      if (signal?.aborted) throw new ToolAbortedError();
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (signal?.aborted) throw new ToolAbortedError();
+      const open = await openPdf(handle.pdfjs, bytes);
       try {
         return await work(open.doc);
       } finally {
         await open.close().catch(() => undefined);
       }
+    } catch (e) {
+      if (signal?.aborted) throw new ToolAbortedError();
+      throw e;
     } finally {
+      signal?.removeEventListener('abort', stop);
       handle.dispose();
     }
   }

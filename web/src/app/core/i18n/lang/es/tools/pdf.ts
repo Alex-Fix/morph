@@ -40,7 +40,6 @@ export const dict: Dict = {
   'Reverse the page order': 'Invertir el orden de las páginas',
   'One PDF per range': 'Un PDF por rango',
   'Single PDF': 'PDF único',
-  '{n} pages available': '{n} páginas disponibles',
   'Choose or drop a PDF': 'Elige o suelta un PDF',
   'Choose a PDF': 'Elegir un PDF',
   'Results': 'Resultados',

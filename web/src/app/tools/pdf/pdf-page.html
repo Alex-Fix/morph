@@ -84,7 +84,7 @@
       }
     </section>
     <footer class="status">
-      <span class="num">{{ i18n.t('{n} pages available', { n: s.pages }) }}</span>
+      <span class="num">{{ pagesLabel(s.pages) }}</span>
       @if (mode() === 'text') {
         @if (busy()) {
           <button type="button" class="btn" (click)="cancel()">{{ i18n.t('Cancel') }}</button>

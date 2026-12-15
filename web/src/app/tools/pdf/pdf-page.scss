@@ -9,8 +9,8 @@ h2 { margin: 0 0 8px; font-size: 17px; }
 .btn:focus-visible, .seg button:focus-visible, .icon:focus-visible, .field input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .btn.primary { background: var(--link); border-color: var(--link); color: var(--on-link); font-weight: 600; }
 .err { margin: 0; padding: 12px 16px; border-radius: 12px; background: var(--bad-bg); color: var(--bad-text); font-size: 14px; }
-.seg { display: inline-flex; padding: 2px; border-radius: 10px; background: var(--fill); align-self: flex-start; }
-.seg button { min-height: 44px; min-width: 80px; padding: 0 16px; border: 0; border-radius: 8px; background: transparent; font: 14px var(--font); color: var(--text); cursor: pointer; }
+.seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; padding: 2px; border-radius: 10px; background: var(--fill); align-self: flex-start; }
+.seg button { min-height: 44px; min-width: 0; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; font: 14px var(--font); color: var(--text); cursor: pointer; }
 .seg button.on { background: var(--surface); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
 .drop { min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; border: 2px dashed var(--control-border); border-radius: 18px; background: var(--surface); text-align: center; padding: 16px; }
 .drop.over { border-color: var(--link); background: var(--accent-bg); }
@@ -35,7 +35,7 @@ h2 { margin: 0 0 8px; font-size: 17px; }
 @media (max-width: 560px) { .list li { flex-wrap: wrap; } }
 
 /* Narrow screens: let long file names wrap instead of shrinking to nothing next to the buttons. */
-@media (max-width: 480px) { .name { white-space: normal; overflow-wrap: anywhere; } .list li .name { flex-basis: calc(100% - 60px); } }
+@media (max-width: 480px) { .source { flex-wrap: wrap; } .source .name { flex-basis: 100%; } .name { white-space: normal; overflow-wrap: anywhere; } .list li .name { flex-basis: calc(100% - 60px); } }
 .field.check { flex-direction: row; align-items: center; gap: 8px; min-height: 44px; }
 .opts { display: flex; flex-wrap: wrap; gap: 12px; }
 .acts { display: flex; flex-wrap: wrap; gap: 8px; }
