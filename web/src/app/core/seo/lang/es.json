@@ -136,6 +136,10 @@
      "name": "Imagen Base64 (data URI)",
      "description": "Convierte una imagen en un data URI Base64 con fragmentos HTML y CSS, o pega un data URI para ver la imagen y guardarla."
     },
+    "openapi": {
+     "name": "Visor de OpenAPI",
+     "description": "Explora un documento OpenAPI o Swagger (JSON o YAML): endpoints, parámetros, cuerpos de solicitud y respuesta, esquemas y ejemplos de curl. No se descarga nada."
+    },
     "yaml": {
       "name": "YAML ⇄ JSON",
       "description": "Convierte YAML a JSON y viceversa, con errores claros que señalan la línea."
