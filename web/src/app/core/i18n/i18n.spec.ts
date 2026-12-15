@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TOOLS, GROUPS } from '../tools/tool-registry';
 import { DICTS } from './test-dicts';
-import { LANGS, isLang, pickLang, splitRich, translate } from './i18n';
+import { LANGS, baseFor, isLang, langFromPath, langRedirect, pickLang, splitRich, stripLang, translate, withLang } from './i18n';
 
 const langs = LANGS.filter((l) => l.id !== 'en').map((l) => l.id);
 const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(',');
@@ -59,5 +59,35 @@ describe('splitRich', () => {
     expect(splitRich('Use the [feedback form] now.')).toEqual([{ text: 'Use the ', link: false }, { text: 'feedback form', link: true }, { text: ' now.', link: false }]);
     expect(splitRich('plain')).toEqual([{ text: 'plain', link: false }]);
     expect(splitRich('[a][b]').map((p) => p.link)).toEqual([true, true]);
+  });
+});
+
+describe('language addresses', () => {
+  it('reads and strips the prefix', () => {
+    expect(langFromPath('/pl/json')).toBe('pl');
+    expect(langFromPath('/pl')).toBe('pl');
+    expect(langFromPath('/json')).toBeNull();
+    expect(langFromPath('/en/json')).toBeNull();
+    expect(langFromPath('/plx/json')).toBeNull();
+    expect(langFromPath('/__proto__/x')).toBeNull();
+    expect(stripLang('/pl/json')).toBe('/json');
+    expect(stripLang('/de')).toBe('/');
+    expect(stripLang('/json')).toBe('/json');
+  });
+  it('moves a page to another language', () => {
+    expect(withLang('/json', 'pl')).toBe('/pl/json');
+    expect(withLang('/', 'de')).toBe('/de/');
+    expect(withLang('/pl/json', 'uk')).toBe('/uk/json');
+    expect(withLang('/pl/json', 'en')).toBe('/json');
+    expect(withLang('/pl/', 'en')).toBe('/');
+    expect(baseFor('/uk/csv')).toBe('/uk/');
+    expect(baseFor('/csv')).toBe('/');
+  });
+  it('redirects only unprefixed addresses to a non-English choice', () => {
+    expect(langRedirect('/json', 'pl', [])).toBe('/pl/json');
+    expect(langRedirect('/', null, ['de-DE'])).toBe('/de/');
+    expect(langRedirect('/json', 'en', ['pl'])).toBeNull();
+    expect(langRedirect('/json', null, ['en-US'])).toBeNull();
+    expect(langRedirect('/pl/json', 'de', [])).toBeNull();
   });
 });

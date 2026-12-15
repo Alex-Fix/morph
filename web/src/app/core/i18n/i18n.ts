@@ -44,3 +44,36 @@ export function splitRich(text: string): RichPart[] {
   if (last < text.length) out.push({ text: text.slice(last), link: false });
   return out;
 }
+
+/** The language a path is under (`/pl/json` is Polish), or null for the unprefixed English site. */
+export function langFromPath(pathname: string): Lang | null {
+  const seg = pathname.split('/')[1] ?? '';
+  return seg !== 'en' && isLang(seg) ? seg : null;
+}
+
+/** The path without its language prefix: `/pl/json` -> `/json`, `/pl` -> `/`. */
+export function stripLang(pathname: string): string {
+  const l = langFromPath(pathname);
+  if (!l) return pathname || '/';
+  return pathname.slice(l.length + 1) || '/';
+}
+
+/** The same page in another language: English has no prefix. */
+export function withLang(pathname: string, lang: Lang): string {
+  const bare = stripLang(pathname);
+  if (lang === 'en') return bare;
+  return bare === '/' ? `/${lang}/` : `/${lang}${bare}`;
+}
+
+/** The base path the router works under: `/pl/` for Polish pages, `/` otherwise. */
+export function baseFor(pathname: string): string {
+  const l = langFromPath(pathname);
+  return l ? `/${l}/` : '/';
+}
+
+/** Where to send a first-time visitor on an unprefixed address: the stored choice, else the browser language. Null stays on English. */
+export function langRedirect(pathname: string, stored: string | null, browser: readonly string[]): string | null {
+  if (langFromPath(pathname)) return null;
+  const lang = pickLang(stored, browser);
+  return lang === 'en' ? null : withLang(pathname, lang);
+}

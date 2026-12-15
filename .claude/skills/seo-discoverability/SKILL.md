@@ -15,6 +15,7 @@ Morph is a client-rendered app. Crawlers and AI agents that do not run JavaScrip
   - `index.html` (home) with `WebSite`, `WebApplication` and an `ItemList` of all tools.
   - `sitemap.xml`, `robots.txt` (with the Sitemap line), `llms.txt` and `llms-full.txt`.
 - `SITE_URL` (environment variable, no trailing slash) is the public origin. Without it the build still works but writes no canonical URLs, sitemap or absolute Open Graph URLs, and prints a warning. Set it in the deploy build.
+- Translated pages: `web/src/app/core/seo/lang/<code>.json` holds each language's titles, descriptions and tool names/descriptions; the build writes `/<code>/...` pages with hreflang alternates and the sitemap lists them. When you add a tool, add its entry to every language file (a spec fails otherwise).
 - At runtime `core/seo/seo.service.ts` keeps title, description, canonical and Open Graph tags correct while the user navigates, using the same wording as the build script (a unit test checks they agree).
 - Hosting must serve `/<id>` from `/<id>/index.html` and fall back to `/index.html` for unknown paths (`try_files $uri $uri/index.html /index.html`).
 

@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject, signal } from '@angular/core';
 import { LOADERS } from './dictionaries';
-import { LANG_KEY, Lang, RichPart, pickLang, splitRich, translate } from './i18n';
+import { LANG_KEY, Lang, RichPart, langFromPath, splitRich, translate } from './i18n';
 
 /** The interface language. Remembered in this browser only (key morph.lang) and never sent anywhere. */
 @Injectable({ providedIn: 'root' })
@@ -51,10 +51,8 @@ export class I18n {
     try { localStorage.setItem(LANG_KEY, lang); } catch { /* blocked storage: the choice lasts until the page closes */ }
   }
 
+  /** The language in the address (`/pl/...`); the unprefixed site is English. A visitor's stored or browser language moves them to the prefixed address before the app starts (see main.ts). */
   private initial(): Lang {
-    let stored: string | null = null;
-    try { stored = localStorage.getItem(LANG_KEY); } catch { /* blocked */ }
-    const nav = this.doc.defaultView?.navigator;
-    return pickLang(stored, nav?.languages?.length ? nav.languages : nav?.language ? [nav.language] : []);
+    return langFromPath(this.doc.defaultView?.location?.pathname ?? '/') ?? 'en';
   }
 }

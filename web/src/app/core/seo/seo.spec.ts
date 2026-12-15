@@ -3,9 +3,11 @@ import * as lib from '../../../../scripts/seo-lib.mjs';
 import { TOOLS } from '../tools/tool-registry';
 import { HOME_DESCRIPTION, HOME_TITLE, FEEDBACK_DESCRIPTION, FEEDBACK_TITLE, GUIDE_DESCRIPTION, GUIDE_TITLE, OFFLINE_DESCRIPTION, OFFLINE_TITLE, SHORTCUTS_DESCRIPTION, SHORTCUTS_TITLE, PRIVACY_DESCRIPTION, PRIVACY_TITLE, seoDescription, seoTitle } from './seo-text';
 import { pageMeta } from './seo.service';
+import { LANGS } from '../i18n/i18n';
+import { DICTS } from '../i18n/test-dicts';
 
 // The tests run from web/. node:fs is loaded dynamically so the browser tsconfig needs no node types.
-type Fs = { readFileSync(p: string, enc?: string): any; existsSync(p: string): boolean };
+type Fs = { readFileSync(p: string, enc?: string): any; existsSync(p: string): boolean; readdirSync(p: string): any };
 let fs: Fs;
 let template = '';
 let tools: lib.SeoTool[] = [];
@@ -208,17 +210,65 @@ describe('SeoService', () => {
     try {
       TestBed.resetTestingModule();
       const seo = TestBed.inject(SeoService);
-      seo.apply('/pdf?x=1#top');
+      await seo.apply('/pdf?x=1#top');
       const meta = (sel: string) => document.querySelector<HTMLMetaElement>(sel)?.content;
       expect(meta('meta[name="description"]')).toContain('Merge several PDFs');
       expect(meta('meta[property="og:title"]')).toBe(seoTitle('PDF merge & split'));
       expect(meta('meta[property="og:url"]')).toBe('https://morph.example/pdf');
       expect(document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!.href).toBe('https://morph.example/pdf');
-      seo.apply('/who-knows');
+      expect(document.querySelectorAll('link[rel="alternate"][hreflang]').length).toBe(5);
+      expect(document.querySelector<HTMLLinkElement>('link[hreflang="pl"]')!.href).toBe('https://morph.example/pl/pdf');
+      expect(document.querySelector<HTMLLinkElement>('link[hreflang="x-default"]')!.href).toBe('https://morph.example/pdf');
+      await seo.apply('/who-knows');
       expect(document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!.href).toBe('https://morph.example/');
       expect(meta('meta[property="og:title"]')).toBe(HOME_TITLE);
     } finally {
       link.remove();
     }
+  });
+});
+
+describe('translated SEO texts', () => {
+  const dir = 'src/app/core/seo/lang';
+  const files = () => (fs.readdirSync(dir) as string[]).filter((f) => f.endsWith('.json')).sort();
+  it('exist for every language the app offers', () => {
+    expect(files().map((f) => f.slice(0, -5))).toEqual(LANGS.filter((l) => l.id !== 'en').map((l) => l.id).sort());
+  });
+  it('cover every tool and page, with sensible lengths, and agree with the interface dictionaries', () => {
+    for (const f of files()) {
+      const code = f.slice(0, -5) as 'pl' | 'uk' | 'de';
+      const d = JSON.parse(read(`${dir}/${f}`)) as import('./seo-lang').SeoLangData;
+      expect(Object.keys(d.tools).sort(), code).toEqual(TOOLS.filter((t) => t.ready).map((t) => t.id).sort());
+      for (const t of TOOLS.filter((x) => x.ready)) {
+        expect(d.tools[t.id].name, `${code} ${t.id}`).toBe(DICTS[code]![t.name]);
+        expect(d.tools[t.id].description.length, `${code} ${t.id}`).toBeGreaterThan(20);
+        const m = pageMeta(`/${t.id}`, d);
+        expect(m.title.length, m.title).toBeLessThanOrEqual(75);
+        expect(m.description.length, m.description).toBeLessThanOrEqual(240);
+      }
+      for (const k of ['home', 'privacy', 'feedback', 'offline', 'guide', 'shortcuts']) {
+        expect(d.pages[k].title.length, `${code} ${k}`).toBeGreaterThan(5);
+        expect(d.pages[k].description.length, `${code} ${k}`).toBeGreaterThan(40);
+      }
+      expect(d.htmlLang).toBe(code);
+    }
+  });
+  it('write translated static pages with hreflang alternates and a prefixed canonical', () => {
+    const d = JSON.parse(read(`${dir}/pl.json`));
+    const html = lib.renderPage(template, { kind: 'tool', tool: tools.find((t) => t.id === 'json')!, tools, site: SITE, lang: { code: 'pl', data: d }, langs: ['de', 'pl', 'uk'] });
+    expect(html).toContain('<html lang="pl"');
+    expect(html).toContain('<link rel="canonical" href="https://morph.example/pl/json" />');
+    expect(html).toContain('hreflang="x-default" href="https://morph.example/json"');
+    expect(html).toContain('hreflang="uk" href="https://morph.example/uk/json"');
+    expect(html.match(/<h1>/g)?.length).toBe(1);
+    const home = lib.renderPage(template, { kind: 'home', tools, site: SITE, lang: { code: 'de', data: JSON.parse(read(`${dir}/de.json`)) }, langs: ['de'] });
+    expect(home).toContain('<link rel="canonical" href="https://morph.example/de/" />');
+    expect(home).toContain('href="/de/json"');
+  });
+  it('list every language in the sitemap with alternates', () => {
+    const x = lib.sitemapXml(tools, SITE, ['de', 'pl', 'uk'])!;
+    expect(x).toContain('<loc>https://morph.example/pl/json</loc>');
+    expect(x).toContain('hreflang="de" href="https://morph.example/de/"');
+    expect(x).toContain('xmlns:xhtml');
   });
 });

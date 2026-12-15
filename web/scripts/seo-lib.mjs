@@ -51,34 +51,36 @@ export function absolute(site, path) {
   return site.replace(/\/+$/, '') + (path.startsWith('/') ? path : `/${path}`);
 }
 
-export function jsonLdHome(tools, site) {
-  const home = absolute(site, '/');
+export function jsonLdHome(tools, site, lang = 'en', description = HOME_DESCRIPTION) {
+  const prefix = lang === 'en' ? '' : `/${lang}`;
+  const home = absolute(site, prefix + '/');
   const ready = tools.filter((t) => t.ready);
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'WebSite', name: SITE_NAME, description: HOME_DESCRIPTION, inLanguage: 'en', ...(home ? { url: home } : {}) },
+      { '@type': 'WebSite', name: SITE_NAME, description, inLanguage: lang, ...(home ? { url: home } : {}) },
       {
-        '@type': 'WebApplication', name: SITE_NAME, description: HOME_DESCRIPTION, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any',
+        '@type': 'WebApplication', name: SITE_NAME, description, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any',
         browserRequirements: 'Requires JavaScript', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
         featureList: ready.map((t) => t.name), ...(home ? { url: home } : {}),
       },
       {
         '@type': 'ItemList', name: 'Morph tools',
-        itemListElement: ready.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.name, ...(site ? { url: absolute(site, `/${t.id}`) } : {}) })),
+        itemListElement: ready.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.name, ...(site ? { url: absolute(site, `${prefix}/${t.id}`) } : {}) })),
       },
     ],
   };
 }
 
-export function jsonLdTool(tool, site) {
-  const url = absolute(site, `/${tool.id}`);
-  const home = absolute(site, '/');
+export function jsonLdTool(tool, site, lang = 'en', description = seoDescription(tool.description)) {
+  const prefix = lang === 'en' ? '' : `/${lang}`;
+  const url = absolute(site, `${prefix}/${tool.id}`);
+  const home = absolute(site, prefix + '/');
   return {
     '@context': 'https://schema.org',
     '@graph': [
       {
-        '@type': 'WebApplication', name: tool.name, description: seoDescription(tool.description), applicationCategory: category(tool.group), operatingSystem: 'Any',
+        '@type': 'WebApplication', name: tool.name, description, inLanguage: lang, applicationCategory: category(tool.group), operatingSystem: 'Any',
         browserRequirements: 'Requires JavaScript', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
         ...(url ? { url } : {}),
       },
@@ -90,33 +92,19 @@ export function jsonLdTool(tool, site) {
   };
 }
 
-function fallbackHome(tools) {
-  const items = tools.filter((t) => t.ready).map((t) => `<li><a href="/${esc(t.id)}">${esc(t.name)}</a>: ${esc(t.description)}</li>`).join('');
-  return `<h1>Morph</h1><p>${esc(HOME_DESCRIPTION)}</p><h2>All tools</h2><ul>${items}</ul><p><a href="/privacy">Privacy</a></p>`;
+const EN_UI = { allTools: 'All Morph tools', privacy: 'Privacy', tools: 'All tools', runs: 'Morph runs in your browser. Your files and text are processed on your device and are never uploaded.' };
+
+function fallbackHome(tools, description = HOME_DESCRIPTION, ui = EN_UI, px = '') {
+  const items = tools.filter((t) => t.ready).map((t) => `<li><a href="${px}/${esc(t.id)}">${esc(t.name)}</a>: ${esc(t.description)}</li>`).join('');
+  return `<h1>Morph</h1><p>${esc(description)}</p><h2>${esc(ui.tools)}</h2><ul>${items}</ul><p><a href="${px}/privacy">${esc(ui.privacy)}</a></p>`;
 }
 
-function fallbackTool(t) {
-  return `<h1>${esc(t.name)}</h1><p>${esc(t.description)}</p><p>${esc(SITE_NAME)} runs in your browser. Your files and text are processed on your device and are never uploaded.</p><p><a href="/">All Morph tools</a> · <a href="/privacy">Privacy</a></p>`;
+function fallbackTool(t, ui = EN_UI, px = '') {
+  return `<h1>${esc(t.name)}</h1><p>${esc(t.description)}</p><p>${esc(ui.runs)}</p><p><a href="${px}/">${esc(ui.allTools)}</a> · <a href="${px}/privacy">${esc(ui.privacy)}</a></p>`;
 }
 
-function fallbackPrivacy() {
-  return `<h1>Privacy</h1><p>${esc(PRIVACY_DESCRIPTION)}</p><p><a href="/">All Morph tools</a></p>`;
-}
-
-function fallbackFeedback() {
-  return `<h1>Feedback</h1><p>${esc(FEEDBACK_DESCRIPTION)}</p><p><a href="/">All Morph tools</a></p>`;
-}
-
-function fallbackOffline() {
-  return `<h1>Offline use</h1><p>${esc(OFFLINE_DESCRIPTION)}</p><p><a href="/">All Morph tools</a></p>`;
-}
-
-function fallbackShortcuts() {
-  return `<h1>Keyboard shortcuts</h1><p>${esc(SHORTCUTS_DESCRIPTION)}</p><p><a href="/">All Morph tools</a></p>`;
-}
-
-function fallbackGuide() {
-  return `<h1>Guide</h1><p>${esc(GUIDE_DESCRIPTION)}</p><p><a href="/">All Morph tools</a></p>`;
+function fallbackPage(heading, description, ui = EN_UI, px = '') {
+  return `<h1>${esc(heading)}</h1><p>${esc(description)}</p><p><a href="${px}/">${esc(ui.allTools)}</a></p>`;
 }
 
 const HIDE = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap" inert aria-hidden="true';
@@ -126,19 +114,48 @@ const HIDE = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:i
  * page: { kind: 'home' | 'tool' | 'privacy' | 'feedback' | 'guide' | 'offline' | 'shortcuts', tool?, tools, site, ogImage }
  */
 export function renderPage(template, page) {
-  const { kind, tool, tools, site } = page;
-  const path = kind === 'home' ? '/' : kind === 'privacy' ? '/privacy' : kind === 'feedback' ? '/feedback' : kind === 'guide' ? '/guide' : kind === 'offline' ? '/offline' : kind === 'shortcuts' ? '/shortcuts' : `/${tool.id}`;
-  const title = kind === 'home' ? HOME_TITLE : kind === 'privacy' ? PRIVACY_TITLE : kind === 'feedback' ? FEEDBACK_TITLE : kind === 'guide' ? GUIDE_TITLE : kind === 'offline' ? OFFLINE_TITLE : kind === 'shortcuts' ? SHORTCUTS_TITLE : seoTitle(tool.name);
-  const description = kind === 'home' ? HOME_DESCRIPTION : kind === 'privacy' ? PRIVACY_DESCRIPTION : kind === 'feedback' ? FEEDBACK_DESCRIPTION : kind === 'guide' ? GUIDE_DESCRIPTION : kind === 'offline' ? OFFLINE_DESCRIPTION : kind === 'shortcuts' ? SHORTCUTS_DESCRIPTION : seoDescription(tool.description);
+  const { kind, site } = page;
+  // `lang` is { code, data } for a translated page (data is core/seo/lang/<code>.json); `langs` lists every language code so alternates can be linked.
+  const code = page.lang?.code ?? 'en';
+  const data = page.lang?.data;
+  const px = code === 'en' ? '' : `/${code}`;
+  const tr = (t) => (data?.tools?.[t.id] ? { ...t, name: data.tools[t.id].name, description: data.tools[t.id].description } : t);
+  const tools = page.tools.map(tr);
+  const tool = page.tool ? tr(page.tool) : undefined;
+  const base = kind === 'home' ? '/' : kind === 'tool' ? `/${tool.id}` : `/${kind}`;
+  const path = px + (px && base === '/' ? '/' : base);
+  const ui = data?.ui ?? EN_UI;
+  const english = {
+    home: [HOME_TITLE, HOME_DESCRIPTION, 'Morph'], privacy: [PRIVACY_TITLE, PRIVACY_DESCRIPTION, 'Privacy'], feedback: [FEEDBACK_TITLE, FEEDBACK_DESCRIPTION, 'Feedback'],
+    guide: [GUIDE_TITLE, GUIDE_DESCRIPTION, 'Guide'], offline: [OFFLINE_TITLE, OFFLINE_DESCRIPTION, 'Offline use'], shortcuts: [SHORTCUTS_TITLE, SHORTCUTS_DESCRIPTION, 'Keyboard shortcuts'],
+  };
+  let title, description, heading;
+  if (kind === 'tool') {
+    title = data ? `${tool.name} ${data.titleSuffix} | ${SITE_NAME}` : seoTitle(tool.name);
+    description = data ? (tool.description.length + data.tail.length <= 160 ? tool.description + data.tail : tool.description) : seoDescription(tool.description);
+    heading = tool.name;
+  } else if (data) {
+    const pg = data.pages[kind];
+    title = pg.title; description = pg.description; heading = kind === 'home' ? 'Morph' : pg.title.replace(/ \| Morph$/, '');
+  } else {
+    [title, description, heading] = english[kind];
+  }
   const url = absolute(site, path);
   const image = site ? absolute(site, '/og-image.png') : null;
-  const ld = kind === 'home' ? jsonLdHome(tools, site) : kind === 'tool' ? jsonLdTool(tool, site) : null;
-  const fallback = kind === 'home' ? fallbackHome(tools) : kind === 'tool' ? fallbackTool(tool) : kind === 'feedback' ? fallbackFeedback() : kind === 'guide' ? fallbackGuide() : kind === 'offline' ? fallbackOffline() : kind === 'shortcuts' ? fallbackShortcuts() : fallbackPrivacy();
+  const ld = kind === 'home' ? jsonLdHome(tools, site, code, description) : kind === 'tool' ? jsonLdTool(tool, site, code, description) : null;
+  const fallback = kind === 'home' ? fallbackHome(tools, description, ui, px) : kind === 'tool' ? fallbackTool(tool, ui, px) : fallbackPage(heading, description, ui, px);
+  const codes = ['en', ...(page.langs ?? [])];
+  const alt = (c) => absolute(site, (c === 'en' ? '' : `/${c}`) + (base === '/' ? (c === 'en' ? '/' : '/') : base));
+  const alternates = site && page.langs?.length
+    ? [...codes.map((c) => `<link rel="alternate" hreflang="${c}" href="${esc(alt(c))}" />`), `<link rel="alternate" hreflang="x-default" href="${esc(alt('en'))}" />`]
+    : [];
 
   const head = [
     `<meta name="description" content="${esc(description)}" />`,
     url ? `<link rel="canonical" href="${esc(url)}" />` : '',
+    ...alternates,
     `<meta property="og:type" content="website" />`,
+    data ? `<meta property="og:locale" content="${data.ogLocale}" />` : '',
     `<meta property="og:site_name" content="${SITE_NAME}" />`,
     `<meta property="og:title" content="${esc(title)}" />`,
     `<meta property="og:description" content="${esc(description)}" />`,
@@ -154,6 +171,7 @@ export function renderPage(template, page) {
   ].filter(Boolean).join('\n    ');
 
   let html = template
+    .replace('<html lang="en"', () => `<html lang="${code}"`)
     .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(title)}</title>`)
     .replace(/\s*<meta name="description"[^>]*>/, () => '');
   if (!html.includes('</head>') || !html.includes('<app-root></app-root>')) throw new Error('index.html has an unexpected shape');
@@ -163,11 +181,16 @@ export function renderPage(template, page) {
   return html;
 }
 
-export function sitemapXml(tools, site) {
+export function sitemapXml(tools, site, langs = []) {
   if (!site) return null;
   const urls = ['/', ...tools.filter((t) => t.ready).map((t) => `/${t.id}`), '/privacy'];
-  const body = urls.map((u) => `  <url><loc>${esc(absolute(site, u))}</loc></url>`).join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
+  const codes = ['en', ...langs];
+  const at = (code, u) => absolute(site, (code === 'en' ? '' : `/${code}`) + (u === '/' && code !== 'en' ? '/' : u));
+  const body = urls.flatMap((u) => codes.map((c) => {
+    const links = langs.length ? '\n' + [...codes.map((x) => `    <xhtml:link rel="alternate" hreflang="${x}" href="${esc(at(x, u))}"/>`), `    <xhtml:link rel="alternate" hreflang="x-default" href="${esc(at('en', u))}"/>`].join('\n') + '\n  ' : '';
+    return `  <url><loc>${esc(at(c, u))}</loc>${links}</url>`;
+  })).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${body}\n</urlset>\n`;
 }
 
 /** The page nginx serves with a 404 status for unknown addresses. Plain HTML, so it needs no script. */

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { LANGS, isLang } from './i18n';
+import { DOCUMENT } from '@angular/common';
+import { LANGS, isLang, langFromPath, withLang } from './i18n';
 import { I18n } from './i18n.service';
 
 /** Interface language picker. Each language is written in its own language so it can always be found. */
@@ -23,9 +24,14 @@ import { I18n } from './i18n.service';
 export class LanguagePicker {
   protected readonly i18n = inject(I18n);
   protected readonly langs = LANGS;
+  private readonly doc = inject(DOCUMENT);
 
   protected pick(ev: Event) {
     const v = (ev.target as HTMLSelectElement).value;
-    if (isLang(v)) this.i18n.set(v);
+    if (!isLang(v)) return;
+    this.i18n.set(v);
+    // Each language has its own address, so a change opens the same page there (and keeps what is after the path).
+    const loc = this.doc.defaultView?.location;
+    if (loc && langFromPath(loc.pathname) !== (v === 'en' ? null : v)) loc.assign(withLang(loc.pathname, v) + loc.search + loc.hash);
   }
 }
