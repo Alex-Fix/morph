@@ -1,4 +1,3 @@
-import { MoreMenu } from './core/shell/more-menu';
 import { InstallPrompt } from './core/pwa/install-prompt';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { FileHandoff, listenForLaunchFiles } from './core/files/file-handoff';
@@ -24,7 +23,7 @@ import { Palette, shortcutLabel } from './core/palette/palette';
 import { HelpButton } from './core/help/help';
 
 @Component({
-  imports: [FormsModule, TourOverlay, Welcome, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet, Palette, LanguagePicker, HelpButton, MoreMenu],
+  imports: [FormsModule, TourOverlay, Welcome, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet, Palette, LanguagePicker, HelpButton],
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.scss',
