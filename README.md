@@ -64,7 +64,7 @@ The sidebar (and the phone menu) has a search box that filters the tool list as 
 ```
 web/      Angular app (standalone components, lazy routes, PWA)
 server/   .NET 11 minimal API that ingests anonymous stats (Native AOT ready)
-deploy/   docker compose for dev dependencies (Postgres, Grafana), an optional Cloudflare Tunnel, nginx config
+deploy/   docker compose for dev dependencies (Postgres, Grafana), nginx config
 docs/     design notes
 .claude/  project agents and skills
 ```

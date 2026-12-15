@@ -1,5 +1,4 @@
 # Dev dependencies only. The API and web app run on the host.
-# The optional `tunnel` profile publishes the site through a Cloudflare Tunnel (see deploy/nginx/README.md).
 services:
   postgres:
     image: postgres:17
@@ -25,16 +24,6 @@ services:
       - grafana:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
-  cloudflared:
-    image: cloudflare/cloudflared:2026.12.0
-    profiles: ["tunnel"]
-    restart: unless-stopped
-    # Host network so the tunnel can reach nginx on localhost; the public hostname and its
-    # service URL are set in the Cloudflare dashboard (the token makes this tunnel remotely managed).
-    network_mode: host
-    command: tunnel --no-autoupdate run
-    environment:
-      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?set in deploy/.env}
 volumes:
   pgdata:
   grafana:
