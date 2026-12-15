@@ -8,7 +8,7 @@
 
 @if (mode() === 'encode') {
   @if (encodeError(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
-  <div class="drop" [class.over]="dragging()" tabindex="0" (dragover)="$event.preventDefault(); dragging.set(true)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)" (paste)="onPaste($event)">
+  <div class="drop" [class.over]="dragging()" (dragover)="$event.preventDefault(); dragging.set(true)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
     <p class="big">{{ i18n.t(file() ? 'Choose another image' : 'Choose or drop an image') }}</p>
     <label class="btn primary">{{ i18n.t('Choose an image') }}<input type="file" accept="image/*" (change)="onPick($event)" /></label>
     <p class="hint">{{ i18n.t('You can also paste an image here (Ctrl+V). It is turned into text on this device and never uploaded.') }}</p>
@@ -63,4 +63,4 @@
     }
   </section>
 }
-<p class="hint">{{ i18n.t('Everything happens on this device. Images are limited to 5 MB.') }}</p>
+@if (mode() === 'encode') { <p class="hint">{{ i18n.t('Everything happens on this device. Images are limited to 5 MB.') }}</p> }

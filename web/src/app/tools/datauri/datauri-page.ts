@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FileHandoff } from '../../core/files/file-handoff';
 import { Handoff } from '../../core/handoff/handoff';
@@ -102,18 +102,21 @@ export class DatauriPage {
     if (f) void this.load(f);
   }
 
+  /** Pasting an image anywhere on the page (not into a text box) loads it. */
+  @HostListener('document:paste', ['$event'])
   protected onPaste(ev: ClipboardEvent) {
+    if (this.mode() !== 'encode') return;
     const f = Array.from(ev.clipboardData?.files ?? []).find((x) => x.type.startsWith('image/'));
     if (f) { ev.preventDefault(); void this.load(f); }
   }
 
   private async load(f: File) {
     this.encodeError.set(null);
-    if (f.size > MAX_FILE) { this.encodeError.set('This image is too large for this page (limit 5 MB).'); return; }
+    if (f.size > MAX_FILE) { this.clear(); this.encodeError.set('This image is too large for this page (limit 5 MB).'); return; }
     try {
       const bytes = new Uint8Array(await f.arrayBuffer());
       const mime = sniffImage(bytes);
-      if (!mime) { this.encodeError.set('This does not look like an image that browsers can show.'); return; }
+      if (!mime) { this.clear(); this.encodeError.set('This does not look like an image that browsers can show.'); return; }
       this.drop(this.previewUrl());
       this.file.set({ name: f.name, size: f.size, mime, bytes, text: mime === 'image/svg+xml' ? new TextDecoder().decode(bytes) : null });
       this.previewUrl.set(this.blobUrl(bytes, mime));
@@ -121,6 +124,13 @@ export class DatauriPage {
     } catch {
       this.encodeError.set('This file could not be read.');
     }
+  }
+
+  private clear() {
+    this.drop(this.previewUrl());
+    this.previewUrl.set(null);
+    this.file.set(null);
+    this.dims.set(null);
   }
 
   protected size(n: number): string {
