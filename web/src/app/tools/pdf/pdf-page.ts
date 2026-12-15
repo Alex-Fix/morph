@@ -5,8 +5,10 @@ import { parseRanges } from './page-ranges';
 import { Rotation, formatBytes, outputName } from './pdf-job';
 import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
+import { buildZip, ZipError } from '../batch/zip';
+import { ImageFormat, MAX_PAGES_PER_RUN, PageText, TEXT_FILE_NAME, ZIP_FILE_NAME, formatDocumentText, hasAnyText, imageName } from './pdf-text';
 
-type Mode = 'merge' | 'split' | 'organize';
+type Mode = 'merge' | 'split' | 'organize' | 'text';
 
 interface Entry {
   key: number;
@@ -19,6 +21,13 @@ interface Download {
   name: string;
   pages: number;
   size: number;
+}
+
+interface PageImageView {
+  page: number;
+  name: string;
+  url: string;
+  blob: Blob;
 }
 
 @Component({
@@ -51,6 +60,25 @@ export class PdfPage {
   protected readonly busy = signal(false);
   protected readonly dragging = signal(false);
   protected readonly bytes = formatBytes;
+
+  protected readonly format = signal<ImageFormat>('png');
+  protected readonly scale = signal(2);
+  protected readonly scales: readonly number[] = [1, 2, 3];
+  protected readonly maxPages = MAX_PAGES_PER_RUN;
+  protected readonly progress = signal<{ n: number; total: number } | null>(null);
+  protected readonly textPages = signal<PageText[] | null>(null);
+  protected readonly images = signal<PageImageView[]>([]);
+  protected readonly truncated = signal(false);
+  protected readonly copied = signal(false);
+  protected readonly fullText = computed(() => formatDocumentText(this.textPages() ?? []));
+  protected readonly noText = computed(() => {
+    const t = this.textPages();
+    return t !== null && !hasAnyText(t);
+  });
+  private textUrl: string | null = null;
+  protected readonly textHref = signal<string | null>(null);
+  protected readonly textFileName = TEXT_FILE_NAME;
+  protected readonly canRead = computed(() => !!this.splitSource() && !this.busy() && (this.rangeText().trim() === '' || this.parsed()?.ok === true));
 
   protected pagesLabel(n: number): string {
     return this.i18n.t(n === 1 ? '{n} page' : '{n} pages', { n });
@@ -90,6 +118,8 @@ export class PdfPage {
 
   protected setMode(m: Mode) {
     if (this.mode() === m) return;
+    this.abort?.abort();
+    this.busy.set(false);
     this.mode.set(m);
     this.error.set(null);
     this.clearDownloads();
@@ -254,5 +284,109 @@ export class PdfPage {
   private clearDownloads() {
     this.downloads().forEach((d) => URL.revokeObjectURL(d.url));
     this.downloads.set([]);
+    this.images().forEach((i) => URL.revokeObjectURL(i.url));
+    this.images.set([]);
+    if (this.textUrl) URL.revokeObjectURL(this.textUrl);
+    this.textUrl = null;
+    this.textHref.set(null);
+    this.textPages.set(null);
+    this.truncated.set(false);
+    this.progress.set(null);
+    this.copied.set(false);
+  }
+
+  protected setFormat(f: ImageFormat) {
+    this.format.set(f);
+    this.clearDownloads();
+  }
+
+  protected setScale(n: number) {
+    this.scale.set(n);
+    this.clearDownloads();
+  }
+
+  protected cancel() {
+    this.abort?.abort();
+  }
+
+  private ranges() {
+    const p = this.parsed();
+    return p && p.ok ? p.ranges : null;
+  }
+
+  protected async extractText() {
+    const src = this.splitSource();
+    if (!src || !this.canRead()) return;
+    await this.read(async (ctrl) => {
+      const out = await this.tool.text(src.file, this.ranges(), { signal: ctrl.signal, onProgress: (done, total) => this.progress.set({ n: Math.min(done + 1, total), total }) });
+      this.textPages.set(out.pages);
+      this.truncated.set(out.truncated);
+      const url = URL.createObjectURL(new Blob([formatDocumentText(out.pages)], { type: 'text/plain;charset=utf-8' }));
+      this.textUrl = url;
+      this.textHref.set(url);
+    });
+  }
+
+  protected async saveImages() {
+    const src = this.splitSource();
+    if (!src || !this.canRead()) return;
+    await this.read(async (ctrl) => {
+      const format = this.format();
+      const out = await this.tool.images(src.file, this.ranges(), format, this.scale(), {
+        signal: ctrl.signal,
+        onProgress: (done, total) => this.progress.set({ n: Math.min(done + 1, total), total }),
+        onImage: (img) => {
+          if (this.abort !== ctrl) return;
+          this.images.update((l) => [...l, { page: img.page, name: imageName(img.page, format), url: URL.createObjectURL(img.blob), blob: img.blob }]);
+        },
+      });
+      this.truncated.set(out.truncated);
+    });
+  }
+
+  private async read(job: (ctrl: AbortController) => Promise<void>) {
+    this.abort?.abort();
+    const ctrl = (this.abort = new AbortController());
+    this.busy.set(true);
+    this.error.set(null);
+    this.clearDownloads();
+    this.progress.set({ n: 1, total: 1 });
+    try {
+      await job(ctrl);
+    } catch (e) {
+      if (e instanceof ToolAbortedError) return;
+      this.error.set(this.i18n.t(e instanceof Error ? e.message : 'Could not read this PDF.'));
+    } finally {
+      if (this.abort === ctrl) {
+        this.busy.set(false);
+        this.progress.set(null);
+      }
+    }
+  }
+
+  protected async copyText() {
+    try {
+      await navigator.clipboard.writeText(this.fullText());
+      this.copied.set(true);
+      setTimeout(() => this.copied.set(false), 2000);
+    } catch {
+      this.error.set(this.i18n.t('Could not copy. Select the text and copy it by hand.'));
+    }
+  }
+
+  protected async downloadZip() {
+    const imgs = this.images();
+    if (!imgs.length) return;
+    try {
+      const files = await Promise.all(imgs.map(async (i) => ({ name: i.name, data: new Uint8Array(await i.blob.arrayBuffer()) })));
+      const url = URL.createObjectURL(buildZip(files));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = ZIP_FILE_NAME;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch (e) {
+      this.error.set(this.i18n.t(e instanceof ZipError ? e.message : 'Could not create the ZIP file.'));
+    }
   }
 }

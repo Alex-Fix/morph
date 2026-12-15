@@ -212,7 +212,7 @@ describe('SeoService', () => {
       const seo = TestBed.inject(SeoService);
       await seo.apply('/pdf?x=1#top');
       const meta = (sel: string) => document.querySelector<HTMLMetaElement>(sel)?.content;
-      expect(meta('meta[name="description"]')).toContain('Merge several PDFs');
+      expect(meta('meta[name="description"]')).toContain('Merge, split and reorder PDFs');
       expect(meta('meta[property="og:title"]')).toBe(seoTitle('PDF merge & split'));
       expect(meta('meta[property="og:url"]')).toBe('https://morph.example/pdf');
       expect(document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!.href).toBe('https://morph.example/pdf');

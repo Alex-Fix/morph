@@ -50,7 +50,7 @@
     },
     "pdf": {
       "name": "PDF birleştirme ve bölme",
-      "description": "Birden çok PDF'yi tek dosyada birleştirin veya sayfaları ve aralıkları yeni dosyalara ayırın."
+      "description": "PDF’leri birleştirin, bölün ve yeniden sıralayın ya da metni çıkarıp sayfaları PNG veya JPEG görsel olarak kaydedin, hepsi tarayıcıda."
     },
     "svg": {
       "name": "SVG optimize edici",

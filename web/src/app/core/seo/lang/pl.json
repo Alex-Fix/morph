@@ -50,7 +50,7 @@
   },
   "pdf": {
    "name": "Łączenie i dzielenie PDF",
-   "description": "Połącz kilka plików PDF w jeden albo wyodrębnij strony i zakresy do nowych plików."
+   "description": "Łącz, dziel i porządkuj PDF-y albo wyodrębniaj tekst i zapisuj strony jako obrazy PNG lub JPEG, wszystko w przeglądarce."
   },
   "svg": {
    "name": "Optymalizator SVG",

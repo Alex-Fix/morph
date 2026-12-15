@@ -37,3 +37,14 @@ h2 { margin: 0 0 8px; font-size: 17px; }
 /* Narrow screens: let long file names wrap instead of shrinking to nothing next to the buttons. */
 @media (max-width: 480px) { .name { white-space: normal; overflow-wrap: anywhere; } .list li .name { flex-basis: calc(100% - 60px); } }
 .field.check { flex-direction: row; align-items: center; gap: 8px; min-height: 44px; }
+.opts { display: flex; flex-wrap: wrap; gap: 12px; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.field.wide { max-width: none; }
+.field textarea { box-sizing: border-box; width: 100%; min-height: 220px; padding: 12px; border-radius: 10px; border: 1px solid var(--control-border); background: var(--surface); color: var(--text); font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+.field textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.results .thumbs { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.results .thumbs li { flex-direction: column; align-items: stretch; justify-content: flex-start; min-width: 0; }
+.thumbs img { width: 100%; height: 180px; object-fit: contain; border-radius: 6px; background: var(--fill); }
+.thumbs .btn { padding: 0 8px; }
+.seg button:disabled { opacity: 0.5; cursor: default; }

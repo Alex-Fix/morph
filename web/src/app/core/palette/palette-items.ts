@@ -57,7 +57,7 @@ export const ALIASES: Record<string, string> = {
   color: 'hex rgb hsl oklch contrast wcag accessibility palette',
   crypto: 'certificate csr x509 pem checksum encrypt password aes public key ssl tls',
   csv: 'excel spreadsheet table sort',
-  pdf: 'merge split pages combine extract',
+  pdf: 'merge split pages combine extract pdf to text pdf to image pdf to png pdf to jpg extract text ocr convert images',
   svg: 'vector optimize compress icon',
   imgedit: 'crop rotate flip favicon icon compare',
   gen: 'jwt mock fake data cron builder',

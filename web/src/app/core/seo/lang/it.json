@@ -50,7 +50,7 @@
     },
     "pdf": {
       "name": "Unisci e dividi PDF",
-      "description": "Unisci più PDF in uno solo oppure estrai pagine e intervalli in nuovi file."
+      "description": "Unisci, dividi e riordina PDF, oppure estrai il testo e salva le pagine come immagini PNG o JPEG, tutto nel browser."
     },
     "svg": {
       "name": "Ottimizzatore SVG",
