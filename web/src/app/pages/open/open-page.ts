@@ -9,7 +9,7 @@ import { formatBytes } from '../../core/offline/offline';
 
 /** Tools that take a piece of shared text. */
 const TEXT_TOOLS: readonly { tool: string; mode?: string }[] = [
-  { tool: 'json' }, { tool: 'yaml' }, { tool: 'data' }, { tool: 'format' }, { tool: 'types' }, { tool: 'encode' }, { tool: 'hash', mode: 'hash' }, { tool: 'qr' }, { tool: 'text', mode: 'count' },
+  { tool: 'json' }, { tool: 'yaml' }, { tool: 'data' }, { tool: 'query' }, { tool: 'format' }, { tool: 'types' }, { tool: 'encode' }, { tool: 'hash', mode: 'hash' }, { tool: 'qr' }, { tool: 'text', mode: 'count' },
 ];
 
 /**

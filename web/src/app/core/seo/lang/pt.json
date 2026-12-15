@@ -124,6 +124,10 @@
      "name": "Conversor de dados",
      "description": "Converta entre JSON, YAML, TOML, XML e CSV, com opções de recuo, delimitador e atributos XML."
     },
+    "query": {
+     "name": "Consultas JSON",
+     "description": "Teste consultas JSONPath (RFC 9535) e jq no seu JSON, com exemplos, e copie o resultado."
+    },
     "yaml": {
       "name": "YAML ⇄ JSON",
       "description": "Converta YAML em JSON e vice-versa, com erros claros que apontam a linha."

@@ -14,9 +14,16 @@ const FLOWS: Record<string, readonly Target[]> = {
     { tool: 'types', label: 'JSON to types' },
     { tool: 'yaml', label: 'YAML ⇄ JSON (to YAML)', mode: 'json-to-yaml' },
     { tool: 'data', label: 'Data converter' },
+    { tool: 'query', label: 'JSON query' },
     { tool: 'format', label: 'Formatters & JSON diff (compare)' },
     { tool: 'hash', label: 'Hash, Base64 & JWT (hash)', mode: 'hash' },
     { tool: 'encode', label: 'Encode & decode' },
+    { tool: 'text', label: 'Text tools (count)', mode: 'count' },
+  ],
+  query: [
+    { tool: 'json', label: 'JSON formatter' },
+    { tool: 'types', label: 'JSON to types' },
+    { tool: 'data', label: 'Data converter' },
     { tool: 'text', label: 'Text tools (count)', mode: 'count' },
   ],
   yaml: [

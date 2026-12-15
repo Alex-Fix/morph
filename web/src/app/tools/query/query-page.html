@@ -1,0 +1,51 @@
+<header class="head">
+  <h1>{{ i18n.t('JSON query') }}</h1>
+  <div class="controls">
+    <div class="segmented" role="group" [attr.aria-label]="i18n.t('Query language')">
+      <button type="button" [attr.aria-pressed]="mode() === 'jsonpath'" (click)="setMode('jsonpath')">JSONPath</button>
+      <button type="button" [attr.aria-pressed]="mode() === 'jq'" (click)="setMode('jq')">jq</button>
+    </div>
+  </div>
+</header>
+
+<section [attr.aria-label]="i18n.t('Query')">
+  <div class="pane-head"><label for="q">{{ mode() === 'jq' ? i18n.t('jq program') : i18n.t('JSONPath query') }}</label>
+    <label class="field row-field">{{ i18n.t('Examples') }}
+      <select [ngModel]="''" (ngModelChange)="useExample($event)">
+        <option value="">{{ i18n.t('Choose an example') }}</option>
+        @for (x of examples(); track x.query) { <option [value]="x.query">{{ i18n.t(x.label) }}</option> }
+      </select>
+    </label>
+  </div>
+  <input id="q" type="text" class="query" spellcheck="false" autocapitalize="off" autocomplete="off" [ngModel]="query()" (ngModelChange)="query.set($event)" [attr.placeholder]="mode() === 'jq' ? '.store.book[].title' : '$.store.book[*].title'" />
+  <div class="opts">
+    @if (mode() === 'jsonpath') {
+      <label class="check"><input type="checkbox" [ngModel]="showPaths()" (ngModelChange)="showPaths.set($event)" /> {{ i18n.t('Show where each match was found') }}</label>
+    } @else {
+      <label class="check"><input type="checkbox" [ngModel]="compact()" (ngModelChange)="compact.set($event)" /> {{ i18n.t('Compact output') }}</label>
+      <label class="check"><input type="checkbox" [ngModel]="rawOut()" (ngModelChange)="rawOut.set($event)" /> {{ i18n.t('Print strings without quotes') }}</label>
+      <label class="check"><input type="checkbox" [ngModel]="sortKeys()" (ngModelChange)="sortKeys.set($event)" /> {{ i18n.t('Sort object keys') }}</label>
+      <label class="check"><input type="checkbox" [ngModel]="slurp()" (ngModelChange)="slurp.set($event)" /> {{ i18n.t('Read all inputs into one list') }}</label>
+    }
+  </div>
+</section>
+
+<section [attr.aria-label]="i18n.t('Input')">
+  <div class="pane-head"><span>{{ i18n.t('Input') }} (JSON)</span></div>
+  <textarea [attr.aria-label]="i18n.t('JSON input')" spellcheck="false" autocapitalize="off" [ngModel]="input()" (ngModelChange)="input.set($event)"></textarea>
+</section>
+
+<section [attr.aria-label]="i18n.t('Result')">
+  <div class="pane-head"><span>{{ i18n.t('Result') }}@if (outcome().count !== null && !outcome().error && mode() === 'jsonpath') { <span class="count num"> · {{ i18n.t(outcome().count === 1 ? '1 match' : '{n} matches', { n: outcome().count ?? 0 }) }}</span> }</span>
+    <span class="actions">
+      @if (mode() === 'jsonpath' && !outcome().error) { <app-send-to from="query" [text]="outcome().text" /> }
+      <button type="button" class="btn" [disabled]="!outcome().text" (click)="copy()">{{ i18n.t(copied() ? 'Copied' : 'Copy') }}</button>
+    </span>
+  </div>
+  @if (outcome().error) { <p class="err" role="alert">{{ errorText() }}</p> }
+  <pre aria-live="polite" [attr.aria-busy]="outcome().busy">{{ outcome().text }}</pre>
+  @if (outcome().note) { <p class="hint">{{ i18n.t(outcome().note) }}</p> }
+  @if (outcome().warnings) { <p class="hint">{{ outcome().warnings }}</p> }
+  @if (mode() === 'jq' && outcome().busy && !engineLoaded()) { <p class="hint">{{ i18n.t('Loading the jq engine (about 1 MB, only the first time)…') }}</p> }
+</section>
+<p class="hint">{{ mode() === 'jq' ? i18n.t('Runs on this device with jq compiled to WebAssembly. Nothing is uploaded. Programs that run too long are stopped.') : i18n.t('Runs on this device and follows the JSONPath standard (RFC 9535). Nothing is uploaded.') }}</p>

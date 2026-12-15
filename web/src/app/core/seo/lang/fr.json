@@ -124,6 +124,10 @@
      "name": "Convertisseur de données",
      "description": "Convertissez entre JSON, YAML, TOML, XML et CSV, avec des options d’indentation, de séparateur et d’attributs XML."
     },
+    "query": {
+     "name": "Requêtes JSON",
+     "description": "Essayez des requêtes JSONPath (RFC 9535) et jq sur votre JSON, avec des exemples, et copiez le résultat."
+    },
     "yaml": {
       "name": "YAML ⇄ JSON",
       "description": "Convertissez du YAML en JSON et inversement, avec des erreurs claires qui indiquent la ligne."

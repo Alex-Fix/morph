@@ -34,6 +34,11 @@
                 "output": "ffmpeg/0.12.10-0.12.15"
               },
               {
+                "glob": "jq.wasm",
+                "input": "node_modules/jq-wasm/dist/build",
+                "output": "jq/3.0.0-jq-1.8.2"
+              },
+              {
                 "glob": "{worker,const,errors}.js",
                 "input": "node_modules/@ffmpeg/ffmpeg/dist/esm",
                 "output": "ffmpeg/0.12.10-0.12.15/worker"

@@ -11,6 +11,7 @@ const RULES: readonly Rule[] = [
   { tool: 'json', exts: ['json'], mime: /^application\/json$/, text: true },
   { tool: 'types', exts: ['json'], mime: /^application\/json$/, text: true },
   { tool: 'yaml', exts: ['json', 'yaml', 'yml'], text: true },
+  { tool: 'query', exts: ['json'], mime: /^application\/json$/, text: true },
   { tool: 'data', exts: ['json', 'yaml', 'yml', 'toml', 'xml', 'csv'], text: true },
   { tool: 'format', exts: ['json', 'html', 'htm', 'css', 'sql'], text: true },
   { tool: 'text', exts: ['txt', 'md', 'markdown', 'json', 'yaml', 'yml', 'csv', 'log'], mime: /^text\/plain$/, text: true },
