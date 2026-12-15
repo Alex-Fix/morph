@@ -10,7 +10,7 @@ import { TourService } from '../../core/tour/tour.service';
 import { ThemeSwitch } from '../../core/theme/theme-switch';
 import { ToolPrefs } from '../../core/tools/tool-prefs';
 import { formatJson } from '../../tools/json/json-format';
-import { AutoState, countDone, GUIDE_KEY, GuideStep, isDone, parseDone, STEPS, toggleDone } from './guide';
+import { AutoState, countDone, GUIDE_KEY, GuideStep, isDone, parseDone, RECIPES, STEPS, toggleDone } from './guide';
 
 const SAMPLE = '{"name":"Morph","private":true,"tools":["json","pdf","image"],"nested":{"a":1,"b":[1,2,3]}}';
 
@@ -30,6 +30,7 @@ export class GuidePage {
   private readonly win = this.doc.defaultView;
 
   protected readonly steps = STEPS;
+  protected readonly recipes = RECIPES;
   private readonly done = signal<string[]>(this.load());
   private readonly offlineReady = signal(!!this.win?.navigator.serviceWorker?.controller);
   private readonly installed = signal(!!this.win?.matchMedia?.('(display-mode: standalone)').matches);

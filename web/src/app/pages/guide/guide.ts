@@ -26,6 +26,21 @@ export const STEPS: readonly GuideStep[] = [
   { id: 'feedback', title: 'Tell us what is missing', body: 'Found a bug or want a tool added? Send it from the feedback page.', link: { to: '/feedback', label: 'Open feedback' } },
 ];
 
+/** Short how-tos for common jobs. Not tracked as progress; each links to the tool that does it. */
+export interface Recipe {
+  readonly id: string;
+  readonly title: string;
+  readonly steps: readonly [string, string, string];
+  readonly link: { readonly to: string; readonly label: string };
+}
+
+export const RECIPES: readonly Recipe[] = [
+  { id: 'shrink-photo', title: 'Shrink a photo for e-mail', steps: ['Choose the photo and open the Resize & compress tab.', 'Set the width to about 1600 and leave the height empty. Pick JPEG and a quality around 75%.', 'Check the new size, then download the photo.'], link: { to: '/photo', label: 'Open the Image toolkit' } },
+  { id: 'remove-location', title: 'Remove the location from a photo', steps: ['Choose the photo and pick the Remove metadata tool.', 'Read what the photo hides, such as where and with what it was taken.', 'Select Remove metadata, then download the clean copy and share that one instead.'], link: { to: '/photo', label: 'Open the Image toolkit' } },
+  { id: 'merge-pdfs', title: 'Merge PDFs into one', steps: ['Pick Merge and choose the PDF files.', 'Move the files up or down until they are in the order you want.', 'Select Merge PDFs and download the result.'], link: { to: '/pdf', label: 'Open PDF merge & split' } },
+  { id: 'small-gif', title: 'Make a GIF much smaller', steps: ['Choose the GIF in the Video converter.', 'Pick MP4 or WebM. A short video is often many times smaller than the same GIF.', 'Convert it, watch the preview and download it.'], link: { to: '/video', label: 'Open the Video converter' } },
+];
+
 const IDS: ReadonlySet<string> = new Set(STEPS.map((s) => s.id));
 
 /** Reads the stored list of finished step ids, dropping anything unknown or repeated. */

@@ -25,3 +25,7 @@ a { color: var(--link); }
 a.btn { color: var(--text); }
 .back { font-size: 14px; }
 @media (hover: none) and (pointer: coarse) { textarea { font-size: 16px; } }
+.recipes { display: flex; flex-direction: column; gap: 14px; }
+.recipes h2 { margin: 8px 0 0; font-size: 22px; letter-spacing: -0.3px; }
+.recipe h3 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
+.recipe ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
