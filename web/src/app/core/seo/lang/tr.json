@@ -128,6 +128,10 @@
      "name": "JSON sorgusu",
      "description": "JSON’unuz üzerinde JSONPath (RFC 9535) ve jq sorgularını örneklerle deneyin ve sonucu kopyalayın."
     },
+    "curl": {
+     "name": "curl dönüştürücü",
+     "description": "Bir curl komutunu fetch, axios, Python, HTTPie veya Go koduna çevirin ya da bir istek oluşturup curl komutunu alın."
+    },
     "yaml": {
       "name": "YAML ⇄ JSON",
       "description": "YAML'yi JSON'a ve geri çevirin; hatalar satırı net biçimde gösterir."

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HELP } from './help-data';
 import { TOOLS } from '../tools/tool-registry';
-import { dict as pl } from '../i18n/lang/pl/tools/help';
+import { dict as pl } from '../i18n/lang/pl';
 
 describe('tool help', () => {
   it('covers every ready tool with three steps', () => {
