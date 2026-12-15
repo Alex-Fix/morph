@@ -9,7 +9,7 @@ export const dict: Dict = {
   'Request': 'Anfrage',
   'Method': 'Methode',
   'Headers, one per line (Name: value)': 'Header, einer pro Zeile (Name: value)',
-  'Body (optional)': 'Body (optional)',
+  'Body (optional)': 'Inhalt (optional)',
   'Basic auth, user:password (optional)': 'Basic-Authentifizierung, user:password (optional)',
   'Follow redirects': 'Weiterleitungen folgen',
   'Only writes code on this device. The request is never sent, and tokens in your command are not uploaded. Check the result before using it.': 'Schreibt nur auf diesem Gerät Code. Die Anfrage wird nie gesendet, und Tokens in Ihrem Befehl werden nicht hochgeladen. Ergebnis vor der Verwendung prüfen.',
