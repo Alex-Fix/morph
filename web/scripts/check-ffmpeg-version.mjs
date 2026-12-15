@@ -11,6 +11,10 @@ if (!source.includes(`FFMPEG_CORE_VERSION = '${expected}'`)) errors.push(`video-
 for (const out of [`"output": "ffmpeg/${expected}"`, `"output": "ffmpeg/${expected}/worker"`])
   if (!angularJson.includes(out)) errors.push(`angular.json: missing ${out}`);
 
+const jqVersion = version('jq-wasm');
+if (!angularJson.includes(`"output": "jq/${jqVersion}"`)) errors.push(`angular.json: missing "output": "jq/${jqVersion}"`);
+if (!readFileSync('src/app/tools/query/jq-assets.ts', 'utf8').includes(`JQ_VERSION = '${jqVersion}'`)) errors.push(`jq-assets.ts: JQ_VERSION must be '${jqVersion}'`);
+
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);

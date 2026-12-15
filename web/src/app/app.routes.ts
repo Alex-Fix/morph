@@ -15,6 +15,7 @@ export const routes: Routes = [
   { path: 'time', loadComponent: () => import('./tools/time/time-page').then((m) => m.TimePage) },
   { path: 'color', loadComponent: () => import('./tools/color/color-page').then((m) => m.ColorPage) },
   { path: 'data', loadComponent: () => import('./tools/data/data-page').then((m) => m.DataPage) },
+  { path: 'query', loadComponent: () => import('./tools/query/query-page').then((m) => m.QueryPage) },
   { path: 'yaml', loadComponent: () => import('./tools/yaml/yaml-page').then((m) => m.YamlPage) },
   { path: 'encode', loadComponent: () => import('./tools/encode/encode-page').then((m) => m.EncodePage) },
   { path: 'markdown', loadComponent: () => import('./tools/markdown/markdown-page').then((m) => m.MarkdownPage) },

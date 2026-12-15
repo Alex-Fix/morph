@@ -31,14 +31,18 @@ if (!verify) {
   const group = (name) => ngsw.assetGroups.find((g) => g.name === name);
   const app = group('app');
   const lazy = group('ffmpeg-core');
+  const jq = group('jq-wasm');
   const problems = [];
   if (!app || app.installMode !== 'prefetch') problems.push('the "app" asset group must prefetch');
   if (!lazy || lazy.installMode !== 'lazy') problems.push('the "ffmpeg-core" asset group must exist and be lazy');
   const prefetched = new Set(app?.urls ?? []);
+  if (!jq || jq.installMode !== 'lazy') problems.push('the "jq-wasm" asset group must exist and be lazy');
   const lazyUrls = new Set(lazy?.urls ?? []);
+  const jqUrls = new Set(jq?.urls ?? []);
   // Every script, style, wasm and the page shell must be installed up front, or a tool page would fail offline.
   for (const f of walk(dist)) {
     const u = url(f);
+    if (/^\/jq\//.test(u)) { if (!jqUrls.has(u)) problems.push(`${u} is not in the lazy jq group`); continue; }
     if (/^\/ffmpeg\//.test(u)) { if (!lazyUrls.has(u)) problems.push(`${u} is not in the lazy ffmpeg group`); continue; }
     if (/\.(js|css|wasm)$/.test(u) && !prefetched.has(u)) problems.push(`${u} is not prefetched`);
   }
@@ -50,5 +54,5 @@ if (!verify) {
     console.error('Offline check failed:\n - ' + problems.join('\n - '));
     process.exit(1);
   }
-  console.log(`Offline check passed: ${prefetched.size} files prefetched, ${lazyUrls.size} cached on request.`);
+  console.log(`Offline check passed: ${prefetched.size} files prefetched, ${lazyUrls.size + jqUrls.size} cached on request.`);
 }

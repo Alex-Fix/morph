@@ -23,6 +23,7 @@ import { dict as t_markdown } from './tools/markdown';
 import { dict as t_pdf } from './tools/pdf';
 import { dict as t_photo } from './tools/photo';
 import { dict as t_qr } from './tools/qr';
+import { dict as t_query } from './tools/query';
 import { dict as t_svg } from './tools/svg';
 import { dict as t_text } from './tools/text';
 import { dict as t_time } from './tools/time';
@@ -56,6 +57,7 @@ export const dict: Readonly<Record<string, string>> = {
   ...t_pdf,
   ...t_photo,
   ...t_qr,
+  ...t_query,
   ...t_svg,
   ...t_text,
   ...t_time,

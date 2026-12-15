@@ -144,4 +144,5 @@ export const shell: Dict = {
   'Everyday utilities': 'Utilitaires du quotidien',
   'Text tools': 'Outils de texte',
   'Data converter': 'Convertisseur de données',
+  'JSON query': 'Requêtes JSON',
 };

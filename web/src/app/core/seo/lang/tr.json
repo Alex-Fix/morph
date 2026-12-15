@@ -124,6 +124,10 @@
      "name": "Veri dönüştürücü",
      "description": "JSON, YAML, TOML, XML ve CSV arasında dönüştürün; girinti, ayırıcı ve XML öznitelikleri seçenekleriyle."
     },
+    "query": {
+     "name": "JSON sorgusu",
+     "description": "JSON’unuz üzerinde JSONPath (RFC 9535) ve jq sorgularını örneklerle deneyin ve sonucu kopyalayın."
+    },
     "yaml": {
       "name": "YAML ⇄ JSON",
       "description": "YAML'yi JSON'a ve geri çevirin; hatalar satırı net biçimde gösterir."

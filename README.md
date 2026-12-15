@@ -30,6 +30,7 @@ One lazy-loaded page per tool, all processed on the device. The list below mirro
 | JWT, cron & mock data (`/gen`) | Build a new signed test JWT, put together a cron schedule with plain choices, and make fake rows as JSON, CSV or SQL. |
 | Formatters & JSON diff (`/format`) | Compare two JSON documents, and tidy up SQL, HTML and CSS. |
 | Data converter (`/data`) | Convert between JSON, YAML, TOML, XML and CSV (any to any) with options: indent, number detection, CSV header and delimiter, XML root and attributes. Pasted text is checked for its format, and the result can be copied or saved. |
+| JSON query (`/query`) | Try JSONPath (RFC 9535, in the page) and jq (jq 1.8 as WebAssembly in a worker, stopped after 4 s) on your JSON, with examples, option flags (compact, raw strings, sorted keys, slurp) and the paths of every match. The jq engine (about 1 MB, `jq/<version>/jq.wasm`) loads on first use and is cached by the service worker. |
 | YAML ⇄ JSON (`/yaml`) | Convert YAML to JSON and back, with clear errors that point to the line. |
 | Encode & decode (`/encode`) | URL, HTML entity, Unicode escape and hex encoding and decoding. |
 | JSON to types (`/types`) | Generate TypeScript, C#, Go, Python, Java, Kotlin, Rust or JSON Schema types from a sample of JSON (several samples, date/UUID detection, per-language options). |
@@ -128,5 +129,6 @@ Read feedback in the Grafana dashboard's last panel, or `SELECT * FROM feedback 
 - Add a tool in three places: the tool slice, `core/tools/tool-registry.ts` and `app.routes.ts`.
 - Stats must stay content-free. Run the `security-privacy-review` checklist (`.claude/skills`) before changing the stats pipeline, API, file handling or deploy config.
 - The ffmpeg core is served from `/ffmpeg/<core>-<lib>/`. After upgrading `@ffmpeg/*`, update `FFMPEG_CORE_VERSION` and `angular.json`; `npm run check:assets` tells you if they drift.
+- The jq engine for the JSON query tool is served from `/jq/<version>/jq.wasm` (copied from `node_modules/jq-wasm` by `angular.json`, cached lazily by the service worker, immutable in nginx). After upgrading `jq-wasm`, update `JQ_VERSION` in `tools/query/jq-assets.ts` and the `angular.json` output folder; `npm run check:assets` fails when they drift.
 - The app version is `web/package.json`'s `version` (shown in the sidebar and sent with stats).
 - The ffmpeg.wasm build here crashes with VP9 and Opus; WebM uses VP8 and Vorbis.
