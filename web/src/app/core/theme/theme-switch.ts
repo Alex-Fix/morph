@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { I18n } from '../i18n/i18n.service';
 import { THEMES, ThemeService } from './theme.service';
 
 /** Theme picker: one chip per theme with a swatch of its colors. Auto follows the device. */
@@ -6,13 +7,13 @@ import { THEMES, ThemeService } from './theme.service';
   selector: 'app-theme-switch',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="grid" role="group" aria-label="Theme">
+    <div class="grid" role="group" [attr.aria-label]="i18n.t('Theme')">
       @for (t of themes; track t.id) {
         <button type="button" [attr.aria-pressed]="theme.choice() === t.id" (click)="theme.set(t.id)">
           <span class="swatch" [class.auto]="!t.bg" [style.background]="t.bg" aria-hidden="true">
             @if (t.accent) { <i [style.background]="t.accent"></i> }
           </span>
-          {{ t.label }}
+          {{ i18n.t(t.label) }}
         </button>
       }
     </div>
@@ -29,5 +30,6 @@ import { THEMES, ThemeService } from './theme.service';
 })
 export class ThemeSwitch {
   protected readonly theme = inject(ThemeService);
+  protected readonly i18n = inject(I18n);
   protected readonly themes = THEMES;
 }

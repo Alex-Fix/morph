@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { I18n } from '../i18n/i18n.service';
 import { StatsService } from './stats.service';
 
 /** Switch that lets the user turn anonymous usage statistics off (and back on). */
@@ -8,8 +9,8 @@ import { StatsService } from './stats.service';
   template: `
     <label class="row">
       <span class="text">
-        <span class="title">Share anonymous usage statistics</span>
-        <span class="hint">{{ stats.enabled() ? 'On: helps us see which tools are used and where they fail.' : 'Off: nothing is sent and nothing is queued.' }}</span>
+        <span class="title">{{ i18n.t('Share anonymous usage statistics') }}</span>
+        <span class="hint">{{ stats.enabled() ? i18n.t('On: helps us see which tools are used and where they fail.') : i18n.t('Off: nothing is sent and nothing is queued.') }}</span>
       </span>
       <input type="checkbox" role="switch" [checked]="stats.enabled()" (change)="onChange($event)" />
     </label>
@@ -30,6 +31,7 @@ import { StatsService } from './stats.service';
 })
 export class StatsToggle {
   protected readonly stats = inject(StatsService);
+  protected readonly i18n = inject(I18n);
   protected onChange(ev: Event) {
     void this.stats.setEnabled((ev.target as HTMLInputElement).checked);
   }

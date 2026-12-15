@@ -16,6 +16,7 @@ const PAGES: readonly PaletteItem[] = [
   { id: 'page:home', kind: 'Page', label: 'All tools', hint: 'Home', url: '/', keywords: 'home start tools' },
   { id: 'page:guide', kind: 'Page', label: 'Guide', hint: 'How to use Morph', url: '/guide', keywords: 'help how to tour tutorial shortcuts' },
   { id: 'page:offline', kind: 'Page', label: 'Offline use', hint: 'Work without a connection', url: '/offline', keywords: 'offline install pwa cache storage download' },
+  { id: 'page:shortcuts', kind: 'Page', label: 'Keyboard shortcuts', hint: 'Every shortcut in Morph', url: '/shortcuts', keywords: 'keys keyboard hotkeys ctrl' },
   { id: 'page:feedback', kind: 'Page', label: 'Feedback', hint: 'Tell us what to improve', url: '/feedback', keywords: 'contact bug idea report' },
   { id: 'page:privacy', kind: 'Page', label: 'Privacy', hint: 'What is and is not shared', url: '/privacy', keywords: 'data statistics tracking' },
 ];
@@ -50,11 +51,12 @@ const ALIASES: Record<string, string> = {
 };
 
 /** Every ready tool, the pages, and the actions. */
-export function allItems(): PaletteItem[] {
-  const tools: PaletteItem[] = TOOLS.filter((t) => t.ready).map((t) => ({
-    id: `tool:${t.id}`, kind: 'Tool', label: t.name, hint: t.group, url: `/${t.id}`, keywords: `${t.group} ${t.description} ${ALIASES[t.id] ?? ''}`,
+export function allItems(t: (text: string) => string = (x) => x): PaletteItem[] {
+  const tools: PaletteItem[] = TOOLS.filter((x) => x.ready).map((x) => ({
+    id: `tool:${x.id}`, kind: 'Tool', label: t(x.name), hint: t(x.group), url: `/${x.id}`, keywords: `${x.name} ${x.group} ${x.description} ${ALIASES[x.id] ?? ''}`,
   }));
-  return [...tools, ...PAGES, ...ACTIONS];
+  const other = [...PAGES, ...ACTIONS].map((i) => ({ ...i, label: t(i.label), hint: t(i.hint), keywords: `${i.label} ${i.keywords}` }));
+  return [...tools, ...other];
 }
 
 function score(item: PaletteItem, q: string): number {

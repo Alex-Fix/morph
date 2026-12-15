@@ -1,0 +1,30 @@
+/** Languages the interface can be shown in. `en` is the source text and the fallback. */
+export type Lang = 'en' | 'pl' | 'uk' | 'de';
+export const LANGS: readonly { id: Lang; name: string }[] = [
+  { id: 'en', name: 'English' },
+  { id: 'pl', name: 'Polski' },
+  { id: 'uk', name: 'Українська' },
+  { id: 'de', name: 'Deutsch' },
+];
+export const LANG_KEY = 'morph.lang';
+
+export function isLang(v: unknown): v is Lang {
+  return typeof v === 'string' && LANGS.some((l) => l.id === v);
+}
+
+/** The stored choice if valid, else the first browser language we have, else English. "ua" and "uk" both mean Ukrainian. */
+export function pickLang(stored: string | null, browser: readonly string[]): Lang {
+  if (isLang(stored)) return stored;
+  for (const b of browser) {
+    const base = b.toLowerCase().split('-')[0];
+    const id = base === 'ua' ? 'uk' : base;
+    if (isLang(id)) return id;
+  }
+  return 'en';
+}
+
+/** Looks the text up; an unknown text or language gives the English text. `{name}` placeholders are filled from `params`. */
+export function translate(dict: Readonly<Record<string, string>> | undefined, text: string, params?: Readonly<Record<string, string | number>>): string {
+  const out = dict && Object.prototype.hasOwnProperty.call(dict, text) ? dict[text] : text;
+  return params ? out.replace(/\{(\w+)\}/g, (m, k: string) => (Object.prototype.hasOwnProperty.call(params, k) ? String(params[k]) : m)) : out;
+}

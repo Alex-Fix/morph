@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, effect, inject, viewChild } from '@angular/core';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { I18n } from '../i18n/i18n.service';
 import { TourService } from './tour.service';
 
 /**
@@ -15,17 +16,18 @@ import { TourService } from './tour.service';
   styleUrl: './welcome.scss',
   template: `
     <dialog #dlg aria-labelledby="w-title" aria-describedby="w-text" (close)="onClose()" (cancel)="choice = 'later'">
-      <h2 id="w-title">Welcome to Morph</h2>
-      <p id="w-text">Convert, edit and inspect files right in your browser. Nothing is uploaded. Want a quick 2-minute tour of search, tools, favorites and themes?</p>
+      <h2 id="w-title">{{ i18n.t('Welcome to Morph') }}</h2>
+      <p id="w-text">{{ i18n.t('Convert, edit and inspect files right in your browser. Nothing is uploaded. Want a quick 2-minute tour of search, tools, favorites and themes?') }}</p>
       <div class="actions">
-        <button type="button" class="b primary" (click)="choose('tour')">Start the tour</button>
-        <a class="b" routerLink="/guide" (click)="choice = 'guide'; dlg.close()">Open the guide</a>
-        <button type="button" class="b" (click)="choose('later')">Not now</button>
+        <button type="button" class="b primary" (click)="choose('tour')">{{ i18n.t('Start the tour') }}</button>
+        <a class="b" routerLink="/guide" (click)="choice = 'guide'; dlg.close()">{{ i18n.t('Open the guide') }}</a>
+        <button type="button" class="b" (click)="choose('later')">{{ i18n.t('Not now') }}</button>
       </div>
     </dialog>
   `,
 })
 export class Welcome implements OnDestroy {
+  protected readonly i18n = inject(I18n);
   private readonly tour = inject(TourService);
   private readonly router = inject(Router);
   private readonly doc = inject(DOCUMENT);

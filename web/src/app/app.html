@@ -1,21 +1,21 @@
 <div class="shell" [class.has-update]="update.ready() || update.broken()" [class.is-offline]="!offline.online()">
-  <a class="skip" href="#main" (click)="skipToMain($event)">Skip to content</a>
+  <a class="skip" href="#main" (click)="skipToMain($event)">{{ i18n.t('Skip to content') }}</a>
   <header class="topbar">
     <a class="brand" routerLink="/" (click)="menuOpen.set(false)"><span class="logo">M</span><span>Morph</span></a>
-    <a class="guide-link" routerLink="/guide" routerLinkActive="active" [attr.aria-label]="tour.finished() ? 'Guide: how to use Morph' : 'Guide: how to use Morph, tour not finished'" (click)="menuOpen.set(false)"><span class="q" aria-hidden="true">?</span><span class="word">Guide</span>@if (!tour.finished()) { <span class="dot" aria-hidden="true"></span> }</a>
+    <a class="guide-link" routerLink="/guide" routerLinkActive="active" [attr.aria-label]="tour.finished() ? i18n.t('Guide: how to use Morph') : i18n.t('Guide: how to use Morph') + ' (' + i18n.t('tour not finished') + ')'" (click)="menuOpen.set(false)"><span class="q" aria-hidden="true">?</span><span class="word">{{ i18n.t('Guide') }}</span>@if (!tour.finished()) { <span class="dot" aria-hidden="true"></span> }</a>
     <button type="button" class="menu" [attr.aria-expanded]="menuOpen()" aria-controls="tools-nav" (click)="menuOpen.set(!menuOpen())">
-      {{ menuOpen() ? 'Close' : 'Menu' }}
+      {{ menuOpen() ? i18n.t('Close') : i18n.t('Menu') }}
     </button>
   </header>
-  <nav id="tools-nav" aria-label="Tools" [class.open]="menuOpen()" (click)="onNavClick($event)">
+  <nav id="tools-nav" [attr.aria-label]="i18n.t('Tools')" [class.open]="menuOpen()" (click)="onNavClick($event)">
     <a class="brand" routerLink="/"><span class="logo">M</span><span>Morph</span></a>
-    <input class="menu-search" type="search" aria-label="Search tools in the menu" placeholder="Search tools" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="query()" (ngModelChange)="query.set($event)" (keydown.enter)="openFirst()" (keydown.escape)="clearQuery($event)" />
-    @if (noMatch()) { <p class="no-match" role="status">No tool matches "{{ query() }}".</p> }
-    <a class="item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">All tools</a>
-    <a class="item guide-item" routerLink="/guide" routerLinkActive="active"><span class="q" aria-hidden="true">?</span><span>Guide: how to use Morph</span>@if (!tour.finished()) { <span class="dot" aria-hidden="true"></span><span class="sr-only"> (tour not finished)</span> }</a>
+    <input class="menu-search" type="search" [attr.aria-label]="i18n.t('Search tools in the menu')" [placeholder]="i18n.t('Search tools')" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="query()" (ngModelChange)="query.set($event)" (keydown.enter)="openFirst()" (keydown.escape)="clearQuery($event)" />
+    @if (noMatch()) { <p class="no-match" role="status">{{ i18n.t('No tool matches "{q}".', { q: query() }) }}</p> }
+    <a class="item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ i18n.t('All tools') }}</a>
+    <a class="item guide-item" routerLink="/guide" routerLinkActive="active"><span class="q" aria-hidden="true">?</span><span>{{ i18n.t('Guide: how to use Morph') }}</span>@if (!tour.finished()) { <span class="dot" aria-hidden="true"></span><span class="sr-only"> ({{ i18n.t('tour not finished') }})</span> }</a>
     @if (favoriteTools().length) {
-      <div class="group" role="group" aria-label="Favorite tools">
-        <div class="label">Favorites</div>
+      <div class="group" role="group" [attr.aria-label]="i18n.t('Favorite tools')">
+        <div class="label">{{ i18n.t('Favorites') }}</div>
         @for (t of favoriteTools(); track t.id) {
           <ng-container *ngTemplateOutlet="row; context: { $implicit: t, fav: true }" />
         }
@@ -23,49 +23,51 @@
     }
     @for (g of groups(); track g.name) {
       <div class="group">
-        <div class="label">{{ g.name }}</div>
+        <div class="label">{{ i18n.t(g.name) }}</div>
         @for (t of g.tools; track t.id) {
           @if (t.ready) {
             <ng-container *ngTemplateOutlet="row; context: { $implicit: t }" />
           } @else {
-            <span class="item soon" aria-disabled="true">{{ t.name }}</span>
+            <span class="item soon" aria-disabled="true">{{ i18n.t(t.name) }}</span>
           }
         }
       </div>
     }
     <div class="foot">
-      <button type="button" class="item quick" (click)="palette.open(); menuOpen.set(false)">Quick open <kbd>{{ shortcut }}</kbd></button>
+      <button type="button" class="item quick" (click)="palette.open(); menuOpen.set(false)">{{ i18n.t('Quick open') }} <kbd>{{ shortcut }}</kbd></button>
+      <app-language-picker />
       <app-theme-switch />
-      <a class="item" routerLink="/offline" routerLinkActive="active">Offline use</a>
-      <a class="item" routerLink="/feedback" routerLinkActive="active">Feedback</a>
-      <a class="item" routerLink="/privacy" routerLinkActive="active">Privacy</a>
-      <a class="item" href="https://github.com/Alex-Fix/morph" target="_blank" rel="noopener noreferrer">GitHub<span class="sr-only"> (opens in a new tab)</span></a>
-      <span class="version num" aria-label="App version">Morph v{{ version }}</span>
+      <a class="item" routerLink="/offline" routerLinkActive="active">{{ i18n.t('Offline use') }}</a>
+      <a class="item" routerLink="/shortcuts" routerLinkActive="active">{{ i18n.t('Keyboard shortcuts') }}</a>
+      <a class="item" routerLink="/feedback" routerLinkActive="active">{{ i18n.t('Feedback') }}</a>
+      <a class="item" routerLink="/privacy" routerLinkActive="active">{{ i18n.t('Privacy') }}</a>
+      <a class="item" href="https://github.com/Alex-Fix/morph" target="_blank" rel="noopener noreferrer">GitHub<span class="sr-only"> ({{ i18n.t('opens in a new tab') }})</span></a>
+      <span class="version num" [attr.aria-label]="i18n.t('App version')">Morph v{{ version }}</span>
     </div>
   </nav>
   <ng-template #row let-t let-fav="fav">
     <div class="row">
-      <a class="item" [routerLink]="['/', t.id]" routerLinkActive="active">{{ t.name }}</a>
-      <button type="button" class="star" [attr.data-id]="t.id" [class.on]="prefs.isFavorite(t.id)" [attr.aria-pressed]="prefs.isFavorite(t.id)" [attr.aria-label]="'Favorite: ' + t.name" [attr.title]="!prefs.isFavorite(t.id) && prefs.atLimit() ? 'You can have up to 24 favorites' : null" [disabled]="!prefs.isFavorite(t.id) && prefs.atLimit()" (click)="toggleFavorite(t.id, !!fav)"><span aria-hidden="true">{{ prefs.isFavorite(t.id) ? '★' : '☆' }}</span></button>
+      <a class="item" [routerLink]="['/', t.id]" routerLinkActive="active">{{ i18n.t(t.name) }}</a>
+      <button type="button" class="star" [attr.data-id]="t.id" [class.on]="prefs.isFavorite(t.id)" [attr.aria-pressed]="prefs.isFavorite(t.id)" [attr.aria-label]="i18n.t('Favorite') + ': ' + i18n.t(t.name)" [attr.title]="!prefs.isFavorite(t.id) && prefs.atLimit() ? i18n.t('You can have up to 24 favorites') : null" [disabled]="!prefs.isFavorite(t.id) && prefs.atLimit()" (click)="toggleFavorite(t.id, !!fav)"><span aria-hidden="true">{{ prefs.isFavorite(t.id) ? '★' : '☆' }}</span></button>
     </div>
   </ng-template>
-  <main id="main" tabindex="-1" [attr.inert]="menuOpen() ? '' : null"><router-outlet /></main>
+  <main id="main" tabindex="-1" [attr.lang]="contentLang()" [attr.inert]="menuOpen() ? '' : null"><router-outlet /></main>
 </div>
 @if (update.broken()) {
   <div class="update" role="alert">
-    <span>Morph needs to reload to keep working.</span>
-    <button type="button" (click)="update.apply()">Reload</button>
+    <span>{{ i18n.t('Morph needs to reload to keep working.') }}</span>
+    <button type="button" (click)="update.apply()">{{ i18n.t('Reload') }}</button>
   </div>
 }
 <div role="status">
   @if (!offline.online()) {
-    <div class="offline-pill" [class.raised]="update.ready() || update.broken()">@if (offline.controlled()) { Offline. Saved tools still work. } @else { You are offline. }<a routerLink="/offline">Details</a></div>
+    <div class="offline-pill" [class.raised]="update.ready() || update.broken()">@if (offline.controlled()) { {{ i18n.t('Offline. Saved tools still work.') }} } @else { {{ i18n.t('You are offline.') }} }<a routerLink="/offline">{{ i18n.t('Details') }}</a></div>
   }
   @if (update.ready() && !update.broken()) {
     <div class="update">
-      <span>A new version of Morph is ready.</span>
-      <button type="button" class="primary" (click)="update.apply()">Reload</button>
-      <button type="button" (click)="update.dismiss()">Later</button>
+      <span>{{ i18n.t('A new version of Morph is ready.') }}</span>
+      <button type="button" class="primary" (click)="update.apply()">{{ i18n.t('Reload') }}</button>
+      <button type="button" (click)="update.dismiss()">{{ i18n.t('Later') }}</button>
     </div>
   }
 </div>

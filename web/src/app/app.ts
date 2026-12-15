@@ -15,10 +15,12 @@ import { ToolPrefs, toolIdFromUrl } from './core/tools/tool-prefs';
 import { AppUpdate } from './core/update/app-update';
 import { OfflineService } from './core/offline/offline.service';
 import { SeoService } from './core/seo/seo.service';
+import { I18n } from './core/i18n/i18n.service';
+import { LanguagePicker } from './core/i18n/language-picker';
 import { Palette, shortcutLabel } from './core/palette/palette';
 
 @Component({
-  imports: [FormsModule, TourOverlay, Welcome, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet, Palette],
+  imports: [FormsModule, TourOverlay, Welcome, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet, Palette, LanguagePicker],
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.scss',
@@ -31,6 +33,7 @@ export class App implements OnInit {
   protected readonly prefs = inject(ToolPrefs);
   protected readonly update = inject(AppUpdate);
   private readonly seo = inject(SeoService);
+  protected readonly i18n = inject(I18n);
   protected readonly offline = inject(OfflineService);
   /** Phone layout only: whether the tool menu is expanded. Closes when a link is chosen. */
   protected readonly menuOpen = signal(false);
@@ -39,7 +42,7 @@ export class App implements OnInit {
   protected readonly query = signal('');
   private readonly match = (t: ToolInfo) => {
     const q = this.query().trim().toLowerCase();
-    return !q || `${t.name} ${t.group} ${t.description}`.toLowerCase().includes(q);
+    return !q || `${t.name} ${this.i18n.t(t.name)} ${t.group} ${this.i18n.t(t.group)} ${t.description}`.toLowerCase().includes(q);
   };
   protected readonly groups = computed(() => GROUPS.map((g) => ({ name: g, tools: TOOLS.filter((t) => t.group === g && this.match(t)) })).filter((g) => g.tools.length));
   protected readonly favoriteTools = computed(() => this.prefs.favorites().map((id) => TOOLS.find((t) => t.id === id)).filter((t): t is ToolInfo => !!t && this.match(t)));
@@ -47,6 +50,9 @@ export class App implements OnInit {
   protected readonly noMatch = computed(() => this.searching() && this.groups().length === 0);
 
   private readonly doc = inject(DOCUMENT);
+  private readonly url = signal(this.router.url);
+  /** The page text is translated only on the home and shortcuts pages; screen readers should read the rest as English. */
+  protected readonly contentLang = computed(() => (/^\/(shortcuts)?([?#]|$)/.test(this.url()) ? this.i18n.lang() : 'en'));
   protected readonly shortcut = shortcutLabel(typeof navigator === 'undefined' ? '' : navigator.platform);
 
   constructor() {
@@ -55,7 +61,7 @@ export class App implements OnInit {
       this.doc.body.style.overflow = this.menuOpen() ? 'hidden' : '';
     });
     // Remember which tools were opened, to list them as "Recently used" on the home page.
-    this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe((e) => this.prefs.visit(toolIdFromUrl(e.urlAfterRedirects)));
+    this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe((e) => { this.url.set(e.urlAfterRedirects); this.prefs.visit(toolIdFromUrl(e.urlAfterRedirects)); });
   }
 
   @HostListener('document:keydown.escape')
@@ -77,7 +83,7 @@ export class App implements OnInit {
     const q = this.query().trim().toLowerCase();
     const all = this.groups().flatMap((g) => g.tools).filter((t) => t.ready);
     // A name match beats a match in the description: "pdf" opens the PDF tool, not a photo tool that mentions PDF.
-    const first = all.find((t) => t.name.toLowerCase().includes(q)) ?? all[0];
+    const first = all.find((t) => `${t.name} ${this.i18n.t(t.name)}`.toLowerCase().includes(q)) ?? all[0];
     if (!first) return;
     this.query.set('');
     this.menuOpen.set(false);

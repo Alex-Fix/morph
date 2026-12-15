@@ -11,6 +11,8 @@ export const FEEDBACK_DESCRIPTION = 'Report a bug or ask for a new tool or featu
 export const OFFLINE_TITLE = 'Offline use | Morph';
 export const OFFLINE_DESCRIPTION = 'Use Morph without a connection: save every tool on this device, see what is stored and clear it. Nothing leaves your device.';
 export const GUIDE_TITLE = 'Guide | Morph';
+export const SHORTCUTS_TITLE = 'Keyboard shortcuts | Morph';
+export const SHORTCUTS_DESCRIPTION = 'Every keyboard shortcut in Morph: quick open with Ctrl+K, closing dialogs, the tour, the Markdown editor and the CSV editor.';
 export const GUIDE_DESCRIPTION = 'A short hands-on tour of Morph: find a tool, convert a file, pin favorites, use it offline, install it and see what is shared.';
 const TAIL = ' Runs in your browser; nothing is uploaded.';
 
@@ -109,6 +111,10 @@ function fallbackOffline() {
   return `<h1>Offline use</h1><p>${esc(OFFLINE_DESCRIPTION)}</p><p><a href="/">All Morph tools</a></p>`;
 }
 
+function fallbackShortcuts() {
+  return `<h1>Keyboard shortcuts</h1><p>${esc(SHORTCUTS_DESCRIPTION)}</p><p><a href="/">All Morph tools</a></p>`;
+}
+
 function fallbackGuide() {
   return `<h1>Guide</h1><p>${esc(GUIDE_DESCRIPTION)}</p><p><a href="/">All Morph tools</a></p>`;
 }
@@ -117,17 +123,17 @@ const HIDE = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:i
 
 /**
  * Builds one static HTML page from the app's index.html.
- * page: { kind: 'home' | 'tool' | 'privacy' | 'feedback' | 'guide' | 'offline', tool?, tools, site, ogImage }
+ * page: { kind: 'home' | 'tool' | 'privacy' | 'feedback' | 'guide' | 'offline' | 'shortcuts', tool?, tools, site, ogImage }
  */
 export function renderPage(template, page) {
   const { kind, tool, tools, site } = page;
-  const path = kind === 'home' ? '/' : kind === 'privacy' ? '/privacy' : kind === 'feedback' ? '/feedback' : kind === 'guide' ? '/guide' : kind === 'offline' ? '/offline' : `/${tool.id}`;
-  const title = kind === 'home' ? HOME_TITLE : kind === 'privacy' ? PRIVACY_TITLE : kind === 'feedback' ? FEEDBACK_TITLE : kind === 'guide' ? GUIDE_TITLE : kind === 'offline' ? OFFLINE_TITLE : seoTitle(tool.name);
-  const description = kind === 'home' ? HOME_DESCRIPTION : kind === 'privacy' ? PRIVACY_DESCRIPTION : kind === 'feedback' ? FEEDBACK_DESCRIPTION : kind === 'guide' ? GUIDE_DESCRIPTION : kind === 'offline' ? OFFLINE_DESCRIPTION : seoDescription(tool.description);
+  const path = kind === 'home' ? '/' : kind === 'privacy' ? '/privacy' : kind === 'feedback' ? '/feedback' : kind === 'guide' ? '/guide' : kind === 'offline' ? '/offline' : kind === 'shortcuts' ? '/shortcuts' : `/${tool.id}`;
+  const title = kind === 'home' ? HOME_TITLE : kind === 'privacy' ? PRIVACY_TITLE : kind === 'feedback' ? FEEDBACK_TITLE : kind === 'guide' ? GUIDE_TITLE : kind === 'offline' ? OFFLINE_TITLE : kind === 'shortcuts' ? SHORTCUTS_TITLE : seoTitle(tool.name);
+  const description = kind === 'home' ? HOME_DESCRIPTION : kind === 'privacy' ? PRIVACY_DESCRIPTION : kind === 'feedback' ? FEEDBACK_DESCRIPTION : kind === 'guide' ? GUIDE_DESCRIPTION : kind === 'offline' ? OFFLINE_DESCRIPTION : kind === 'shortcuts' ? SHORTCUTS_DESCRIPTION : seoDescription(tool.description);
   const url = absolute(site, path);
   const image = site ? absolute(site, '/og-image.png') : null;
   const ld = kind === 'home' ? jsonLdHome(tools, site) : kind === 'tool' ? jsonLdTool(tool, site) : null;
-  const fallback = kind === 'home' ? fallbackHome(tools) : kind === 'tool' ? fallbackTool(tool) : kind === 'feedback' ? fallbackFeedback() : kind === 'guide' ? fallbackGuide() : kind === 'offline' ? fallbackOffline() : fallbackPrivacy();
+  const fallback = kind === 'home' ? fallbackHome(tools) : kind === 'tool' ? fallbackTool(tool) : kind === 'feedback' ? fallbackFeedback() : kind === 'guide' ? fallbackGuide() : kind === 'offline' ? fallbackOffline() : kind === 'shortcuts' ? fallbackShortcuts() : fallbackPrivacy();
 
   const head = [
     `<meta name="description" content="${esc(description)}" />`,

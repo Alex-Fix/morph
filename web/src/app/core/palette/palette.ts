@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { I18n } from '../i18n/i18n.service';
 import { ThemeService } from '../theme/theme.service';
 import { TourService } from '../tour/tour.service';
 import { ToolPrefs } from '../tools/tool-prefs';
@@ -22,22 +23,22 @@ export function shortcutLabel(platform: string): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './palette.scss',
   template: `
-    <dialog #dlg aria-label="Quick open" (close)="onClose()" (click)="onBackdrop($event)">
+    <dialog #dlg [attr.aria-label]="i18n.t('Quick open')" (close)="onClose()" (click)="onBackdrop($event)">
       <div class="box">
-        <input #box type="text" role="combobox" aria-label="Search tools, pages and actions" aria-autocomplete="list" aria-controls="pal-list"
+        <input #box type="text" role="combobox" [attr.aria-label]="i18n.t('Search tools, pages and actions')" aria-autocomplete="list" aria-controls="pal-list"
           [attr.aria-expanded]="results().length > 0" [attr.aria-activedescendant]="results().length ? 'pal-' + active() : null"
-          placeholder="Search tools, pages and actions" autocomplete="off" autocapitalize="off" spellcheck="false"
+          [placeholder]="i18n.t('Search tools, pages and actions')" autocomplete="off" autocapitalize="off" spellcheck="false"
           [ngModel]="query()" (ngModelChange)="query.set($event); active.set(0)" (keydown)="onKey($event)" />
-        <ul id="pal-list" role="listbox" aria-label="Results">
+        <ul id="pal-list" role="listbox" [attr.aria-label]="i18n.t('Results')">
           @for (r of results(); track r.id; let i = $index) {
             <li role="option" [id]="'pal-' + i" [attr.aria-selected]="i === active()" [class.on]="i === active()" (pointermove)="hover($event, i)" (click)="choose(r)">
-              <span class="kind">{{ r.kind }}</span><span class="label">{{ r.label }}</span><span class="hint">{{ r.hint }}</span>
+              <span class="kind">{{ i18n.t(r.kind) }}</span><span class="label">{{ r.label }}</span><span class="hint">{{ r.hint }}</span>
             </li>
           }
         </ul>
-        @if (!results().length) { <p class="none">Nothing matches "{{ query() }}".</p> }
-        <p class="keys" aria-hidden="true">↑ ↓ to move · Enter to open · Esc to close</p>
-        <p class="sr-only" role="status">{{ results().length }} {{ results().length === 1 ? 'result' : 'results' }}</p>
+        @if (!results().length) { <p class="none">{{ i18n.t('Nothing matches "{q}".', { q: query() }) }}</p> }
+        <p class="keys" aria-hidden="true">{{ i18n.t('↑ ↓ to move · Enter to open · Esc to close') }}</p>
+        <p class="sr-only" role="status">{{ results().length === 1 ? i18n.t('1 result') : i18n.t('{n} results', { n: results().length }) }}</p>
       </div>
     </dialog>
   `,
@@ -50,12 +51,13 @@ export class Palette {
   private readonly tour = inject(TourService);
   private readonly dlg = viewChild.required<ElementRef<HTMLDialogElement>>('dlg');
   private readonly box = viewChild.required<ElementRef<HTMLInputElement>>('box');
-  private readonly items = allItems();
+  protected readonly i18n = inject(I18n);
+  private readonly items = computed(() => allItems((x) => this.i18n.t(x)));
   private opener: HTMLElement | null = null;
 
   protected readonly query = signal('');
   protected readonly active = signal(0);
-  protected readonly results = computed(() => search(this.items, this.query(), this.prefs.recent(), this.prefs.favorites()));
+  protected readonly results = computed(() => search(this.items(), this.query(), this.prefs.recent(), this.prefs.favorites()));
 
   constructor() {
     effect(() => {
