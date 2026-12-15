@@ -1,0 +1,9 @@
+:host { display: contents; }
+.card-row { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
+.card-row p { margin: 0; font-size: 14px; }
+.live { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--fill); color: var(--text-2); font-size: 14px; max-height: 6.5em; overflow: auto; overflow-wrap: anywhere; }
+.sub { margin: 0; font-size: 17px; font-weight: 600; }
+.sub:focus-visible, #tp-progress:focus-visible, #tp-model-status:focus-visible, #tp-error:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+#tp-progress { margin: 0; }
+.btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+@media (forced-colors: active) { progress { forced-color-adjust: auto; } }

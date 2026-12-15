@@ -20,7 +20,7 @@ export const HELP: Readonly<Record<string, ToolHelp>> = {
   photo: { steps: ['Choose a photo, then pick a tool: resize, hidden data or images to PDF.', 'Set the size, or see what the photo reveals about where it was taken.', 'Download the result.'] },
   docs: { steps: ['Pick a converter, then choose a Word file or paste Markdown.', 'Check the preview.', 'Copy or download the clean HTML or text.'] },
   video: { steps: ['Choose or drop a video.', 'Pick MP4, WebM or GIF and a size.', 'Convert it, watch the preview and download it. Large files take a while.'] },
-  audio: { steps: ['Choose an audio or video file.', 'Pick the format and quality. To keep only part, drag the handles on the waveform.', 'Convert it and download the sound.'] },
+  audio: { steps: ['Choose an audio or video file.', 'Pick the format and quality, or switch to Transcribe to turn speech into text. To use only part, drag the handles on the waveform.', 'Convert it, or download the speech model once and transcribe. Then download the result.'] },
   crypto: { steps: ['Pick a tool: checksum, encrypt text or read a certificate.', 'Choose a file, or paste text, a checksum or a certificate.', 'The result appears at once. Nothing is uploaded.'] },
   hash: { steps: ['Pick Hash, Base64 or JWT.', 'Paste text or choose a file, or paste a token for JWT.', 'Copy the result. Everything is computed on this device.'], sample: { text: 'hello world', mode: 'hash' } },
   qr: { steps: ['Type or paste text or a link.', 'Pick the error correction level.', 'Save the code as PNG or SVG.'], sample: { text: 'https://example.com' } },

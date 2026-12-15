@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Downloads the speech-to-text models (Whisper, ONNX, 8-bit) from Hugging Face to OUR server's folder, once, at deploy time.
+# The browser never talks to Hugging Face: nginx serves these files from /models/ (see deploy/nginx/morph.conf).
+#
+#   deploy/fetch-models.sh [target-dir]       default target: ~/morph-live/models
+#
+# Every file is checked against deploy/models.sha256 (sha256sum format, paths relative to the target). Files that are
+# already present and correct are skipped, so running it again is safe. A wrong or partial file never reaches the target:
+# downloads go to a temporary folder next to it (removed on exit, so nothing half-written can be served) and are moved in
+# only after the checksum matches.
+#
+# The folder names carry the first 7 characters of the pinned Hugging Face revision (whisper-tiny-5332fcc). nginx caches
+# /models/ as immutable, so changing a revision means a new folder name here, in models.sha256 and in
+# web/src/app/core/speech/speech-models.ts (a spec checks that the last two agree).
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+target="${1:-$HOME/morph-live/models}"
+list="$here/models.sha256"
+
+# Folder name under /models/  ->  Hugging Face repository and the exact commit that the checksums were taken from.
+declare -A repo=( [whisper-tiny-5332fcc]=Xenova/whisper-tiny [whisper-base-64da572]=Xenova/whisper-base )
+declare -A rev=(  [whisper-tiny-5332fcc]=5332fcc35e32a33b86612b9a57a89be7906102b1 [whisper-base-64da572]=64da57285918e20ea79ea5c88eed7197933abaa8 )
+
+[[ -f "$list" ]] || { echo "Missing $list" >&2; exit 1; }
+command -v curl >/dev/null || { echo "curl is required" >&2; exit 1; }
+command -v sha256sum >/dev/null || { echo "sha256sum is required" >&2; exit 1; }
+
+target="${target%/}"
+mkdir -p "$target"
+tmp="$(mktemp -d "$target.fetch.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+
+total=0
+# "|| [[ -n ${sum:-} ]]" also handles a last line without a newline.
+while read -r sum rel || [[ -n "${sum:-}" ]]; do
+  [[ -z "${sum:-}" || "$sum" == \#* ]] && continue
+  rel="${rel#\*}"
+  [[ "$sum" =~ ^[0-9a-f]{64}$ ]] || { echo "Not a sha256 value in models.sha256: $sum" >&2; exit 1; }
+  [[ "$rel" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._/-]+$ && "$rel" != *..* ]] || { echo "Unexpected path in models.sha256: $rel" >&2; exit 1; }
+  name="${rel%%/*}"
+  path="${rel#*/}"
+  [[ -n "${repo[$name]:-}" ]] || { echo "Unknown folder in models.sha256: $name" >&2; exit 1; }
+  [[ "$name" == *-"${rev[$name]:0:7}" ]] || { echo "Folder $name does not end with its revision" >&2; exit 1; }
+  dest="$target/$rel"
+  if [[ -f "$dest" ]] && [[ "$(sha256sum "$dest" | cut -d' ' -f1)" == "$sum" ]]; then
+    echo "ok       $rel"
+  else
+    echo "fetching $rel"
+    part="$tmp/file"
+    curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --retry-delay 2 -o "$part" "https://huggingface.co/${repo[$name]}/resolve/${rev[$name]}/$path"
+    got="$(sha256sum "$part" | cut -d' ' -f1)"
+    if [[ "$got" != "$sum" ]]; then
+      echo "Checksum mismatch for $rel (expected $sum, got $got). Nothing was kept." >&2
+      exit 1
+    fi
+    mkdir -p "$(dirname "$dest")"
+    mv "$part" "$dest"
+  fi
+  total=$((total + $(stat -c %s "$dest")))
+done < "$list"
+
+echo
+for d in "$target"/whisper-*/; do
+  [[ -d "$d" ]] && printf '%8s  %s\n' "$(du -sh "$d" | cut -f1)" "$d"
+done
+echo "All files verified ($((total / 1048576)) MB in total) in $target"

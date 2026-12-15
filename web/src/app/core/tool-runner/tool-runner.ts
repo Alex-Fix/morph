@@ -1,6 +1,10 @@
 export interface RunOptions {
   signal?: AbortSignal;
   onProgress?: (fraction: number) => void;
+  /** Extra messages a worker sends while it works (for example partial text). Ignored by runners without a worker. */
+  onEvent?: (data: unknown) => void;
+  /** Large buffers to hand over to the worker instead of copying them. They are unusable here afterwards. */
+  transfer?: Transferable[];
 }
 
 /**

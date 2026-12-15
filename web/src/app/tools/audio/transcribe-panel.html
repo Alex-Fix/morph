@@ -1,0 +1,105 @@
+@if (!supported) {
+  <p class="err" role="alert">{{ i18n.t('This browser cannot run speech to text. It needs WebAssembly and the Cache API.') }}</p>
+} @else {
+  <section [attr.aria-label]="i18n.t('Speech model')">
+    <div class="controls">
+      <div class="segmented" role="group" [attr.aria-label]="i18n.t('Speech model')">
+        @for (m of choices; track m.id) {
+          <button type="button" [attr.aria-pressed]="modelId() === m.id" [disabled]="busy()" (click)="pick(m.id)">{{ i18n.t(m.name) }}</button>
+        }
+      </div>
+    </div>
+    <p class="hint">{{ i18n.t(model().hint) }}</p>
+    <div class="card-row" [attr.aria-label]="i18n.t(model().name)">
+      <p class="num" id="tp-model-status" tabindex="-1" role="status">
+        <strong>{{ i18n.t(model().name) }}</strong> · {{ size(model().bytes) }} ·
+        @if (!models.checked()) { {{ i18n.t('Checking saved files…') }} }
+        @else {
+        @switch (state().status) {
+          @case ('ready') { {{ i18n.t('Ready, saved on this device') }} }
+          @case ('downloading') { {{ i18n.t('Downloading… {pct}%', { pct: pct() }) }} ({{ i18n.t('{done} of {all}', { done: size(state().savedBytes), all: size(model().bytes) }) }}) }
+          @case ('failed') { {{ i18n.t('Download failed') }} }
+          @default { {{ i18n.t('Not downloaded') }} }
+        }
+        }
+      </p>
+      @if (downloading()) { <progress max="100" [value]="pct()" [attr.aria-label]="i18n.t('Download progress')"></progress> }
+      @if (failure(); as f) { <p class="err" role="alert">{{ i18n.t(f) }}</p> }
+      @if (saver()) {
+        <p role="alert">{{ i18n.t('Your device has data saver on or a slow connection. The download is about {size}.', { size: size(model().bytes) }) }}</p>
+      }
+      <div class="controls">
+        @if (downloading()) {
+          <button type="button" id="tp-cancel-dl" class="btn" (click)="cancelDownload()">{{ i18n.t('Cancel') }}</button>
+        } @else if (ready()) {
+          <button type="button" id="tp-remove" class="btn" [disabled]="busy()" (click)="removeModel()">{{ i18n.t('Remove model') }}</button>
+        } @else if (models.checked()) {
+          <button type="button" id="tp-download" class="btn primary" (click)="download(saver())">{{ saver() ? i18n.t('Download anyway') : failure() ? i18n.t('Try again') : i18n.t('Download model') }}</button>
+        }
+      </div>
+      @if (models.checked() && !ready() && !downloading()) {
+        <p class="hint">{{ i18n.t('The model is saved in this browser only when you press the button, and it comes from this site, not from another server. It is a one-time download and works offline afterwards.') }}</p>
+      }
+    </div>
+  </section>
+
+  <section [attr.aria-label]="i18n.t('Transcribe')">
+    <div class="controls">
+      <label class="field">{{ i18n.t('Spoken language') }}
+        <select [ngModel]="language()" [disabled]="busy()" (ngModelChange)="setLanguage($event)">
+          <option [ngValue]="auto">{{ i18n.t('Auto-detect') }}</option>
+          @for (l of languages; track l.code) { <option [ngValue]="l.code" [attr.lang]="l.code">{{ l.name }}</option> }
+        </select></label>
+      <div class="segmented" role="group" [attr.aria-label]="i18n.t('Task')">
+        <button type="button" [attr.aria-pressed]="task() === 'transcribe'" [disabled]="busy()" (click)="setTask('transcribe')">{{ i18n.t('Transcribe') }}</button>
+        <button type="button" [attr.aria-pressed]="task() === 'translate'" [disabled]="busy()" (click)="setTask('translate')">{{ i18n.t('Translate to English') }}</button>
+      </div>
+    </div>
+    <p class="hint">{{ i18n.t('Only the part selected above is transcribed. Timestamps are always included in the .srt and .vtt files.') }}</p>
+    @if (!busy()) {
+      <div class="controls">
+        <button type="button" id="tp-start" class="btn primary" [disabled]="!ready() || blocked()" (click)="run()">{{ i18n.t('Start transcribing') }}</button>
+        @if (!ready()) { <span class="hint">{{ i18n.t('Download the model first.') }}</span> }
+      </div>
+    }
+    @if (!offline.online()) {
+      <p class="hint">{{ i18n.t('You are offline. This works if the speech engine was saved while you were online.') }}</p>
+    }
+    <p class="hint">{{ i18n.t('It runs in this tab on your device, using the processor, so keep the tab open. The first start is slower because the model has to load. Accuracy depends on the language, the recording quality and background noise, so check the text before you rely on it. Nothing is uploaded.') }}</p>
+    <p class="hint">{{ i18n.t('Silence and music can produce made-up text.') }}</p>
+  </section>
+
+  @if (busy()) {
+    <section>
+      <p id="tp-progress" tabindex="-1" role="status">
+        {{ i18n.t(stage()) }}
+        @if (running() && chunk().total > 0) { <span class="num">{{ i18n.t('Part {done} of {total}', { done: chunk().window, total: chunk().total }) }}</span> }
+      </p>
+      <progress max="100" [value]="runPct()" [attr.aria-label]="i18n.t('Transcribing…')"></progress>
+      @if (detected(); as d) { <p class="hint">{{ i18n.t('Detected language: {name}', { name: d }) }}</p> }
+      @if (speed(); as sp) {
+        <p class="hint num">{{ i18n.t('Speed so far: {factor}× real time.', { factor: sp.factor }) }} @if (sp.left) { {{ i18n.t('About {time} left.', { time: sp.left }) }} } @else if (sp.finishing) { {{ i18n.t('Finishing…') }} }</p>
+      }
+      @if (partial()) { <p class="live" lang="und" dir="auto">{{ partial() }}</p> }
+      <div class="controls"><button type="button" class="btn" (click)="cancel()">{{ i18n.t('Cancel') }}</button></div>
+    </section>
+  }
+
+  @if (error(); as e) { <p id="tp-error" tabindex="-1" class="err" role="alert">{{ i18n.t(e) }}</p> }
+
+  @if (result(); as r) {
+    <section [attr.aria-label]="i18n.t('Result')">
+      <h2 id="tp-result" tabindex="-1" class="sub">{{ i18n.t('Transcript') }}</h2>
+      <textarea readonly rows="10" dir="auto" [attr.aria-label]="i18n.t('Transcript')" [value]="r.text"></textarea>
+      <div class="controls">
+        <button type="button" class="btn" (click)="copy()">{{ i18n.t('Copy') }}</button>
+        @if (downloads(); as d) {
+          <a class="btn primary" [href]="d.txt.url" [download]="d.txt.name">{{ i18n.t('Download .txt') }}</a>
+          <a class="btn" [href]="d.srt.url" [download]="d.srt.name">{{ i18n.t('Download .srt') }}</a>
+          <a class="btn" [href]="d.vtt.url" [download]="d.vtt.name">{{ i18n.t('Download .vtt') }}</a>
+        }
+        <span class="hint" role="status">@if (copied()) { {{ i18n.t('Copied') }} }</span>
+      </div>
+    </section>
+  }
+}

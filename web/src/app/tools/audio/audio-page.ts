@@ -8,6 +8,7 @@ import { AUDIO_FORMATS, AudioError, AudioFormat, BITRATES, Bitrate, checkTrim, c
 import { Decoded, decodeForWaveform } from './audio-decode';
 import { SelectionPlayer } from './selection-player';
 import { WaveformTrim } from './waveform-trim';
+import { TranscribePanel } from './transcribe-panel';
 import { Peaks, formatClock, minGap } from './waveform';
 import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
@@ -17,7 +18,7 @@ interface Wave { peaks: Peaks; duration: number }
 
 @Component({
   selector: 'app-audio-page',
-  imports: [FormsModule, RouterLink, WaveformTrim],
+  imports: [FormsModule, RouterLink, WaveformTrim, TranscribePanel],
   providers: [AudioToolService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './audio-page.html',
@@ -31,6 +32,7 @@ export class AudioPage {
   private player: SelectionPlayer | null = null;
   private loadId = 0;
 
+  protected readonly mode = signal<'convert' | 'transcribe'>('convert');
   protected readonly formats = AUDIO_FORMATS;
   protected readonly bitrates = BITRATES;
   protected readonly label = labelOf;
@@ -43,6 +45,9 @@ export class AudioPage {
   protected readonly endText = signal('');
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
+  /** True while the transcriber works; the file, the selection and the mode are locked then. */
+  protected readonly sttBusy = signal(false);
+  protected readonly locked = computed(() => this.busy() || this.sttBusy());
   protected readonly progress = signal(0);
   protected readonly dragging = signal(false);
   protected readonly copy = signal(false);
@@ -85,6 +90,9 @@ export class AudioPage {
       return e instanceof AudioError ? e.message : 'Check the times.';
     }
   });
+  /** The chosen part as numbers for the transcriber; a field that cannot be read counts as not set (and trimError blocks the start). */
+  protected readonly rangeStart = computed(() => { try { return parseTime(this.startText()); } catch { return null; } });
+  protected readonly rangeEnd = computed(() => { try { return parseTime(this.endText()); } catch { return null; } });
   protected readonly ext = computed(() => (this.file() ? inputExtOf(this.file()!.name).toUpperCase() : ''));
 
   constructor() {
@@ -120,7 +128,7 @@ export class AudioPage {
   }
 
   private load(f: File) {
-    if (this.busy()) return;
+    if (this.locked()) return;
     if (!isMediaFile(f.type, f.name)) {
       this.error.set('Please choose an audio or video file.');
       return;
@@ -175,7 +183,7 @@ export class AudioPage {
   }
 
   protected resetSelection() {
-    if (this.busy()) return;
+    if (this.locked()) return;
     this.player?.stop();
     this.startText.set('');
     this.endText.set('');
@@ -193,11 +201,17 @@ export class AudioPage {
   }
 
   protected set<T>(sig: { set(v: T): void }, v: T) {
-    if (this.busy()) return;
+    if (this.locked()) return;
     this.player?.stop();
     this.error.set(null);
     sig.set(v);
     this.clearOutput();
+  }
+
+  protected setMode(m: 'convert' | 'transcribe') {
+    if (this.locked()) return;
+    this.player?.stop();
+    this.mode.set(m);
   }
 
   protected cancel() {

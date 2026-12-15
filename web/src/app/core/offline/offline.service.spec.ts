@@ -78,10 +78,12 @@ describe('OfflineService', () => {
     expect(svc.state()).toBe('error');
     expect(svc.message()).toMatch(/stopped/);
   });
-  it('removes only the service worker caches and unregisters it', async () => {
+  it('removes the service worker caches and the saved speech models, and unregisters it', async () => {
     const { svc, deleted, regs } = setup();
     await svc.clear();
-    expect(deleted).toEqual(['ngsw:/:x:assets:app:cache']);
+    expect(deleted).toContain('ngsw:/:x:assets:app:cache');
+    expect(deleted).toContain('morph-speech-models-v2');
+    expect(deleted.filter((n) => !n.startsWith('ngsw:') && n !== 'morph-speech-models-v2' && !n.startsWith('morph-speech-models-v1'))).toEqual([]);
     expect(regs[0].unregister).toHaveBeenCalled();
     expect(svc.controlled()).toBe(false);
   });

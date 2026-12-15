@@ -15,6 +15,7 @@
     <li>{{ i18n.t('Your IP address is not stored. The server uses it in memory only, to limit abuse.') }}</li>
     <li>{{ i18n.t('No accounts, no advertising, no third-party trackers or analytics scripts.') }}</li>
     <li>@for (p of i18n.rich('The saved copy of Morph used for [offline use]. It is stored in this browser only and can be removed on that page.'); track $index) { @if (p.link) {<a routerLink="/offline">{{ p.text }}</a>} @else {<ng-container>{{ p.text }}</ng-container>} }</li>
+    <li>@for (p of i18n.rich('Speech models, if you download one. They come from this site, are stored in this browser only, and can be removed on the [offline use] page. Your sound is never uploaded.'); track $index) { @if (p.link) {<a routerLink="/offline">{{ p.text }}</a>} @else {<ng-container>{{ p.text }}</ng-container>} }</li>
     <li>{{ i18n.t('Your favorite tools, recently used tools and theme. They are kept in this browser only, and clearing this site\'s data removes them.') }}</li>
   </ul>
 </section>
