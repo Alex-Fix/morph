@@ -30,6 +30,7 @@ One lazy-loaded page per tool, all processed on the device. The list below mirro
 | JWT, cron & mock data (`/gen`) | Build a new signed test JWT, put together a cron schedule with plain choices, and make fake rows as JSON, CSV or SQL. |
 | Formatters & JSON diff (`/format`) | Compare two JSON documents, and tidy up SQL, HTML and CSS. |
 | Data converter (`/data`) | Convert between JSON, YAML, TOML, XML and CSV (any to any) with options: indent, number detection, CSV header and delimiter, XML root and attributes. Pasted text is checked for its format, and the result can be copied or saved. |
+| curl converter (`/curl`) | Paste a curl command (quotes, `-H`, `-d`, `--json`, `-u`, `-F`, `-G`, `-L`, `-k`, `$'..'`) and get the same request as fetch, axios, Python requests, HTTPie or Go, or build a request from fields and get code or a curl command. Only writes text; never sends a request. Parser and generators are pure code in `tools/curl/curl-convert.ts`. |
 | JSON query (`/query`) | Try JSONPath (RFC 9535, in the page) and jq (jq 1.8 as WebAssembly in a worker, stopped after 4 s) on your JSON, with examples, option flags (compact, raw strings, sorted keys, slurp) and the paths of every match. The jq engine (about 1 MB, `jq/<version>/jq.wasm`) loads on first use and is cached by the service worker. |
 | YAML ⇄ JSON (`/yaml`) | Convert YAML to JSON and back, with clear errors that point to the line. |
 | Encode & decode (`/encode`) | URL, HTML entity, Unicode escape and hex encoding and decoding. |

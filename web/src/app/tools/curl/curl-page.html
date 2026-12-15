@@ -1,0 +1,59 @@
+<header class="head">
+  <h1>{{ i18n.t('curl converter') }}</h1>
+  <div class="controls">
+    <div class="segmented" role="group" [attr.aria-label]="i18n.t('Mode')">
+      <button type="button" [attr.aria-pressed]="mode() === 'curl'" (click)="setMode('curl')">{{ i18n.t('From a curl command') }}</button>
+      <button type="button" [attr.aria-pressed]="mode() === 'build'" (click)="setMode('build')">{{ i18n.t('Build a request') }}</button>
+    </div>
+    <label class="field row-field">{{ i18n.t('Write it as') }}
+      <select [ngModel]="target()" (ngModelChange)="target.set($event)">
+        @for (t of targets; track t) { <option [value]="t">{{ targetName(t) }}</option> }
+      </select>
+    </label>
+  </div>
+</header>
+
+@if (mode() === 'curl') {
+  <section [attr.aria-label]="i18n.t('Input')">
+    <div class="pane-head"><span>{{ i18n.t('curl command') }}</span></div>
+    <textarea [attr.aria-label]="i18n.t('curl command')" spellcheck="false" autocapitalize="off" autocomplete="off" [ngModel]="input()" (ngModelChange)="input.set($event)"></textarea>
+  </section>
+} @else {
+  <section class="build" [attr.aria-label]="i18n.t('Request')">
+    <div class="line">
+      <label class="field">{{ i18n.t('Method') }}
+        <select [ngModel]="method()" (ngModelChange)="method.set($event)">
+          @for (m of methods; track m) { <option [value]="m">{{ m }}</option> }
+        </select>
+      </label>
+      <label class="field grow">URL
+        <input type="text" inputmode="url" spellcheck="false" autocapitalize="off" autocomplete="off" [ngModel]="url()" (ngModelChange)="url.set($event)" />
+      </label>
+    </div>
+    <label class="field">{{ i18n.t('Headers, one per line (Name: value)') }}
+      <textarea class="small" spellcheck="false" autocapitalize="off" autocomplete="off" [ngModel]="headers()" (ngModelChange)="headers.set($event)"></textarea>
+    </label>
+    <label class="field">{{ i18n.t('Body (optional)') }}
+      <textarea class="small" spellcheck="false" autocapitalize="off" autocomplete="off" [ngModel]="body()" (ngModelChange)="body.set($event)"></textarea>
+    </label>
+    <div class="line">
+      <label class="field grow">{{ i18n.t('Basic auth, user:password (optional)') }}
+        <input type="text" spellcheck="false" autocapitalize="off" autocomplete="off" [ngModel]="user()" (ngModelChange)="user.set($event)" />
+      </label>
+      <label class="check"><input type="checkbox" [ngModel]="follow()" (ngModelChange)="follow.set($event)" /> {{ i18n.t('Follow redirects') }}</label>
+    </div>
+  </section>
+}
+
+<section [attr.aria-label]="i18n.t('Result')">
+  <div class="pane-head"><span>{{ targetName(target()) }}</span>
+    <span class="actions"><button type="button" class="btn" [disabled]="!result().code" (click)="copy()">{{ i18n.t(copied() ? 'Copied' : 'Copy') }}</button></span>
+  </div>
+  @if (result().error; as e) {
+    <p class="err" role="alert">{{ i18n.t(e) }}</p>
+  } @else {
+    <pre aria-live="polite">{{ result().code }}</pre>
+    @for (n of result().notes; track n) { <p class="hint">{{ i18n.t(n) }}</p> }
+  }
+</section>
+<p class="hint">{{ i18n.t('Only writes code on this device. The request is never sent, and tokens in your command are not uploaded. Check the result before using it.') }}</p>

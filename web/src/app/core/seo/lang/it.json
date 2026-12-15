@@ -128,6 +128,10 @@
      "name": "Query JSON",
      "description": "Prova query JSONPath (RFC 9535) e jq sul tuo JSON, con esempi, e copia il risultato."
     },
+    "curl": {
+     "name": "Convertitore curl",
+     "description": "Trasforma un comando curl in codice fetch, axios, Python, HTTPie o Go, oppure crea una richiesta e ottieni il comando curl."
+    },
     "yaml": {
       "name": "YAML ⇄ JSON",
       "description": "Converti YAML in JSON e viceversa, con errori chiari che indicano la riga."

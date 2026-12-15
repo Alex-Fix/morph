@@ -145,4 +145,5 @@ export const shell: Dict = {
   'Text tools': 'Textwerkzeuge',
   'Data converter': 'Datenkonverter',
   'JSON query': 'JSON-Abfrage',
+  'curl converter': 'curl-Konverter',
 };
