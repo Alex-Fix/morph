@@ -97,6 +97,8 @@ cd web && npm run check:assets && npx ng test --no-watch && npx ng build
 dotnet build server/Morph.slnx -c Release && dotnet test server/Morph.slnx -c Release --no-build
 ```
 
+Server build rules live in `server/` (and `global.json` at the root): `Directory.Build.props` (target framework, nullable, warnings as errors, analyzers at `latest-recommended` with code style enforced in the build, deterministic and CI builds), `Directory.Packages.props` (central package management: all NuGet versions are listed there and the csproj files only name the packages, so add or bump a version in that one file), `.editorconfig` (formatting, naming and analyzer severities) and `global.json` in the repository root, so it applies to commands run from there (SDK 11.0.100 or a newer 11.0 feature band, prerelease allowed). Logging uses `[LoggerMessage]` source generators (analyzer CA1848). A new warning fails the build; fix it or set its severity in `.editorconfig` with a reason. Check Native AOT locally with `dotnet publish server/src/Morph.Api -c Release -o /tmp/api`.
+
 CI (`.github/workflows/ci.yml`) runs the same, plus `npm audit` and a .NET vulnerable-package check, with read-only token permissions.
 
 Visual check: `web/scripts/ui-sweep.mjs <base-url> <out-dir>` opens every page at 1280 and 390 px in light and dark, saves screenshots and exits non-zero on horizontal overflow (needs `playwright-core` on `NODE_PATH` and Chrome; run it against a served `dist/web/browser`). Layout rule: `shared/tool-page.scss` gives every `section` `flex-direction: column`, so a section used as a row (an options bar) must set `flex-direction: row` itself.

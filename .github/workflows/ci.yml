@@ -36,8 +36,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 11.0.x
-          dotnet-quality: preview
+          global-json-file: global.json
       - run: |
           dotnet restore server/Morph.slnx
           out=$(dotnet list server/Morph.slnx package --vulnerable --include-transitive 2>&1)
@@ -45,3 +44,5 @@ jobs:
           if echo "$out" | grep -q "has the following vulnerable packages"; then exit 1; fi
       - run: dotnet build server/Morph.slnx -c Release
       - run: dotnet test server/Morph.slnx -c Release --no-build
+      # The API ships as a Native AOT binary, so prove that it still publishes without trim or AOT warnings.
+      - run: dotnet publish server/src/Morph.Api -c Release -o "$RUNNER_TEMP/api"
