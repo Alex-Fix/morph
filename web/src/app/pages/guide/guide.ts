@@ -72,3 +72,36 @@ export function isDone(step: GuideStep, done: readonly string[], auto: AutoState
 export function countDone(done: readonly string[], auto: AutoState): number {
   return STEPS.filter((s) => isDone(s, done, auto)).length;
 }
+
+export type DeviceId = 'chrome' | 'edge' | 'android' | 'samsung' | 'ios' | 'safari-mac' | 'firefox';
+
+export interface InstallGuide { id: DeviceId; name: string; steps: readonly string[] }
+
+/** Short steps for each browser. The detected one is shown first. */
+export const INSTALL_GUIDES: readonly InstallGuide[] = [
+  { id: 'chrome', name: 'Chrome on a computer', steps: ['Open Morph in Chrome.', 'Select the install icon at the right end of the address bar, or open the ⋮ menu and choose “Cast, save and share”, then “Install page as app”.', 'Confirm with Install. Morph opens in its own window and appears in your apps.'] },
+  { id: 'edge', name: 'Edge on a computer', steps: ['Open Morph in Edge.', 'Open the … menu, choose Apps, then “Install this site as an app”.', 'Confirm with Install. Morph opens in its own window.'] },
+  { id: 'android', name: 'Chrome on Android', steps: ['Open Morph in Chrome.', 'Open the ⋮ menu and choose “Install app” (or “Add to Home screen”).', 'Confirm. Morph appears on your home screen like any other app.'] },
+  { id: 'samsung', name: 'Samsung Internet', steps: ['Open Morph in Samsung Internet.', 'Open the menu (≡) and choose “Add page to”, then “Home screen”.', 'Confirm with Add. Morph appears on your home screen.'] },
+  { id: 'ios', name: 'iPhone and iPad (Safari)', steps: ['Open Morph in Safari. Other iOS browsers can install it too from their share menu.', 'Select the Share button, scroll down and choose “Add to Home Screen”.', 'Select Add. Morph appears on your home screen.'] },
+  { id: 'safari-mac', name: 'Safari on a Mac', steps: ['Open Morph in Safari 17 or newer.', 'In the menu bar choose File, then “Add to Dock”.', 'Select Add. Morph opens in its own window from the Dock.'] },
+  { id: 'firefox', name: 'Firefox', steps: ['Firefox can install web apps only in some versions and on some systems. Without an install option, Morph still works in a tab, and offline once it has been opened.', 'To get an app window, open Morph in Chrome or Edge instead.', 'Firefox on Android can add it with the ⋮ menu, then “Install”.'] },
+];
+
+/** Which browser instructions to show first. `touchPoints` tells an iPad (which reports as a Mac) from a Mac. */
+export function detectDevice(ua: string, touchPoints = 0): DeviceId | null {
+  if (!ua || /OPR\/|Opera|Vivaldi/.test(ua)) return null; // no matching section: show none as "yours"
+  if (/Firefox/.test(ua) && !/iPhone|iPad|iPod/.test(ua)) return 'firefox';
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1)) return 'ios';
+  if (/SamsungBrowser/.test(ua)) return 'samsung';
+  if (/Android/.test(ua)) return 'android';
+  if (/Edg\//.test(ua)) return 'edge';
+  if (/Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium/.test(ua)) return 'safari-mac';
+  return /Chrome|Chromium/.test(ua) ? 'chrome' : null;
+}
+
+export const INSTALL_EXTRAS = {
+  update: 'Updating: Morph updates itself. When a new version has been saved you get it the next time you open the app or reload.',
+  offline: 'Test offline use: turn on airplane mode, then open Morph. The tools you have used before still work.',
+  uninstall: 'Removing it: on a computer open the app, then its ⋮ or … menu and choose Uninstall. On a phone press and hold the icon and choose Remove or Delete.',
+} as const;

@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { InstallPrompt } from '../../core/pwa/install-prompt';
 import { I18n } from '../../core/i18n/i18n.service';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { StatsToggle } from '../../core/stats/stats-toggle';
@@ -10,7 +11,7 @@ import { TourService } from '../../core/tour/tour.service';
 import { ThemeSwitch } from '../../core/theme/theme-switch';
 import { ToolPrefs } from '../../core/tools/tool-prefs';
 import { formatJson } from '../../tools/json/json-format';
-import { AutoState, countDone, GUIDE_KEY, GuideStep, isDone, parseDone, RECIPES, STEPS, toggleDone } from './guide';
+import { AutoState, countDone, GUIDE_KEY, GuideStep, isDone, parseDone, RECIPES, STEPS, toggleDone, INSTALL_EXTRAS, INSTALL_GUIDES, detectDevice } from './guide';
 
 const SAMPLE = '{"name":"Morph","private":true,"tools":["json","pdf","image"],"nested":{"a":1,"b":[1,2,3]}}';
 
@@ -33,7 +34,13 @@ export class GuidePage {
   protected readonly recipes = RECIPES;
   private readonly done = signal<string[]>(this.load());
   private readonly offlineReady = signal(!!this.win?.navigator.serviceWorker?.controller);
-  private readonly installed = signal(!!this.win?.matchMedia?.('(display-mode: standalone)').matches);
+  private readonly pwa = inject(InstallPrompt);
+  protected readonly canInstall = this.pwa.available;
+  protected readonly guides = INSTALL_GUIDES;
+  protected readonly extras = INSTALL_EXTRAS;
+  protected readonly myDevice = detectDevice(this.win?.navigator.userAgent ?? '', this.win?.navigator.maxTouchPoints ?? 0);
+  protected readonly orderedGuides = [...INSTALL_GUIDES].sort((a, b) => Number(b.id === this.myDevice) - Number(a.id === this.myDevice));
+  private readonly installed = this.pwa.installed;
 
   protected readonly auto = computed<AutoState>(() => ({
     tour: this.tour.finished(),
@@ -45,6 +52,8 @@ export class GuidePage {
   protected readonly count = computed(() => countDone(this.done(), this.auto()));
   protected readonly total = STEPS.length;
   protected readonly allDone = computed(() => this.count() === this.total);
+
+  protected install() { return this.pwa.prompt(); }
 
   protected readonly jsonIn = signal(SAMPLE);
   protected readonly jsonOut = signal('');
