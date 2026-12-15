@@ -92,7 +92,11 @@ export class App implements OnInit {
   protected toggleFavorite(id: string, fromFavorites: boolean) {
     const was = this.prefs.isFavorite(id);
     this.prefs.toggleFavorite(id);
-    if (was && fromFavorites) setTimeout(() => this.doc.querySelector<HTMLElement>(`nav .group:not([aria-label]) .star[data-id="${id}"]`)?.focus());
+    if (was && fromFavorites) setTimeout(() => {
+      // The tool's own group may be collapsed; then focus the next favorite, or the search box.
+      const target = this.doc.querySelector<HTMLElement>(`nav .group:not([aria-label]) .star[data-id="${id}"]`) ?? this.doc.querySelector<HTMLElement>('nav .group[aria-label] .star') ?? this.doc.querySelector<HTMLElement>('nav .menu-search');
+      target?.focus();
+    });
   }
 
   /** Enter opens the first match, Escape clears the box. */
@@ -100,7 +104,7 @@ export class App implements OnInit {
     const q = this.query().trim().toLowerCase();
     const all = this.groups().flatMap((g) => g.tools).filter((t) => t.ready);
     // A name match beats a match in the description: "pdf" opens the PDF tool, not a photo tool that mentions PDF.
-    const first = all.find((t) => `${t.name} ${this.i18n.t(t.name)}`.toLowerCase().includes(q)) ?? all[0];
+    const first = all.find((t) => t.id === q) ?? all.find((t) => `${t.name} ${this.i18n.t(t.name)}`.toLowerCase().includes(q)) ?? all[0];
     if (!first) return;
     this.query.set('');
     this.menuOpen.set(false);
