@@ -4,6 +4,7 @@ import { copyText } from '../../core/platform/clipboard';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { SvgToolService } from './svg-tool.service';
 import { DEFAULT_SVG_OPTIONS, optimizeSvg, percentSaved, SvgOptions, SvgResult } from './svg-optimize';
+import { FileHandoff } from '../../core/files/file-handoff';
 
 const SAMPLE = `<?xml version="1.0" encoding="UTF-8"?>
 <!-- Created with an editor -->
@@ -52,6 +53,11 @@ export class SvgPage {
     this.options.update((o) => ({ ...o, [key]: value }));
   }
 
+  constructor() {
+    const held = inject(FileHandoff).take('svg');
+    if (held) void this.readFile(held[0]);
+  }
+
   protected setPrecision(v: string) {
     this.set('precision', Number(v));
   }
@@ -65,7 +71,10 @@ export class SvgPage {
     const el = ev.target as HTMLInputElement;
     const file = el.files?.[0];
     el.value = '';
-    if (!file) return;
+    if (file) await this.readFile(file);
+  }
+
+  private async readFile(file: File) {
     if (file.size > 2 * 1024 * 1024) { this.fileError.set('This SVG is too large for this page (limit 2 MB).'); return; }
     try {
       this.setInput(await file.text());

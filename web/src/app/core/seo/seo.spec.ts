@@ -144,7 +144,7 @@ describe('sitemap, robots and llms.txt', () => {
   });
   it('every route has a static page, because the host answers 404 for anything else', () => {
     const routes = [...read('src/app/app.routes.ts').matchAll(/path: '([^']+)'/g)].map((m) => m[1]).filter((p) => p !== '**');
-    const pages = new Set([...tools.filter((t) => t.ready).map((t) => t.id), 'privacy', 'feedback', 'guide', 'offline', 'shortcuts']);
+    const pages = new Set([...tools.filter((t) => t.ready).map((t) => t.id), 'privacy', 'feedback', 'guide', 'offline', 'shortcuts', 'open']);
     for (const r of routes) expect(pages.has(r), `route "${r}" has no static page; add it to scripts/seo.mjs`).toBe(true);
   });
   it('has a not-found page that search engines skip and that needs no script', () => {

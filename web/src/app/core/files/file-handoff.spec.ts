@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { matchTools } from './file-handoff';
+
+const ids = (name: string, type = '', size = 10) => matchTools({ name, type, size }).map((m) => m.tool);
+
+describe('matchTools', () => {
+  it('finds tools by extension or type', () => {
+    expect(ids('a.csv')).toContain('csv');
+    expect(ids('a.json')).toEqual(expect.arrayContaining(['json', 'types', 'yaml']));
+    expect(ids('x', 'application/pdf')).toEqual(['pdf']);
+    expect(ids('p.PNG')).toEqual(expect.arrayContaining(['image', 'photo']));
+    expect(ids('v.mp4')).toEqual(expect.arrayContaining(['video', 'audio']));
+    expect(ids('a.svg')).toContain('svg');
+  });
+  it('marks text hand-overs and skips huge text files', () => {
+    expect(matchTools({ name: 'a.json', type: '', size: 5 }).find((m) => m.tool === 'json')?.text).toBe(true);
+    expect(ids('a.json', '', 3_000_000)).not.toContain('json');
+    expect(ids('big.mp4', '', 3_000_000)).toContain('video');
+  });
+  it('offers nothing for unknown files', () => {
+    expect(ids('a.xyz', 'application/octet-stream')).toEqual([]);
+  });
+  it('lists each tool once', () => {
+    const t = ids('a.csv', 'text/csv');
+    expect(new Set(t).size).toBe(t.length);
+  });
+});
+
+import { matchToolsForAll } from './file-handoff';
+describe('matchToolsForAll', () => {
+  it('offers only multi-file tools for several files', () => {
+    const a = { name: 'a.pdf', type: 'application/pdf' }, b = { name: 'b.pdf', type: 'application/pdf' };
+    expect(matchToolsForAll([a, b]).map((m) => m.tool)).toEqual(['pdf']);
+    expect(matchToolsForAll([a, { name: 'c.png', type: 'image/png' }])).toEqual([]);
+    expect(matchToolsForAll([{ name: 'a.png', type: '' }, { name: 'b.jpg', type: '' }]).map((m) => m.tool)).toEqual(['photo']);
+    expect(matchToolsForAll([a]).map((m) => m.tool)).toEqual(['pdf']);
+  });
+});

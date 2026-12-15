@@ -5,6 +5,7 @@ import { StatsService } from '../../core/stats/stats.service';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { csvToJson, DocsError, jsonToCsv } from './csv-json';
 import { docxToHtml, markdownToHtml } from './convert';
+import { FileHandoff } from '../../core/files/file-handoff';
 
 type Mode = 'docx' | 'markdown' | 'csvjson';
 type Direction = 'csv-to-json' | 'json-to-csv';
@@ -58,6 +59,8 @@ export class DocsPage {
   });
 
   constructor() {
+    const held = inject(FileHandoff).take('docs');
+    if (held) void this.loadDocx(held[0]);
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.mdTimer);
       this.revoke();

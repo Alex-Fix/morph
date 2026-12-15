@@ -43,3 +43,4 @@ a { color: var(--link); }
 .chip-icon { width: 30px; height: 30px; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 
 @media (hover: none) and (pointer: coarse) { .about a { display: inline-flex; align-items: center; min-height: 44px; } }
+.drop-hint { position: fixed; inset: 12px; z-index: 20; display: grid; place-items: center; border: 3px dashed var(--link); border-radius: 20px; background: color-mix(in srgb, var(--bg, #fff) 85%, transparent); font-size: 20px; font-weight: 600; text-align: center; padding: 24px; pointer-events: none; }
