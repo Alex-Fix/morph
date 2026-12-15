@@ -1,3 +1,4 @@
+import { InstallPrompt } from './core/pwa/install-prompt';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { FileHandoff, listenForLaunchFiles } from './core/files/file-handoff';
 import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, effect, inject, signal } from '@angular/core';
@@ -37,6 +38,7 @@ export class App implements OnInit {
   private readonly seo = inject(SeoService);
   protected readonly i18n = inject(I18n);
   protected readonly offline = inject(OfflineService);
+  private readonly installPrompt = inject(InstallPrompt); // starts listening for the install offer early
   /** Phone layout only: whether the tool menu is expanded. Closes when a link is chosen. */
   protected readonly menuOpen = signal(false);
   protected readonly version = APP_VERSION_VALUE;

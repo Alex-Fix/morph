@@ -32,6 +32,10 @@ a.btn { color: var(--text); }
 
 .devices { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
 .devices details { border-radius: 10px; background: var(--fill); padding: 0 12px; }
+.devices summary::after { content: '›'; margin-left: auto; transition: transform 0.15s; font-size: 18px; color: var(--muted); }
+.devices details[open] > summary::after { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .devices summary::after { transition: none; } }
+.devices summary::-webkit-details-marker { display: none; }
 .devices summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 14px; }
 .devices summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 10px; }
 .devices ol { margin: 0 0 12px; padding-left: 22px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }

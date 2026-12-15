@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countDone, detectDevice, INSTALL_GUIDES, isDone, parseDone, RECIPES, STEPS, toggleDone } from './guide';
+import { countDone, detectDevice, INSTALL_EXTRAS, INSTALL_GUIDES, isDone, parseDone, RECIPES, STEPS, toggleDone } from './guide';
 import { TOOLS } from '../../core/tools/tool-registry';
 
 const none = { tour: false, favorite: false, theme: false, offline: false, installed: false };
@@ -58,6 +58,17 @@ describe('detectDevice', () => {
     expect(detectDevice(ua.ios)).toBe('ios');
     expect(detectDevice(ua.mac)).toBe('safari-mac');
     expect(detectDevice(ua.firefox)).toBe('firefox');
+  });
+  it('shows no browser as yours when it is unknown', () => {
+    expect(detectDevice('')).toBeNull();
+    expect(detectDevice(ua.chrome + ' OPR/110.0')).toBeNull();
+    expect(detectDevice(ua.chrome.replace('Chrome/130.0', 'EdgA/130.0') + ' Android')).toBe('android');
+    expect(detectDevice('Mozilla/5.0 (iPhone; CPU iPhone OS 17_5) CriOS/130 Mobile Safari/604.1')).toBe('ios');
+  });
+  it('has install texts in the Polish dictionary', async () => {
+    const { dict } = await import('../../core/i18n/lang/pl/tools/guide');
+    for (const g of INSTALL_GUIDES) for (const t of [g.name, ...g.steps]) expect(dict[t], t).toBeTruthy();
+    for (const t of Object.values(INSTALL_EXTRAS)) expect(dict[t], t).toBeTruthy();
   });
   it('treats an iPad that reports as a Mac as iOS', () => {
     expect(detectDevice(ua.mac, 5)).toBe('ios');

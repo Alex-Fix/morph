@@ -85,18 +85,19 @@ export const INSTALL_GUIDES: readonly InstallGuide[] = [
   { id: 'samsung', name: 'Samsung Internet', steps: ['Open Morph in Samsung Internet.', 'Open the menu (≡) and choose “Add page to”, then “Home screen”.', 'Confirm with Add. Morph appears on your home screen.'] },
   { id: 'ios', name: 'iPhone and iPad (Safari)', steps: ['Open Morph in Safari. Other iOS browsers can install it too from their share menu.', 'Select the Share button, scroll down and choose “Add to Home Screen”.', 'Select Add. Morph appears on your home screen.'] },
   { id: 'safari-mac', name: 'Safari on a Mac', steps: ['Open Morph in Safari 17 or newer.', 'In the menu bar choose File, then “Add to Dock”.', 'Select Add. Morph opens in its own window from the Dock.'] },
-  { id: 'firefox', name: 'Firefox', steps: ['Firefox on a computer cannot install web apps. Morph still works in a tab, and offline once it has been opened.', 'To get an app window, open Morph in Chrome or Edge instead.', 'Firefox on Android can add it with the ⋮ menu, then “Install”.'] },
+  { id: 'firefox', name: 'Firefox', steps: ['Firefox can install web apps only in some versions and on some systems. Without an install option, Morph still works in a tab, and offline once it has been opened.', 'To get an app window, open Morph in Chrome or Edge instead.', 'Firefox on Android can add it with the ⋮ menu, then “Install”.'] },
 ];
 
 /** Which browser instructions to show first. `touchPoints` tells an iPad (which reports as a Mac) from a Mac. */
-export function detectDevice(ua: string, touchPoints = 0): DeviceId {
-  if (/Firefox|FxiOS/.test(ua) && !/iPhone|iPad|iPod/.test(ua)) return 'firefox';
+export function detectDevice(ua: string, touchPoints = 0): DeviceId | null {
+  if (!ua || /OPR\/|Opera|Vivaldi/.test(ua)) return null; // no matching section: show none as "yours"
+  if (/Firefox/.test(ua) && !/iPhone|iPad|iPod/.test(ua)) return 'firefox';
   if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1)) return 'ios';
   if (/SamsungBrowser/.test(ua)) return 'samsung';
   if (/Android/.test(ua)) return 'android';
   if (/Edg\//.test(ua)) return 'edge';
   if (/Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium/.test(ua)) return 'safari-mac';
-  return 'chrome';
+  return /Chrome|Chromium/.test(ua) ? 'chrome' : null;
 }
 
 export const INSTALL_EXTRAS = {

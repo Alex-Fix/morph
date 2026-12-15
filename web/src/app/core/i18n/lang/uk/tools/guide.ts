@@ -93,7 +93,7 @@ export const dict: Dict = {
   'In the menu bar choose File, then “Add to Dock”.': 'У рядку меню виберіть «Файл», а потім «Додати в Dock».',
   'Select Add. Morph opens in its own window from the Dock.': 'Виберіть «Додати». Morph відкриється в окремому вікні з Dock.',
   'Firefox': 'Firefox',
-  'Firefox on a computer cannot install web apps. Morph still works in a tab, and offline once it has been opened.': 'Firefox на комп’ютері не може встановлювати вебзастосунки. Morph усе одно працює у вкладці, а після першого відкриття — і офлайн.',
+  'Firefox can install web apps only in some versions and on some systems. Without an install option, Morph still works in a tab, and offline once it has been opened.': 'Firefox може встановлювати вебзастосунки лише в деяких версіях і системах. Без пункту встановлення Morph усе одно працює у вкладці, а після відкриття — і офлайн.',
   'To get an app window, open Morph in Chrome or Edge instead.': 'Щоб отримати вікно застосунку, відкрийте Morph у Chrome або Edge.',
   'Firefox on Android can add it with the ⋮ menu, then “Install”.': 'Firefox на Android може додати його через меню ⋮, а потім «Установити».',
   'Updating: Morph updates itself. When a new version has been saved you get it the next time you open the app or reload.': 'Оновлення: Morph оновлюється сам. Коли нову версію збережено, ви отримаєте її під час наступного відкриття застосунку або перезавантаження.',
