@@ -7,7 +7,6 @@ import type { ExifItem } from './exif';
 
 const MAX_TEXT = 200;
 const MAX_LIST = 20;
-const MAX_XMP = 131_072;
 
 // Control, bidirectional and zero-width characters are dropped, so a value cannot disguise itself on screen.
 const clean = (s: string) => s.slice(0, MAX_TEXT * 2).replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩﻿]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT);
@@ -19,7 +18,7 @@ function segments(v: DataView): Segment[] {
   const out: Segment[] = [];
   if (v.byteLength < 4 || v.getUint16(0) !== 0xffd8) return out;
   let p = 2;
-  while (p + 4 <= v.byteLength && out.length < 64) {
+  while (p + 4 <= v.byteLength && out.length < 256) {
     if (v.getUint8(p) !== 0xff) break;
     const marker = v.getUint8(p + 1);
     if (marker === 0xd9 || marker === 0xda) break;
@@ -48,7 +47,7 @@ function decode(bytes: Uint8Array): string {
 
 const IPTC: Record<number, [string, boolean]> = {
   5: ['Title', false], 25: ['Keywords', false], 55: ['Date created', true], 80: ['Photographer', true], 85: ['Photographer title', true],
-  90: ['City', true], 92: ['Sublocation', true], 95: ['State or region', true], 101: ['Country', true], 110: ['Credit', true], 115: ['Source', true],
+  40: ['Instructions', false], 105: ['Headline', false], 90: ['City', true], 92: ['Sublocation', true], 95: ['State or region', true], 101: ['Country', true], 110: ['Credit', true], 115: ['Source', true],
   116: ['Copyright', true], 120: ['Caption', true], 122: ['Caption writer', true],
 };
 
@@ -120,7 +119,13 @@ const XMP_PROPS: { name: string; label: string; sensitive: boolean; list?: boole
   { name: 'dc:description', label: 'Description', sensitive: true },
   { name: 'dc:creator', label: 'Creator', sensitive: true, list: true },
   { name: 'dc:rights', label: 'Rights', sensitive: true },
-  { name: 'dc:subject', label: 'Keywords', sensitive: false, list: true },
+  { name: 'dc:subject', label: 'Keywords', sensitive: true, list: true },
+  { name: 'Iptc4xmpExt:PersonInImage', label: 'People in the image', sensitive: true, list: true },
+  { name: 'Iptc4xmpCore:CiEmailWork', label: 'Contact email', sensitive: true },
+  { name: 'Iptc4xmpCore:CiTelWork', label: 'Contact phone', sensitive: true },
+  { name: 'photoshop:DateCreated', label: 'Created', sensitive: true },
+  { name: 'xmp:ModifyDate', label: 'Modified', sensitive: false },
+  { name: 'photoshop:Headline', label: 'Headline', sensitive: false },
   { name: 'xmp:CreatorTool', label: 'Made with', sensitive: false },
   { name: 'xmp:CreateDate', label: 'Created', sensitive: true },
   { name: 'photoshop:Credit', label: 'Credit', sensitive: true },
@@ -142,8 +147,8 @@ const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\:]/g, '\\$&');
 function xmpValues(xml: string, name: string): string[] {
   const n = esc(name);
   const out: string[] = [];
-  const attr = new RegExp(`\\s${n}\\s*=\\s*"([^"]{0,2000})"`).exec(xml);
-  if (attr) out.push(attr[1]);
+  const attr = new RegExp(`\\s${n}\\s*=\\s*(?:"([^"]{0,2000})"|'([^']{0,2000})')`).exec(xml);
+  if (attr) out.push(attr[1] ?? attr[2]);
   const el = new RegExp(`<${n}(?:\\s[^>]*)?>([\\s\\S]{0,20000}?)</${n}>`).exec(xml);
   if (el) {
     const lis = [...el[1].matchAll(/<rdf:li(?:\s[^>]*)?>([\s\S]*?)<\/rdf:li>/g)].map((m) => m[1]);
@@ -160,10 +165,11 @@ export function readXmp(buf: ArrayBuffer): ExifItem[] {
     const HEAD = 'http://ns.adobe.com/xap/1.0/\0';
     for (const s of segments(v)) {
       if (s.marker !== 0xe1 || ascii(v, s.start, HEAD.length) !== HEAD) continue;
-      const bytes = new Uint8Array(v.buffer, v.byteOffset + s.start + HEAD.length, Math.min(s.end - s.start - HEAD.length, MAX_XMP));
+      const bytes = new Uint8Array(v.buffer, v.byteOffset + s.start + HEAD.length, s.end - s.start - HEAD.length);
       const xml = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
       for (const p of XMP_PROPS) {
-        const vals = [...new Set(xmpValues(xml, p.name).map((x) => clean(decodeEntities(x.replace(/<[^>]*>/g, '')))).filter(Boolean))];
+        if (!xml.includes(p.name)) continue; // cheap skip: most packets hold only a few of these
+        const vals = [...new Set(xmpValues(xml, p.name).map((x) => clean(decodeEntities(x.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_, c: string) => c.replace(/[&<]/g, (ch) => (ch === '&' ? '&amp;' : '&lt;'))).replace(/<[^>]*>/g, '')))).filter(Boolean))];
         if (vals.length) items.push({ label: p.label, value: p.list ? vals.join(', ') : vals[0], sensitive: p.sensitive, source: 'XMP' });
       }
       break;

@@ -74,3 +74,27 @@ describe('readExif with XMP and IPTC', () => {
     expect(new Set(r.items.map((i) => i.label + i.value)).size).toBe(r.items.length);
   });
 });
+
+describe('more metadata', () => {
+  it('reads people, contact details, single-quoted attributes and CDATA', () => {
+    const xml = `<x xmlns:dc="d"><rdf:Description Iptc4xmpCore:CiEmailWork='a@b.test'><Iptc4xmpExt:PersonInImage><rdf:Bag><rdf:li>Ann</rdf:li><rdf:li>Bo</rdf:li></rdf:Bag></Iptc4xmpExt:PersonInImage><dc:rights><rdf:Alt><rdf:li><![CDATA[(c) A & B]]></rdf:li></rdf:Alt></dc:rights></rdf:Description></x>`;
+    const items = readXmp(jpeg(xmpSeg(xml)));
+    const get = (l: string) => items.find((i) => i.label === l);
+    expect(get('People in the image')?.value).toBe('Ann, Bo');
+    expect(get('Contact email')).toMatchObject({ value: 'a@b.test', sensitive: true });
+    expect(get('Rights')?.value).toBe('(c) A & B');
+  });
+  it('reads IPTC with an extended-length dataset and a UTF-8 value', () => {
+    const long = 'x'.repeat(300);
+    const b = enc.encode(long);
+    const ext = bytes([0x1c, 2, 120], be16(0x8002), [0, 0, b.length >> 8, b.length & 255].slice(2), b);
+    const items = readIptc(jpeg(iptcSeg(ext, dataset(90, 'Łódź'))));
+    expect(items.find((i) => i.label === 'Caption')?.value.length).toBeGreaterThan(100);
+    expect(items.find((i) => i.label === 'City')?.value).toBe('Łódź');
+  });
+  it('stays quick on a hostile packet', () => {
+    const t = Date.now();
+    readXmp(jpeg(xmpSeg('<dc:title '.repeat(6000))));
+    expect(Date.now() - t).toBeLessThan(1500);
+  });
+});

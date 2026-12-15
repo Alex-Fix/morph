@@ -92,8 +92,8 @@ export class PhotoPage {
     this.hidden.set({ state: 'reading', items: [] });
     let items: ExifItem[] = [];
     try {
-      // The EXIF block sits at the start of a JPEG, so the first 256 KB are enough.
-      items = readExif(await file.slice(0, 262144).arrayBuffer()).items;
+      // EXIF, XMP and IPTC sit in segments at the start of a JPEG; the first 1 MB covers them, even after a large color profile.
+      items = readExif(await file.slice(0, 1048576).arrayBuffer()).items;
     } catch {
       items = [];
     }

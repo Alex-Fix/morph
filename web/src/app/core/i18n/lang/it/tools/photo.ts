@@ -96,4 +96,10 @@ export const dict: Dict = {
   'Caption': 'Didascalia',
   'Caption writer': 'Autore della didascalia',
   'Date created': 'Data di creazione',
+  'People in the image': 'Persone nell’immagine',
+  'Contact email': 'E-mail di contatto',
+  'Contact phone': 'Telefono di contatto',
+  'Modified': 'Modificato',
+  'Headline': 'Titolo',
+  'Instructions': 'Istruzioni',
 };

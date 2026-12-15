@@ -96,4 +96,10 @@ export const dict: Dict = {
   'Caption': 'Altyazı',
   'Caption writer': 'Altyazı yazarı',
   'Date created': 'Oluşturulma tarihi',
+  'People in the image': 'Görüntüdeki kişiler',
+  'Contact email': 'İletişim e-postası',
+  'Contact phone': 'İletişim telefonu',
+  'Modified': 'Değiştirilme',
+  'Headline': 'Başlık',
+  'Instructions': 'Talimatlar',
 };

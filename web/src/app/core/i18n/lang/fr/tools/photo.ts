@@ -96,4 +96,10 @@ export const dict: Dict = {
   'Caption': 'Légende',
   'Caption writer': 'Auteur de la légende',
   'Date created': 'Date de création',
+  'People in the image': 'Personnes sur l’image',
+  'Contact email': 'E-mail de contact',
+  'Contact phone': 'Téléphone de contact',
+  'Modified': 'Modifié',
+  'Headline': 'Titre',
+  'Instructions': 'Instructions',
 };

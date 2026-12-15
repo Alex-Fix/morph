@@ -96,4 +96,10 @@ export const dict: Dict = {
   'Caption': 'Підпис',
   'Caption writer': 'Автор підпису',
   'Date created': 'Дата створення',
+  'People in the image': 'Люди на зображенні',
+  'Contact email': 'Контактна ел. пошта',
+  'Contact phone': 'Контактний телефон',
+  'Modified': 'Змінено',
+  'Headline': 'Заголовок',
+  'Instructions': 'Інструкції',
 };

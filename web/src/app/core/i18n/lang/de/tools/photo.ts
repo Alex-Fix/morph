@@ -96,4 +96,10 @@ export const dict: Dict = {
   'Caption': 'Bildunterschrift',
   'Caption writer': 'Verfasser der Bildunterschrift',
   'Date created': 'Erstellungsdatum',
+  'People in the image': 'Personen im Bild',
+  'Contact email': 'Kontakt-E-Mail',
+  'Contact phone': 'Kontakttelefon',
+  'Modified': 'Geändert',
+  'Headline': 'Überschrift',
+  'Instructions': 'Anweisungen',
 };
