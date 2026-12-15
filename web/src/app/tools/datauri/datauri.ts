@@ -41,7 +41,10 @@ export function bytesToBase64(bytes: Uint8Array): string {
 }
 
 function base64ToBytes(b64: string): Uint8Array {
-  const clean = b64.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '');
+  let clean = b64.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+  let end = clean.length;
+  while (end > 0 && clean[end - 1] === '=') end--; // a loop: a regex for trailing = is quadratic on long runs
+  clean = clean.slice(0, end);
   if (!/^[A-Za-z0-9+/]*$/.test(clean)) throw new DataUriError('This is not valid Base64.');
   if (clean.length % 4 === 1) throw new DataUriError('This is not valid Base64.');
   const bin = atob(clean + '='.repeat((4 - (clean.length % 4)) % 4));
@@ -63,6 +66,7 @@ function extract(text: string): string {
   const q = i > 0 ? t[i - 1] : '';
   const rest = t.slice(i);
   if (q === '"' || q === "'") { const end = rest.indexOf(q); return end < 0 ? rest : rest.slice(0, end); }
+  if (/url\(\s*$/i.test(t.slice(Math.max(0, i - 8), i))) { const end = rest.indexOf(')'); return end < 0 ? rest : rest.slice(0, end); }
   const m = /^[^\s"'()<>]*/.exec(rest);
   return m ? m[0] : rest;
 }
@@ -82,9 +86,7 @@ export function parseDataUri(text: string): Decoded {
     const payload = m[3];
     if (isB64) bytes = base64ToBytes(decodeURIComponentSafe(payload));
     else {
-      let decoded: string;
-      try { decoded = decodeURIComponent(payload); } catch { throw new DataUriError('This is not a valid data URI.'); }
-      bytes = new TextEncoder().encode(decoded);
+      bytes = percentBytes(payload);
     }
   } else {
     bytes = base64ToBytes(s.replace(/^base64,/i, ''));
@@ -96,6 +98,20 @@ export function parseDataUri(text: string): Decoded {
     throw new DataUriError('This does not look like an image that browsers can show.');
   }
   return { mime: sniffed, bytes, ext: extOfMime(sniffed), declared };
+}
+
+/** Percent escapes become bytes directly (so binary data survives); a stray % stays as it is, like browsers do. */
+export function percentBytes(s: string): Uint8Array {
+  const out: number[] = [];
+  const enc = new TextEncoder();
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '%' && /^[0-9a-fA-F]{2}$/.test(s.slice(i + 1, i + 3))) { out.push(parseInt(s.slice(i + 1, i + 3), 16)); i += 2; continue; }
+    const cp = s.codePointAt(i)!;
+    if (cp > 0xffff) i++;
+    for (const b of enc.encode(String.fromCodePoint(cp))) out.push(b);
+  }
+  return Uint8Array.from(out);
 }
 
 const decodeURIComponentSafe = (s: string): string => { try { return decodeURIComponent(s); } catch { return s; } };

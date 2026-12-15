@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DataUriError, bytesToBase64, encodedSize, extOfMime, parseDataUri, sniffImage, snippet, svgTextUri, toDataUri } from './datauri';
+import { DataUriError, bytesToBase64, encodedSize, extOfMime, parseDataUri, percentBytes, sniffImage, snippet, svgTextUri, toDataUri } from './datauri';
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52]);
 const GIF = Uint8Array.from(atob('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'), (c) => c.charCodeAt(0));
@@ -87,5 +87,31 @@ describe('output helpers', () => {
   it('encodes large inputs in chunks', () => {
     const big = new Uint8Array(300_000).fill(65);
     expect(atob(bytesToBase64(big)).length).toBe(300_000);
+  });
+});
+
+describe('payload edge cases', () => {
+  it('keeps binary bytes in percent-encoded payloads', () => {
+    const d = parseDataUri('data:image/png,%89PNG%0D%0A%1A%0A%00%00');
+    expect(d.mime).toBe('image/png');
+    expect(Array.from(d.bytes.slice(0, 4))).toEqual([0x89, 0x50, 0x4e, 0x47]);
+  });
+  it('accepts unescaped % and quotes in SVG text', () => {
+    const d = parseDataUri("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='100%' height='10'/>");
+    expect(d.mime).toBe('image/svg+xml');
+    expect(new TextDecoder().decode(d.bytes)).toContain("width='100%'");
+  });
+  it('percentBytes handles stray percent signs and non-ASCII text', () => {
+    expect(Array.from(percentBytes('a%zz%41é'))).toEqual([97, 37, 122, 122, 65, 0xc3, 0xa9]);
+  });
+  it('does not take quadratic time on long runs of =', () => {
+    const t0 = performance.now();
+    expect(() => parseDataUri('data:image/png;base64,' + '='.repeat(300_000) + 'x')).toThrow(DataUriError);
+    expect(performance.now() - t0).toBeLessThan(1000);
+  });
+  it('reads parameters in any order, and an unquoted CSS url with spaces', () => {
+    const b = bytesToBase64(Uint8Array.from([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 1, 0]));
+    expect(parseDataUri(`data:image/gif;charset=utf-8;base64,${b}`).mime).toBe('image/gif');
+    expect(parseDataUri("a{background:url(data:image/svg+xml,<svg width='1' height='1'/>)}").mime).toBe('image/svg+xml');
   });
 });

@@ -5,7 +5,7 @@ import { Handoff } from '../../core/handoff/handoff';
 import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
-import { DataUriError, Decoded, LARGE_URI, MAX_FILE, SNIPPETS, Snippet, encodedSize, parseDataUri, sniffImage, snippet, svgTextUri, toDataUri } from './datauri';
+import { DataUriError, Decoded, LARGE_URI, MAX_FILE, SNIPPETS, Snippet, encodedSize, extOfMime, parseDataUri, sniffImage, snippet, svgTextUri, toDataUri } from './datauri';
 
 type Mode = 'encode' | 'decode';
 const SNIPPET_NAMES: Record<Snippet, string> = { uri: 'Data URI', html: 'HTML <img>', css: 'CSS background', base64: 'Base64 only' };
@@ -37,10 +37,11 @@ export class DatauriPage {
   protected readonly kind = signal<Snippet>('uri');
   protected readonly shortSvg = signal(true);
   protected readonly encodeError = signal<string | null>(null);
+  private readonly base64Uri = computed(() => { const f = this.file(); return f ? toDataUri(f.mime, f.bytes) : ''; });
   protected readonly encoded = computed(() => {
     const f = this.file();
     if (!f) return '';
-    const uri = f.mime === 'image/svg+xml' && f.text !== null && this.shortSvg() ? svgTextUri(f.text) : toDataUri(f.mime, f.bytes);
+    const uri = f.mime === 'image/svg+xml' && f.text !== null && this.shortSvg() ? svgTextUri(f.text) : this.base64Uri();
     return snippet(this.kind(), uri);
   });
   protected readonly previewUrl = signal<string | null>(null);
@@ -66,6 +67,8 @@ export class DatauriPage {
   }
 
   private blobUrl(bytes: Uint8Array, mime: string): string {
+    // A picture that is an SVG gets a data: address: opened on its own, a blob: one would run the SVG's scripts in this site's origin.
+    if (mime === 'image/svg+xml') return toDataUri(mime, bytes);
     const u = URL.createObjectURL(new Blob([bytes as BlobPart], { type: mime }));
     this.urls.push(u);
     return u;
@@ -136,7 +139,7 @@ export class DatauriPage {
     this.copied.set(true);
     setTimeout(() => this.copied.set(false), 1500);
     const f = this.file();
-    if (f) void this.stats.record({ tool: 'datauri', converter: `to-${this.kind()}`, inputExt: f.mime.split('/')[1].replace('svg+xml', 'svg').replace('jpeg', 'jpg').slice(0, 8), sizeBytes: f.size });
+    if (f) void this.stats.record({ tool: 'datauri', converter: `to-${this.kind()}`, inputExt: extOfMime(f.mime), sizeBytes: f.size });
   }
 
   protected save() {
