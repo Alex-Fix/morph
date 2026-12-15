@@ -1,0 +1,32 @@
+type Dict = Readonly<Record<string, string>>;
+
+/** Base64 image page texts: English text -> translation. */
+export const dict: Dict = {
+  'Image to data URI': 'Görselden data URI’ye',
+  'Data URI to image': 'Data URI’den görsele',
+  'You can also paste an image here (Ctrl+V). It is turned into text on this device and never uploaded.': 'Bir görseli buraya yapıştırabilirsiniz de (Ctrl+V). Bu cihazda metne dönüştürülür ve asla yüklenmez.',
+  'Image': 'Görsel',
+  'Size in pixels': 'Piksel cinsinden boyut',
+  'Text length': 'Metin uzunluğu',
+  'Use the shorter text form for SVG (no Base64)': 'SVG için daha kısa metin biçimini kullan (Base64 olmadan)',
+  'This is long. Large data URIs make pages and style sheets slower; for big images a normal file is usually better.': 'Bu uzun. Büyük data URI’ler sayfaları ve stil sayfalarını yavaşlatır; büyük görseller için normal bir dosya genellikle daha iyidir.',
+  'Data URI or Base64 text': 'Data URI veya Base64 metni',
+  'Save image': 'Görseli kaydet',
+  'Decoded image': 'Çözülmüş görsel',
+  'The text says a different type than the picture really is. The real type is shown.': 'Metin, görselin gerçekte olduğundan farklı bir tür belirtiyor. Gerçek tür gösteriliyor.',
+  'Everything happens on this device. Images are limited to 5 MB.': 'Her şey bu cihazda olur. Görseller 5 MB ile sınırlıdır.',
+  'This image is too large for this page (limit 5 MB).': 'Bu görsel bu sayfa için çok büyük (sınır 5 MB).',
+  'This does not look like an image that browsers can show.': 'Bu, tarayıcıların gösterebileceği bir görsele benzemiyor.',
+  'Could not read that.': 'Bu okunamadı.',
+  'Data URI': 'Data URI',
+  'HTML <img>': 'HTML <img>',
+  'CSS background': 'CSS arka planı',
+  'Base64 only': 'Yalnızca Base64',
+  'Paste a data URI or Base64 text.': 'Bir data URI veya Base64 metni yapıştırın.',
+  'This is not a valid data URI.': 'Bu geçerli bir data URI değil.',
+  'The data is empty.': 'Veri boş.',
+  'This is not an image.': 'Bu bir görsel değil.',
+  'Choose or drop an image to get its data URI, or switch to Data URI to image.': 'Görselin data URI’sini almak için bir görsel seçin veya bırakın ya da Data URI’den görsele geçin.',
+  'Pick how to write it: data URI, HTML, CSS or Base64 only.': 'Yazma biçimini seçin: data URI, HTML, CSS veya yalnızca Base64.',
+  'Copy the text, or in the other mode save the picture.': 'Metni kopyalayın veya diğer modda görseli kaydedin.',
+};

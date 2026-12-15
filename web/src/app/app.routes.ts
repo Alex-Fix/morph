@@ -16,6 +16,7 @@ export const routes: Routes = [
   { path: 'color', loadComponent: () => import('./tools/color/color-page').then((m) => m.ColorPage) },
   { path: 'data', loadComponent: () => import('./tools/data/data-page').then((m) => m.DataPage) },
   { path: 'curl', loadComponent: () => import('./tools/curl/curl-page').then((m) => m.CurlPage) },
+  { path: 'datauri', loadComponent: () => import('./tools/datauri/datauri-page').then((m) => m.DatauriPage) },
   { path: 'query', loadComponent: () => import('./tools/query/query-page').then((m) => m.QueryPage) },
   { path: 'yaml', loadComponent: () => import('./tools/yaml/yaml-page').then((m) => m.YamlPage) },
   { path: 'encode', loadComponent: () => import('./tools/encode/encode-page').then((m) => m.EncodePage) },

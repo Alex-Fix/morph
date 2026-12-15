@@ -1,0 +1,32 @@
+type Dict = Readonly<Record<string, string>>;
+
+/** Base64 image page texts: English text -> translation. */
+export const dict: Dict = {
+  'Image to data URI': 'Зображення в data URI',
+  'Data URI to image': 'Data URI в зображення',
+  'You can also paste an image here (Ctrl+V). It is turned into text on this device and never uploaded.': 'Зображення також можна вставити тут (Ctrl+V). Воно перетворюється на текст на цьому пристрої й ніколи не завантажується.',
+  'Image': 'Зображення',
+  'Size in pixels': 'Розмір у пікселях',
+  'Text length': 'Довжина тексту',
+  'Use the shorter text form for SVG (no Base64)': 'Використати коротшу текстову форму для SVG (без Base64)',
+  'This is long. Large data URIs make pages and style sheets slower; for big images a normal file is usually better.': 'Це довго. Великі data URI уповільнюють сторінки та таблиці стилів; для великих зображень зазвичай краще звичайний файл.',
+  'Data URI or Base64 text': 'Data URI або текст Base64',
+  'Save image': 'Зберегти зображення',
+  'Decoded image': 'Декодоване зображення',
+  'The text says a different type than the picture really is. The real type is shown.': 'У тексті вказано інший тип, ніж насправді має зображення. Показано справжній тип.',
+  'Everything happens on this device. Images are limited to 5 MB.': 'Усе відбувається на цьому пристрої. Зображення обмежені 5 МБ.',
+  'This image is too large for this page (limit 5 MB).': 'Це зображення завелике для цієї сторінки (ліміт 5 МБ).',
+  'This does not look like an image that browsers can show.': 'Це не схоже на зображення, яке можуть показати браузери.',
+  'Could not read that.': 'Не вдалося прочитати це.',
+  'Data URI': 'Data URI',
+  'HTML <img>': 'HTML <img>',
+  'CSS background': 'Фон CSS',
+  'Base64 only': 'Лише Base64',
+  'Paste a data URI or Base64 text.': 'Вставте data URI або текст Base64.',
+  'This is not a valid data URI.': 'Це недійсний data URI.',
+  'The data is empty.': 'Дані порожні.',
+  'This is not an image.': 'Це не зображення.',
+  'Choose or drop an image to get its data URI, or switch to Data URI to image.': 'Виберіть або перетягніть зображення, щоб отримати його data URI, або перемкніться на Data URI в зображення.',
+  'Pick how to write it: data URI, HTML, CSS or Base64 only.': 'Виберіть спосіб запису: data URI, HTML, CSS або лише Base64.',
+  'Copy the text, or in the other mode save the picture.': 'Скопіюйте текст або в іншому режимі збережіть зображення.',
+};

@@ -1,0 +1,32 @@
+type Dict = Readonly<Record<string, string>>;
+
+/** Base64 image page texts: English text -> translation. */
+export const dict: Dict = {
+  'Image to data URI': 'Imagen a data URI',
+  'Data URI to image': 'Data URI a imagen',
+  'You can also paste an image here (Ctrl+V). It is turned into text on this device and never uploaded.': 'También puedes pegar una imagen aquí (Ctrl+V). Se convierte en texto en este dispositivo y nunca se sube.',
+  'Image': 'Imagen',
+  'Size in pixels': 'Tamaño en píxeles',
+  'Text length': 'Longitud del texto',
+  'Use the shorter text form for SVG (no Base64)': 'Usar la forma de texto más corta para SVG (sin Base64)',
+  'This is long. Large data URIs make pages and style sheets slower; for big images a normal file is usually better.': 'Es largo. Los data URI grandes ralentizan las páginas y las hojas de estilo; para imágenes grandes suele ser mejor un archivo normal.',
+  'Data URI or Base64 text': 'Data URI o texto Base64',
+  'Save image': 'Guardar imagen',
+  'Decoded image': 'Imagen decodificada',
+  'The text says a different type than the picture really is. The real type is shown.': 'El texto indica un tipo distinto del que tiene realmente la imagen. Se muestra el tipo real.',
+  'Everything happens on this device. Images are limited to 5 MB.': 'Todo ocurre en este dispositivo. Las imágenes están limitadas a 5 MB.',
+  'This image is too large for this page (limit 5 MB).': 'Esta imagen es demasiado grande para esta página (límite 5 MB).',
+  'This does not look like an image that browsers can show.': 'No parece una imagen que los navegadores puedan mostrar.',
+  'Could not read that.': 'No se pudo leer eso.',
+  'Data URI': 'Data URI',
+  'HTML <img>': 'HTML <img>',
+  'CSS background': 'Fondo CSS',
+  'Base64 only': 'Solo Base64',
+  'Paste a data URI or Base64 text.': 'Pega un data URI o texto Base64.',
+  'This is not a valid data URI.': 'Este no es un data URI válido.',
+  'The data is empty.': 'Los datos están vacíos.',
+  'This is not an image.': 'Esto no es una imagen.',
+  'Choose or drop an image to get its data URI, or switch to Data URI to image.': 'Elige o suelta una imagen para obtener su data URI, o cambia a Data URI a imagen.',
+  'Pick how to write it: data URI, HTML, CSS or Base64 only.': 'Elige cómo escribirlo: data URI, HTML, CSS o solo Base64.',
+  'Copy the text, or in the other mode save the picture.': 'Copia el texto o, en el otro modo, guarda la imagen.',
+};

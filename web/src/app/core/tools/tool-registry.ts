@@ -34,6 +34,7 @@ export const TOOLS: readonly ToolInfo[] = [
   { id: 'data', name: 'Data converter', group: 'Data', glyph: '⇄', color: '#3949ab', ready: true, description: 'Convert between JSON, YAML, TOML, XML and CSV, with options for indent, delimiter and XML attributes.' },
   { id: 'query', name: 'JSON query', group: 'Developer', glyph: 'jq', color: '#6d4c41', ready: true, description: 'Try JSONPath (RFC 9535) and jq queries on your JSON, with examples, and copy the result.' },
   { id: 'curl', name: 'curl converter', group: 'Developer', glyph: '>_', color: '#455a64', ready: true, description: 'Turn a curl command into fetch, axios, Python, HTTPie or Go code, or build a request and get the curl command.' },
+  { id: 'datauri', name: 'Base64 image (data URI)', group: 'Images', glyph: 'B64', color: '#00838f', ready: true, description: 'Turn an image into a Base64 data URI with HTML and CSS snippets, or paste a data URI to see the picture and save it.' },
   { id: 'yaml', name: 'YAML ⇄ JSON', group: 'Developer', glyph: 'YML', color: '#4a5bd0', ready: true, description: 'Convert YAML to JSON and back, with clear errors that point to the line.' },
   { id: 'encode', name: 'Encode & decode', group: 'Developer', glyph: '%', color: '#6b4fa3', ready: true, description: 'URL, HTML entity, Unicode escape and hex encoding and decoding.' },
   { id: 'types', name: 'JSON to types', group: 'Developer', glyph: 'TS', color: '#2b6cb0', ready: true, description: 'Generate TypeScript, C#, Go, Python, Java, Kotlin, Rust or JSON Schema types from a sample of JSON.' },
