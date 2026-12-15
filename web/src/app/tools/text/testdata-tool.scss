@@ -3,4 +3,4 @@
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .pills .btn[aria-pressed='true'] { background: var(--link); border-color: var(--link); color: var(--on-link); font-weight: 600; }
 .fields { border: 0; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
-.opts { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.opts { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
