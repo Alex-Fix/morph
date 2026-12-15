@@ -132,6 +132,10 @@
      "name": "Convertitore curl",
      "description": "Trasforma un comando curl in codice fetch, axios, Python, HTTPie o Go, oppure crea una richiesta e ottieni il comando curl."
     },
+    "datauri": {
+     "name": "Immagine Base64 (data URI)",
+     "description": "Trasforma un’immagine in un data URI Base64 con snippet HTML e CSS, oppure incolla un data URI per vedere l’immagine e salvarla."
+    },
     "yaml": {
       "name": "YAML ⇄ JSON",
       "description": "Converti YAML in JSON e viceversa, con errori chiari che indicano la riga."

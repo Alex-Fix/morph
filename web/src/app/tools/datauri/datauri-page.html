@@ -1,0 +1,66 @@
+<header class="head">
+  <h1>{{ i18n.t('Base64 image (data URI)') }}</h1>
+  <div class="segmented" role="group" [attr.aria-label]="i18n.t('Mode')">
+    <button type="button" [attr.aria-pressed]="mode() === 'encode'" (click)="setMode('encode')">{{ i18n.t('Image to data URI') }}</button>
+    <button type="button" [attr.aria-pressed]="mode() === 'decode'" (click)="setMode('decode')">{{ i18n.t('Data URI to image') }}</button>
+  </div>
+</header>
+
+@if (mode() === 'encode') {
+  @if (encodeError(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
+  <div class="drop" [class.over]="dragging()" (dragover)="$event.preventDefault(); dragging.set(true)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
+    <p class="big">{{ i18n.t(file() ? 'Choose another image' : 'Choose or drop an image') }}</p>
+    <label class="btn primary">{{ i18n.t('Choose an image') }}<input type="file" accept="image/*" (change)="onPick($event)" /></label>
+    <p class="hint">{{ i18n.t('You can also paste an image here (Ctrl+V). It is turned into text on this device and never uploaded.') }}</p>
+  </div>
+
+  @if (file(); as f) {
+    <section class="info" [attr.aria-label]="i18n.t('Image')">
+      @if (previewUrl(); as p) { <img class="thumb" [src]="p" [alt]="i18n.t('Preview')" (load)="onLoad($event)" /> }
+      <dl>
+        <div><dt>{{ i18n.t('File') }}</dt><dd class="num">{{ f.name || i18n.t('Pasted image') }}</dd></div>
+        <div><dt>{{ i18n.t('Type') }}</dt><dd class="num">{{ f.mime }}</dd></div>
+        @if (dims(); as d) { <div><dt>{{ i18n.t('Size in pixels') }}</dt><dd class="num">{{ d }}</dd></div> }
+        <div><dt>{{ i18n.t('File size') }}</dt><dd class="num">{{ size(f.size) }}</dd></div>
+        <div><dt>{{ i18n.t('Text length') }}</dt><dd class="num">{{ encoded().length.toLocaleString() }}</dd></div>
+      </dl>
+    </section>
+    <section [attr.aria-label]="i18n.t('Result')">
+      <div class="pane-head">
+        <div class="segmented" role="group" [attr.aria-label]="i18n.t('Write it as')">
+          @for (k of snippets; track k) { <button type="button" [attr.aria-pressed]="kind() === k" (click)="kind.set(k)">{{ i18n.t(snippetName(k)) }}</button> }
+        </div>
+        <span class="actions"><button type="button" class="btn" (click)="copy()">{{ i18n.t(copied() ? 'Copied' : 'Copy') }}</button></span>
+      </div>
+      @if (f.mime === 'image/svg+xml') {
+        <label class="check"><input type="checkbox" [ngModel]="shortSvg()" (ngModelChange)="shortSvg.set($event)" /> {{ i18n.t('Use the shorter text form for SVG (no Base64)') }}</label>
+      }
+      <textarea readonly spellcheck="false" [attr.aria-label]="i18n.t('Result')" [value]="encoded()"></textarea>
+      @if (encoded().length > large) { <p class="hint">{{ i18n.t('This is long. Large data URIs make pages and style sheets slower; for big images a normal file is usually better.') }}</p> }
+    </section>
+  }
+} @else {
+  <section [attr.aria-label]="i18n.t('Input')">
+    <div class="pane-head"><span>{{ i18n.t('Data URI or Base64 text') }}</span></div>
+    <textarea [attr.aria-label]="i18n.t('Data URI or Base64 text')" spellcheck="false" autocapitalize="off" autocomplete="off" [placeholder]="'data:image/png;base64,iVBORw0KGgo…'" [ngModel]="input()" (ngModelChange)="setInput($event)"></textarea>
+  </section>
+  <section [attr.aria-label]="i18n.t('Result')">
+    @if (decoded().error; as e) {
+      <p class="err" role="alert">{{ i18n.t(e) }}</p>
+    } @else if (decoded().value; as d) {
+      <div class="pane-head"><span>{{ i18n.t('Image') }}</span>
+        <span class="actions"><button type="button" class="btn primary" (click)="save()">{{ i18n.t('Save image') }}</button></span>
+      </div>
+      <div class="result-box">
+        @if (decodedUrl(); as u) { <img class="big-img" [src]="u" [alt]="i18n.t('Decoded image')" (load)="onLoad($event)" /> }
+      </div>
+      <dl>
+        <div><dt>{{ i18n.t('Type') }}</dt><dd class="num">{{ d.mime }}</dd></div>
+        @if (dims(); as x) { <div><dt>{{ i18n.t('Size in pixels') }}</dt><dd class="num">{{ x }}</dd></div> }
+        <div><dt>{{ i18n.t('File size') }}</dt><dd class="num">{{ size(d.bytes.length) }}</dd></div>
+      </dl>
+      @if (d.declared && d.declared !== d.mime) { <p class="hint">{{ i18n.t('The text says a different type than the picture really is. The real type is shown.') }}</p> }
+    }
+  </section>
+}
+@if (mode() === 'encode') { <p class="hint">{{ i18n.t('Everything happens on this device. Images are limited to 5 MB.') }}</p> }

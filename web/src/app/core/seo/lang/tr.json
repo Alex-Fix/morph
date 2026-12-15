@@ -132,6 +132,10 @@
      "name": "curl dönüştürücü",
      "description": "Bir curl komutunu fetch, axios, Python, HTTPie veya Go koduna çevirin ya da bir istek oluşturup curl komutunu alın."
     },
+    "datauri": {
+     "name": "Base64 görsel (data URI)",
+     "description": "Bir görseli HTML ve CSS parçacıklarıyla Base64 data URI’ye dönüştürün ya da resmi görmek ve kaydetmek için bir data URI yapıştırın."
+    },
     "yaml": {
       "name": "YAML ⇄ JSON",
       "description": "YAML'yi JSON'a ve geri çevirin; hatalar satırı net biçimde gösterir."
