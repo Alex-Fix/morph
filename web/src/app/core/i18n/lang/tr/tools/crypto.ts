@@ -75,4 +75,5 @@ export const dict: Dict = {
   'This does not look like a valid certificate or public key.': 'Bu geçerli bir sertifika veya genel anahtara benzemiyor.',
   'This is not a valid certificate.': 'Bu geçerli bir sertifika değil.',
   'Fingerprints need a secure connection (https).': 'Parmak izleri güvenli bir bağlantı (https) gerektirir.',
+  'Certificate request': 'Sertifika isteği',
 };

@@ -108,3 +108,26 @@ export function contrast(fg: Rgb, bg: Rgb): Contrast {
   const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
   return { ratio, aaNormal: ratio >= 4.5, aaLarge: ratio >= 3, aaaNormal: ratio >= 7, aaaLarge: ratio >= 4.5 };
 }
+
+/**
+ * The closest color to `color` that reaches `target` against `other`, found by changing only its lightness (OKLCH), so the hue
+ * and richness stay as they are. Returns null when no lightness reaches the ratio.
+ */
+export function nearestPassing(color: Rgb, other: Rgb, target: number): { color: Rgb; ratio: number } | null {
+  const ok = rgbToOklch(color);
+  const at = (l: number): Rgb => oklchToRgb(l, ok.c, ok.h);
+  const passes = (c: Rgb) => contrast(c, other).ratio >= target;
+  if (passes(color)) return { color, ratio: contrast(color, other).ratio };
+  let best: { color: Rgb; delta: number } | null = null;
+  for (const end of [0, 1]) {
+    if (!passes(at(end))) continue;
+    let near = ok.l, far = end;
+    for (let i = 0; i < 32; i++) {
+      const mid = (near + far) / 2;
+      if (passes(at(mid))) far = mid; else near = mid;
+    }
+    const c = at(far);
+    if (passes(c) && (!best || Math.abs(far - ok.l) < best.delta)) best = { color: c, delta: Math.abs(far - ok.l) };
+  }
+  return best ? { color: best.color, ratio: contrast(best.color, other).ratio } : null;
+}

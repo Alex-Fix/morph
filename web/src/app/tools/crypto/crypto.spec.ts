@@ -86,6 +86,59 @@ describe('encryption', () => {
   });
 });
 
+const CSR_RSA = `-----BEGIN CERTIFICATE REQUEST-----
+MIIC0DCCAbgCAQAwOTELMAkGA1UEBhMCUEwxEzARBgNVBAoMCk1vcnBoIFRlc3Qx
+FTATBgNVBAMMDGV4YW1wbGUudGVzdDCCASIwDQYJKoZIhvcNAQEBBQADggEPADCC
+AQoCggEBAMr5kaBrrpLiEZPBar5pZm75IpuTvYFp2kAUkpCcG4KRlABcmZcXuagd
+m3QMPiZF9jMuoyp4Wl20RvIHXxnwUZr6aXf5Fsn+pwHpkujc9lnoCBKU9bXfX8eM
+p55xRYSrXBxgIpPRuvMC2yuuf37XT3iYqvidQgDa/0o/xoYq0JcodUKTvGaAbES9
+fXhLLj5aOv+0vXXJeZKAPdfOtDrhW0ydgSt5SMcK5hMwstLnIeE9z82ZDsNNqMhI
+cyscaa7bWPyBHAfxH44vCYWHbbvctIo6kBu0ABGea4Zs6G+xlgZTPw4+0JRTBgAy
+lrhV0zW6615zdIlD2hksMsQ/MeKQlhkCAwEAAaBSMFAGCSqGSIb3DQEJDjFDMEEw
+PwYDVR0RBDgwNoIMZXhhbXBsZS50ZXN0ghB3d3cuZXhhbXBsZS50ZXN0hwQKAAAB
+gQ5hQGV4YW1wbGUudGVzdDANBgkqhkiG9w0BAQsFAAOCAQEAAlU07dauLu7K6Saz
++lJdgsxdD8ao+9cEGqeX1BNHfG4hppwTatfhdMleLaA4L3y97fq7lRiS8U0ogm8Y
+V5URPf/U0AOZCrhvSeP2iybyJfOda95s0p7+uHvMJtexkvqGFXX3XHohDUII3Rwe
+cadYHl/fstpgV0s+WVtJqn15/xzLOPl3jcvACxBVgwXHw1PPRhekBeoSoNGWBRQ0
+GsLbA//lCIOEzxsjqGHGkACZ1k6vf4NMxzyW1cWndcvJr+D4wiJRlCXTjohWQ9RM
+39zl/GqYugwxXj/SsT0INFFrjgQ/o6CO1diMPg6Uwy0t0e5uQ3Mm5cqB1TxQfZmo
+lEAKGw==
+-----END CERTIFICATE REQUEST-----`;
+const CSR_EC = `-----BEGIN CERTIFICATE REQUEST-----
+MIHVMHwCAQAwGjEYMBYGA1UEAwwPZWMuZXhhbXBsZS50ZXN0MFkwEwYHKoZIzj0C
+AQYIKoZIzj0DAQcDQgAER6jRE6x1TgYhJReRNSvo+XqJglnL5Y0MMtAXr2P24Djs
+a+4BB7T0Gg+gUM9h4ca5oycOFEb5cf9DI0BaVatDmaAAMAoGCCqGSM49BAMCA0kA
+MEYCIQDli3jq0Wt2oS2lsRo7u6Ie4zN4bNkg+4VZnwtRyYfbNgIhAJeTh6TETxt9
+4W+Mz1oO46dQ4T6nrCqq/bz9CvxUy+Tl
+-----END CERTIFICATE REQUEST-----`;
+
+describe('certificate request', () => {
+  it('reads an RSA request with names', () => {
+    const r = parseCertificate(CSR_RSA);
+    expect(r.kind).toBe('certificate request');
+    expect(r.subject).toBe('C=PL, O=Morph Test, CN=example.test');
+    expect(r.keyAlgorithm).toBe('RSA');
+    expect(r.keyDetail).toBe('2048 bits');
+    expect(r.signature).toBe('SHA-256 with RSA');
+    expect(r.alternativeNames).toEqual(['DNS: example.test', 'DNS: www.example.test', 'IP: 10.0.0.1', 'Email: a@example.test']);
+    expect(r.version).toBe(1);
+  });
+  it('reads an EC request without names', () => {
+    const r = parseCertificate(CSR_EC);
+    expect(r.subject).toBe('CN=ec.example.test');
+    expect(r.keyAlgorithm).toBe('EC');
+    expect(r.keyDetail).toBe('P-256');
+    expect(r.alternativeNames).toEqual([]);
+  });
+  it('rejects every truncation cleanly and accepts the NEW label', () => {
+    const body = CSR_RSA.replace(/-----[A-Z ]+-----/g, '').replace(/\s+/g, '');
+    const bin = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
+    const wrap = (b: Uint8Array) => `-----BEGIN CERTIFICATE REQUEST-----\n${btoa(String.fromCharCode(...b))}\n-----END CERTIFICATE REQUEST-----`;
+    for (let n = 0; n < bin.length; n += 7) expect(() => parseCertificate(wrap(bin.slice(0, n)))).toThrow(CertError);
+    expect(parseCertificate(CSR_EC.replace(/CERTIFICATE REQUEST/g, 'NEW CERTIFICATE REQUEST')).kind).toBe('certificate request');
+  });
+});
+
 describe('certificate', () => {
   it('reads an RSA certificate', async () => {
     const c = parseCertificate(RSA);

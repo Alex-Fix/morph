@@ -75,4 +75,5 @@ export const dict: Dict = {
   'This does not look like a valid certificate or public key.': 'Це не схоже на дійсний сертифікат або відкритий ключ.',
   'This is not a valid certificate.': 'Це не дійсний сертифікат.',
   'Fingerprints need a secure connection (https).': 'Відбитки потребують безпечного з’єднання (https).',
+  'Certificate request': 'Запит на сертифікат',
 };

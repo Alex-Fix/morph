@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
-import { ColorError, contrast, formatColor, parseColor, toHex } from './color';
+import { ColorError, contrast, formatColor, nearestPassing, parseColor, toHex } from './color';
 import { extractPalette, PaletteColor } from './palette';
 import { readPixels } from './image-pixels';
 
@@ -46,6 +46,28 @@ export class ColorPage {
       return { bg: '#ffffff', fg: '#000000', ratio: 0, aaNormal: false, aaLarge: false, aaaNormal: false, aaaLarge: false, error: 'The background is not a color I understand.' as string | null };
     }
   });
+
+  /** For a pair that fails AA or AAA: the closest text colors and background colors that pass. */
+  protected readonly suggestions = computed(() => {
+    const c = this.check();
+    const fg = this.parsed().rgb;
+    if (!c || c.error || !fg || c.aaaNormal) return [];
+    let bg: ReturnType<typeof parseColor>;
+    try { bg = parseColor(this.background()); } catch { return []; }
+    const out: { level: string; target: number; part: 'text' | 'background'; hex: string; ratio: number }[] = [];
+    for (const [level, target, ok] of [['AA normal text', 4.5, c.aaNormal], ['AAA normal text', 7, false]] as const) {
+      if (ok) continue;
+      const t = nearestPassing(fg, bg, target);
+      if (t) out.push({ level, target, part: 'text', hex: toHex(t.color), ratio: t.ratio });
+      const b = nearestPassing(bg, fg, target);
+      if (b) out.push({ level, target, part: 'background', hex: toHex(b.color), ratio: b.ratio });
+    }
+    return out;
+  });
+
+  protected use(s: { part: 'text' | 'background'; hex: string }) {
+    if (s.part === 'text') this.text.set(s.hex); else this.background.set(s.hex);
+  }
 
   /** Round down, so 2.995 does not read as a passing 3.00. */
   protected ratioText(r: number): string {
