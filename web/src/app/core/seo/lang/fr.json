@@ -120,6 +120,10 @@
       "name": "Formateurs et comparaison JSON",
       "description": "Comparez deux documents JSON et mettez en forme du SQL, du HTML et du CSS."
     },
+    "data": {
+     "name": "Convertisseur de données",
+     "description": "Convertissez entre JSON, YAML, TOML, XML et CSV, avec des options d’indentation, de séparateur et d’attributs XML."
+    },
     "yaml": {
       "name": "YAML ⇄ JSON",
       "description": "Convertissez du YAML en JSON et inversement, avec des erreurs claires qui indiquent la ligne."

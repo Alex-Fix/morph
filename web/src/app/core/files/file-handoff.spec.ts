@@ -4,6 +4,12 @@ import { matchTools } from './file-handoff';
 const ids = (name: string, type = '', size = 10) => matchTools({ name, type, size }).map((m) => m.tool);
 
 describe('matchTools', () => {
+  it('offers the data converter for TOML, XML and CSV text, after the tools that already took the file', () => {
+    expect(ids('a.toml')).toContain('data');
+    expect(ids('a.xml')).toContain('data');
+    expect(ids('a.yaml').indexOf('yaml')).toBeLessThan(ids('a.yaml').indexOf('data'));
+  });
+
   it('finds tools by extension or type', () => {
     expect(ids('a.csv')).toContain('csv');
     expect(ids('a.json')).toEqual(expect.arrayContaining(['json', 'types', 'yaml']));

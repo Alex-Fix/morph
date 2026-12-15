@@ -29,6 +29,7 @@ One lazy-loaded page per tool, all processed on the device. The list below mirro
 | Color (`/color`) | Convert HEX, RGB, HSL and OKLCH, check text contrast against WCAG, and pull the main colors out of an image. |
 | JWT, cron & mock data (`/gen`) | Build a new signed test JWT, put together a cron schedule with plain choices, and make fake rows as JSON, CSV or SQL. |
 | Formatters & JSON diff (`/format`) | Compare two JSON documents, and tidy up SQL, HTML and CSS. |
+| Data converter (`/data`) | Convert between JSON, YAML, TOML, XML and CSV (any to any) with options: indent, number detection, CSV header and delimiter, XML root and attributes. Pasted text is checked for its format, and the result can be copied or saved. |
 | YAML ⇄ JSON (`/yaml`) | Convert YAML to JSON and back, with clear errors that point to the line. |
 | Encode & decode (`/encode`) | URL, HTML entity, Unicode escape and hex encoding and decoding. |
 | JSON to types (`/types`) | Generate TypeScript, C#, Go, Python, Java, Kotlin, Rust or JSON Schema types from a sample of JSON (several samples, date/UUID detection, per-language options). |

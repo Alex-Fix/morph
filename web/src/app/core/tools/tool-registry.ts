@@ -31,6 +31,7 @@ export const TOOLS: readonly ToolInfo[] = [
   { id: 'color', name: 'Color', group: 'Developer', glyph: 'Aa', color: '#c2185b', ready: true, description: 'Convert HEX, RGB, HSL and OKLCH, check text contrast against WCAG, and pull the main colors out of an image.' },
   { id: 'gen', name: 'JWT, cron & mock data', group: 'Developer', glyph: 'JWT', color: '#6a4c93', ready: true, description: 'Build a new signed test JWT, put together a cron schedule with plain choices, and make fake rows as JSON, CSV or SQL.' },
   { id: 'format', name: 'Formatters & JSON diff', group: 'Developer', glyph: 'SQL', color: '#00796b', ready: true, description: 'Compare two JSON documents, and tidy up SQL, HTML and CSS.' },
+  { id: 'data', name: 'Data converter', group: 'Data', glyph: '⇄', color: '#3949ab', ready: true, description: 'Convert between JSON, YAML, TOML, XML and CSV, with options for indent, delimiter and XML attributes.' },
   { id: 'yaml', name: 'YAML ⇄ JSON', group: 'Developer', glyph: 'YML', color: '#4a5bd0', ready: true, description: 'Convert YAML to JSON and back, with clear errors that point to the line.' },
   { id: 'encode', name: 'Encode & decode', group: 'Developer', glyph: '%', color: '#6b4fa3', ready: true, description: 'URL, HTML entity, Unicode escape and hex encoding and decoding.' },
   { id: 'types', name: 'JSON to types', group: 'Developer', glyph: 'TS', color: '#2b6cb0', ready: true, description: 'Generate TypeScript, C#, Go, Python, Java, Kotlin, Rust or JSON Schema types from a sample of JSON.' },

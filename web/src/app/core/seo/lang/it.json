@@ -120,6 +120,10 @@
       "name": "Formattatori e confronto JSON",
       "description": "Confronta due documenti JSON e riordina SQL, HTML e CSS."
     },
+    "data": {
+     "name": "Convertitore di dati",
+     "description": "Converti tra JSON, YAML, TOML, XML e CSV, con opzioni per indentazione, delimitatore e attributi XML."
+    },
     "yaml": {
       "name": "YAML ⇄ JSON",
       "description": "Converti YAML in JSON e viceversa, con errori chiari che indicano la riga."

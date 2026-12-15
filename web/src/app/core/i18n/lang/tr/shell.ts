@@ -143,4 +143,5 @@ export const shell: Dict = {
   'JSON to types': 'JSON’dan türlere',
   'Everyday utilities': 'Günlük yardımcı araçlar',
   'Text tools': 'Metin araçları',
+  'Data converter': 'Veri dönüştürücü',
 };

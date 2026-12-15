@@ -9,6 +9,7 @@ import { dict as t_batch } from './tools/batch';
 import { dict as t_color } from './tools/color';
 import { dict as t_crypto } from './tools/crypto';
 import { dict as t_csv } from './tools/csv';
+import { dict as t_data } from './tools/data';
 import { dict as t_docs } from './tools/docs';
 import { dict as t_encode } from './tools/encode';
 import { dict as t_format } from './tools/format';
@@ -41,6 +42,7 @@ export const dict: Readonly<Record<string, string>> = {
   ...t_color,
   ...t_crypto,
   ...t_csv,
+  ...t_data,
   ...t_docs,
   ...t_encode,
   ...t_format,
