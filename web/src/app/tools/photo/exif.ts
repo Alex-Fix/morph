@@ -158,13 +158,16 @@ function readExifOnly(buf: ArrayBuffer): ExifInfo {
   }
 }
 
+/** Fields that hold the same fact in EXIF, XMP and IPTC. */
+const SAME: Record<string, string> = { Artist: 'author', Creator: 'author', Photographer: 'author', Rights: 'rights', Copyright: 'rights', Caption: 'description', Description: 'description' };
+
 /** EXIF plus the XMP and IPTC details of a JPEG. */
 export function readExif(buf: ArrayBuffer): ExifInfo {
   const base = readExifOnly(buf);
   const have = new Set<string>();
   const items: ExifItem[] = [];
   for (const i of [...base.items, ...readIptc(buf), ...readXmp(buf)]) {
-    const key = `${i.label}\u0000${i.value}`; // the same detail written in two places is shown once
+    const key = `${SAME[i.label] ?? i.label}\u0000${i.value}`; // the same detail written in two places is shown once
     if (!have.has(key)) { have.add(key); items.push(i); }
   }
   return { items, gps: base.gps };

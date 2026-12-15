@@ -147,11 +147,14 @@ const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\:]/g, '\\$&');
 function xmpValues(xml: string, name: string): string[] {
   const n = esc(name);
   const out: string[] = [];
-  const attr = new RegExp(`\\s${n}\\s*=\\s*(?:"([^"]{0,2000})"|'([^']{0,2000})')`).exec(xml);
+  const attr = new RegExp(`\\s${n}\\s*=\\s*(?:"([^"<]{0,2000})"|'([^'<]{0,2000})')`).exec(xml);
   if (attr) out.push(attr[1] ?? attr[2]);
   const el = new RegExp(`<${n}(?:\\s[^>]*)?>([\\s\\S]{0,20000}?)</${n}>`).exec(xml);
   if (el) {
-    const lis = [...el[1].matchAll(/<rdf:li(?:\s[^>]*)?>([\s\S]*?)<\/rdf:li>/g)].map((m) => m[1]);
+    const found = [...el[1].matchAll(/<rdf:li((?:\s[^>]*)?)>([\s\S]*?)<\/rdf:li>/g)];
+    // In a language list the x-default entry is the one to show.
+    const def = found.find((m) => /xml:lang\s*=\s*["']x-default["']/i.test(m[1]));
+    const lis = (def ? [def] : found).map((m) => m[2]);
     if (lis.length) out.push(...lis.slice(0, MAX_LIST));
     else if (!/^\s*</.test(el[1])) out.push(el[1]);
   }

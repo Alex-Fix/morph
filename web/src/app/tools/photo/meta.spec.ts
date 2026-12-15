@@ -98,3 +98,15 @@ describe('more metadata', () => {
     expect(Date.now() - t).toBeLessThan(1500);
   });
 });
+
+describe('language lists and repeated facts', () => {
+  it('shows the x-default title even when another language comes first', () => {
+    const xml = '<x><dc:title><rdf:Alt><rdf:li xml:lang="de">Nur Deutsch</rdf:li><rdf:li xml:lang="x-default">Default</rdf:li></rdf:Alt></dc:title></x>';
+    expect(readXmp(jpeg(xmpSeg(xml)))[0].value).toBe('Default');
+  });
+  it('shows an author or rights line once even when the field names differ', () => {
+    const xml = '<x><dc:creator><rdf:Seq><rdf:li>Jane Doe</rdf:li></rdf:Seq></dc:creator></x>';
+    const r = readExif(jpeg(xmpSeg(xml), iptcSeg(dataset(80, 'Jane Doe'))));
+    expect(r.items.filter((i) => i.value === 'Jane Doe').length).toBe(1);
+  });
+});
