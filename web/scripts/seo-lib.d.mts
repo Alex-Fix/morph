@@ -18,10 +18,16 @@ export function seoDescription(description: string): string;
 export function category(group: string): string;
 export function esc(s: string): string;
 export function absolute(site: string | undefined, path: string): string | null;
-export function jsonLdHome(tools: SeoTool[], site?: string): Record<string, unknown>;
-export function jsonLdTool(tool: SeoTool, site?: string): Record<string, unknown>;
-export function renderPage(template: string, page: { kind: 'home' | 'tool' | 'privacy' | 'feedback' | 'guide' | 'offline' | 'shortcuts'; tool?: SeoTool; tools: SeoTool[]; site?: string }): string;
-export function sitemapXml(tools: SeoTool[], site: string | undefined): string | null;
+export function jsonLdHome(tools: SeoTool[], site?: string, lang?: string, description?: string): Record<string, unknown>;
+export function jsonLdTool(tool: SeoTool, site?: string, lang?: string, description?: string): Record<string, unknown>;
+export interface SeoLangData {
+  htmlLang: string; ogLocale: string; titleSuffix: string; tail: string;
+  pages: Record<string, { title: string; description: string }>;
+  ui: { allTools: string; privacy: string; runs: string; tools: string };
+  tools: Record<string, { name: string; description: string }>;
+}
+export function renderPage(template: string, page: { kind: 'home' | 'tool' | 'privacy' | 'feedback' | 'guide' | 'offline' | 'shortcuts'; tool?: SeoTool; tools: SeoTool[]; site?: string; lang?: { code: string; data: SeoLangData }; langs?: string[] }): string;
+export function sitemapXml(tools: SeoTool[], site: string | undefined, langs?: string[]): string | null;
 export function countToolLines(source: string): number;
 export function robotsTxt(site?: string): string;
 export function llmsTxt(tools: SeoTool[], site?: string): string;

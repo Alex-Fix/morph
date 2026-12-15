@@ -1,0 +1,144 @@
+{
+ "htmlLang": "de",
+ "ogLocale": "de_DE",
+ "titleSuffix": "online, kostenlos und privat",
+ "tail": " Läuft im Browser; nichts wird hochgeladen.",
+ "pages": {
+  "home": {
+   "title": "Morph: private Werkzeuge für Dateien, PDFs, Bilder und Code",
+   "description": "Private Browser-Werkzeuge: Bilder, Videos und PDFs umwandeln, JSON formatieren, Hashes, QR-Codes und mehr. Alles läuft auf Ihrem Gerät."
+  },
+  "privacy": {
+   "title": "Datenschutz | Morph",
+   "description": "Morph verarbeitet Dateien auf Ihrem Gerät und lädt sie nie hoch. Sehen Sie genau, welche anonymen Statistiken geteilt werden und wie Sie sie ausschalten."
+  },
+  "feedback": {
+   "title": "Feedback | Morph",
+   "description": "Melden Sie einen Fehler oder wünschen Sie sich ein neues Werkzeug oder eine Funktion in Morph. Ihre Nachricht wird auf unserem Server gespeichert; es werden keine Dateien oder Eingaben angehängt."
+  },
+  "offline": {
+   "title": "Offline-Nutzung | Morph",
+   "description": "Morph ohne Verbindung nutzen: alle Werkzeuge auf diesem Gerät speichern, den Speicher einsehen und leeren. Nichts verlässt Ihr Gerät."
+  },
+  "guide": {
+   "title": "Leitfaden | Morph",
+   "description": "Eine kurze praktische Tour durch Morph: Werkzeug finden, Datei umwandeln, Favoriten anheften, offline nutzen, installieren und sehen, was geteilt wird."
+  },
+  "shortcuts": {
+   "title": "Tastenkürzel | Morph",
+   "description": "Alle Tastenkürzel in Morph: Schnellöffnen mit Strg+K, Fenster schließen, die Tour, der Markdown-Editor und der CSV-Editor."
+  }
+ },
+ "ui": {
+  "allTools": "Alle Morph-Werkzeuge",
+  "privacy": "Datenschutz",
+  "runs": "Morph läuft in Ihrem Browser. Ihre Dateien und Texte werden auf Ihrem Gerät verarbeitet und nie hochgeladen.",
+  "tools": "Alle Werkzeuge"
+ },
+ "tools": {
+  "json": {
+   "name": "JSON-Formatierer",
+   "description": "JSON formatieren oder minimieren und Syntaxfehler schon beim Tippen finden."
+  },
+  "csv": {
+   "name": "CSV-Betrachter und -Editor",
+   "description": "Eine große CSV-Datei als sortierbare, durchsuchbare Tabelle öffnen, Zellen, Zeilen und Spalten bearbeiten und herunterladen."
+  },
+  "image": {
+   "name": "Bildkonverter",
+   "description": "Zwischen PNG, JPEG und WebP umwandeln, direkt im Browser."
+  },
+  "pdf": {
+   "name": "PDF zusammenfügen und teilen",
+   "description": "Mehrere PDFs zu einem zusammenfügen oder Seiten und Bereiche in neue Dateien herausziehen."
+  },
+  "svg": {
+   "name": "SVG-Optimierer",
+   "description": "Eine SVG-Datei verkleinern, indem Editordaten, Kommentare und überflüssige Stellen entfernt werden, und mit dem Original vergleichen."
+  },
+  "batch": {
+   "name": "Stapel-Bildkonverter",
+   "description": "Viele Bilder auf einmal umwandeln und verkleinern und dann gemeinsam als ZIP-Datei herunterladen."
+  },
+  "markdown": {
+   "name": "Markdown-Editor",
+   "description": "Markdown mit Live-Vorschau und Werkzeugleiste schreiben, als .md oder HTML kopieren oder herunterladen und HTML zurück in Markdown umwandeln."
+  },
+  "topdf": {
+   "name": "Text zu PDF",
+   "description": "Markdown oder reinen Text in ein sauberes PDF verwandeln, mit Seitengröße, Schriftart und Seitenzahlen."
+  },
+  "imgedit": {
+   "name": "Bildeditor",
+   "description": "Ein Bild zuschneiden, drehen und spiegeln, ein Favicon und App-Symbolpaket erstellen oder zwei Bilder vergleichen."
+  },
+  "photo": {
+   "name": "Bild-Werkzeugkasten",
+   "description": "Fotos verkleinern und komprimieren, versteckte Standort- und Kameradaten ansehen und entfernen oder Bilder zu einem PDF zusammenfassen."
+  },
+  "docs": {
+   "name": "Dokumentkonverter",
+   "description": "Word-Dateien und Markdown in sauberes HTML umwandeln sowie zwischen CSV und JSON konvertieren."
+  },
+  "video": {
+   "name": "Videokonverter",
+   "description": "Format oder Größe eines Videos mit ffmpeg ändern."
+  },
+  "audio": {
+   "name": "Audiokonverter",
+   "description": "Audio in MP3, M4A, OGG, FLAC oder WAV umwandeln, kürzen oder den Ton aus einem Video herausziehen."
+  },
+  "crypto": {
+   "name": "Krypto-Helfer",
+   "description": "Einen Download mit seiner Prüfsumme abgleichen, Text mit einem Passwort verschlüsseln und ein Zertifikat oder einen öffentlichen Schlüssel lesen."
+  },
+  "hash": {
+   "name": "Hash, Base64 und JWT",
+   "description": "SHA-Hashes von Text oder Dateien, Base64- und URL-Kodierung und ein JWT-Decoder, um ein vorhandenes Token zu lesen."
+  },
+  "qr": {
+   "name": "QR-Code",
+   "description": "Text oder einen Link in einen QR-Code verwandeln, den Sie als PNG oder SVG speichern können."
+  },
+  "ids": {
+   "name": "UUID und ULID",
+   "description": "UUID v4 und v7 oder ULID erzeugen, einzeln oder tausendfach."
+  },
+  "time": {
+   "name": "Zeit und Cron",
+   "description": "Unix-Zeitstempel und Daten umrechnen, eine Uhrzeit in vielen Zeitzonen sehen und lesen, was ein Cron-Ausdruck bedeutet und wann er in jeder Zeitzone als Nächstes läuft."
+  },
+  "color": {
+   "name": "Farbe",
+   "description": "HEX, RGB, HSL und OKLCH umrechnen, den Textkontrast nach WCAG prüfen und die Hauptfarben aus einem Bild ziehen."
+  },
+  "gen": {
+   "name": "JWT, Cron und Testdaten",
+   "description": "Ein neues signiertes Test-JWT bauen, einen Cron-Zeitplan mit einfachen Auswahlen zusammenstellen und gefälschte Zeilen als JSON, CSV oder SQL erzeugen."
+  },
+  "format": {
+   "name": "Formatierer und JSON-Vergleich",
+   "description": "Zwei JSON-Dokumente vergleichen und SQL, HTML und CSS aufräumen."
+  },
+  "yaml": {
+   "name": "YAML ⇄ JSON",
+   "description": "YAML in JSON umwandeln und zurück, mit klaren Fehlern, die auf die Zeile zeigen."
+  },
+  "encode": {
+   "name": "Kodieren und Dekodieren",
+   "description": "URL-, HTML-Entity-, Unicode-Escape- und Hex-Kodierung und -Dekodierung."
+  },
+  "types": {
+   "name": "JSON zu Typen",
+   "description": "TypeScript-, C#-, Go-, Python-, Java-, Kotlin-, Rust- oder JSON-Schema-Typen aus einem JSON-Beispiel erzeugen."
+  },
+  "utils": {
+   "name": "Alltagshelfer",
+   "description": "Einheiten umrechnen (Länge, Gewicht, Volumen, Fläche, Zeit, Druck, Energie, Leistung, Winkel, Verbrauch und mehr), starke Passwörter erzeugen, Zahlensysteme wechseln und Platzhaltertext erzeugen."
+  },
+  "text": {
+   "name": "Textwerkzeuge",
+   "description": "Texte vergleichen, reguläre Ausdrücke und Globs testen, Groß- und Kleinschreibung ändern oder Slugs erzeugen, Wörter mit Lesbarkeit zählen, Unicode und unsichtbare Zeichen prüfen, Testdaten erzeugen und Tabellen bauen."
+  }
+ }
+}

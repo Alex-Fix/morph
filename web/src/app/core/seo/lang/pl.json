@@ -1,0 +1,144 @@
+{
+ "htmlLang": "pl",
+ "ogLocale": "pl_PL",
+ "titleSuffix": "online, za darmo i prywatnie",
+ "tail": " Działa w przeglądarce; nic nie jest wysyłane.",
+ "pages": {
+  "home": {
+   "title": "Morph: prywatne narzędzia do plików, PDF, obrazów i kodu",
+   "description": "Prywatne narzędzia w przeglądarce: konwertuj obrazy, wideo i PDF, formatuj JSON, licz skróty, twórz kody QR i więcej. Wszystko działa na Twoim urządzeniu."
+  },
+  "privacy": {
+   "title": "Prywatność | Morph",
+   "description": "Morph przetwarza pliki na Twoim urządzeniu i nigdy ich nie wysyła. Zobacz dokładnie, jakie anonimowe statystyki są udostępniane i jak je wyłączyć."
+  },
+  "feedback": {
+   "title": "Opinie | Morph",
+   "description": "Zgłoś błąd albo poproś o nowe narzędzie lub funkcję w Morph. Wiadomość jest zapisywana na naszym serwerze; nie dołączamy plików ani danych z narzędzi."
+  },
+  "offline": {
+   "title": "Użycie offline | Morph",
+   "description": "Używaj Morph bez połączenia: zapisz wszystkie narzędzia na urządzeniu, zobacz, co jest przechowywane, i wyczyść to. Nic nie opuszcza Twojego urządzenia."
+  },
+  "guide": {
+   "title": "Przewodnik | Morph",
+   "description": "Krótka praktyczna wycieczka po Morph: znajdź narzędzie, skonwertuj plik, przypnij ulubione, używaj offline, zainstaluj aplikację i zobacz, co jest udostępniane."
+  },
+  "shortcuts": {
+   "title": "Skróty klawiszowe | Morph",
+   "description": "Wszystkie skróty klawiszowe w Morph: szybkie otwieranie z Ctrl+K, zamykanie okien, wycieczka, edytor Markdown i edytor CSV."
+  }
+ },
+ "ui": {
+  "allTools": "Wszystkie narzędzia Morph",
+  "privacy": "Prywatność",
+  "runs": "Morph działa w przeglądarce. Twoje pliki i tekst są przetwarzane na Twoim urządzeniu i nigdy nie są wysyłane.",
+  "tools": "Wszystkie narzędzia"
+ },
+ "tools": {
+  "json": {
+   "name": "Formatowanie JSON",
+   "description": "Formatuj lub minifikuj JSON i wyłapuj błędy składni na bieżąco."
+  },
+  "csv": {
+   "name": "Przeglądarka i edytor CSV",
+   "description": "Otwórz duży plik CSV jako tabelę z sortowaniem i wyszukiwaniem, edytuj komórki, wiersze i kolumny, a potem pobierz wynik."
+  },
+  "image": {
+   "name": "Konwerter obrazów",
+   "description": "Konwertuj między PNG, JPEG i WebP, prosto w przeglądarce."
+  },
+  "pdf": {
+   "name": "Łączenie i dzielenie PDF",
+   "description": "Połącz kilka plików PDF w jeden albo wyodrębnij strony i zakresy do nowych plików."
+  },
+  "svg": {
+   "name": "Optymalizator SVG",
+   "description": "Zmniejsz plik SVG, usuwając dane edytora, komentarze i zbędne cyfry, i porównaj go z oryginałem."
+  },
+  "batch": {
+   "name": "Wsadowy konwerter obrazów",
+   "description": "Konwertuj i zmniejszaj wiele obrazów naraz, a potem pobierz je razem jako jeden plik ZIP."
+  },
+  "markdown": {
+   "name": "Edytor Markdown",
+   "description": "Pisz w Markdown z podglądem na żywo i paskiem narzędzi, kopiuj lub pobieraj jako .md albo HTML i zamieniaj HTML z powrotem na Markdown."
+  },
+  "topdf": {
+   "name": "Tekst na PDF",
+   "description": "Zamień Markdown lub zwykły tekst na czytelny PDF z wyborem rozmiaru strony, czcionki i numerów stron."
+  },
+  "imgedit": {
+   "name": "Edytor obrazów",
+   "description": "Przycinaj, obracaj i odbijaj obraz, twórz favicon i zestaw ikon aplikacji albo porównuj dwa obrazy."
+  },
+  "photo": {
+   "name": "Zestaw do obrazów",
+   "description": "Zmieniaj rozmiar i kompresuj zdjęcia, zobacz i usuń ukryte dane o lokalizacji i aparacie albo połącz obrazy w PDF."
+  },
+  "docs": {
+   "name": "Konwertery dokumentów",
+   "description": "Zamień pliki Word i Markdown na czysty HTML oraz konwertuj między CSV i JSON."
+  },
+  "video": {
+   "name": "Konwerter wideo",
+   "description": "Zmień format lub rozmiar wideo za pomocą ffmpeg."
+  },
+  "audio": {
+   "name": "Konwerter audio",
+   "description": "Konwertuj dźwięk do MP3, M4A, OGG, FLAC lub WAV, przytnij go albo wyciągnij ścieżkę dźwiękową z wideo."
+  },
+  "crypto": {
+   "name": "Narzędzia kryptograficzne",
+   "description": "Sprawdź pobrany plik z sumą kontrolną, zaszyfruj tekst hasłem i odczytaj certyfikat lub klucz publiczny."
+  },
+  "hash": {
+   "name": "Hash, Base64 i JWT",
+   "description": "Skróty SHA tekstu lub plików, kodowanie Base64 i URL oraz dekoder JWT do odczytania posiadanego tokenu."
+  },
+  "qr": {
+   "name": "Kod QR",
+   "description": "Zamień tekst lub link w kod QR, który zapiszesz jako PNG lub SVG."
+  },
+  "ids": {
+   "name": "UUID i ULID",
+   "description": "Generuj identyfikatory UUID v4 i v7 lub ULID, po jednym albo tysiąc naraz."
+  },
+  "time": {
+   "name": "Czas i cron",
+   "description": "Konwertuj znaczniki czasu Unix i daty, zobacz godzinę w wielu strefach czasowych i sprawdź, co oznacza wyrażenie cron i kiedy uruchomi się następnym razem w dowolnej strefie."
+  },
+  "color": {
+   "name": "Kolor",
+   "description": "Konwertuj HEX, RGB, HSL i OKLCH, sprawdzaj kontrast tekstu według WCAG i wyciągaj główne kolory z obrazu."
+  },
+  "gen": {
+   "name": "JWT, cron i dane testowe",
+   "description": "Zbuduj nowy podpisany testowy JWT, ułóż harmonogram cron prostymi wyborami i generuj fałszywe wiersze jako JSON, CSV lub SQL."
+  },
+  "format": {
+   "name": "Formatery i różnice JSON",
+   "description": "Porównaj dwa dokumenty JSON i uporządkuj SQL, HTML oraz CSS."
+  },
+  "yaml": {
+   "name": "YAML ⇄ JSON",
+   "description": "Konwertuj YAML na JSON i z powrotem, z czytelnymi błędami wskazującymi linię."
+  },
+  "encode": {
+   "name": "Kodowanie i dekodowanie",
+   "description": "Kodowanie i dekodowanie URL, encji HTML, sekwencji Unicode i szesnastkowe."
+  },
+  "types": {
+   "name": "JSON na typy",
+   "description": "Generuj typy TypeScript, C#, Go, Python, Java, Kotlin, Rust lub JSON Schema z przykładu JSON."
+  },
+  "utils": {
+   "name": "Codzienne narzędzia pomocnicze",
+   "description": "Przeliczaj jednostki (długość, masa, objętość, powierzchnia, czas, ciśnienie, energia, moc, kąt, zużycie paliwa i inne), twórz silne hasła, zmieniaj systemy liczbowe i generuj tekst zastępczy."
+  },
+  "text": {
+   "name": "Narzędzia tekstowe",
+   "description": "Porównuj teksty, testuj wyrażenia regularne i wzorce glob, zmieniaj wielkość liter lub twórz slugi, licz słowa z oceną czytelności, sprawdzaj Unicode i niewidoczne znaki, twórz dane testowe i buduj tabele."
+  }
+ }
+}
