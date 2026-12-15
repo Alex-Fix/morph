@@ -39,7 +39,7 @@ export const seoTitle = (name) => `${name} online, free and private | ${SITE_NAM
 export const seoDescription = (description) => (description.length + TAIL.length <= 160 ? description + TAIL : description);
 
 export function category(group) {
-  return group === 'Developer' ? 'DeveloperApplication' : group === 'Images' || group === 'Media' ? 'MultimediaApplication' : 'UtilitiesApplication';
+  return group === 'Inspect' || group === 'Generate' ? 'DeveloperApplication' : group === 'Convert' || group === 'Edit' ? 'MultimediaApplication' : 'UtilitiesApplication';
 }
 
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
