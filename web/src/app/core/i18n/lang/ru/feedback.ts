@@ -1,0 +1,32 @@
+type Dict = Readonly<Record<string, string>>;
+
+/** The Feedback page. English text -> translation. Links are written as [bracketed words]. */
+export const feedback: Dict = {
+  'Feedback': 'Отзывы',
+  'Found something broken, or want a tool or feature added? Tell us here. It goes straight to the person who builds Morph.': 'Что-то не работает или хотите новый инструмент или функцию? Напишите здесь. Это попадает прямо к человеку, который создаёт Morph.',
+  'Thank you, it was sent.': 'Спасибо, отправлено.',
+  'We read every message. If you left a way to reach you, we may follow up.': 'Мы читаем каждое сообщение. Если вы оставили способ связи, мы можем ответить.',
+  'Send another': 'Отправить ещё одно',
+  'Send feedback': 'Отправить отзыв',
+  'Type of feedback': 'Тип отзыва',
+  'Report a bug': 'Сообщить об ошибке',
+  'Request a feature': 'Попросить о функции',
+  'What went wrong?': 'Что пошло не так?',
+  'What would you like?': 'Что бы вы хотели?',
+  'What did you do, what did you expect, and what happened instead? Which browser and device?': 'Что вы сделали, чего ожидали и что произошло вместо этого? Какой браузер и устройство?',
+  'What would you like Morph to do, and what would you use it for?': 'Что должен делать Morph и для чего вы бы это использовали?',
+  '{n} characters left. Write at least 10 characters to enable Send. Do not include passwords or private data.': 'Осталось символов: {n}. Напишите не менее 10 символов, чтобы включить «Отправить». Не указывайте пароли и личные данные.',
+  'E-mail or other way to reach you (optional)': 'Электронная почта или другой способ связи (необязательно)',
+  'Only used to reply to this message. Leave it empty to stay anonymous.': 'Используется только для ответа на это сообщение. Оставьте пустым, чтобы остаться анонимным.',
+  'Company site': 'Сайт компании',
+  'Please remove special control or text-direction characters.': 'Уберите специальные управляющие символы или символы направления текста.',
+  'You have sent a few messages already. Please try again in an hour.': 'Вы уже отправили несколько сообщений. Попробуйте снова через час.',
+  'The server could not accept this text. Please check it and try again.': 'Сервер не смог принять этот текст. Проверьте его и попробуйте снова.',
+  'Could not send right now. Your text is still here, so you can try again in a moment.': 'Сейчас отправить не удалось. Текст по-прежнему здесь, можно попробовать через минуту.',
+  'Could not reach the server. Check your connection; your text is still here.': 'Не удалось связаться с сервером. Проверьте соединение; текст по-прежнему здесь.',
+  'You are offline. Feedback needs a connection; your text stays here until you are back online.': 'Вы офлайн. Для отзыва нужно соединение; текст остаётся здесь, пока вы снова не окажетесь онлайн.',
+  'Sending…': 'Отправка…',
+  'Send': 'Отправить',
+  'What is sent': 'Что отправляется',
+  'Only what you type here, plus the Morph version and the page you came from (for example "/json"). Your IP address is not stored, and no files or tool inputs are attached. This works even when anonymous statistics are switched off, because you chose to send it. Messages are kept as long as needed to deal with them; ask (using the contact you left) to have yours removed. See [Privacy].': 'Только то, что вы здесь напишете, а также версия Morph и страница, с которой вы пришли (например, «/json»). Ваш IP-адрес не сохраняется, файлы и входные данные инструментов не прикладываются. Это работает, даже когда анонимная статистика выключена, потому что вы сами решили отправить. Сообщения хранятся столько, сколько нужно для их обработки; попросите (через оставленный контакт) удалить своё. См. [Конфиденциальность].',
+};

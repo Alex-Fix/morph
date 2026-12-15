@@ -17,6 +17,7 @@ const LOADERS: Partial<Record<Lang, () => Promise<{ default: SeoLangData }>>> = 
   pl: () => import('./lang/pl.json'),
   uk: () => import('./lang/uk.json'),
   de: () => import('./lang/de.json'),
+  ru: () => import('./lang/ru.json'),
 };
 
 /** Loads a language's SEO texts once, on demand. English has none (its text is in seo-text.ts). */

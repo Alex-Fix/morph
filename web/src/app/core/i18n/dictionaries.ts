@@ -8,4 +8,5 @@ export const LOADERS: Readonly<Record<Lang, (() => Promise<Dict>) | undefined>> 
   pl: () => import('./lang/pl').then((m) => m.dict),
   uk: () => import('./lang/uk').then((m) => m.dict),
   de: () => import('./lang/de').then((m) => m.dict),
+  ru: () => import('./lang/ru').then((m) => m.dict),
 };
