@@ -86,10 +86,11 @@ function hex(bytes: Uint8Array): string {
 function name(b: Uint8Array, n: Node): string {
   const parts: string[] = [];
   for (const rdn of children(b, n)) {
-    for (const atv of children(b, rdn)) {
+    // Several values in one RDN (CN=a + OU=b) are written with " + ", as openssl does.
+    parts.push(children(b, rdn).map((atv) => {
       const [o, v] = children(b, atv);
-      parts.push(`${NAME_OIDS[oid(b, o)] ?? oid(b, o)}=${text(b, v).replace(/([,\\])/g, '\\$1')}`);
-    }
+      return `${NAME_OIDS[oid(b, o)] ?? oid(b, o)}=${text(b, v).replace(/([,\\+])/g, '\\$1')}`;
+    }).join(' + '));
   }
   return parts.join(', ');
 }
@@ -178,6 +179,8 @@ function parseUnchecked(pem: string): CertInfo {
   const der = whole.slice(0, root.end); // ignore anything after the certificate itself
   if (root.tag !== 0x30) throw new CertError('This is not a valid certificate.');
   if (label === 'PUBLIC KEY') {
+    const [alg, bits] = children(der, root);
+    if (!alg || !bits || alg.tag !== 0x30 || bits.tag !== 0x03 || children(der, alg)[0]?.tag !== 0x06) throw new CertError('This is not a valid public key.');
     const k = keyInfo(der, root);
     return { kind: 'public key', keyAlgorithm: k.algorithm, keyDetail: k.detail, alternativeNames: [], der };
   }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
@@ -17,6 +17,7 @@ import { readPixels } from './image-pixels';
 export class ColorPage {
   protected readonly i18n = inject(I18n);
   private readonly stats = inject(StatsService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly text = signal('#0066cc');
   protected readonly background = signal('#ffffff');
@@ -67,6 +68,8 @@ export class ColorPage {
 
   protected use(s: { part: 'text' | 'background'; hex: string }) {
     if (s.part === 'text') this.text.set(s.hex); else this.background.set(s.hex);
+    // The button goes away once the color passes; keep keyboard focus on the result instead of dropping it to the page top.
+    setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('.ratio')?.focus());
   }
 
   /** Round down, so 2.995 does not read as a passing 3.00. */

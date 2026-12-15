@@ -40,7 +40,7 @@
         <span class="big">{{ i18n.t('Large text 24px') }}</span>
         <span>{{ i18n.t('The quick brown fox jumps over the lazy dog.') }}</span>
       </div>
-      <p class="ratio num" aria-live="polite"><strong>{{ ratioText(c.ratio) }}</strong> : 1</p>
+      <p class="ratio num" tabindex="-1" aria-live="polite"><strong>{{ ratioText(c.ratio) }}</strong> : 1</p>
       <ul class="badges">
         <li [class.pass]="c.aaNormal">{{ i18n.t('AA normal text') }} <b>{{ i18n.t(c.aaNormal ? 'Pass' : 'Fail') }}</b></li>
         <li [class.pass]="c.aaLarge">{{ i18n.t('AA large text') }} <b>{{ i18n.t(c.aaLarge ? 'Pass' : 'Fail') }}</b></li>
