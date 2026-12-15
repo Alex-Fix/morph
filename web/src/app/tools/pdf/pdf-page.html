@@ -1,85 +1,85 @@
 <header class="head">
   <div>
-    <h1>PDF merge &amp; split</h1>
-    <p class="sub">Merge, split, or reorder and rotate PDF pages on this device. Nothing is uploaded.</p>
+    <h1>{{ i18n.t('PDF merge & split') }}</h1>
+    <p class="sub">{{ i18n.t('Merge, split, or reorder and rotate PDF pages on this device. Nothing is uploaded.') }}</p>
   </div>
-  <div class="seg" role="radiogroup" aria-label="Operation">
-    <button type="button" role="radio" [attr.aria-checked]="mode() === 'merge'" [class.on]="mode() === 'merge'" (click)="setMode('merge')">Merge</button>
-    <button type="button" role="radio" [attr.aria-checked]="mode() === 'split'" [class.on]="mode() === 'split'" (click)="setMode('split')">Split</button>
-    <button type="button" role="radio" [attr.aria-checked]="mode() === 'organize'" [class.on]="mode() === 'organize'" (click)="setMode('organize')">Pages</button>
+  <div class="seg" role="radiogroup" [attr.aria-label]="i18n.t('Operation')">
+    <button type="button" role="radio" [attr.aria-checked]="mode() === 'merge'" [class.on]="mode() === 'merge'" (click)="setMode('merge')">{{ i18n.t('Merge') }}</button>
+    <button type="button" role="radio" [attr.aria-checked]="mode() === 'split'" [class.on]="mode() === 'split'" (click)="setMode('split')">{{ i18n.t('Split') }}</button>
+    <button type="button" role="radio" [attr.aria-checked]="mode() === 'organize'" [class.on]="mode() === 'organize'" (click)="setMode('organize')">{{ i18n.t('Pages') }}</button>
   </div>
 </header>
 
 @if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
 
 @if (mode() === 'merge') {
-  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Choose or drop PDFs to merge">
-    <p class="big">Choose or drop PDFs</p>
-    <label class="btn">Choose PDFs
+  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose or drop PDFs to merge')">
+    <p class="big">{{ i18n.t('Choose or drop PDFs') }}</p>
+    <label class="btn">{{ i18n.t('Choose PDFs') }}
       <input type="file" accept="application/pdf,.pdf" multiple (change)="onPick($event)" hidden />
     </label>
   </section>
 
   @if (entries().length) {
-    <ol class="list" aria-label="PDFs to merge, in order">
+    <ol class="list" [attr.aria-label]="i18n.t('PDFs to merge, in order')">
       @for (e of entries(); track e.key; let i = $index; let first = $first; let last = $last) {
         <li>
           <span class="idx num">{{ i + 1 }}</span>
           <span class="name">{{ e.file.name }}</span>
-          <span class="meta num">{{ e.pages }} {{ e.pages === 1 ? 'page' : 'pages' }} · {{ bytes(e.file.size) }}</span>
-          <button type="button" class="icon" [disabled]="first" (click)="move(i, -1)" [attr.aria-label]="'Move ' + e.file.name + ' up'">↑</button>
-          <button type="button" class="icon" [disabled]="last" (click)="move(i, 1)" [attr.aria-label]="'Move ' + e.file.name + ' down'">↓</button>
-          <button type="button" class="icon" (click)="remove(i)" [attr.aria-label]="'Remove ' + e.file.name">✕</button>
+          <span class="meta num">{{ pagesLabel(e.pages) }} · {{ bytes(e.file.size) }}</span>
+          <button type="button" class="icon" [disabled]="first" (click)="move(i, -1)" [attr.aria-label]="i18n.t('Move {name} up', { name: e.file.name })">↑</button>
+          <button type="button" class="icon" [disabled]="last" (click)="move(i, 1)" [attr.aria-label]="i18n.t('Move {name} down', { name: e.file.name })">↓</button>
+          <button type="button" class="icon" (click)="remove(i)" [attr.aria-label]="i18n.t('Remove {name}', { name: e.file.name })">✕</button>
         </li>
       }
     </ol>
     <footer class="status">
-      <span class="num">{{ entries().length }} {{ entries().length === 1 ? 'file' : 'files' }} · {{ totalPages() }} {{ totalPages() === 1 ? 'page' : 'pages' }} in total</span>
-      <button type="button" class="btn primary" [disabled]="!canMerge()" (click)="merge()">{{ busy() ? 'Working…' : 'Merge PDFs' }}</button>
+      <span class="num">{{ i18n.t('{files} · {pages} in total', { files: filesLabel(entries().length), pages: pagesLabel(totalPages()) }) }}</span>
+      <button type="button" class="btn primary" [disabled]="!canMerge()" (click)="merge()">{{ busy() ? i18n.t('Working…') : i18n.t('Merge PDFs') }}</button>
     </footer>
   }
 } @else {
   @if (splitSource(); as s) {
     <section class="source">
       <span class="name">{{ s.file.name }}</span>
-      <span class="meta num">{{ s.pages }} {{ s.pages === 1 ? 'page' : 'pages' }} · {{ bytes(s.file.size) }}</span>
-      <button type="button" class="btn" (click)="clearSplit()">Choose another</button>
+      <span class="meta num">{{ pagesLabel(s.pages) }} · {{ bytes(s.file.size) }}</span>
+      <button type="button" class="btn" (click)="clearSplit()">{{ i18n.t('Choose another') }}</button>
     </section>
-    <section class="controls" [attr.aria-label]="mode() === 'split' ? 'Split settings' : 'Page settings'">
+    <section class="controls" [attr.aria-label]="mode() === 'split' ? i18n.t('Split settings') : i18n.t('Page settings')">
       <label class="field">
-        <span>{{ mode() === 'split' ? 'Pages to extract' : 'Pages to keep, in order' }}</span>
+        <span>{{ mode() === 'split' ? i18n.t('Pages to extract') : i18n.t('Pages to keep, in order') }}</span>
         <input type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="1-3, 5, 8-"
           [value]="rangeText()" (input)="setRanges($any($event.target).value)"
           [attr.aria-invalid]="rangeError() ? 'true' : null" aria-describedby="range-help" />
       </label>
-      <p id="range-help" class="hint" [class.bad]="rangeError()">{{ rangeError() ?? (mode() === 'split' ? 'Pages and ranges separated by commas. 8- means page 8 to the end.' : 'Leave empty to keep every page. For example 3, 1-2, 5- puts page 3 first and leaves out the rest; a page you leave out is deleted.') }}</p>
+      <p id="range-help" class="hint" [class.bad]="rangeError()">{{ rangeError() ? i18n.t(rangeError()!) : (mode() === 'split' ? i18n.t('Pages and ranges separated by commas. 8- means page 8 to the end.') : i18n.t('Leave empty to keep every page. For example 3, 1-2, 5- puts page 3 first and leaves out the rest; a page you leave out is deleted.')) }}</p>
       @if (mode() === 'organize') {
-        <span class="hint">Rotate every page:</span>
-        <div class="seg" role="radiogroup" aria-label="Rotate pages">
+        <span class="hint">{{ i18n.t('Rotate every page:') }}</span>
+        <div class="seg" role="radiogroup" [attr.aria-label]="i18n.t('Rotate pages')">
           @for (r of rotations; track r.id) {
-            <button type="button" role="radio" [attr.aria-checked]="rotation() === r.id" [class.on]="rotation() === r.id" (click)="setRotation(r.id)">{{ r.label }}</button>
+            <button type="button" role="radio" [attr.aria-checked]="rotation() === r.id" [class.on]="rotation() === r.id" (click)="setRotation(r.id)">{{ i18n.t(r.label) }}</button>
           }
         </div>
-        <label class="field check"><input type="checkbox" [checked]="reverse()" (change)="setReverse($any($event.target).checked)" /> Reverse the page order</label>
+        <label class="field check"><input type="checkbox" [checked]="reverse()" (change)="setReverse($any($event.target).checked)" /> {{ i18n.t('Reverse the page order') }}</label>
       } @else {
-      <div class="seg" role="radiogroup" aria-label="Output">
-        <button type="button" role="radio" [attr.aria-checked]="splitMode() === 'separate'" [class.on]="splitMode() === 'separate'" (click)="setSplitMode('separate')">One PDF per range</button>
-        <button type="button" role="radio" [attr.aria-checked]="splitMode() === 'single'" [class.on]="splitMode() === 'single'" (click)="setSplitMode('single')">Single PDF</button>
+      <div class="seg" role="radiogroup" [attr.aria-label]="i18n.t('Output')">
+        <button type="button" role="radio" [attr.aria-checked]="splitMode() === 'separate'" [class.on]="splitMode() === 'separate'" (click)="setSplitMode('separate')">{{ i18n.t('One PDF per range') }}</button>
+        <button type="button" role="radio" [attr.aria-checked]="splitMode() === 'single'" [class.on]="splitMode() === 'single'" (click)="setSplitMode('single')">{{ i18n.t('Single PDF') }}</button>
       </div>
       }
     </section>
     <footer class="status">
-      <span class="num">{{ s.pages }} pages available</span>
+      <span class="num">{{ i18n.t('{n} pages available', { n: s.pages }) }}</span>
       @if (mode() === 'split') {
-        <button type="button" class="btn primary" [disabled]="!canSplit()" (click)="split()">{{ busy() ? 'Working…' : 'Split PDF' }}</button>
+        <button type="button" class="btn primary" [disabled]="!canSplit()" (click)="split()">{{ busy() ? i18n.t('Working…') : i18n.t('Split PDF') }}</button>
       } @else {
-        <button type="button" class="btn primary" [disabled]="!canOrganize()" (click)="organize()">{{ busy() ? 'Working…' : 'Apply changes' }}</button>
+        <button type="button" class="btn primary" [disabled]="!canOrganize()" (click)="organize()">{{ busy() ? i18n.t('Working…') : i18n.t('Apply changes') }}</button>
       }
     </footer>
   } @else {
-    <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Choose or drop a PDF">
-      <p class="big">Choose or drop a PDF</p>
-      <label class="btn">Choose a PDF
+    <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose or drop a PDF')">
+      <p class="big">{{ i18n.t('Choose or drop a PDF') }}</p>
+      <label class="btn">{{ i18n.t('Choose a PDF') }}
         <input type="file" accept="application/pdf,.pdf" (change)="onPick($event)" hidden />
       </label>
     </section>
@@ -87,13 +87,13 @@
 }
 
 @if (downloads().length) {
-  <section class="results" aria-label="Results" aria-live="polite">
-    <h2>{{ downloads().length === 1 ? 'Your PDF is ready' : 'Your PDFs are ready' }}</h2>
+  <section class="results" [attr.aria-label]="i18n.t('Results')" aria-live="polite">
+    <h2>{{ downloads().length === 1 ? i18n.t('Your PDF is ready') : i18n.t('Your PDFs are ready') }}</h2>
     <ul>
       @for (d of downloads(); track d.url) {
         <li>
-          <span class="meta num">{{ d.name }} · {{ d.pages }} {{ d.pages === 1 ? 'page' : 'pages' }} · {{ bytes(d.size) }}</span>
-          <a class="btn primary" [href]="d.url" [download]="d.name">Download</a>
+          <span class="meta num">{{ d.name }} · {{ pagesLabel(d.pages) }} · {{ bytes(d.size) }}</span>
+          <a class="btn primary" [href]="d.url" [download]="d.name">{{ i18n.t('Download') }}</a>
         </li>
       }
     </ul>

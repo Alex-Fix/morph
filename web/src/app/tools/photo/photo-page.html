@@ -1,88 +1,88 @@
 <header class="head">
-  <h1>Image toolkit</h1>
+  <h1>{{ i18n.t('Image toolkit') }}</h1>
   <div class="controls">
-    <div class="segmented" role="group" aria-label="Tool">
+    <div class="segmented" role="group" [attr.aria-label]="i18n.t('Tool')">
       @for (m of modes; track m.id) {
-        <button type="button" [attr.aria-pressed]="mode() === m.id" (click)="setMode(m.id)">{{ m.label }}</button>
+        <button type="button" [attr.aria-pressed]="mode() === m.id" (click)="setMode(m.id)">{{ i18n.t(m.label) }}</button>
       }
     </div>
   </div>
 </header>
 
-@if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
+@if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 @if (note(); as n) { <p class="hint" role="status">{{ n }}</p> }
 
-<section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Choose images">
-  <p class="big">{{ multiple() ? 'Choose or drop images, in the order you want the pages' : 'Choose or drop an image' }}</p>
-  <label class="btn primary">{{ files().length ? (multiple() ? 'Add more images' : 'Choose another image') : (multiple() ? 'Choose images' : 'Choose an image') }}
+<section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose images')">
+  <p class="big">{{ multiple() ? i18n.t('Choose or drop images, in the order you want the pages') : i18n.t('Choose or drop an image') }}</p>
+  <label class="btn primary">{{ files().length ? (multiple() ? i18n.t('Add more images') : i18n.t('Choose another image')) : (multiple() ? i18n.t('Choose images') : i18n.t('Choose an image')) }}
     <input type="file" accept="image/*" [multiple]="multiple()" (change)="onPick($event)" hidden />
   </label>
-  <p class="hint">PNG, JPEG, WebP and other formats your browser can open (on iPhone that includes HEIC). Nothing is uploaded; it all happens on this device.</p>
+  <p class="hint">{{ i18n.t('PNG, JPEG, WebP and other formats your browser can open (on iPhone that includes HEIC). Nothing is uploaded; it all happens on this device.') }}</p>
 </section>
 
 @if (files().length) {
-  <ul class="files" aria-label="Selected images">
+  <ul class="files" [attr.aria-label]="i18n.t('Selected images')">
     @for (f of files(); track $index) {
       <li>
-        <span class="name">{{ f.name || 'Pasted image' }}</span><span class="size num">{{ bytes(f.size) }}</span>
+        <span class="name">{{ f.name || i18n.t('Pasted image') }}</span><span class="size num">{{ bytes(f.size) }}</span>
         @if (multiple()) {
-          <button type="button" class="btn" [disabled]="$index === 0" [attr.aria-label]="'Move ' + f.name + ' up'" (click)="move($index, -1)">Up</button>
-          <button type="button" class="btn" [disabled]="$index === files().length - 1" [attr.aria-label]="'Move ' + f.name + ' down'" (click)="move($index, 1)">Down</button>
+          <button type="button" class="btn" [disabled]="$index === 0" [attr.aria-label]="i18n.t('Move {name} up', { name: f.name })" (click)="move($index, -1)">{{ i18n.t('Up') }}</button>
+          <button type="button" class="btn" [disabled]="$index === files().length - 1" [attr.aria-label]="i18n.t('Move {name} down', { name: f.name })" (click)="move($index, 1)">{{ i18n.t('Down') }}</button>
         }
-        <button type="button" class="btn" [attr.aria-label]="'Remove ' + f.name" (click)="remove($index)">Remove</button>
+        <button type="button" class="btn" [attr.aria-label]="i18n.t('Remove {name}', { name: f.name })" (click)="remove($index)">{{ i18n.t('Remove') }}</button>
       </li>
     }
   </ul>
 
   @switch (mode()) {
     @case ('resize') {
-      <section aria-label="Resize settings">
+      <section [attr.aria-label]="i18n.t('Resize settings')">
         <div class="dims">
-          <label class="field">Width (px)
-            <input type="number" inputmode="numeric" min="1" placeholder="auto" [ngModel]="width()" (ngModelChange)="setNum('width', $event)" /></label>
-          <label class="field">Height (px)
-            <input type="number" inputmode="numeric" min="1" placeholder="auto" [ngModel]="height()" (ngModelChange)="setNum('height', $event)" /></label>
-          <label class="check"><input type="checkbox" [ngModel]="keepRatio()" (ngModelChange)="keepRatio.set($event)" /> Keep proportions</label>
+          <label class="field">{{ i18n.t('Width (px)') }}
+            <input type="number" inputmode="numeric" min="1" [attr.placeholder]="i18n.t('auto')" [ngModel]="width()" (ngModelChange)="setNum('width', $event)" /></label>
+          <label class="field">{{ i18n.t('Height (px)') }}
+            <input type="number" inputmode="numeric" min="1" [attr.placeholder]="i18n.t('auto')" [ngModel]="height()" (ngModelChange)="setNum('height', $event)" /></label>
+          <label class="check"><input type="checkbox" [ngModel]="keepRatio()" (ngModelChange)="keepRatio.set($event)" /> {{ i18n.t('Keep proportions') }}</label>
         </div>
         <div class="controls">
-          <div class="segmented" role="group" aria-label="Output format">
+          <div class="segmented" role="group" [attr.aria-label]="i18n.t('Output format')">
             @for (f of formats; track f.id) {
               <button type="button" [attr.aria-pressed]="format() === f.id" (click)="format.set(f.id)">{{ f.label }}</button>
             }
           </div>
           @if (lossy()) {
-            <label class="quality">Quality <span class="num">{{ quality() }}%</span>
+            <label class="quality">{{ i18n.t('Quality') }} <span class="num">{{ quality() }}%</span>
               <input type="range" min="1" max="100" [ngModel]="quality()" (ngModelChange)="quality.set($event)" /></label>
           }
         </div>
-        <p class="hint">Leave a size empty to keep it. A smaller quality gives a smaller file.</p>
+        <p class="hint">{{ i18n.t('Leave a size empty to keep it. A smaller quality gives a smaller file.') }}</p>
       </section>
     }
     @case ('strip') {
-      <section aria-label="What this photo hides">
+      <section [attr.aria-label]="i18n.t('What this photo hides')">
         @if (hidden().state === 'reading') {
-          <p class="hint" role="status">Looking for hidden details…</p>
+          <p class="hint" role="status">{{ i18n.t('Looking for hidden details…') }}</p>
         } @else if (hidden().state === 'done') {
           @if (hidden().items.length) {
-            <p class="hint" role="status"><strong>This photo carries {{ hidden().items.length }} hidden {{ hidden().items.length === 1 ? 'detail' : 'details' }}.</strong> Details marked <em>can identify you</em> show who, where or when. Removing metadata leaves them out of the copy.</p>
+            <p class="hint" role="status"><strong>{{ hidden().items.length === 1 ? i18n.t('This photo carries {n} hidden detail.', { n: 1 }) : i18n.t('This photo carries {n} hidden details.', { n: hidden().items.length }) }}</strong> @for (p of i18n.rich('Details marked [can identify you] show who, where or when. Removing metadata leaves them out of the copy.'); track $index) { @if (p.link) {<em>{{ p.text }}</em>} @else {<ng-container>{{ p.text }}</ng-container>} }</p>
             <dl class="exif">
               @for (i of hidden().items; track $index) {
-                <div [class.sens]="i.sensitive"><dt>{{ i.label }}</dt><dd>{{ i.value }}@if (i.sensitive) { <span class="tag">can identify you</span> }</dd></div>
+                <div [class.sens]="i.sensitive"><dt>{{ i18n.t(i.label) }}</dt><dd>{{ i.label === 'Orientation' ? i18n.t(i.value) : i.value }}@if (i.sensitive) { <span class="tag">{{ i18n.t('can identify you') }}</span> }</dd></div>
               }
             </dl>
           } @else {
-            <p class="hint">No camera or location details (EXIF) were found. Other kinds of hidden data, such as XMP or IPTC, are not checked here, and other formats than JPEG may hold some too. Saving a clean copy removes them all.</p>
+            <p class="hint">{{ i18n.t('No camera or location details (EXIF) were found. Other kinds of hidden data, such as XMP or IPTC, are not checked here, and other formats than JPEG may hold some too. Saving a clean copy removes them all.') }}</p>
           }
         }
       </section>
-      <p class="hint">Saves a clean copy with only the picture: location, camera, date and other hidden details are left out. The picture is saved again at high quality, so the file size may change slightly. Formats other than PNG and WebP are saved as JPEG (animated GIFs become a still image), and very large photos are scaled down to fit the browser.</p>
+      <p class="hint">{{ i18n.t('Saves a clean copy with only the picture: location, camera, date and other hidden details are left out. The picture is saved again at high quality, so the file size may change slightly. Formats other than PNG and WebP are saved as JPEG (animated GIFs become a still image), and very large photos are scaled down to fit the browser.') }}</p>
     }
     @case ('pdf') {
-      <section aria-label="PDF settings">
+      <section [attr.aria-label]="i18n.t('PDF settings')">
         <div class="controls">
-          <div class="segmented" role="group" aria-label="Page size">
+          <div class="segmented" role="group" [attr.aria-label]="i18n.t('Page size')">
             @for (s of sizes; track s.id) {
-              <button type="button" [attr.aria-pressed]="pageSize() === s.id" (click)="pageSize.set(s.id)">{{ s.label }}</button>
+              <button type="button" [attr.aria-pressed]="pageSize() === s.id" (click)="pageSize.set(s.id)">{{ i18n.t(s.label) }}</button>
             }
           </div>
         </div>
@@ -91,7 +91,7 @@
   }
 
   <div class="controls">
-    <button type="button" class="btn primary" [disabled]="busy()" (click)="run()">{{ busy() ? 'Working…' + (progress() ? ' ' + progress() : '') : mode() === 'pdf' ? 'Create PDF' : mode() === 'strip' ? 'Remove metadata' : 'Resize' }}</button>
+    <button type="button" class="btn primary" [disabled]="busy()" (click)="run()">{{ busy() ? i18n.t('Working…') + (progress() ? ' ' + progress() : '') : mode() === 'pdf' ? i18n.t('Create PDF') : mode() === 'strip' ? i18n.t('Remove metadata') : i18n.t('Resize') }}</button>
   </div>
 }
 
@@ -99,7 +99,7 @@
   @for (r of shown(); track r.url) {
     <div class="done">
       <span class="num">{{ r.detail }}</span>
-      <a class="btn primary" [href]="r.url" [download]="r.name">Download {{ r.name }}</a>
+      <a class="btn primary" [href]="r.url" [download]="r.name">{{ i18n.t('Download {name}', { name: r.name }) }}</a>
     </div>
   }
 </div>

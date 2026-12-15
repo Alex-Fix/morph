@@ -4,6 +4,7 @@ import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
 import { SendTo } from '../../shared/send-to';
 import { Handoff } from '../../core/handoff/handoff';
+import { I18n } from '../../core/i18n/i18n.service';
 import { convert, Direction, EncodeError, Kind } from './encode';
 
 @Component({
@@ -14,6 +15,7 @@ import { convert, Direction, EncodeError, Kind } from './encode';
   styleUrl: '../../shared/tool-page.scss',
 })
 export class EncodePage {
+  protected readonly i18n = inject(I18n);
   private readonly stats = inject(StatsService);
   private readonly handoff = inject(Handoff);
 

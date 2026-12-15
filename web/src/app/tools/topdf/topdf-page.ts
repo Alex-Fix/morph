@@ -1,6 +1,7 @@
 import { NOT_TEXT, looksBinary } from '../../core/files/text-guard';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { I18n } from '../../core/i18n/i18n.service';
 import { StatsService } from '../../core/stats/stats.service';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { formatBytes } from '../photo/photo';
@@ -17,6 +18,7 @@ const MAX_FILE = 2 * 1024 * 1024;
   styleUrl: '../../shared/tool-page.scss',
 })
 export class ToPdfPage {
+  protected readonly i18n = inject(I18n);
   private readonly stats = inject(StatsService);
   private url: string | null = null;
   private run = 0;

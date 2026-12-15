@@ -1,36 +1,36 @@
 <header class="head">
-  <h1>QR code</h1>
-  <label class="level">Error correction
+  <h1>{{ i18n.t('QR code') }}</h1>
+  <label class="level">{{ i18n.t('Error correction') }}
     <select (change)="setLevel($any($event.target).value)">
-      @for (l of levels; track l.id) { <option [value]="l.id" [selected]="l.id === level()">{{ l.label }}</option> }
+      @for (l of levels; track l.id) { <option [value]="l.id" [selected]="l.id === level()">{{ i18n.t(l.label) }}</option> }
     </select>
   </label>
 </header>
 
 <div class="panes">
-  <section aria-label="Content">
-    <div class="pane-head"><span>Text or link</span></div>
-    <textarea aria-label="Text or link" spellcheck="false" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea>
+  <section [attr.aria-label]="i18n.t('Content')">
+    <div class="pane-head"><span>{{ i18n.t('Text or link') }}</span></div>
+    <textarea [attr.aria-label]="i18n.t('Text or link')" spellcheck="false" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea>
   </section>
-  <section aria-label="QR code">
-    <div class="pane-head"><span>Preview</span>
+  <section [attr.aria-label]="i18n.t('QR code')">
+    <div class="pane-head"><span>{{ i18n.t('Preview') }}</span>
       <span class="actions">
-        <button type="button" class="btn" (click)="saveSvg()" [disabled]="!!error()">Save SVG</button>
-        <button type="button" class="btn primary" (click)="savePng()" [disabled]="!!error()">Save PNG</button>
+        <button type="button" class="btn" (click)="saveSvg()" [disabled]="!!error()">{{ i18n.t('Save SVG') }}</button>
+        <button type="button" class="btn primary" (click)="savePng()" [disabled]="!!error()">{{ i18n.t('Save PNG') }}</button>
       </span>
     </div>
     <div class="preview">
       @if (previewUrl(); as url) {
-        <img [src]="url" alt="QR code for the text you entered" />
+        <img [src]="url" [attr.alt]="i18n.t('QR code for the text you entered')" />
       } @else {
         @if (text() === '') {
-          <p class="hint">Type or paste text or a link to make a QR code.</p>
+          <p class="hint">{{ i18n.t('Type or paste text or a link to make a QR code.') }}</p>
         } @else {
-          <p class="err" role="alert">{{ error() }}</p>
+          <p class="err" role="alert">{{ i18n.t(error()!) }}</p>
         }
       }
     </div>
   </section>
 </div>
 
-<footer class="status" role="status">Made on this device. The text is never uploaded. Higher error correction still scans when the code is dirty or damaged, but needs a bigger code.</footer>
+<footer class="status" role="status">{{ i18n.t('Made on this device. The text is never uploaded. Higher error correction still scans when the code is dirty or damaged, but needs a bigger code.') }}</footer>

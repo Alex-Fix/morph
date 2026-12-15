@@ -5,6 +5,7 @@ import { ToolError } from '../../core/tool-runner/tool-runner';
 import { SvgToolService } from './svg-tool.service';
 import { DEFAULT_SVG_OPTIONS, optimizeSvg, percentSaved, SvgOptions, SvgResult } from './svg-optimize';
 import { FileHandoff } from '../../core/files/file-handoff';
+import { I18n } from '../../core/i18n/i18n.service';
 
 const SAMPLE = `<?xml version="1.0" encoding="UTF-8"?>
 <!-- Created with an editor -->
@@ -30,6 +31,7 @@ const dataUrl = (svg: string) => 'data:image/svg+xml;charset=utf-8,' + encodeURI
 })
 export class SvgPage {
   private readonly tool = inject(SvgToolService);
+  protected readonly i18n = inject(I18n);
 
   protected readonly input = signal(SAMPLE);
   protected readonly options = signal<SvgOptions>({ ...DEFAULT_SVG_OPTIONS });

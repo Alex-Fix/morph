@@ -1,64 +1,64 @@
 <header class="head">
-  <h1>Markdown editor</h1>
-  <div class="segmented" role="group" aria-label="Mode">
-    <button type="button" [attr.aria-pressed]="mode() === 'write'" (click)="setMode('write')">Write Markdown</button>
-    <button type="button" [attr.aria-pressed]="mode() === 'html'" (click)="setMode('html')">HTML to Markdown</button>
+  <h1>{{ i18n.t('Markdown editor') }}</h1>
+  <div class="segmented" role="group" [attr.aria-label]="i18n.t('Mode')">
+    <button type="button" [attr.aria-pressed]="mode() === 'write'" (click)="setMode('write')">{{ i18n.t('Write Markdown') }}</button>
+    <button type="button" [attr.aria-pressed]="mode() === 'html'" (click)="setMode('html')">{{ i18n.t('HTML to Markdown') }}</button>
   </div>
 </header>
 
 @if (mode() === 'write') {
-  <div class="toolbar" role="toolbar" aria-label="Formatting">
+  <div class="toolbar" role="toolbar" [attr.aria-label]="i18n.t('Formatting')">
     @for (t of tools; track t.id) {
-      <button type="button" class="tb" [attr.aria-label]="t.aria ?? null" [attr.title]="t.title" (click)="act(t.id)">{{ t.text }}</button>
+      <button type="button" class="tb" [attr.aria-label]="t.aria ? i18n.t(t.aria) : null" [attr.title]="i18n.t(t.title)" (click)="act(t.id)">{{ i18n.t(t.text) }}</button>
     }
   </div>
   <div class="panes">
     <section aria-label="Markdown">
       <div class="pane-head"><span>Markdown</span>
-        <button type="button" class="btn small" (click)="mdFile.click()">Open file</button>
+        <button type="button" class="btn small" (click)="mdFile.click()">{{ i18n.t('Open file') }}</button>
         <input #mdFile type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" (change)="openFile($event, 'md')" hidden />
       </div>
-      <textarea #area aria-label="Markdown text" spellcheck="true" [ngModel]="md()" (ngModelChange)="setMd($event)" (keydown)="onKey($event)"></textarea>
-      <p class="hint num">{{ counts().words }} words · {{ counts().chars }} characters · {{ counts().lines }} lines</p>
+      <textarea #area [attr.aria-label]="i18n.t('Markdown text')" spellcheck="true" [ngModel]="md()" (ngModelChange)="setMd($event)" (keydown)="onKey($event)"></textarea>
+      <p class="hint num">{{ i18n.t('{words} words · {chars} characters · {lines} lines', { words: counts().words, chars: counts().chars, lines: counts().lines }) }}</p>
     </section>
-    <section aria-label="Preview">
-      <div class="pane-head"><span>Preview</span></div>
-      @if (previewError(); as e) { <p class="err" role="alert">{{ e }}</p> }
-      <div class="preview" [innerHTML]="preview()" role="region" aria-label="Rendered Markdown" tabindex="0"></div>
+    <section [attr.aria-label]="i18n.t('Preview')">
+      <div class="pane-head"><span>{{ i18n.t('Preview') }}</span></div>
+      @if (previewError(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
+      <div class="preview" [innerHTML]="preview()" role="region" [attr.aria-label]="i18n.t('Rendered Markdown')" tabindex="0"></div>
     </section>
   </div>
   <div class="actions">
-    <button type="button" class="btn" (click)="copy('md')">{{ copied() === 'md' ? 'Copied' : 'Copy Markdown' }}</button>
-    <button type="button" class="btn" (click)="download('md')">Download .md</button>
-    <button type="button" class="btn" (click)="copy('html')">{{ copied() === 'html' ? 'Copied' : 'Copy HTML' }}</button>
-    <button type="button" class="btn" (click)="download('html')">Download .html</button>
+    <button type="button" class="btn" (click)="copy('md')">{{ i18n.t(copied() === 'md' ? 'Copied' : 'Copy Markdown') }}</button>
+    <button type="button" class="btn" (click)="download('md')">{{ i18n.t('Download .md') }}</button>
+    <button type="button" class="btn" (click)="copy('html')">{{ i18n.t(copied() === 'html' ? 'Copied' : 'Copy HTML') }}</button>
+    <button type="button" class="btn" (click)="download('html')">{{ i18n.t('Download .html') }}</button>
   </div>
-  <span class="sr-only" role="status">{{ copied() ? 'Copied' : '' }}</span>
-  <p class="hint">The preview is cleaned: scripts, forms and remote images are removed, so what you see is safe to export. Task lists, tables and strikethrough use GitHub style.</p>
+  <span class="sr-only" role="status">{{ copied() ? i18n.t('Copied') : '' }}</span>
+  <p class="hint">{{ i18n.t('The preview is cleaned: scripts, forms and remote images are removed, so what you see is safe to export. Task lists, tables and strikethrough use GitHub style.') }}</p>
 } @else {
   <div class="panes">
-    <section aria-label="HTML input">
+    <section [attr.aria-label]="i18n.t('HTML input')">
       <div class="pane-head"><span>HTML</span>
-        <button type="button" class="btn small" (click)="htmlFile.click()">Open file</button>
+        <button type="button" class="btn small" (click)="htmlFile.click()">{{ i18n.t('Open file') }}</button>
         <input #htmlFile type="file" accept=".html,.htm,text/html" (change)="openFile($event, 'html')" hidden />
       </div>
-      <textarea aria-label="HTML input" spellcheck="false" placeholder="Paste HTML here, or copy a section of a web page and paste it for a clean Markdown version." [ngModel]="html()" (ngModelChange)="setHtml($event)" (paste)="onPasteHtml($event)"></textarea>
-      <p class="hint">Up to {{ maxHtml.toLocaleString('en') }} characters. Scripts and styles are ignored.</p>
+      <textarea [attr.aria-label]="i18n.t('HTML input')" spellcheck="false" [attr.placeholder]="i18n.t('Paste HTML here, or copy a section of a web page and paste it for a clean Markdown version.')" [ngModel]="html()" (ngModelChange)="setHtml($event)" (paste)="onPasteHtml($event)"></textarea>
+      <p class="hint">{{ i18n.t('Up to {n} characters. Scripts and styles are ignored.', { n: maxHtml.toLocaleString('en') }) }}</p>
     </section>
-    <section aria-label="Markdown result">
+    <section [attr.aria-label]="i18n.t('Markdown result')">
       <div class="pane-head"><span>Markdown</span>
-        <label class="field inline">List marker
+        <label class="field inline">{{ i18n.t('List marker') }}
           <select [ngModel]="bullet()" (ngModelChange)="setBullet($event)" name="bullet"><option value="-">-</option><option value="*">*</option><option value="+">+</option></select>
         </label>
       </div>
-      @if (htmlError(); as e) { <p class="err" role="alert">{{ e }}</p> }
-      <pre class="out" tabindex="0" role="region" aria-label="Converted Markdown">{{ htmlOut() }}</pre>
+      @if (htmlError(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
+      <pre class="out" tabindex="0" role="region" [attr.aria-label]="i18n.t('Converted Markdown')">{{ htmlOut() }}</pre>
     </section>
   </div>
   <div class="actions">
-    <button type="button" class="btn" [disabled]="!htmlOut()" (click)="copy('out')">{{ copied() === 'out' ? 'Copied' : 'Copy Markdown' }}</button>
-    <button type="button" class="btn" [disabled]="!htmlOut()" (click)="download('out')">Download .md</button>
-    <button type="button" class="btn" [disabled]="!htmlOut()" (click)="useMarkdownResult()">Edit in the Markdown editor</button>
+    <button type="button" class="btn" [disabled]="!htmlOut()" (click)="copy('out')">{{ i18n.t(copied() === 'out' ? 'Copied' : 'Copy Markdown') }}</button>
+    <button type="button" class="btn" [disabled]="!htmlOut()" (click)="download('out')">{{ i18n.t('Download .md') }}</button>
+    <button type="button" class="btn" [disabled]="!htmlOut()" (click)="useMarkdownResult()">{{ i18n.t('Edit in the Markdown editor') }}</button>
   </div>
-  <span class="sr-only" role="status">{{ copied() ? 'Copied' : '' }}</span>
+  <span class="sr-only" role="status">{{ copied() ? i18n.t('Copied') : '' }}</span>
 }

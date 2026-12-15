@@ -5,6 +5,7 @@ import { StatsService } from '../../core/stats/stats.service';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { csvToJson, DocsError, jsonToCsv } from './csv-json';
 import { docxToHtml, markdownToHtml } from './convert';
+import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
 
 type Mode = 'docx' | 'markdown' | 'csvjson';
@@ -20,6 +21,7 @@ const SAMPLE_MD = '# Hello\n\nWrite **Markdown** here.\n\n- one\n- two\n';
   styleUrl: './docs-page.scss',
 })
 export class DocsPage {
+  protected readonly i18n = inject(I18n);
   private readonly stats = inject(StatsService);
   private urls: string[] = [];
 

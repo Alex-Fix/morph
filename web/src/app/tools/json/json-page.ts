@@ -2,6 +2,7 @@ import { copyText } from '../../core/platform/clipboard';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SendTo } from '../../shared/send-to';
+import { I18n } from '../../core/i18n/i18n.service';
 import { Handoff } from '../../core/handoff/handoff';
 import { JsonToolService } from './json-tool.service';
 import { JsonIndent, JsonMode } from './json-format';
@@ -19,6 +20,7 @@ const SAMPLE = '{"project":"morph","version":"0.1.0","tools":["json","csv"],"off
 export class JsonPage {
   private readonly tool = inject(JsonToolService);
   private readonly handoff = inject(Handoff);
+  protected readonly i18n = inject(I18n);
 
   protected readonly input = signal(SAMPLE);
   protected readonly mode = signal<JsonMode>('pretty');
@@ -28,6 +30,11 @@ export class JsonPage {
   protected readonly sizes = signal<{ inB: number; outB: number; ms: number } | null>(null);
   protected readonly copied = signal(false);
   protected readonly valid = computed(() => this.error() === null);
+  protected readonly errorText = computed(() => {
+    const e = this.error() ?? '';
+    const m = /^This is not valid JSON\. Check line (\d+), column (\d+)\.$/.exec(e);
+    return m ? this.i18n.t('This is not valid JSON. Check line {line}, column {column}.', { line: m[1], column: m[2] }) : this.i18n.t(e);
+  });
 
   constructor() {
     const h = this.handoff.take('json');

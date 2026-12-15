@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SendTo } from '../../shared/send-to';
+import { I18n } from '../../core/i18n/i18n.service';
 import { Handoff } from '../../core/handoff/handoff';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
@@ -19,6 +20,7 @@ const SAMPLE_JSON = '{\n  "name": "Morph",\n  "private": true,\n  "tools": ["jso
 export class YamlPage {
   private readonly stats = inject(StatsService);
   private readonly handoff = inject(Handoff);
+  protected readonly i18n = inject(I18n);
 
   protected readonly direction = signal<YamlDirection>('yaml-to-json');
   protected readonly input = signal(SAMPLE_YAML);

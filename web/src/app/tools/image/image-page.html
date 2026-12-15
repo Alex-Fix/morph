@@ -1,27 +1,27 @@
 <header class="head">
   <div>
-    <h1>Image converter</h1>
+    <h1>{{ i18n.t('Image converter') }}</h1>
     @if (source(); as s) {
-      <p class="sub num">{{ s.file.name || 'Pasted image' }} · {{ label(s.format) }} · {{ bytes(s.file.size) }}</p>
+      <p class="sub num">{{ s.file.name || i18n.t('Pasted image') }} · {{ label(s.format) }} · {{ bytes(s.file.size) }}</p>
     }
   </div>
-  <label class="btn">{{ source() ? 'Choose another image' : 'Choose an image' }}
+  <label class="btn">{{ i18n.t(source() ? 'Choose another image' : 'Choose an image') }}
     <input type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" (change)="onPick($event)" hidden />
   </label>
 </header>
 
-@if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
+@if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 
 @if (source(); as s) {
-  <section class="controls" aria-label="Output settings">
-    <div class="seg" role="radiogroup" aria-label="Convert to">
+  <section class="controls" [attr.aria-label]="i18n.t('Output settings')">
+    <div class="seg" role="radiogroup" [attr.aria-label]="i18n.t('Convert to')">
       @for (f of targets(); track f) {
         <button type="button" role="radio" [attr.aria-checked]="target() === f" [class.on]="target() === f" (click)="setTarget(f)">{{ label(f) }}</button>
       }
     </div>
     @if (showQuality()) {
       <label class="quality">
-        <span>Quality <span class="num">{{ qualityPct() }}%</span></span>
+        <span>{{ i18n.t('Quality') }} <span class="num">{{ qualityPct() }}%</span></span>
         <input type="range" min="1" max="100" step="1" [value]="qualityPct()" (input)="setQuality($any($event.target).value)" (change)="commitQuality()" />
       </label>
     }
@@ -29,13 +29,13 @@
 
   <section class="previews">
     <figure>
-      <figcaption>Original</figcaption>
-      <div class="frame"><img [src]="s.url" alt="Original image" /></div>
+      <figcaption>{{ i18n.t('Original') }}</figcaption>
+      <div class="frame"><img [src]="s.url" [attr.alt]="i18n.t('Original image')" /></div>
     </figure>
     <figure>
-      <figcaption>Result @if (busy()) { <span class="hint">Converting…</span> }</figcaption>
+      <figcaption>{{ i18n.t('Result') }} @if (busy()) { <span class="hint">{{ i18n.t('Converting…') }}</span> }</figcaption>
       <div class="frame">
-        @if (output(); as o) { <img [src]="o.url" alt="Converted image" /> }
+        @if (output(); as o) { <img [src]="o.url" [attr.alt]="i18n.t('Converted image')" /> }
       </div>
     </figure>
   </section>
@@ -43,12 +43,12 @@
   @if (output(); as o) {
     <footer class="status">
       <span class="num">{{ o.result.width }} × {{ o.result.height }} · {{ label(target()) }} · {{ bytes(o.result.blob.size) }}</span>
-      <a class="btn primary" [href]="o.url" [download]="o.name">Download</a>
+      <a class="btn primary" [href]="o.url" [download]="o.name">{{ i18n.t('Download') }}</a>
     </footer>
   }
 } @else {
-  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Choose or drop an image">
-    <p class="big">Choose or drop a PNG, JPEG or WebP image</p>
-    <p class="hint">or paste an image (Ctrl+V on a computer). Everything is converted on this device and never uploaded.</p>
+  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose or drop an image')">
+    <p class="big">{{ i18n.t('Choose or drop a PNG, JPEG or WebP image') }}</p>
+    <p class="hint">{{ i18n.t('or paste an image (Ctrl+V on a computer). Everything is converted on this device and never uploaded.') }}</p>
   </section>
 }

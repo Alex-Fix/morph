@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
 import { FIELDS, Field, Format, LoremUnit, MAX_ROWS, generate, lorem } from './testdata';
@@ -12,6 +13,7 @@ import { FIELDS, Field, Format, LoremUnit, MAX_ROWS, generate, lorem } from './t
   styleUrl: './testdata-tool.scss',
 })
 export class TestDataTool {
+  protected readonly i18n = inject(I18n);
   private readonly stats = inject(StatsService);
   protected readonly fields = FIELDS;
   protected readonly maxRows = MAX_ROWS;

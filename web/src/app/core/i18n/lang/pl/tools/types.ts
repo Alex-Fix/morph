@@ -1,0 +1,30 @@
+type Dict = Readonly<Record<string, string>>;
+
+/** types page texts: English text -> translation. */
+export const dict: Dict = {
+  'Root name': 'Nazwa główna',
+  'Options': 'Opcje',
+  'Declare with': 'Deklaruj jako',
+  'Missing fields are': 'Brakujące pola są',
+  'type alias': 'alias typu',
+  'optional (?:)': 'opcjonalne (?:)',
+  'nullable (| null)': 'nullable (| null)',
+  'JSON library': 'Biblioteka JSON',
+  'arrays instead of List<T>': 'tablice zamiast List<T>',
+  'nullable reference types (string?)': 'nullable typy referencyjne (string?)',
+  'pointers for missing fields': 'wskaźniki dla brakujących pól',
+  'Style': 'Styl',
+  'pydantic model': 'model pydantic',
+  'Detect dates and UUIDs': 'Wykrywaj daty i UUID-y',
+  'JSON sample': 'Próbka JSON',
+  'JSON input': 'Dane JSON',
+  'Download {name}': 'Pobierz {name}',
+  'Types are guessed from your sample, so check them. Fields missing from some objects become optional, and mixed values become unions. Paste several documents, one per line (JSON Lines), to combine them as samples. With date detection on, strings that look like dates or UUIDs get the language\'s own type where there is one. Nothing is uploaded.': 'Typy są zgadywane na podstawie próbki, więc je sprawdź. Pola brakujące w niektórych obiektach stają się opcjonalne, a różne wartości – typami złożonymi (unions). Wklej kilka dokumentów, po jednym w wierszu (JSON Lines), aby połączyć je jako próbki. Przy włączonym wykrywaniu dat ciągi wyglądające jak daty lub UUID-y dostają własny typ języka, jeśli taki istnieje. Nic nie jest wysyłane.',
+  'Paste some JSON to begin.': 'Wklej JSON, aby zacząć.',
+  'Input is too large (limit {n} characters).': 'Dane są za duże (limit: {n} znaków).',
+  'This JSON is nested too deeply.': 'Ten JSON jest zagnieżdżony zbyt głęboko.',
+  'An object has more than {n} fields. This looks like a map, not a record type.': 'Obiekt ma więcej niż {n} pól. To wygląda na mapę, a nie typ rekordu.',
+  'The samples together have more than {n} different fields in one object.': 'Próbki razem mają w jednym obiekcie więcej niż {n} różnych pól.',
+  'This is not valid JSON.': 'To nie jest poprawny JSON.',
+  'Something went wrong.': 'Coś poszło nie tak.',
+};

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { I18n } from '../../core/i18n/i18n.service';
 import { StatsService } from '../../core/stats/stats.service';
 import { EXT, OutFormat, baseName, formatBytes, limitPixels } from '../photo/photo';
 import { decode, reencode } from '../photo/canvas';
@@ -18,6 +19,7 @@ const MAX_FILE_BYTES = 100 * 1024 * 1024;
   styleUrl: '../../shared/tool-page.scss',
 })
 export class BatchPage {
+  protected readonly i18n = inject(I18n);
   private readonly stats = inject(StatsService);
   private blobs = new Map<number, { name: string; data: Uint8Array }>();
   private runId = 0;
@@ -75,11 +77,11 @@ export class BatchPage {
     const images = list.filter((f) => f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif|heic|heif)$/i.test(f.name));
     const ok = images.filter((f) => f.size <= MAX_FILE_BYTES);
     const notes: string[] = [];
-    if (images.length < list.length) notes.push(`${list.length - images.length} not an image`);
-    if (ok.length < images.length) notes.push(`${images.length - ok.length} over 100 MB`);
+    if (images.length < list.length) notes.push(this.i18n.t('{n} not an image', { n: list.length - images.length }));
+    if (ok.length < images.length) notes.push(this.i18n.t('{n} over 100 MB', { n: images.length - ok.length }));
     const room = MAX_FILES - this.entries().length;
-    if (ok.length > Math.max(0, room)) notes.push(`only ${MAX_FILES} files are allowed`);
-    this.note.set(notes.length ? `Skipped: ${notes.join(', ')}.` : null);
+    if (ok.length > Math.max(0, room)) notes.push(this.i18n.t('only {n} files are allowed', { n: MAX_FILES }));
+    this.note.set(notes.length ? this.i18n.t('Skipped: {list}.', { list: notes.join(', ') }) : null);
     if (ok.length === 0 || room <= 0) return;
     this.reset();
     this.entries.update((e) => [...e, ...ok.slice(0, Math.max(0, room)).map((file) => ({ file, status: 'waiting' as const }))]);
@@ -124,7 +126,7 @@ export class BatchPage {
     this.runId++;
     this.busy.set(false);
     this.entries.update((e) => e.map((x) => (x.status === 'working' || x.status === 'waiting' ? { ...x, status: 'waiting' as const } : x)));
-    this.note.set('Cancelled. Finished images were not zipped; press Convert to start again.');
+    this.note.set(this.i18n.t('Cancelled. Finished images were not zipped; press Convert to start again.'));
   }
 
   protected async run() {
@@ -174,7 +176,7 @@ export class BatchPage {
       if (id !== this.runId) return;
       const ordered = [...this.blobs.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
       if (ordered.length === 0) {
-        this.note.set('None of the images could be converted.');
+        this.note.set(this.i18n.t('None of the images could be converted.'));
         return;
       }
       const names = uniqueNames(ordered.map((o) => o.name));
@@ -184,7 +186,7 @@ export class BatchPage {
       this.zip.set({ url: this.zipUrl, name: 'images.zip', size: blob.size, count: ordered.length });
       void this.stats.record({ tool: 'batch', converter: `images-to-${EXT[format]}`, inputExt: 'img', outputExt: 'zip', sizeBytes: total });
     } catch (e) {
-      this.note.set(e instanceof ZipError ? e.message : 'Something went wrong.');
+      this.note.set(this.i18n.t(e instanceof ZipError ? e.message : 'Something went wrong.'));
     } finally {
       if (id === this.runId) this.busy.set(false);
     }

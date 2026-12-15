@@ -5,6 +5,7 @@ import { CsvToolService } from './csv-tool.service';
 import { CsvResult } from './csv-parse';
 import * as E from './csv-edit';
 import { FileHandoff } from '../../core/files/file-handoff';
+import { I18n } from '../../core/i18n/i18n.service';
 
 const PAGE_SIZE = 100;
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
@@ -23,6 +24,7 @@ interface ViewRow { r: string[]; i: number }
 export class CsvPage {
   private readonly tool = inject(CsvToolService);
   private readonly doc = inject(DOCUMENT);
+  protected readonly i18n = inject(I18n);
 
   protected readonly data = signal<CsvResult | null>(null);
   protected readonly fileLabel = signal('');
@@ -37,7 +39,8 @@ export class CsvPage {
   protected readonly editing = signal(false);
   protected readonly dirty = signal(false);
   protected readonly col = signal(0);
-  protected readonly note = signal('');
+  /** The status line: an English text plus its parameters, translated when shown. */
+  protected readonly note = signal<{ k: string; p?: Record<string, string | number> }>({ k: '' });
   protected readonly findText = signal('');
   protected readonly replaceText = signal('');
   protected readonly useRegex = signal(false);
@@ -123,7 +126,7 @@ export class CsvPage {
   }
 
   private async show(open: () => Promise<CsvResult>, label: string) {
-    if (this.dirty() && !this.doc.defaultView?.confirm('You have unsaved changes. Open another file and discard them?')) return;
+    if (this.dirty() && !this.doc.defaultView?.confirm(this.i18n.t('You have unsaved changes. Open another file and discard them?'))) return;
     this.busy.set(true);
     this.error.set(null);
     try {
@@ -137,7 +140,7 @@ export class CsvPage {
       this.editing.set(false);
       this.dirty.set(false);
       this.col.set(0);
-      this.note.set('');
+      this.note.set({ k: '' });
       this.history.clear();
       this.history.setLimit(Math.max(5, Math.min(100, Math.floor(5_000_000 / Math.max(1, t.rows.length * t.headers.length)))));
       this.historyTick.update((n) => n + 1);
@@ -174,7 +177,7 @@ export class CsvPage {
 
   protected toggleEdit() {
     this.editing.update((v) => !v);
-    this.note.set(this.editing() ? 'Editing is on. Change a cell and press Enter or move away to keep it.' : 'Editing is off.');
+    this.note.set({ k: this.editing() ? 'Editing is on. Change a cell and press Enter or move away to keep it.' : 'Editing is off.' });
   }
 
   /** Applies a change: remembers the old table for undo and marks the file as changed. */
@@ -187,7 +190,7 @@ export class CsvPage {
     this.historyTick.update((n) => n + 1);
     this.clampCol();
     this.clampPage();
-    if (message) this.note.set(message);
+    if (message) this.note.set({ k: message });
     return true;
   }
 
@@ -228,7 +231,7 @@ export class CsvPage {
   protected addCol(offset: 0 | 1) { this.sort.set(null); this.apply(E.insertColumn(this.table(), this.col() + offset, 'New column'), 'Column added.'); if (offset) this.col.update((c) => c + 1); }
   protected delCol() {
     this.sort.set(null);
-    if (this.data()!.headers.length <= 1) { this.note.set('A table needs at least one column.'); return; }
+    if (this.data()!.headers.length <= 1) { this.note.set({ k: 'A table needs at least one column.' }); return; }
     this.apply(E.deleteColumn(this.table(), this.col()), 'Column deleted.');
   }
   protected moveCol(dir: -1 | 1) {
@@ -240,37 +243,37 @@ export class CsvPage {
     const t = this.table(), c = this.col();
     const r = kind === 'trim' ? E.trimColumn(t, c) : kind === 'fill' ? E.fillEmpty(t, c, this.fillValue()) : E.caseColumn(t, c, kind);
     this.apply(r.table);
-    this.note.set(r.changed ? `Changed ${r.changed} ${r.changed === 1 ? 'cell' : 'cells'}.` : 'Nothing to change in this column.');
+    this.note.set(r.changed ? { k: r.changed === 1 ? 'Changed {n} cell.' : 'Changed {n} cells.', p: { n: r.changed } } : { k: 'Nothing to change in this column.' });
   }
   protected dedupe() {
     const r = E.removeDuplicateRows(this.table());
     this.apply(r.table);
-    this.note.set(r.removed ? `Removed ${r.removed} duplicate ${r.removed === 1 ? 'row' : 'rows'}.` : 'No duplicate rows.');
+    this.note.set(r.removed ? { k: r.removed === 1 ? 'Removed {n} duplicate row.' : 'Removed {n} duplicate rows.', p: { n: r.removed } } : { k: 'No duplicate rows.' });
   }
 
   protected find() {
     try {
       const n = E.countMatches(this.table(), this.findText(), { regex: this.useRegex(), matchCase: this.matchCase() });
-      this.note.set(`${n} ${n === 1 ? 'cell contains' : 'cells contain'} a match.`);
-    } catch (e) { this.note.set(e instanceof Error ? e.message : 'Could not search.'); }
+      this.note.set({ k: n === 1 ? '{n} cell contains a match.' : '{n} cells contain a match.', p: { n } });
+    } catch (e) { this.note.set({ k: e instanceof Error ? e.message : 'Could not search.' }); }
   }
   protected replaceAllText() {
     try {
       const r = E.replaceAll(this.table(), this.findText(), this.replaceText(), { regex: this.useRegex(), matchCase: this.matchCase() });
       this.apply(r.table);
-      this.note.set(r.cells ? `Replaced in ${r.cells} ${r.cells === 1 ? 'cell' : 'cells'}.` : 'No matches.');
-    } catch (e) { this.note.set(e instanceof Error ? e.message : 'Could not replace.'); }
+      this.note.set(r.cells ? { k: r.cells === 1 ? 'Replaced in {n} cell.' : 'Replaced in {n} cells.', p: { n: r.cells } } : { k: 'No matches.' });
+    } catch (e) { this.note.set({ k: e instanceof Error ? e.message : 'Could not replace.' }); }
   }
 
   protected undo() {
     const d = this.data();
     const prev = d && this.history.undo(d);
-    if (prev) { this.data.set(prev); this.sort.set(null); this.dirty.set(true); this.historyTick.update((n) => n + 1); this.clampCol(); this.clampPage(); this.note.set('Undone.'); }
+    if (prev) { this.data.set(prev); this.sort.set(null); this.dirty.set(true); this.historyTick.update((n) => n + 1); this.clampCol(); this.clampPage(); this.note.set({ k: 'Undone.' }); }
   }
   protected redo() {
     const d = this.data();
     const next = d && this.history.redo(d);
-    if (next) { this.data.set(next); this.sort.set(null); this.dirty.set(true); this.historyTick.update((n) => n + 1); this.clampCol(); this.clampPage(); this.note.set('Redone.'); }
+    if (next) { this.data.set(next); this.sort.set(null); this.dirty.set(true); this.historyTick.update((n) => n + 1); this.clampCol(); this.clampPage(); this.note.set({ k: 'Redone.' }); }
   }
 
   /** Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z (or Y) for the table, except inside a text field where they undo typing. */
@@ -285,7 +288,7 @@ export class CsvPage {
 
   /** Route guard: leaving the page throws the edits away, so ask first. */
   canLeave(): boolean {
-    return !this.dirty() || !!this.doc.defaultView?.confirm('You have unsaved changes. Leave and discard them?');
+    return !this.dirty() || !!this.doc.defaultView?.confirm(this.i18n.t('You have unsaved changes. Leave and discard them?'));
   }
 
   protected onUnload(ev: BeforeUnloadEvent) {
@@ -307,6 +310,6 @@ export class CsvPage {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     this.tool.recordExport(format, blob.size);
     this.dirty.set(false);
-    this.note.set(`Downloaded ${a.download}.`);
+    this.note.set({ k: 'Downloaded {name}.', p: { name: a.download } });
   }
 }

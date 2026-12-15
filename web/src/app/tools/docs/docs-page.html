@@ -1,75 +1,75 @@
 <header class="head">
-  <h1>Document converters</h1>
+  <h1>{{ i18n.t('Document converters') }}</h1>
   <div class="controls">
-    <div class="segmented" role="group" aria-label="Converter">
+    <div class="segmented" role="group" [attr.aria-label]="i18n.t('Converter')">
       @for (m of modes; track m.id) {
-        <button type="button" [attr.aria-pressed]="mode() === m.id" (click)="setMode(m.id)">{{ m.label }}</button>
+        <button type="button" [attr.aria-pressed]="mode() === m.id" (click)="setMode(m.id)">{{ i18n.t(m.label) }}</button>
       }
     </div>
   </div>
 </header>
 
-@if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
+@if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 
 @switch (mode()) {
   @case ('docx') {
-    <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Choose a Word file">
-      <p class="big">Choose or drop a .docx file</p>
-      <label class="btn primary">{{ docx() ? 'Choose another file' : 'Choose a file' }}
+    <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose a Word file')">
+      <p class="big">{{ i18n.t('Choose or drop a .docx file') }}</p>
+      <label class="btn primary">{{ docx() ? i18n.t('Choose another file') : i18n.t('Choose a file') }}
         <input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" (change)="onPick($event)" hidden />
       </label>
-      <p class="hint">Headings, lists, tables, links and basic formatting are kept. Images and page layout are left out. Nothing is uploaded.</p>
+      <p class="hint">{{ i18n.t('Headings, lists, tables, links and basic formatting are kept. Images and page layout are left out. Nothing is uploaded.') }}</p>
     </section>
-    @if (busy()) { <p class="hint" role="status">Reading the document…</p> }
+    @if (busy()) { <p class="hint" role="status">{{ i18n.t('Reading the document…') }}</p> }
     @if (docx(); as d) {
       <div class="controls">
-        <div class="segmented" role="group" aria-label="View">
-          <button type="button" [attr.aria-pressed]="docxView() === 'preview'" (click)="setDocxView('preview')">Preview</button>
+        <div class="segmented" role="group" [attr.aria-label]="i18n.t('View')">
+          <button type="button" [attr.aria-pressed]="docxView() === 'preview'" (click)="setDocxView('preview')">{{ i18n.t('Preview') }}</button>
           <button type="button" [attr.aria-pressed]="docxView() === 'html'" (click)="setDocxView('html')">HTML</button>
-          <button type="button" [attr.aria-pressed]="docxView() === 'text'" (click)="setDocxView('text')">Plain text</button>
+          <button type="button" [attr.aria-pressed]="docxView() === 'text'" (click)="setDocxView('text')">{{ i18n.t('Plain text') }}</button>
         </div>
-        <button type="button" class="btn" (click)="copy(docxView() === 'text' ? d.text : d.html, 'docx-copy')">{{ copied() ? 'Copied' : 'Copy' }}</button>
-        <button type="button" class="btn" (click)="downloadFile(docxView() === 'text' ? d.text : htmlDoc(d.html), docxView() === 'text' ? 'document.txt' : outName(d.name), docxView() === 'text' ? 'text/plain' : 'text/html')">Prepare download</button>
-        @if (download(); as dl) { <a class="btn primary" [href]="dl.url" [download]="dl.name">Download {{ dl.name }}</a> }
+        <button type="button" class="btn" (click)="copy(docxView() === 'text' ? d.text : d.html, 'docx-copy')">{{ copied() ? i18n.t('Copied') : i18n.t('Copy') }}</button>
+        <button type="button" class="btn" (click)="downloadFile(docxView() === 'text' ? d.text : htmlDoc(d.html), docxView() === 'text' ? 'document.txt' : outName(d.name), docxView() === 'text' ? 'text/plain' : 'text/html')">{{ i18n.t('Prepare download') }}</button>
+        @if (download(); as dl) { <a class="btn primary" [href]="dl.url" [download]="dl.name">{{ i18n.t('Download {name}', { name: dl.name }) }}</a> }
       </div>
       @switch (docxView()) {
-        @case ('preview') { <div class="preview" [innerHTML]="d.html" aria-label="Document preview" role="region" tabindex="0"></div> }
+        @case ('preview') { <div class="preview" [innerHTML]="d.html" [attr.aria-label]="i18n.t('Document preview')" role="region" tabindex="0"></div> }
         @case ('html') { <pre>{{ d.html }}</pre> }
         @default { <pre>{{ d.text }}</pre> }
       }
-      @if (d.warnings) { <p class="hint">{{ d.warnings }} {{ d.warnings === 1 ? 'item' : 'items' }} could not be converted exactly.</p> }
+      @if (d.warnings) { <p class="hint">{{ d.warnings === 1 ? i18n.t('{n} item could not be converted exactly.', { n: d.warnings }) : i18n.t('{n} items could not be converted exactly.', { n: d.warnings }) }}</p> }
     }
   }
   @case ('markdown') {
     <div class="panes">
       <section aria-label="Markdown"><div class="pane-head"><span>Markdown</span></div>
-        <textarea aria-label="Markdown input" spellcheck="false" [ngModel]="md()" (ngModelChange)="setMd($event)"></textarea></section>
-      <section aria-label="Preview"><div class="pane-head"><span>Preview</span>
+        <textarea [attr.aria-label]="i18n.t('Markdown input')" spellcheck="false" [ngModel]="md()" (ngModelChange)="setMd($event)"></textarea></section>
+      <section [attr.aria-label]="i18n.t('Preview')"><div class="pane-head"><span>{{ i18n.t('Preview') }}</span>
         <span class="controls">
-          <button type="button" class="btn" (click)="copy(mdHtml(), 'markdown-copy')">{{ copied() ? 'Copied' : 'Copy HTML' }}</button>
-          <button type="button" class="btn" (click)="downloadFile(htmlDoc(mdHtml()), 'document.html', 'text/html')">Prepare download</button>
-          @if (download(); as dl) { <a class="btn primary" [href]="dl.url" [download]="dl.name">Download</a> }
+          <button type="button" class="btn" (click)="copy(mdHtml(), 'markdown-copy')">{{ copied() ? i18n.t('Copied') : i18n.t('Copy HTML') }}</button>
+          <button type="button" class="btn" (click)="downloadFile(htmlDoc(mdHtml()), 'document.html', 'text/html')">{{ i18n.t('Prepare download') }}</button>
+          @if (download(); as dl) { <a class="btn primary" [href]="dl.url" [download]="dl.name">{{ i18n.t('Download') }}</a> }
         </span></div>
-        <div class="preview" [innerHTML]="mdHtml()" role="region" aria-label="Rendered Markdown" tabindex="0"></div></section>
+        <div class="preview" [innerHTML]="mdHtml()" role="region" [attr.aria-label]="i18n.t('Rendered Markdown')" tabindex="0"></div></section>
     </div>
-    <p class="hint">Rendered on this device and cleaned so scripts, styles and images are removed.</p>
+    <p class="hint">{{ i18n.t('Rendered on this device and cleaned so scripts, styles and images are removed.') }}</p>
   }
   @case ('csvjson') {
     <div class="controls">
-      <div class="segmented" role="group" aria-label="Direction">
-        <button type="button" [attr.aria-pressed]="direction() === 'csv-to-json'" (click)="setDirection('csv-to-json')">CSV to JSON</button>
-        <button type="button" [attr.aria-pressed]="direction() === 'json-to-csv'" (click)="setDirection('json-to-csv')">JSON to CSV</button>
+      <div class="segmented" role="group" [attr.aria-label]="i18n.t('Direction')">
+        <button type="button" [attr.aria-pressed]="direction() === 'csv-to-json'" (click)="setDirection('csv-to-json')">{{ i18n.t('CSV to JSON') }}</button>
+        <button type="button" [attr.aria-pressed]="direction() === 'json-to-csv'" (click)="setDirection('json-to-csv')">{{ i18n.t('JSON to CSV') }}</button>
       </div>
       @if (direction() === 'csv-to-json') {
-        <label class="check"><input type="checkbox" [ngModel]="detectTypes()" (ngModelChange)="detectTypes.set($event)" /> Detect numbers, true/false and empty cells</label>
+        <label class="check"><input type="checkbox" [ngModel]="detectTypes()" (ngModelChange)="detectTypes.set($event)" /> {{ i18n.t('Detect numbers, true/false and empty cells') }}</label>
       }
     </div>
-    <section aria-label="Input"><div class="pane-head"><span>{{ direction() === 'csv-to-json' ? 'CSV' : 'JSON' }}</span></div>
-      <textarea [attr.aria-label]="direction() === 'csv-to-json' ? 'CSV input' : 'JSON input'" spellcheck="false" autocapitalize="off" [ngModel]="cjInput()" (ngModelChange)="cjInput.set($event)"></textarea></section>
-    <section aria-label="Result"><div class="pane-head"><span>{{ direction() === 'csv-to-json' ? 'JSON' : 'CSV' }}</span>
-      <button type="button" class="btn" [disabled]="!cj().text" (click)="copy(cj().text, direction())">{{ copied() ? 'Copied' : 'Copy' }}</button></div>
-      @if (cj().error; as e) { <p class="err" role="alert">{{ e }}</p> } @else { <pre>{{ cj().text }}</pre> }
+    <section [attr.aria-label]="i18n.t('Input')"><div class="pane-head"><span>{{ direction() === 'csv-to-json' ? 'CSV' : 'JSON' }}</span></div>
+      <textarea [attr.aria-label]="direction() === 'csv-to-json' ? i18n.t('CSV input') : i18n.t('JSON input')" spellcheck="false" autocapitalize="off" [ngModel]="cjInput()" (ngModelChange)="cjInput.set($event)"></textarea></section>
+    <section [attr.aria-label]="i18n.t('Result')"><div class="pane-head"><span>{{ direction() === 'csv-to-json' ? 'JSON' : 'CSV' }}</span>
+      <button type="button" class="btn" [disabled]="!cj().text" (click)="copy(cj().text, direction())">{{ copied() ? i18n.t('Copied') : i18n.t('Copy') }}</button></div>
+      @if (cj().error; as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> } @else { <pre>{{ cj().text }}</pre> }
     </section>
-    <p class="hint">The delimiter (comma, semicolon, tab or pipe) is detected for you. Spreadsheets can run text that starts with = + - or @ as a formula, so check exported files before opening them in Excel.</p>
+    <p class="hint">{{ i18n.t('The delimiter (comma, semicolon, tab or pipe) is detected for you. Spreadsheets can run text that starts with = + - or @ as a formula, so check exported files before opening them in Excel.') }}</p>
   }
 }

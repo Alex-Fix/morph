@@ -1,0 +1,33 @@
+type Dict = Readonly<Record<string, string>>;
+
+/** topdf page texts: English text -> translation. */
+export const dict: Dict = {
+  'Choose a .md or .txt file': '.md veya .txt dosyası seçin',
+  'Format of the text': 'Metnin biçimi',
+  'Text to turn into a PDF': 'PDF’ye dönüştürülecek metin',
+  'Page': 'Sayfa',
+  'Font': 'Yazı tipi',
+  'Text size': 'Metin boyutu',
+  'Sans-serif': 'Tırnaksız',
+  'Serif': 'Tırnaklı',
+  'Monospace': 'Eş aralıklı',
+  'Page numbers': 'Sayfa numaraları',
+  'Making PDF…': 'PDF oluşturuluyor…',
+  'Make PDF': 'PDF oluştur',
+  'Making the PDF': 'PDF oluşturuluyor',
+  'The PDF is ready': 'PDF hazır',
+  '{n} page': '{n} sayfa',
+  '{n} pages': '{n} sayfa',
+  'Download PDF': 'PDF’yi indir',
+  '{n} character ({examples}) cannot be drawn with the built-in PDF fonts and was shown as "?". Letters from Latin languages work; Cyrillic, Greek, Asian scripts and emoji do not.': '{n} karakter ({examples}) yerleşik PDF yazı tipleriyle çizilemiyor ve “?” olarak gösterildi. Latin dillerinin harfleri çalışır; Kiril, Yunan, Asya yazıları ve emoji çalışmaz.',
+  '{n} characters ({examples}) cannot be drawn with the built-in PDF fonts and were shown as "?". Letters from Latin languages work; Cyrillic, Greek, Asian scripts and emoji do not.': '{n} karakter ({examples}) yerleşik PDF yazı tipleriyle çizilemiyor ve “?” olarak gösterildi. Latin dillerinin harfleri çalışır; Kiril, Yunan, Asya yazıları ve emoji çalışmaz.',
+  'Made on this device. Markdown supports headings, bold, italics, lists, quotes, code blocks and tables. Images are not included; links show their address after the text.': 'Bu cihazda oluşturuldu. Markdown başlıkları, kalın ve italik yazıyı, listeleri, alıntıları, kod bloklarını ve tabloları destekler. Görseller dahil edilmez; bağlantılar adreslerini metnin ardından gösterir.',
+  'That file is too large (limit 2 MB).': 'Bu dosya çok büyük (sınır 2 MB).',
+  'That file does not look like text. Choose a UTF-8 text file instead.': 'Bu dosya metne benzemiyor. Bunun yerine UTF-8 metin dosyası seçin.',
+  'That file could not be read.': 'Bu dosya okunamadı.',
+  'Could not make this PDF.': 'Bu PDF oluşturulamadı.',
+  'Write or paste some text first.': 'Önce biraz metin yazın veya yapıştırın.',
+  'There is nothing to print in that text.': 'Bu metinde yazdırılacak bir şey yok.',
+  'That is too long for this page (limit 500,000 characters).': 'Bu, bu sayfa için çok uzun (sınır 500.000 karakter).',
+  'This would be more than 500 pages. Try less text.': '500 sayfadan fazla olurdu. Daha az metin deneyin.',
+};

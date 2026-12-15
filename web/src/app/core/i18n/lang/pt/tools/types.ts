@@ -1,0 +1,30 @@
+type Dict = Readonly<Record<string, string>>;
+
+/** types page texts: English text -> translation. */
+export const dict: Dict = {
+  'Root name': 'Nome da raiz',
+  'Options': 'Opções',
+  'Declare with': 'Declarar com',
+  'Missing fields are': 'Campos ausentes são',
+  'type alias': 'alias de tipo',
+  'optional (?:)': 'opcionais (?:)',
+  'nullable (| null)': 'nullable (| null)',
+  'JSON library': 'Biblioteca JSON',
+  'arrays instead of List<T>': 'arrays em vez de List<T>',
+  'nullable reference types (string?)': 'tipos de referência nullable (string?)',
+  'pointers for missing fields': 'ponteiros para campos ausentes',
+  'Style': 'Estilo',
+  'pydantic model': 'modelo pydantic',
+  'Detect dates and UUIDs': 'Detectar datas e UUIDs',
+  'JSON sample': 'Amostra JSON',
+  'JSON input': 'Entrada JSON',
+  'Download {name}': 'Baixar {name}',
+  'Types are guessed from your sample, so check them. Fields missing from some objects become optional, and mixed values become unions. Paste several documents, one per line (JSON Lines), to combine them as samples. With date detection on, strings that look like dates or UUIDs get the language\'s own type where there is one. Nothing is uploaded.': 'Os tipos são deduzidos da sua amostra, então confira-os. Campos ausentes em alguns objetos tornam-se opcionais, e valores mistos viram uniões. Cole vários documentos, um por linha (JSON Lines), para combiná-los como amostras. Com a detecção de datas ativada, strings que parecem datas ou UUIDs recebem o tipo próprio da linguagem, quando existe um. Nada é enviado.',
+  'Paste some JSON to begin.': 'Cole algum JSON para começar.',
+  'Input is too large (limit {n} characters).': 'A entrada é grande demais (limite: {n} caracteres).',
+  'This JSON is nested too deeply.': 'Este JSON está aninhado profundamente demais.',
+  'An object has more than {n} fields. This looks like a map, not a record type.': 'Um objeto tem mais de {n} campos. Isso parece um mapa, não um tipo de registro.',
+  'The samples together have more than {n} different fields in one object.': 'As amostras juntas têm mais de {n} campos diferentes em um objeto.',
+  'This is not valid JSON.': 'Este JSON não é válido.',
+  'Something went wrong.': 'Algo deu errado.',
+};

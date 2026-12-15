@@ -1,73 +1,73 @@
 <header class="head">
-  <h1>JSON to types</h1>
+  <h1>{{ i18n.t('JSON to types') }}</h1>
   <div class="controls">
-    <label class="field">Language
+    <label class="field">{{ i18n.t('Language') }}
       <select [ngModel]="lang()" (ngModelChange)="lang.set($event)" name="lang">
         @for (l of langs; track l.id) { <option [value]="l.id">{{ l.label }}</option> }
       </select>
     </label>
-    <label class="field">Root name
+    <label class="field">{{ i18n.t('Root name') }}
       <input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="root()" (ngModelChange)="root.set($event)" name="root" />
     </label>
   </div>
 </header>
 
-<section class="opts" aria-label="Options">
+<section class="opts" [attr.aria-label]="i18n.t('Options')">
   @switch (lang()) {
     @case ('ts') {
-      <label class="field">Declare with
-        <select [ngModel]="tsStyle()" (ngModelChange)="tsStyle.set($event)" name="tsStyle"><option value="interface">interface</option><option value="type">type alias</option></select>
+      <label class="field">{{ i18n.t('Declare with') }}
+        <select [ngModel]="tsStyle()" (ngModelChange)="tsStyle.set($event)" name="tsStyle"><option value="interface">interface</option><option value="type">{{ i18n.t('type alias') }}</option></select>
       </label>
-      <label class="field">Missing fields are
-        <select [ngModel]="tsMissing()" (ngModelChange)="tsMissing.set($event)" name="tsMissing"><option value="optional">optional (?:)</option><option value="nullable">nullable (| null)</option></select>
+      <label class="field">{{ i18n.t('Missing fields are') }}
+        <select [ngModel]="tsMissing()" (ngModelChange)="tsMissing.set($event)" name="tsMissing"><option value="optional">{{ i18n.t('optional (?:)') }}</option><option value="nullable">{{ i18n.t('nullable (| null)') }}</option></select>
       </label>
       <label class="check"><input type="checkbox" [ngModel]="tsReadonly()" (ngModelChange)="tsReadonly.set($event)" name="tsRo" /> readonly</label>
       <label class="check"><input type="checkbox" [ngModel]="tsExport()" (ngModelChange)="tsExport.set($event)" name="tsEx" /> export</label>
     }
     @case ('csharp') {
-      <label class="field">Declare with
+      <label class="field">{{ i18n.t('Declare with') }}
         <select [ngModel]="csRecord()" (ngModelChange)="csRecord.set($event)" name="csRec"><option [ngValue]="false">class</option><option [ngValue]="true">record</option></select>
       </label>
-      <label class="field">JSON library
+      <label class="field">{{ i18n.t('JSON library') }}
         <select [ngModel]="csLib()" (ngModelChange)="csLib.set($event)" name="csLib"><option value="stj">System.Text.Json</option><option value="newtonsoft">Newtonsoft.Json</option></select>
       </label>
-      <label class="check"><input type="checkbox" [ngModel]="csArray()" (ngModelChange)="csArray.set($event)" name="csArr" /> arrays instead of List&lt;T&gt;</label>
-      <label class="check"><input type="checkbox" [ngModel]="csNullable()" (ngModelChange)="csNullable.set($event)" name="csNull" /> nullable reference types (string?)</label>
+      <label class="check"><input type="checkbox" [ngModel]="csArray()" (ngModelChange)="csArray.set($event)" name="csArr" /> {{ i18n.t(listLabel) }}</label>
+      <label class="check"><input type="checkbox" [ngModel]="csNullable()" (ngModelChange)="csNullable.set($event)" name="csNull" /> {{ i18n.t('nullable reference types (string?)') }}</label>
     }
     @case ('go') {
-      <label class="check"><input type="checkbox" [ngModel]="goPointers()" (ngModelChange)="goPointers.set($event)" name="goPtr" /> pointers for missing fields</label>
+      <label class="check"><input type="checkbox" [ngModel]="goPointers()" (ngModelChange)="goPointers.set($event)" name="goPtr" /> {{ i18n.t('pointers for missing fields') }}</label>
     }
     @case ('python') {
-      <label class="field">Style
-        <select [ngModel]="pyStyle()" (ngModelChange)="pyStyle.set($event)" name="pyStyle"><option value="dataclass">dataclass</option><option value="pydantic">pydantic model</option><option value="typeddict">TypedDict</option></select>
+      <label class="field">{{ i18n.t('Style') }}
+        <select [ngModel]="pyStyle()" (ngModelChange)="pyStyle.set($event)" name="pyStyle"><option value="dataclass">dataclass</option><option value="pydantic">{{ i18n.t('pydantic model') }}</option><option value="typeddict">TypedDict</option></select>
       </label>
     }
     @case ('java') {
-      <label class="field">Declare with
+      <label class="field">{{ i18n.t('Declare with') }}
         <select [ngModel]="javaRecord()" (ngModelChange)="javaRecord.set($event)" name="javaRec"><option [ngValue]="true">record</option><option [ngValue]="false">class</option></select>
       </label>
     }
   }
-  <label class="check"><input type="checkbox" [ngModel]="detect()" (ngModelChange)="detect.set($event)" name="detect" /> Detect dates and UUIDs</label>
+  <label class="check"><input type="checkbox" [ngModel]="detect()" (ngModelChange)="detect.set($event)" name="detect" /> {{ i18n.t('Detect dates and UUIDs') }}</label>
 </section>
 
-<section aria-label="Input">
-  <div class="pane-head"><span>JSON sample</span></div>
-  <textarea aria-label="JSON input" spellcheck="false" autocapitalize="off" [ngModel]="input()" (ngModelChange)="input.set($event)" name="input"></textarea>
+<section [attr.aria-label]="i18n.t('Input')">
+  <div class="pane-head"><span>{{ i18n.t('JSON sample') }}</span></div>
+  <textarea [attr.aria-label]="i18n.t('JSON input')" spellcheck="false" autocapitalize="off" [ngModel]="input()" (ngModelChange)="input.set($event)" name="input"></textarea>
 </section>
 
-<section aria-label="Result">
+<section [attr.aria-label]="i18n.t('Result')">
   <div class="pane-head"><span>{{ info().label }}</span>
     <span class="acts">
-      <button type="button" class="btn" [disabled]="!result().text" (click)="download()">Download {{ fileName() }}</button>
+      <button type="button" class="btn" [disabled]="!result().text" (click)="download()">{{ i18n.t('Download {name}', { name: fileName() }) }}</button>
       <app-send-to from="types" [text]="result().text" />
-      <button type="button" class="btn" [disabled]="!result().text" (click)="copy()">{{ copied() ? 'Copied' : 'Copy' }}</button>
+      <button type="button" class="btn" [disabled]="!result().text" (click)="copy()">{{ i18n.t(copied() ? 'Copied' : 'Copy') }}</button>
     </span>
   </div>
   @if (result().error; as e) {
-    <p class="err" role="alert">{{ e }}</p>
+    <p class="err" role="alert">{{ errorText(e) }}</p>
   } @else {
     <pre>{{ result().text }}</pre>
   }
 </section>
-<p class="hint">Types are guessed from your sample, so check them. Fields missing from some objects become optional, and mixed values become unions. Paste several documents, one per line (JSON Lines), to combine them as samples. With date detection on, strings that look like dates or UUIDs get the language's own type where there is one. Nothing is uploaded.</p>
+<p class="hint">{{ i18n.t('Types are guessed from your sample, so check them. Fields missing from some objects become optional, and mixed values become unions. Paste several documents, one per line (JSON Lines), to combine them as samples. With date detection on, strings that look like dates or UUIDs get the language\'s own type where there is one. Nothing is uploaded.') }}</p>

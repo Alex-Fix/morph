@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
 import { cleanInvisible, hiddenMask, inspect, mixedScripts, normalizations, revealInvisible } from './unicode';
@@ -12,6 +13,7 @@ import { cleanInvisible, hiddenMask, inspect, mixedScripts, normalizations, reve
   styleUrl: './unicode-tool.scss',
 })
 export class UnicodeTool {
+  protected readonly i18n = inject(I18n);
   private readonly stats = inject(StatsService);
   protected readonly text = signal('Caf\u00e9 \u200bna\u00efve \u2014 \ufb01ne\u00a0\u202ex');
   protected readonly copied = signal('');

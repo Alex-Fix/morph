@@ -1,0 +1,30 @@
+type Dict = Readonly<Record<string, string>>;
+
+/** types page texts: English text -> translation. */
+export const dict: Dict = {
+  'Root name': 'Nom racine',
+  'Options': 'Options',
+  'Declare with': 'Déclarer avec',
+  'Missing fields are': 'Les champs manquants sont',
+  'type alias': 'alias de type',
+  'optional (?:)': 'optionnels (?:)',
+  'nullable (| null)': 'nullable (| null)',
+  'JSON library': 'Bibliothèque JSON',
+  'arrays instead of List<T>': 'tableaux au lieu de List<T>',
+  'nullable reference types (string?)': 'types référence nullable (string?)',
+  'pointers for missing fields': 'pointeurs pour les champs manquants',
+  'Style': 'Style',
+  'pydantic model': 'modèle pydantic',
+  'Detect dates and UUIDs': 'Détecter les dates et les UUID',
+  'JSON sample': 'Exemple JSON',
+  'JSON input': 'Entrée JSON',
+  'Download {name}': 'Télécharger {name}',
+  'Types are guessed from your sample, so check them. Fields missing from some objects become optional, and mixed values become unions. Paste several documents, one per line (JSON Lines), to combine them as samples. With date detection on, strings that look like dates or UUIDs get the language\'s own type where there is one. Nothing is uploaded.': 'Les types sont devinés à partir de votre exemple, vérifiez-les donc. Les champs absents de certains objets deviennent optionnels, et les valeurs mixtes deviennent des unions. Collez plusieurs documents, un par ligne (JSON Lines), pour les combiner comme exemples. Lorsque la détection des dates est activée, les chaînes qui ressemblent à des dates ou à des UUID reçoivent le type propre au langage, s’il en existe un. Rien n’est envoyé.',
+  'Paste some JSON to begin.': 'Collez du JSON pour commencer.',
+  'Input is too large (limit {n} characters).': 'L’entrée est trop volumineuse (limite : {n} caractères).',
+  'This JSON is nested too deeply.': 'Ce JSON est imbriqué trop profondément.',
+  'An object has more than {n} fields. This looks like a map, not a record type.': 'Un objet comporte plus de {n} champs. Cela ressemble à une map, pas à un type d’enregistrement.',
+  'The samples together have more than {n} different fields in one object.': 'Les exemples réunis comportent plus de {n} champs différents dans un même objet.',
+  'This is not valid JSON.': 'Ce JSON n’est pas valide.',
+  'Something went wrong.': 'Une erreur s’est produite.',
+};

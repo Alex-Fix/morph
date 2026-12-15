@@ -1,0 +1,30 @@
+type Dict = Readonly<Record<string, string>>;
+
+/** types page texts: English text -> translation. */
+export const dict: Dict = {
+  'Root name': 'Name des Wurzeltyps',
+  'Options': 'Optionen',
+  'Declare with': 'Deklarieren mit',
+  'Missing fields are': 'Fehlende Felder sind',
+  'type alias': 'Typalias',
+  'optional (?:)': 'optional (?:)',
+  'nullable (| null)': 'nullable (| null)',
+  'JSON library': 'JSON-Bibliothek',
+  'arrays instead of List<T>': 'Arrays statt List<T>',
+  'nullable reference types (string?)': 'nullable Referenztypen (string?)',
+  'pointers for missing fields': 'Zeiger für fehlende Felder',
+  'Style': 'Stil',
+  'pydantic model': 'Pydantic-Modell',
+  'Detect dates and UUIDs': 'Datumswerte und UUIDs erkennen',
+  'JSON sample': 'JSON-Beispiel',
+  'JSON input': 'JSON-Eingabe',
+  'Download {name}': '{name} herunterladen',
+  'Types are guessed from your sample, so check them. Fields missing from some objects become optional, and mixed values become unions. Paste several documents, one per line (JSON Lines), to combine them as samples. With date detection on, strings that look like dates or UUIDs get the language\'s own type where there is one. Nothing is uploaded.': 'Die Typen werden aus Ihrem Beispiel abgeleitet, prüfen Sie sie also. Felder, die in manchen Objekten fehlen, werden optional, und gemischte Werte werden zu Unions. Mehrere Dokumente, eines pro Zeile (JSON Lines), werden als Beispiele zusammengeführt. Bei aktivierter Datumserkennung erhalten Zeichenketten, die wie Datumswerte oder UUIDs aussehen, den eigenen Typ der Sprache, sofern es einen gibt. Es wird nichts hochgeladen.',
+  'Paste some JSON to begin.': 'JSON einfügen, um zu beginnen.',
+  'Input is too large (limit {n} characters).': 'Die Eingabe ist zu groß (Limit: {n} Zeichen).',
+  'This JSON is nested too deeply.': 'Dieses JSON ist zu tief verschachtelt.',
+  'An object has more than {n} fields. This looks like a map, not a record type.': 'Ein Objekt hat mehr als {n} Felder. Das sieht nach einer Map aus, nicht nach einem Record-Typ.',
+  'The samples together have more than {n} different fields in one object.': 'Die Beispiele zusammen haben mehr als {n} verschiedene Felder in einem Objekt.',
+  'This is not valid JSON.': 'Das ist kein gültiges JSON.',
+  'Something went wrong.': 'Etwas ist schiefgelaufen.',
+};

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
 import { toHex } from '../hash/hash-format';
@@ -17,6 +18,7 @@ type Mode = 'checksum' | 'encrypt' | 'cert';
   styleUrl: '../../shared/tool-page.scss',
 })
 export class CryptoPage {
+  protected readonly i18n = inject(I18n);
   private readonly stats = inject(StatsService);
   private checkSeq = 0;
   private sealSeq = 0;
@@ -48,21 +50,22 @@ export class CryptoPage {
   protected readonly certRows = computed(() => {
     const i = this.certInfo().info;
     if (!i) return [];
-    const rows: [string, string][] = [['Type', i.kind === 'certificate' ? 'Certificate' : 'Public key']];
-    if (i.subject) rows.push(['Subject', i.subject]);
-    if (i.issuer) rows.push(['Issuer', i.issuer]);
+    const t = (k: string) => this.i18n.t(k);
+    const rows: [string, string][] = [[t('Type'), i.kind === 'certificate' ? t('Certificate') : t('Public key')]];
+    if (i.subject) rows.push([t('Subject'), i.subject]);
+    if (i.issuer) rows.push([t('Issuer'), i.issuer]);
     if (i.notBefore && i.notAfter) {
-      rows.push(['Valid from', i.notBefore.toUTCString()], ['Valid until', i.notAfter.toUTCString()]);
+      rows.push([t('Valid from'), i.notBefore.toUTCString()], [t('Valid until'), i.notAfter.toUTCString()]);
       const now = Date.now();
-      rows.push(['Status', now < i.notBefore.getTime() ? 'Not valid yet' : now > i.notAfter.getTime() ? 'Expired' : 'Currently valid']);
+      rows.push([t('Status'), now < i.notBefore.getTime() ? t('Not valid yet') : now > i.notAfter.getTime() ? t('Expired') : t('Currently valid')]);
     }
-    rows.push(['Public key', i.keyDetail ? `${i.keyAlgorithm} (${i.keyDetail})` : i.keyAlgorithm]);
-    if (i.signature) rows.push(['Signature', i.signature]);
-    if (i.serial) rows.push(['Serial number', i.serial]);
-    if (i.version) rows.push(['Version', `v${i.version}`]);
-    if (i.isCa !== undefined) rows.push(['Certificate authority', i.isCa ? 'Yes' : 'No']);
-    if (i.alternativeNames.length) rows.push(['Alternative names', i.alternativeNames.join('\n')]);
-    if (this.certInfo().fingerprint) rows.push(['SHA-256 fingerprint', this.certInfo().fingerprint]);
+    rows.push([t('Public key'), i.keyDetail ? `${i.keyAlgorithm} (${i.keyDetail})` : i.keyAlgorithm]);
+    if (i.signature) rows.push([t('Signature'), i.signature]);
+    if (i.serial) rows.push([t('Serial number'), i.serial]);
+    if (i.version) rows.push([t('Version'), `v${i.version}`]);
+    if (i.isCa !== undefined) rows.push([t('Certificate authority'), i.isCa ? t('Yes') : t('No')]);
+    if (i.alternativeNames.length) rows.push([t('Alternative names'), i.alternativeNames.join('\n')]);
+    if (this.certInfo().fingerprint) rows.push([t('SHA-256 fingerprint'), this.certInfo().fingerprint]);
     return rows;
   });
 

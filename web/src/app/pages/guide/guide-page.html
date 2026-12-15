@@ -1,15 +1,15 @@
 <header>
-  <h1>Guide</h1>
-  <p>A short hands-on tour. Each step takes under a minute, and Morph ticks off the ones it can see you did.</p>
+  <h1>{{ i18n.t('Guide') }}</h1>
+  <p>{{ i18n.t('A short hands-on tour. Each step takes under a minute, and Morph ticks off the ones it can see you did.') }}</p>
 </header>
 
-<section class="card progress" aria-label="Progress">
+<section class="card progress" [attr.aria-label]="i18n.t('Progress')">
   <p class="count num" role="status">
-    @if (allDone()) { All {{ total }} steps done. You know your way around. } @else { {{ count() }} of {{ total }} steps done }
+    @if (allDone()) { {{ i18n.t('All {n} steps done. You know your way around.', { n: total }) }} } @else { {{ i18n.t('{n} of {total} steps done', { n: count(), total: total }) }} }
   </p>
-  <progress [value]="count()" [max]="total" aria-label="Guide progress"></progress>
-  @if (count() > 0) { <button type="button" class="link" (click)="reset()">Start over</button> }
-  <p class="hint-line">Steps about your own settings (favorites, theme, offline, install) follow what is really set up, so they stay done.</p>
+  <progress [value]="count()" [max]="total" [attr.aria-label]="i18n.t('Guide progress')"></progress>
+  @if (count() > 0) { <button type="button" class="link" (click)="reset()">{{ i18n.t('Start over') }}</button> }
+  <p class="hint-line">{{ i18n.t('Steps about your own settings (favorites, theme, offline, install) follow what is really set up, so they stay done.') }}</p>
 </section>
 
 <ol class="steps">
@@ -17,39 +17,39 @@
     <li class="card step" [class.done]="isDone(s)">
       <div class="head">
         <span class="n num" aria-hidden="true">{{ i + 1 }}</span>
-        <h2 [id]="'s-' + s.id">{{ s.title }}</h2>
-        <span class="state" [class.on]="isDone(s)">{{ isDone(s) ? 'Done' : 'To do' }}</span>
+        <h2 [id]="'s-' + s.id">{{ i18n.t(s.title) }}</h2>
+        <span class="state" [class.on]="isDone(s)">{{ isDone(s) ? i18n.t('Done') : i18n.t('To do') }}</span>
       </div>
-      <p>{{ s.body }}</p>
+      <p>{{ i18n.t(s.body) }}</p>
 
       @switch (s.id) {
         @case ('json') {
-          <label class="field"><span>JSON to format</span>
+          <label class="field"><span>{{ i18n.t('JSON to format') }}</span>
             <textarea [ngModel]="jsonIn()" (ngModelChange)="jsonIn.set($event)" name="json" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
           </label>
-          <div class="actions"><button type="button" class="btn primary" (click)="runJson()">Format it</button></div>
-          @if (jsonError(); as e) { <p class="err" role="alert">{{ e }}</p> }
-          @if (jsonOut()) { <pre aria-label="Formatted result">{{ jsonOut() }}</pre> }
+          <div class="actions"><button type="button" class="btn primary" (click)="runJson()">{{ i18n.t('Format it') }}</button></div>
+          @if (jsonError(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
+          @if (jsonOut()) { <pre [attr.aria-label]="i18n.t('Formatted result')">{{ jsonOut() }}</pre> }
         }
-        @case ('tour') { <div class="actions"><button type="button" class="btn primary" (click)="tour.start()">{{ tour.finished() ? 'Take the tour again' : 'Start the tour' }}</button></div> }
+        @case ('tour') { <div class="actions"><button type="button" class="btn primary" (click)="tour.start()">{{ tour.finished() ? i18n.t('Take the tour again') : i18n.t('Start the tour') }}</button></div> }
         @case ('theme') { <app-theme-switch /> }
         @case ('privacy') { <app-stats-toggle /> }
         @case ('offline') {
-          <p class="status" role="status">{{ auto().offline ? 'Ready: this device has saved Morph for offline use.' : 'Not ready yet. Keep this page open for a few seconds, or reload once, so Morph can save itself.' }}</p>
+          <p class="status" role="status">{{ auto().offline ? i18n.t('Ready: this device has saved Morph for offline use.') : i18n.t('Not ready yet. Keep this page open for a few seconds, or reload once, so Morph can save itself.') }}</p>
         }
         @case ('install') {
-          <p class="status">{{ auto().installed ? 'You are running the installed app.' : 'You are using Morph in a browser tab.' }}</p>
+          <p class="status">{{ auto().installed ? i18n.t('You are running the installed app.') : i18n.t('You are using Morph in a browser tab.') }}</p>
         }
       }
 
       <div class="actions">
-        @if (s.link; as l) { <a class="btn" [routerLink]="l.to">{{ l.label }}</a> }
+        @if (s.link; as l) { <a class="btn" [routerLink]="l.to">{{ i18n.t(l.label) }}</a> }
         @if (!s.auto && s.id !== 'json') {
-          <label class="check"><input type="checkbox" [checked]="isTicked(s)" (change)="toggle(s)" /> Mark “{{ s.title }}” as done</label>
+          <label class="check"><input type="checkbox" [checked]="isTicked(s)" (change)="toggle(s)" /> {{ i18n.t('Mark “{title}” as done', { title: i18n.t(s.title) }) }}</label>
         }
       </div>
     </li>
   }
 </ol>
 
-<p class="back"><a routerLink="/">Back to all tools</a></p>
+<p class="back"><a routerLink="/">{{ i18n.t('Back to all tools') }}</a></p>

@@ -1,0 +1,30 @@
+type Dict = Readonly<Record<string, string>>;
+
+/** types page texts: English text -> translation. */
+export const dict: Dict = {
+  'Root name': 'Kök adı',
+  'Options': 'Seçenekler',
+  'Declare with': 'Şununla bildir',
+  'Missing fields are': 'Eksik alanlar',
+  'type alias': 'tür takma adı',
+  'optional (?:)': 'isteğe bağlı (?:)',
+  'nullable (| null)': 'nullable (| null)',
+  'JSON library': 'JSON kitaplığı',
+  'arrays instead of List<T>': 'List<T> yerine diziler',
+  'nullable reference types (string?)': 'nullable başvuru türleri (string?)',
+  'pointers for missing fields': 'eksik alanlar için işaretçiler',
+  'Style': 'Stil',
+  'pydantic model': 'pydantic modeli',
+  'Detect dates and UUIDs': 'Tarihleri ve UUID’leri algıla',
+  'JSON sample': 'JSON örneği',
+  'JSON input': 'JSON girdisi',
+  'Download {name}': '{name} dosyasını indir',
+  'Types are guessed from your sample, so check them. Fields missing from some objects become optional, and mixed values become unions. Paste several documents, one per line (JSON Lines), to combine them as samples. With date detection on, strings that look like dates or UUIDs get the language\'s own type where there is one. Nothing is uploaded.': 'Türler örneğinizden tahmin edilir, bu yüzden kontrol edin. Bazı nesnelerde eksik olan alanlar isteğe bağlı olur, karışık değerler ise birleşim (union) türüne dönüşür. Örnek olarak birleştirmek için satır başına bir tane olacak şekilde birden fazla belge (JSON Lines) yapıştırın. Tarih algılama açıkken tarih veya UUID’ye benzeyen dizeler, varsa dilin kendi türünü alır. Hiçbir şey yüklenmez.',
+  'Paste some JSON to begin.': 'Başlamak için biraz JSON yapıştırın.',
+  'Input is too large (limit {n} characters).': 'Girdi çok büyük (sınır: {n} karakter).',
+  'This JSON is nested too deeply.': 'Bu JSON çok derin iç içe geçmiş.',
+  'An object has more than {n} fields. This looks like a map, not a record type.': 'Bir nesnede {n} alandan fazla var. Bu bir kayıt türünden çok bir eşlemeye benziyor.',
+  'The samples together have more than {n} different fields in one object.': 'Örnekler birlikte tek bir nesnede {n} farklı alandan fazlasına sahip.',
+  'This is not valid JSON.': 'Bu geçerli bir JSON değil.',
+  'Something went wrong.': 'Bir şeyler ters gitti.',
+};

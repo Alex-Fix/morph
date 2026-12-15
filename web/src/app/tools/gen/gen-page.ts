@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
 import { CronError, describe, nextRuns, parseCron } from '../time/cron';
@@ -19,6 +20,7 @@ const PREVIEW_LINES = 60;
   styleUrl: './gen-page.scss',
 })
 export class GenPage {
+  protected readonly i18n = inject(I18n);
   private readonly stats = inject(StatsService);
   private jwtSeq = 0;
   private downloadUrl: string | null = null;

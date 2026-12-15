@@ -1,0 +1,33 @@
+type Dict = Readonly<Record<string, string>>;
+
+/** topdf page texts: English text -> translation. */
+export const dict: Dict = {
+  'Choose a .md or .txt file': 'Виберіть файл .md або .txt',
+  'Format of the text': 'Формат тексту',
+  'Text to turn into a PDF': 'Текст для перетворення на PDF',
+  'Page': 'Сторінка',
+  'Font': 'Шрифт',
+  'Text size': 'Розмір тексту',
+  'Sans-serif': 'Без засічок',
+  'Serif': 'З засічками',
+  'Monospace': 'Моноширинний',
+  'Page numbers': 'Номери сторінок',
+  'Making PDF…': 'Створення PDF…',
+  'Make PDF': 'Створити PDF',
+  'Making the PDF': 'Створення PDF',
+  'The PDF is ready': 'PDF готовий',
+  '{n} page': 'Сторінок: {n}',
+  '{n} pages': 'Сторінок: {n}',
+  'Download PDF': 'Завантажити PDF',
+  '{n} character ({examples}) cannot be drawn with the built-in PDF fonts and was shown as "?". Letters from Latin languages work; Cyrillic, Greek, Asian scripts and emoji do not.': 'Символів: {n} ({examples}) не можна намалювати вбудованими шрифтами PDF, тому їх показано як «?». Літери латинських мов працюють; кирилиця, грецька, азійські писемності та емодзі — ні.',
+  '{n} characters ({examples}) cannot be drawn with the built-in PDF fonts and were shown as "?". Letters from Latin languages work; Cyrillic, Greek, Asian scripts and emoji do not.': 'Символів: {n} ({examples}) не можна намалювати вбудованими шрифтами PDF, тому їх показано як «?». Літери латинських мов працюють; кирилиця, грецька, азійські писемності та емодзі — ні.',
+  'Made on this device. Markdown supports headings, bold, italics, lists, quotes, code blocks and tables. Images are not included; links show their address after the text.': 'Створено на цьому пристрої. Markdown підтримує заголовки, жирний шрифт, курсив, списки, цитати, блоки коду й таблиці. Зображення не включаються; посилання показують адресу після тексту.',
+  'That file is too large (limit 2 MB).': 'Цей файл завеликий (ліміт 2 МБ).',
+  'That file does not look like text. Choose a UTF-8 text file instead.': 'Цей файл не схожий на текст. Виберіть натомість текстовий файл UTF-8.',
+  'That file could not be read.': 'Не вдалося прочитати цей файл.',
+  'Could not make this PDF.': 'Не вдалося створити цей PDF.',
+  'Write or paste some text first.': 'Спершу введіть або вставте текст.',
+  'There is nothing to print in that text.': 'У цьому тексті нічого друкувати.',
+  'That is too long for this page (limit 500,000 characters).': 'Текст завеликий для цього документа (ліміт 500 000 символів).',
+  'This would be more than 500 pages. Try less text.': 'Вийшло б понад 500 сторінок. Спробуйте менше тексту.',
+};

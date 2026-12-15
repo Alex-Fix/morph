@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, i
 import { FormsModule } from '@angular/forms';
 import { copyText } from '../../core/platform/clipboard';
 import { markdownToHtml } from '../../core/markdown/render';
+import { I18n } from '../../core/i18n/i18n.service';
 import { StatsService } from '../../core/stats/stats.service';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { HtmlToMdError, htmlToMarkdown, MAX_HTML } from './html-to-md';
@@ -36,6 +37,7 @@ Write on the left and see the result on the right. Nothing is uploaded.
   styleUrl: './markdown-page.scss',
 })
 export class MarkdownPage {
+  protected readonly i18n = inject(I18n);
   private readonly statsSvc = inject(StatsService);
   private readonly area = viewChild<ElementRef<HTMLTextAreaElement>>('area');
 

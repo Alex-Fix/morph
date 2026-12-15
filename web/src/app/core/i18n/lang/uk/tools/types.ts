@@ -1,0 +1,30 @@
+type Dict = Readonly<Record<string, string>>;
+
+/** types page texts: English text -> translation. */
+export const dict: Dict = {
+  'Root name': 'Назва кореня',
+  'Options': 'Параметри',
+  'Declare with': 'Оголосити як',
+  'Missing fields are': 'Відсутні поля',
+  'type alias': 'псевдонім типу',
+  'optional (?:)': 'необов’язкові (?:)',
+  'nullable (| null)': 'nullable (| null)',
+  'JSON library': 'Бібліотека JSON',
+  'arrays instead of List<T>': 'масиви замість List<T>',
+  'nullable reference types (string?)': 'nullable посилальні типи (string?)',
+  'pointers for missing fields': 'вказівники для відсутніх полів',
+  'Style': 'Стиль',
+  'pydantic model': 'модель pydantic',
+  'Detect dates and UUIDs': 'Розпізнавати дати та UUID',
+  'JSON sample': 'Зразок JSON',
+  'JSON input': 'Вхідні дані JSON',
+  'Download {name}': 'Завантажити {name}',
+  'Types are guessed from your sample, so check them. Fields missing from some objects become optional, and mixed values become unions. Paste several documents, one per line (JSON Lines), to combine them as samples. With date detection on, strings that look like dates or UUIDs get the language\'s own type where there is one. Nothing is uploaded.': 'Типи вгадуються зі зразка, тож перевірте їх. Поля, яких немає в деяких об’єктах, стають необов’язковими, а змішані значення — об’єднаннями (unions). Вставте кілька документів, по одному в рядку (JSON Lines), щоб об’єднати їх як зразки. Якщо розпізнавання дат увімкнено, рядки, схожі на дати чи UUID, отримують власний тип мови, якщо він є. Нічого не завантажується.',
+  'Paste some JSON to begin.': 'Вставте JSON, щоб почати.',
+  'Input is too large (limit {n} characters).': 'Дані завеликі (ліміт: {n} символів).',
+  'This JSON is nested too deeply.': 'Цей JSON вкладений занадто глибоко.',
+  'An object has more than {n} fields. This looks like a map, not a record type.': 'В об’єкті понад {n} полів. Це схоже на мапу, а не на тип запису.',
+  'The samples together have more than {n} different fields in one object.': 'У зразках разом понад {n} різних полів в одному об’єкті.',
+  'This is not valid JSON.': 'Це некоректний JSON.',
+  'Something went wrong.': 'Щось пішло не так.',
+};

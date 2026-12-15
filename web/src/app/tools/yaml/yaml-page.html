@@ -1,32 +1,32 @@
 <header class="head">
-  <h1>YAML ⇄ JSON</h1>
+  <h1>{{ i18n.t('YAML ⇄ JSON') }}</h1>
   <div class="controls">
-    <div class="segmented" role="group" aria-label="Direction">
-      <button type="button" [attr.aria-pressed]="direction() === 'yaml-to-json'" (click)="setDirection('yaml-to-json')">YAML to JSON</button>
-      <button type="button" [attr.aria-pressed]="direction() === 'json-to-yaml'" (click)="setDirection('json-to-yaml')">JSON to YAML</button>
+    <div class="segmented" role="group" [attr.aria-label]="i18n.t('Direction')">
+      <button type="button" [attr.aria-pressed]="direction() === 'yaml-to-json'" (click)="setDirection('yaml-to-json')">{{ i18n.t('YAML to JSON') }}</button>
+      <button type="button" [attr.aria-pressed]="direction() === 'json-to-yaml'" (click)="setDirection('json-to-yaml')">{{ i18n.t('JSON to YAML') }}</button>
     </div>
   </div>
 </header>
 
-<section aria-label="Input">
+<section [attr.aria-label]="i18n.t('Input')">
   <div class="pane-head"><span>{{ direction() === 'yaml-to-json' ? 'YAML' : 'JSON' }}</span></div>
-  <textarea [attr.aria-label]="direction() === 'yaml-to-json' ? 'YAML input' : 'JSON input'" spellcheck="false" autocapitalize="off" [ngModel]="input()" (ngModelChange)="input.set($event)"></textarea>
+  <textarea [attr.aria-label]="i18n.t(direction() === 'yaml-to-json' ? 'YAML input' : 'JSON input')" spellcheck="false" autocapitalize="off" [ngModel]="input()" (ngModelChange)="input.set($event)"></textarea>
 </section>
 
-<section aria-label="Result">
+<section [attr.aria-label]="i18n.t('Result')">
   <div class="pane-head"><span>{{ direction() === 'yaml-to-json' ? 'JSON' : 'YAML' }}</span>
     <span class="actions">
       @if (direction() === 'yaml-to-json') { <app-send-to from="yaml" [text]="result().text" /> }
-      <button type="button" class="btn" [disabled]="!result().text" (click)="copy()">{{ copied() ? 'Copied' : 'Copy' }}</button>
+      <button type="button" class="btn" [disabled]="!result().text" (click)="copy()">{{ i18n.t(copied() ? 'Copied' : 'Copy') }}</button>
     </span>
   </div>
   @if (result().error; as e) {
-    <p class="err" role="alert">{{ e }}</p>
+    <p class="err" role="alert">{{ i18n.t(e) }}</p>
   } @else {
     <pre aria-live="polite">{{ result().text }}</pre>
     @if (result().documents > 1) {
-      <p class="hint">{{ result().documents }} YAML documents were found, so the result is an array.</p>
+      <p class="hint">{{ i18n.t('{n} YAML documents were found, so the result is an array.', { n: result().documents }) }}</p>
     }
   }
 </section>
-<p class="hint">Converted on this device. Anchors and aliases are expanded, and comments are dropped.</p>
+<p class="hint">{{ i18n.t('Converted on this device. Anchors and aliases are expanded, and comments are dropped.') }}</p>

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
 import { Handoff } from '../../core/handoff/handoff';
@@ -15,6 +16,9 @@ import { generate, Lang, LANGS, TypeOptions, TypesError, DEFAULT_OPTIONS } from 
   styleUrl: './types-page.scss',
 })
 export class TypesPage {
+  protected readonly i18n = inject(I18n);
+  /** Kept in code: a `<T>` inside a template string is read as a tag. */
+  protected readonly listLabel = 'arrays instead of List<T>';
   private readonly stats = inject(StatsService);
   private readonly handoff = inject(Handoff);
 
@@ -63,6 +67,17 @@ export class TypesPage {
     }
   });
   protected readonly fileName = computed(() => (this.lang() === 'java' ? `${pascal(this.root())}.java` : `types.${this.info().ext}`));
+
+  /** Translates a generator message; the few that embed a number are matched back to a key with a placeholder. */
+  protected errorText(e: string): string {
+    let m = /^Input is too large \(limit (.+) characters\)\.$/.exec(e);
+    if (m) return this.i18n.t('Input is too large (limit {n} characters).', { n: m[1] });
+    m = /^An object has more than (\d+) fields\. This looks like a map, not a record type\.$/.exec(e);
+    if (m) return this.i18n.t('An object has more than {n} fields. This looks like a map, not a record type.', { n: m[1] });
+    m = /^The samples together have more than (\d+) different fields in one object\.$/.exec(e);
+    if (m) return this.i18n.t('The samples together have more than {n} different fields in one object.', { n: m[1] });
+    return this.i18n.t(e);
+  }
 
   protected async copy() {
     await copyText(this.result().text);
