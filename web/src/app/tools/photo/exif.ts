@@ -1,6 +1,8 @@
+import { readIptc, readXmp } from './meta';
+
 /** Reads the hidden camera and location details of a JPEG (EXIF). Pure and defensive: bad data gives fewer items, never an error. */
 
-export interface ExifItem { label: string; value: string; /** Details that can identify a person or place. */ sensitive: boolean }
+export interface ExifItem { label: string; value: string; /** Details that can identify a person or place. */ sensitive: boolean; /** Where it was found, when not in the EXIF block. */ source?: 'XMP' | 'IPTC' }
 export interface ExifInfo { items: ExifItem[]; gps: { lat: number; lon: number } | null }
 
 const MAX_ENTRIES = 256;
@@ -94,7 +96,7 @@ function exifBlock(buf: ArrayBuffer): DataView | null {
   return null;
 }
 
-export function readExif(buf: ArrayBuffer): ExifInfo {
+function readExifOnly(buf: ArrayBuffer): ExifInfo {
   const none: ExifInfo = { items: [], gps: null };
   try {
     const tiff = exifBlock(buf);
@@ -154,4 +156,12 @@ export function readExif(buf: ArrayBuffer): ExifInfo {
   } catch {
     return none;
   }
+}
+
+/** EXIF plus the XMP and IPTC details of a JPEG. */
+export function readExif(buf: ArrayBuffer): ExifInfo {
+  const base = readExifOnly(buf);
+  const have = new Set(base.items.map((i) => `${i.label}\u0000${i.value}`));
+  const more = [...readIptc(buf), ...readXmp(buf)].filter((i) => !have.has(`${i.label}\u0000${i.value}`));
+  return { items: [...base.items, ...more], gps: base.gps };
 }
