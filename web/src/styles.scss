@@ -225,3 +225,14 @@ label { position: relative; }
   label.search, label.row { min-height: 44px; box-sizing: border-box; }
   label.indent, label.level { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
 }
+
+/* One chevron for every dropdown, set in from the edge, instead of each browser's own arrow. The gray reads on every theme. */
+select {
+  appearance: none;
+  padding-right: 32px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5L6 6l4.5-4.5' fill='none' stroke='%238e8e93' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 11px center !important;
+  background-size: 11px 8px !important;
+}
+@media (forced-colors: active) { select { appearance: auto; background-image: none !important; padding-right: 10px !important; } }
