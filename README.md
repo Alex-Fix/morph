@@ -20,7 +20,7 @@ Tools are grouped by what you want to do: **Convert**, **Edit**, **Inspect**, **
 | Markdown editor (`/markdown`) | Write Markdown with a live preview and a toolbar (bold, lists, tasks, tables, code), copy or download as .md or sanitized HTML, and convert HTML (or a pasted web page) back to Markdown. |
 | Text to PDF (`/topdf`) | Turn Markdown or plain text into a clean PDF, with page size, font and page numbers. |
 | Image editor (`/imgedit`) | Crop, rotate and flip an image, make a favicon and app-icon pack, or compare two images. |
-| Image toolkit (`/photo`) | Resize and compress photos, see and remove hidden location and camera data, or combine images into a PDF. |
+| Image toolkit (`/photo`) | Resize and compress photos, see and remove hidden location, camera and author data (EXIF, plus XMP and IPTC details such as creator, title, keywords and place names; JPEG only), or combine images into a PDF. |
 | Document converters (`/docs`) | Turn Word files and Markdown into clean HTML, and convert between CSV and JSON. |
 | Video converter (`/video`) | Change the format or size of a video with ffmpeg. |
 | Audio converter (`/audio`) | Convert audio to MP3, M4A, OGG, FLAC or WAV, trim it, or pull the sound out of a video. |

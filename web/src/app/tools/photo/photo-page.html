@@ -67,11 +67,11 @@
             <p class="hint" role="status"><strong>{{ hidden().items.length === 1 ? i18n.t('This photo carries {n} hidden detail.', { n: 1 }) : i18n.t('This photo carries {n} hidden details.', { n: hidden().items.length }) }}</strong> @for (p of i18n.rich('Details marked [can identify you] show who, where or when. Removing metadata leaves them out of the copy.'); track $index) { @if (p.link) {<em>{{ p.text }}</em>} @else {<ng-container>{{ p.text }}</ng-container>} }</p>
             <dl class="exif">
               @for (i of hidden().items; track $index) {
-                <div [class.sens]="i.sensitive"><dt>{{ i18n.t(i.label) }}</dt><dd>{{ i.label === 'Orientation' ? i18n.t(i.value) : i.value }}@if (i.sensitive) { <span class="tag">{{ i18n.t('can identify you') }}</span> }</dd></div>
+                <div [class.sens]="i.sensitive"><dt>{{ i18n.t(i.label) }}</dt><dd>{{ i.label === 'Orientation' ? i18n.t(i.value) : i.value }}@if (i.source) { <span class="tag src">{{ i.source }}</span> }@if (i.sensitive) { <span class="tag">{{ i18n.t('can identify you') }}</span> }</dd></div>
               }
             </dl>
           } @else {
-            <p class="hint">{{ i18n.t('No camera or location details (EXIF) were found. Other kinds of hidden data, such as XMP or IPTC, are not checked here, and other formats than JPEG may hold some too. Saving a clean copy removes them all.') }}</p>
+            <p class="hint">{{ i18n.t('No hidden camera, location or author details (EXIF, XMP, IPTC) were found. Formats other than JPEG are not read here and may hold some. Saving a clean copy removes them all.') }}</p>
           }
         }
       </section>

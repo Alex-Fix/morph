@@ -1,6 +1,8 @@
+import { readIptc, readXmp } from './meta';
+
 /** Reads the hidden camera and location details of a JPEG (EXIF). Pure and defensive: bad data gives fewer items, never an error. */
 
-export interface ExifItem { label: string; value: string; /** Details that can identify a person or place. */ sensitive: boolean }
+export interface ExifItem { label: string; value: string; /** Details that can identify a person or place. */ sensitive: boolean; /** Where it was found, when not in the EXIF block. */ source?: 'XMP' | 'IPTC' }
 export interface ExifInfo { items: ExifItem[]; gps: { lat: number; lon: number } | null }
 
 const MAX_ENTRIES = 256;
@@ -94,7 +96,7 @@ function exifBlock(buf: ArrayBuffer): DataView | null {
   return null;
 }
 
-export function readExif(buf: ArrayBuffer): ExifInfo {
+function readExifOnly(buf: ArrayBuffer): ExifInfo {
   const none: ExifInfo = { items: [], gps: null };
   try {
     const tiff = exifBlock(buf);
@@ -154,4 +156,19 @@ export function readExif(buf: ArrayBuffer): ExifInfo {
   } catch {
     return none;
   }
+}
+
+/** Fields that hold the same fact in EXIF, XMP and IPTC. */
+const SAME: Record<string, string> = { Artist: 'author', Creator: 'author', Photographer: 'author', Rights: 'rights', Copyright: 'rights', Caption: 'description', Description: 'description' };
+
+/** EXIF plus the XMP and IPTC details of a JPEG. */
+export function readExif(buf: ArrayBuffer): ExifInfo {
+  const base = readExifOnly(buf);
+  const have = new Set<string>();
+  const items: ExifItem[] = [];
+  for (const i of [...base.items, ...readIptc(buf), ...readXmp(buf)]) {
+    const key = `${SAME[i.label] ?? i.label}\u0000${i.value}`; // the same detail written in two places is shown once
+    if (!have.has(key)) { have.add(key); items.push(i); }
+  }
+  return { items, gps: base.gps };
 }
