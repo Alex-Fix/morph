@@ -236,7 +236,7 @@ describe('translated SEO texts', () => {
   });
   it('cover every tool and page, with sensible lengths, and agree with the interface dictionaries', () => {
     for (const f of files()) {
-      const code = f.slice(0, -5) as 'pl' | 'uk' | 'de' | 'ru' | 'es' | 'fr' | 'pt' | 'it' | 'tr';
+      const code = f.slice(0, -5) as 'pl' | 'uk' | 'de' | 'es' | 'fr' | 'pt' | 'it' | 'tr';
       const d = JSON.parse(read(`${dir}/${f}`)) as import('./seo-lang').SeoLangData;
       expect(Object.keys(d.tools).sort(), code).toEqual(TOOLS.filter((t) => t.ready).map((t) => t.id).sort());
       for (const t of TOOLS.filter((x) => x.ready)) {
