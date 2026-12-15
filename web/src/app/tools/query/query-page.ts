@@ -6,13 +6,15 @@ import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
 import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { SendTo } from '../../shared/send-to';
-import { JQ_RUNNER } from './jq-runner';
-import { Example, JQ_EXAMPLES, JSONPATH_EXAMPLES, JqResult, MAX_RESULTS, QueryError, SAMPLE, parseInput, runJsonPath } from './query';
+import { QUERY_RUNNER } from './jq-runner';
+import { Example, JQ_EXAMPLES, JSONPATH_EXAMPLES, QueryJob, QueryResult, SAMPLE } from './query';
 
 type Mode = 'jsonpath' | 'jq';
 const DEBOUNCE_MS = 250;
-/** A jq program can loop forever, so it runs in a worker that is stopped after this long. */
-const JQ_TIMEOUT_MS = 4000;
+/** A query can loop or backtrack forever, so it runs in a worker that is stopped after this long (counted from when the engine is ready). */
+const RUN_TIMEOUT_MS = 4000;
+/** Downloading the jq engine on a slow link may take a while; give up after this. */
+const LOAD_TIMEOUT_MS = 60_000;
 
 /** Messages that end in the engine's own wording: the start is translated, the detail stays as it is. */
 const PREFIXED: readonly { re: RegExp; key: string }[] = [
@@ -20,8 +22,9 @@ const PREFIXED: readonly { re: RegExp; key: string }[] = [
   { re: /^Not a valid JSONPath: (?<detail>.*)$/s, key: 'Not a valid JSONPath: {detail}' },
 ];
 
-interface Outcome { text: string; count: number | null; note: string; error: string | null; busy: boolean }
-const IDLE: Outcome = { text: '', count: null, note: '', error: null, busy: false };
+interface Outcome { text: string; count: number | null; note: string; warnings: string; error: string | null; busy: boolean }
+const MAX_MATCHES_SHOWN = 1000;
+const IDLE: Outcome = { text: '', count: null, note: '', warnings: '', error: null, busy: false };
 
 @Component({
   selector: 'app-query-page',
@@ -33,7 +36,7 @@ const IDLE: Outcome = { text: '', count: null, note: '', error: null, busy: fals
 export class QueryPage {
   private readonly stats = inject(StatsService);
   private readonly handoff = inject(Handoff);
-  private readonly runner = inject(JQ_RUNNER);
+  private readonly runner = inject(QUERY_RUNNER);
   protected readonly i18n = inject(I18n);
 
   protected readonly mode = signal<Mode>('jsonpath');
@@ -72,45 +75,60 @@ export class QueryPage {
       const t = setTimeout(() => { this.inputD.set(i); this.queryD.set(q); }, DEBOUNCE_MS);
       onCleanup(() => clearTimeout(t));
     });
-    effect((onCleanup) => {
-      const mode = this.mode(), i = this.inputD(), q = this.queryD();
+    // Run the current settings. Only one job is in the worker at a time; changes made meanwhile wait for the latest one.
+    effect(() => {
+      const mode = this.mode(), input = this.inputD(), query = this.queryD();
       const showPaths = this.showPaths(), compact = this.compact(), raw = this.rawOut(), sortKeys = this.sortKeys(), slurp = this.slurp();
-      if (mode === 'jsonpath') {
-        untracked(() => this.outcome.set(this.jsonPath(i, q, showPaths)));
-        return;
-      }
-      const ctl = new AbortController();
-      untracked(() => this.outcome.update((o) => ({ ...o, busy: true, error: null })));
-      const limit = setTimeout(() => {
-        ctl.abort();
-        this.outcome.set({ ...IDLE, error: 'This program is taking too long, so it was stopped. It may loop without end.' });
-      }, JQ_TIMEOUT_MS);
-      this.runner.run({ input: i, query: q, compact, raw, sortKeys, slurp }, { signal: ctl.signal }).then(
-        (r: JqResult) => {
-          clearTimeout(limit);
-          this.engineLoaded.set(true);
-          this.outcome.set({ text: r.text, count: r.text === '' ? 0 : r.text.split('\n').length, note: r.truncated ? 'The output is long, so only the start is shown.' : r.warnings, error: null, busy: false });
-        },
-        (e: unknown) => {
-          clearTimeout(limit);
-          if (e instanceof ToolAbortedError) return;
-          this.outcome.set({ ...IDLE, error: e instanceof Error ? e.message : 'Something went wrong.' });
-        },
-      );
-      onCleanup(() => { clearTimeout(limit); ctl.abort(); });
+      const job: QueryJob = mode === 'jsonpath' ? { kind: 'jsonpath', input, query, showPaths } : { kind: 'jq', input, query, compact, raw, sortKeys, slurp };
+      untracked(() => this.submit(job));
     });
     inject(DestroyRef).onDestroy(() => (this.runner as { dispose?: () => void }).dispose?.());
   }
 
-  private jsonPath(input: string, path: string, showPaths: boolean): Outcome {
-    try {
-      const r = runJsonPath(parseInput(input), path);
-      const text = showPaths ? r.paths.join('\n') : JSON.stringify(r.values, null, 2);
-      return { text, count: r.total, note: r.total > MAX_RESULTS ? 'Only the first 1,000 matches are shown.' : '', error: null, busy: false };
-    } catch (e) {
-      if (e instanceof QueryError) return { ...IDLE, error: e.message };
-      return { ...IDLE, error: 'Something went wrong.' };
-    }
+  private running = false;
+  private waiting: QueryJob | undefined;
+  private latest = 0;
+
+  private submit(job: QueryJob) {
+    this.latest++;
+    this.outcome.update((o) => ({ ...o, busy: true }));
+    if (this.running) { this.waiting = job; return; }
+    this.run(job, this.latest);
+  }
+
+  private run(job: QueryJob, id: number) {
+    this.running = true;
+    const ctl = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let timedOut = '';
+    const limit = (ms: number, message: string) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { timedOut = message; ctl.abort(); }, ms);
+    };
+    const loading = job.kind === 'jq' && !this.engineLoaded();
+    limit(loading ? LOAD_TIMEOUT_MS : RUN_TIMEOUT_MS, loading ? 'Could not load the jq engine. It needs a connection the first time, and is saved for offline use after that.' : 'This query is taking too long, so it was stopped. It may loop without end.');
+    this.runner.run(job, { signal: ctl.signal, onProgress: () => { this.engineLoaded.set(true); limit(RUN_TIMEOUT_MS, 'This query is taking too long, so it was stopped. It may loop without end.'); } }).then(
+      (r) => this.finish(id, this.outcomeOf(job, r)),
+      (e: unknown) => {
+        const message = timedOut || (job.kind === 'jq' && !this.engineLoaded() ? 'Could not load the jq engine. It needs a connection the first time, and is saved for offline use after that.' : e instanceof Error && !(e instanceof ToolAbortedError) ? e.message : 'Something went wrong.');
+        this.finish(id, { ...IDLE, error: message });
+      },
+    ).finally(() => {
+      clearTimeout(timer);
+      this.running = false;
+      const next = this.waiting;
+      this.waiting = undefined;
+      if (next) this.run(next, this.latest);
+    });
+  }
+
+  private finish(id: number, o: Outcome) {
+    if (id === this.latest) this.outcome.set(o);
+  }
+
+  private outcomeOf(job: QueryJob, r: QueryResult): Outcome {
+    const note = r.truncated ? (job.kind === 'jsonpath' && (r.count ?? 0) > MAX_MATCHES_SHOWN ? 'Only the first 1,000 matches are shown.' : 'The output is long, so only the start is shown.') : '';
+    return { text: r.text, count: r.count, note, warnings: r.warnings, error: r.error || null, busy: false };
   }
 
   protected setMode(m: Mode) {

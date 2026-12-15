@@ -32,10 +32,12 @@ export const dict: Dict = {
   'Paste some JSON to query.': 'Вставте JSON для запиту.',
   'Type a JSONPath query, for example $.store.book[*].title': 'Введіть запит JSONPath, наприклад $.store.book[*].title',
   'Type a jq program, for example .store.book[].title': 'Введіть програму jq, наприклад .store.book[].title',
-  'This program is taking too long, so it was stopped. It may loop without end.': 'Ця програма виконується надто довго, тому її зупинено. Можливо, вона зациклилася.',
   'jq could not run this program.': 'jq не вдалося виконати цю програму.',
   'Not valid JSON: {detail}': 'Недійсний JSON: {detail}',
   'Not a valid JSONPath: {detail}': 'Недійсний JSONPath: {detail}',
   'Only the first 1,000 matches are shown.': 'Показано лише перші 1000 збігів.',
   'The output is long, so only the start is shown.': 'Вивід довгий, тому показано лише початок.',
+  'This query is taking too long, so it was stopped. It may loop without end.': 'Цей запит виконується надто довго, тому його зупинено. Можливо, він працює без кінця.',
+  'Could not load the jq engine. It needs a connection the first time, and is saved for offline use after that.': 'Не вдалося завантажити рушій jq. Вперше потрібне з’єднання, потім його збережено для роботи офлайн.',
+  'This program used too much memory or stopped unexpectedly, so it was stopped.': 'Ця програма використала забагато пам’яті або неочікувано зупинилася, тому її зупинено.',
 };

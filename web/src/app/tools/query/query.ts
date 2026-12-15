@@ -53,7 +53,19 @@ export interface JqJob {
   slurp: boolean;
 }
 
-export interface JqResult { text: string; truncated: boolean; warnings: string }
+/** What the worker is asked to do: a JSONPath query or a jq program. Both run off the page, so a runaway one can be stopped. */
+export type QueryJob = ({ kind: 'jsonpath'; input: string; query: string; showPaths: boolean }) | ({ kind: 'jq' } & JqJob);
+
+export interface QueryResult {
+  text: string;
+  /** Number of matches (JSONPath only; jq prints values, not matches). */
+  count: number | null;
+  truncated: boolean;
+  /** jq's notes that are not errors (for example from `debug`). */
+  warnings: string;
+  /** What went wrong. Output printed before a jq error is still in `text`. */
+  error: string;
+}
 
 /** The part of the jq engine this tool uses, so tests can run the same code with a node-loaded engine. */
 export interface JqEngine {
@@ -69,14 +81,43 @@ export function jqFlags(j: Pick<JqJob, 'compact' | 'raw' | 'sortKeys' | 'slurp'>
   return f;
 }
 
-export function runJq(engine: JqEngine, job: JqJob): JqResult {
+const cut = (text: string): { text: string; truncated: boolean } => (text.length > MAX_OUTPUT ? { text: text.slice(0, MAX_OUTPUT), truncated: true } : { text, truncated: false });
+
+export function runJq(engine: JqEngine, job: JqJob): QueryResult {
   if (job.input.length > MAX_INPUT) throw new QueryError('That is too large for this page (over 2 MB of text).');
   if (job.input.trim() === '') throw new QueryError('Paste some JSON to query.');
   if (job.query.trim() === '') throw new QueryError('Type a jq program, for example .store.book[].title');
-  const r = engine.raw(job.input, job.query, jqFlags(job));
-  if (r.exitCode !== 0) throw new QueryError(r.stderr.trim() || 'jq could not run this program.');
-  const truncated = r.stdout.length > MAX_OUTPUT;
-  return { text: (truncated ? r.stdout.slice(0, MAX_OUTPUT) : r.stdout).replace(/\n$/, ''), truncated, warnings: r.stderr.trim() };
+  let r;
+  try {
+    r = engine.raw(job.input, job.query, jqFlags(job));
+  } catch (e) {
+    if (/abort|memory|unreachable/i.test(String((e as Error)?.message))) throw new QueryError('This program used too much memory or stopped unexpectedly, so it was stopped.');
+    throw e;
+  }
+  const out = cut(r.stdout.replace(/\n$/, ''));
+  const stderr = r.stderr.trim();
+  if (r.exitCode !== 0) return { text: out.text, count: null, truncated: out.truncated, warnings: '', error: stderr || 'jq could not run this program.' };
+  return { text: out.text, count: null, truncated: out.truncated, warnings: stderr, error: '' };
+}
+
+/** JSONPath output, with the same size limit as jq. */
+export function runJsonPathJob(input: string, path: string, showPaths: boolean): QueryResult {
+  const r = runJsonPath(parseInput(input), path);
+  const out = cut(showPaths ? r.paths.join('\n') : JSON.stringify(r.values, null, 2));
+  return { text: out.text, count: r.total, truncated: out.truncated || r.total > MAX_RESULTS, warnings: '', error: '' };
+}
+
+/** Runs one job. Mistakes in the query or input come back as `error` so the page can show them next to any output. */
+export async function runQuery(getEngine: () => Promise<JqEngine>, job: QueryJob, ready: () => void): Promise<QueryResult> {
+  try {
+    if (job.kind === 'jsonpath') return runJsonPathJob(job.input, job.query, job.showPaths);
+    const engine = await getEngine();
+    ready();
+    return runJq(engine, job);
+  } catch (e) {
+    if (e instanceof QueryError) return { text: '', count: null, truncated: false, warnings: '', error: e.message };
+    throw e;
+  }
 }
 
 export const SAMPLE = `{

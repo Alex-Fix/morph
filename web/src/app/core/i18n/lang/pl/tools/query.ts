@@ -32,10 +32,12 @@ export const dict: Dict = {
   'Paste some JSON to query.': 'Wklej JSON, który chcesz przeszukać.',
   'Type a JSONPath query, for example $.store.book[*].title': 'Wpisz zapytanie JSONPath, na przykład $.store.book[*].title',
   'Type a jq program, for example .store.book[].title': 'Wpisz program jq, na przykład .store.book[].title',
-  'This program is taking too long, so it was stopped. It may loop without end.': 'Ten program trwa zbyt długo, więc go zatrzymano. Może działać w nieskończonej pętli.',
   'jq could not run this program.': 'jq nie mógł uruchomić tego programu.',
   'Not valid JSON: {detail}': 'Nieprawidłowy JSON: {detail}',
   'Not a valid JSONPath: {detail}': 'Nieprawidłowy JSONPath: {detail}',
   'Only the first 1,000 matches are shown.': 'Pokazano tylko pierwsze 1000 dopasowań.',
   'The output is long, so only the start is shown.': 'Wynik jest długi, więc pokazano tylko jego początek.',
+  'This query is taking too long, so it was stopped. It may loop without end.': 'To zapytanie trwa zbyt długo, więc je zatrzymano. Może działać w nieskończoność.',
+  'Could not load the jq engine. It needs a connection the first time, and is saved for offline use after that.': 'Nie udało się wczytać silnika jq. Za pierwszym razem potrzebne jest połączenie, potem jest zapisany do pracy offline.',
+  'This program used too much memory or stopped unexpectedly, so it was stopped.': 'Ten program zużył zbyt dużo pamięci lub nieoczekiwanie się zatrzymał, więc go zatrzymano.',
 };

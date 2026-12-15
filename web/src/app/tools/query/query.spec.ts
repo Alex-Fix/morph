@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadJq } from 'jq-wasm';
-import { JQ_EXAMPLES, JSONPATH_EXAMPLES, JqEngine, MAX_RESULTS, QueryError, SAMPLE, jqFlags, parseInput, runJq, runJsonPath } from './query';
+import { JQ_EXAMPLES, JSONPATH_EXAMPLES, JqEngine, MAX_RESULTS, QueryError, SAMPLE, jqFlags, parseInput, runJq, runJsonPath, runQuery } from './query';
 
 describe('JSONPath', () => {
   const doc = parseInput(SAMPLE);
@@ -80,21 +80,51 @@ describe('jq', () => {
   });
 
   it('reports jq errors', () => {
-    expect(() => runJq(engine, job('.store |'))).toThrow(QueryError);
-    expect(() => runJq(engine, { ...job('.'), input: '{' })).toThrow(QueryError);
+    expect(runJq(engine, job('.store |')).error).not.toBe('');
+    expect(runJq(engine, { ...job('.'), input: '{' }).error).not.toBe('');
     expect(() => runJq(engine, job('  '))).toThrow(/Type a jq program/);
     expect(() => runJq(engine, { ...job('.'), input: ' ' })).toThrow(/Paste some JSON/);
   });
 
-  it('cannot read files or the environment', () => {
-    expect(() => runJq(engine, job('input_filename'))).not.toThrow();
-    expect(() => runJq(engine, job('import "x" as x; .'))).toThrow(QueryError);
-    expect(runJq(engine, job('$ENV | length', { compact: true })).text).toMatch(/^\d+$/);
+  it('cannot import or include files', () => {
+    expect(runJq(engine, job('import "x" as x; .')).error).not.toBe('');
+    expect(runJq(engine, job('include "x"; .')).error).not.toBe('');
+  });
+
+  it('keeps what was printed before an error', () => {
+    const r = runJq(engine, job('1, error("boom")', { compact: true }));
+    expect(r.text).toBe('1');
+    expect(r.error).toMatch(/boom/);
   });
 
   it('cuts very long output', () => {
     const r = runJq(engine, job('"x" * 1100000', { raw: true }));
     expect(r.truncated).toBe(true);
     expect(r.text.length).toBeLessThanOrEqual(1_000_000);
+  });
+});
+
+describe('runQuery', () => {
+  const none = () => Promise.reject(new Error('no engine needed'));
+
+  it('answers JSONPath without loading the engine and reports mistakes as an error', async () => {
+    const ok = await runQuery(none, { kind: 'jsonpath', input: SAMPLE, query: '$.store.bicycle.color', showPaths: false }, () => undefined);
+    expect(JSON.parse(ok.text)).toEqual(['red']);
+    expect(ok.count).toBe(1);
+    const bad = await runQuery(none, { kind: 'jsonpath', input: '{', query: '$', showPaths: false }, () => undefined);
+    expect(bad.error).toMatch(/Not valid JSON/);
+  });
+
+  it('says when the engine is ready, and lets other failures through', async () => {
+    let ready = 0;
+    await expect(runQuery(none, { kind: 'jq', input: '1', query: '.', compact: false, raw: false, sortKeys: false, slurp: false }, () => ready++)).rejects.toThrow('no engine needed');
+    expect(ready).toBe(0);
+  });
+
+  it('cuts huge JSONPath output', async () => {
+    const big = JSON.stringify(Array.from({ length: 900 }, () => 'x'.repeat(2000)));
+    const r = await runQuery(none, { kind: 'jsonpath', input: big, query: '$[*]', showPaths: false }, () => undefined);
+    expect(r.text.length).toBeLessThanOrEqual(1_000_000);
+    expect(r.truncated).toBe(true);
   });
 });
