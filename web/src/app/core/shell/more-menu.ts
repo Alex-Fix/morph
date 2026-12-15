@@ -11,7 +11,7 @@ import { APP_VERSION_VALUE } from '../version/app-version';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:click)': 'outside($event)', '(keydown.escape)': 'escape()' },
   template: `
-    <button type="button" class="more" [attr.aria-expanded]="open()" aria-controls="more-panel" (click)="open.set(!open())">{{ i18n.t('More') }} <span aria-hidden="true">▾</span></button>
+    <button type="button" class="more" [attr.aria-expanded]="open()" aria-haspopup="true" aria-controls="more-panel" (click)="open.set(!open())">{{ i18n.t('More') }} <span aria-hidden="true">▾</span></button>
     @if (open()) {
       <div id="more-panel" class="panel" (click)="onPanelClick($event)">
         <a routerLink="/offline" routerLinkActive="active">{{ i18n.t('Offline use') }}</a>
