@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { AudioToolService } from './audio-tool.service';
 import { AUDIO_FORMATS, AudioError, AudioFormat, BITRATES, Bitrate, checkTrim, formatBytes, hasBitrate, inputExtOf, isMediaFile, labelOf, outputName, parseTime } from './audio-format';
+import { FileHandoff } from '../../core/files/file-handoff';
 
 interface Output { blob: Blob; url: string; name: string }
 
@@ -48,6 +49,8 @@ export class AudioPage {
   protected readonly ext = computed(() => (this.file() ? inputExtOf(this.file()!.name).toUpperCase() : ''));
 
   constructor() {
+    const held = inject(FileHandoff).take('audio');
+    if (held) this.load(held[0]);
     inject(DestroyRef).onDestroy(() => {
       this.abort?.abort();
       this.revoke();

@@ -6,6 +6,7 @@ import { ExifItem, readExif } from './exif';
 import { EXT, OutFormat, PageSize, PhotoError, baseName, fileName, formatBytes, limitPixels, targetSize } from './photo';
 import { decode, reencode } from './canvas';
 import { imagesToPdf } from './images-to-pdf';
+import { FileHandoff } from '../../core/files/file-handoff';
 
 type Mode = 'resize' | 'strip' | 'pdf';
 
@@ -74,6 +75,8 @@ export class PhotoPage {
   private hiddenRun = 0;
 
   constructor() {
+    const held = inject(FileHandoff).take('photo');
+    if (held) this.add(held);
     inject(DestroyRef).onDestroy(() => this.clearResults());
     effect(() => {
       const file = this.mode() === 'strip' ? this.files()[0] : undefined;

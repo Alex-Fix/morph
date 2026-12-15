@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { VideoToolService } from './video-tool.service';
 import { VIDEO_FORMATS, VideoFormat, formatBytes, inputExtOf, isVideoFile, labelOf, outputName } from './video-format';
+import { FileHandoff } from '../../core/files/file-handoff';
 
 interface Output {
   blob: Blob;
@@ -43,6 +44,8 @@ export class VideoPage {
   private abort?: AbortController;
 
   constructor() {
+    const held = inject(FileHandoff).take('video');
+    if (held) this.load(held[0]);
     inject(DestroyRef).onDestroy(() => {
       this.abort?.abort();
       this.revokeOutput();

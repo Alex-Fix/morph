@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SettingsBackupCard } from '../../core/settings/settings-backup-card';
 import { StatsToggle } from '../../core/stats/stats-toggle';
 
 /** What each statistics field is. Mirrors the allowlist in core/stats/stats-event.ts and the server. */
@@ -16,7 +17,7 @@ export const STATS_FIELDS: readonly { name: string; what: string }[] = [
 
 @Component({
   selector: 'app-privacy-page',
-  imports: [RouterLink, StatsToggle],
+  imports: [RouterLink, StatsToggle, SettingsBackupCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './privacy-page.html',
   styleUrl: './privacy-page.scss',

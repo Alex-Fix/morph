@@ -1,4 +1,5 @@
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { FileHandoff, listenForLaunchFiles } from './core/files/file-handoff';
 import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -56,6 +57,8 @@ export class App implements OnInit {
   protected readonly shortcut = shortcutLabel(typeof navigator === 'undefined' ? '' : navigator.platform);
 
   constructor() {
+    // Files opened from the installed app ("Open with Morph") go to the Open with page.
+    listenForLaunchFiles(inject(FileHandoff), this.router);
     // While the menu panel is open the page behind it must not scroll.
     effect(() => {
       this.doc.body.style.overflow = this.menuOpen() ? 'hidden' : '';

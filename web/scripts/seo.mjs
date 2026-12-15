@@ -27,6 +27,8 @@ write('feedback/index.html', renderPage(template, { kind: 'feedback', tools, sit
 write('offline/index.html', renderPage(template, { kind: 'offline', tools, site }));
 write('shortcuts/index.html', renderPage(template, { kind: 'shortcuts', tools, site }));
 write('guide/index.html', renderPage(template, { kind: 'guide', tools, site }));
+// "Open with": reached by dropping, opening or sharing a file or text, never a landing page, so crawlers skip it.
+write('open/index.html', template.replace('</head>', '<meta name="robots" content="noindex"></head>'));
 write('404.html', notFoundHtml());
 write('robots.txt', robotsTxt(site));
 write('llms.txt', llmsTxt(tools, site));

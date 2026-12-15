@@ -12,6 +12,7 @@ import {
   outputName,
   supportsQuality,
 } from './image-format';
+import { FileHandoff } from '../../core/files/file-handoff';
 
 interface Source {
   file: File;
@@ -53,6 +54,8 @@ export class ImagePage {
   private abort?: AbortController;
 
   constructor() {
+    const held = inject(FileHandoff).take('image');
+    if (held) void this.load(held[0]);
     inject(DestroyRef).onDestroy(() => {
       this.abort?.abort();
       this.revoke();

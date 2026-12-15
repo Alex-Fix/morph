@@ -3,6 +3,7 @@ import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { PdfToolService } from './pdf-tool.service';
 import { parseRanges } from './page-ranges';
 import { Rotation, formatBytes, outputName } from './pdf-job';
+import { FileHandoff } from '../../core/files/file-handoff';
 
 type Mode = 'merge' | 'split' | 'organize';
 
@@ -69,6 +70,8 @@ export class PdfPage {
   private abort?: AbortController;
 
   constructor() {
+    const held = inject(FileHandoff).take('pdf');
+    if (held) void this.addFiles(held);
     inject(DestroyRef).onDestroy(() => {
       this.abort?.abort();
       this.clearDownloads();

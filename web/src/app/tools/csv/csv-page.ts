@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { CsvToolService } from './csv-tool.service';
 import { CsvResult } from './csv-parse';
 import * as E from './csv-edit';
+import { FileHandoff } from '../../core/files/file-handoff';
 
 const PAGE_SIZE = 100;
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
@@ -73,6 +74,11 @@ export class CsvPage {
   protected readonly firstRow = computed(() => (this.view().length === 0 ? 0 : this.page() * PAGE_SIZE + 1));
   protected readonly lastRow = computed(() => Math.min(this.view().length, (this.page() + 1) * PAGE_SIZE));
   protected readonly pageStart = computed(() => this.page() * PAGE_SIZE);
+
+  constructor() {
+    const held = inject(FileHandoff).take('csv');
+    if (held) void this.load(held[0]);
+  }
 
   protected async onPick(ev: Event) {
     const input = ev.target as HTMLInputElement;

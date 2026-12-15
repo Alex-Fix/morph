@@ -1,0 +1,38 @@
+<header>
+  <h1>{{ i18n.t('Open with…') }}</h1>
+  <p>{{ i18n.t('Pick a tool for it. Nothing is uploaded: the file or text stays on this device.') }}</p>
+</header>
+
+@if (first(); as f) {
+  <section class="card" [attr.aria-label]="i18n.t('What you opened')">
+    <div class="what"><strong>{{ f.name }}</strong><span>{{ bytes(f.size) }}@if (held().length > 1) { · {{ i18n.t('and {n} more', { n: held().length - 1 }) }} }</span></div>
+  </section>
+} @else if (shared()) {
+  <section class="card" [attr.aria-label]="i18n.t('What you opened')">
+    <div class="what"><strong>{{ i18n.t('Shared text') }}</strong><span>{{ shared().length }} {{ i18n.t('characters') }}</span></div>
+    <pre>{{ shared().slice(0, 400) }}</pre>
+  </section>
+}
+
+@if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
+
+@if (rows().length) {
+  <section aria-labelledby="tools-h">
+    <h2 id="tools-h">{{ i18n.t('Open it in') }}</h2>
+    <ul class="tools">
+      @for (r of rows(); track r.tool) {
+        <li>
+          <button type="button" class="tool" (click)="open(r)">
+            <span class="glyph" [style.background]="r.info.color" aria-hidden="true">{{ r.info.glyph }}</span>
+            <span class="name">{{ i18n.t(r.info.name) }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+} @else {
+  <section class="card">
+    <p>@if (held().length > 1) { {{ i18n.t('No tool takes this mix of files at once. Drop one kind of file, or one file.') }} } @else if (first()) { {{ i18n.t('Morph has no tool for this kind of file yet.') }} } @else { {{ i18n.t('Nothing to open. Drop a file on the home page, or choose a tool from the menu.') }} }</p>
+    <a class="back" routerLink="/">{{ i18n.t('Back to all tools') }}</a>
+  </section>
+}

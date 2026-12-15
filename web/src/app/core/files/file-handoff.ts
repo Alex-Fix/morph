@@ -1,0 +1,112 @@
+import { Injectable, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { TOOLS } from '../tools/tool-registry';
+
+/** A tool that can open a file, and what kind of file. `text` files go over as text (see Handoff), the rest as the file itself. */
+interface Rule { tool: string; exts: readonly string[]; mime?: RegExp; text?: boolean }
+
+const RULES: readonly Rule[] = [
+  { tool: 'csv', exts: ['csv', 'tsv'], mime: /^text\/(csv|tab-separated-values)$/ },
+  { tool: 'docs', exts: ['docx'] },
+  { tool: 'json', exts: ['json'], mime: /^application\/json$/, text: true },
+  { tool: 'types', exts: ['json'], mime: /^application\/json$/, text: true },
+  { tool: 'yaml', exts: ['json', 'yaml', 'yml'], text: true },
+  { tool: 'format', exts: ['json', 'html', 'htm', 'css', 'sql'], text: true },
+  { tool: 'text', exts: ['txt', 'md', 'markdown', 'json', 'yaml', 'yml', 'csv', 'log'], mime: /^text\/plain$/, text: true },
+  { tool: 'pdf', exts: ['pdf'], mime: /^application\/pdf$/ },
+  { tool: 'image', exts: ['png', 'jpg', 'jpeg', 'webp'], mime: /^image\/(png|jpeg|webp)$/ },
+  { tool: 'photo', exts: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif', 'heic', 'heif'], mime: /^image\// },
+  { tool: 'svg', exts: ['svg'], mime: /^image\/svg\+xml$/ },
+  { tool: 'video', exts: ['mp4', 'webm', 'mkv', 'mov', 'avi', 'gif'], mime: /^video\// },
+  { tool: 'audio', exts: ['mp3', 'm4a', 'ogg', 'opus', 'flac', 'wav', 'mp4', 'webm', 'mkv', 'mov'], mime: /^(audio|video)\// },
+];
+
+export interface FileMatch { tool: string; text: boolean }
+
+/** Tools that open several files at once; the rest take the first file only. */
+export const MULTI_FILE_TOOLS: ReadonlySet<string> = new Set(['pdf', 'photo']);
+
+export const MAX_TEXT_FILE = 2_000_000;
+const MAX_AGE_MS = 10_000;
+
+/** Tools for a group of files: only those that take several files, and only if each file suits them. */
+export function matchToolsForAll(files: readonly { name: string; type: string; size?: number }[]): FileMatch[] {
+  if (files.length <= 1) return files[0] ? matchTools(files[0]) : [];
+  return matchTools(files[0]).filter((m) => MULTI_FILE_TOOLS.has(m.tool) && files.every((f) => matchTools(f).some((x) => x.tool === m.tool)));
+}
+
+const extOf = (name: string) => (/\.([^.\\/]+)$/.exec(name)?.[1] ?? '').toLowerCase();
+
+/** The tools that can open this file, best first. Only ready tools are returned, and each tool once. */
+export function matchTools(file: { name: string; type: string; size?: number }): FileMatch[] {
+  const ready = new Set(TOOLS.filter((t) => t.ready).map((t) => t.id));
+  const ext = extOf(file.name);
+  const out: FileMatch[] = [];
+  for (const r of RULES) {
+    if (!ready.has(r.tool) || out.some((m) => m.tool === r.tool)) continue;
+    if (!(r.exts.includes(ext) || (r.mime?.test(file.type) ?? false))) continue;
+    if (r.text && (file.size ?? 0) > MAX_TEXT_FILE) continue;
+    out.push({ tool: r.tool, text: !!r.text });
+  }
+  return out;
+}
+
+interface Pending { tool: string; files: File[]; at: number }
+
+/**
+ * Holds files dropped on the home page or opened from the installed app while the person picks a tool,
+ * then hands them to that tool. Files stay in this tab's memory only: not stored, not sent anywhere, and
+ * forgotten a few seconds after the hand-over or when the page is left.
+ */
+@Injectable({ providedIn: 'root' })
+export class FileHandoff {
+  private readonly router = inject(Router);
+  /** What the "Open with" page shows. */
+  readonly held = signal<readonly File[]>([]);
+  private pending: Pending | null = null;
+
+  hold(files: readonly File[]) {
+    this.held.set(files);
+  }
+
+  clear() {
+    this.held.set([]);
+    this.pending = null;
+  }
+
+  /** Moves to the tool and offers it the held files. */
+  send(tool: string): boolean {
+    const files = this.held();
+    if (files.length === 0) return false;
+    const mine = (this.pending = { tool, files: [...files], at: Date.now() });
+    const drop = () => { if (this.pending === mine) this.pending = null; };
+    // The clock starts once the tool's page has opened: its code may take a while to load the first time.
+    this.router.navigate(['/', tool]).then((ok) => { if (ok) mine.at = Date.now(); else drop(); }, drop);
+    return true;
+  }
+
+  /** The files waiting for this tool, if any. Returns them once. */
+  take(tool: string, now = Date.now()): File[] | null {
+    const p = this.pending;
+    if (!p || p.tool !== tool) return null;
+    this.pending = null;
+    this.held.set([]);
+    return now - p.at > MAX_AGE_MS ? null : p.files;
+  }
+}
+
+/** Opens files given to the installed app by the system ("Open with Morph"). Does nothing where the API is missing. */
+export function listenForLaunchFiles(files: FileHandoff, router: Router, win: Window = window) {
+  interface Handle { getFile(): Promise<File> }
+  const lq = (win as unknown as { launchQueue?: { setConsumer(f: (p: { files?: Handle[] }) => void): void } }).launchQueue;
+  if (!lq) return;
+  lq.setConsumer(async (params) => {
+    if (!params.files?.length) return;
+    try {
+      files.hold(await Promise.all(params.files.map((h) => h.getFile())));
+      await router.navigate(['/open']);
+    } catch {
+      // The file could not be read; leave the app where it is.
+    }
+  });
+}
