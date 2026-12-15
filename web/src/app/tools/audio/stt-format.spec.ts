@@ -90,8 +90,15 @@ describe('SRT and VTT', () => {
   it('escapes arrows and markup so a cue cannot be broken', () => {
     const t = [{ start: 0, end: 2, text: 'a --> b <i>c</i> & d' }];
     expect(toVtt(t)).toContain('a --&gt; b &lt;i&gt;c&lt;/i&gt; &amp; d');
-    expect(toSrt(t)).toContain('a --&gt; b &lt;i&gt;c&lt;/i&gt; & d');
+    expect(toSrt(t)).toContain('a -> b <i>c</i> & d'); // SRT players show entities literally
     for (const out of [toVtt(t), toSrt(t)]) expect(out.match(/-->/g)).toHaveLength(1);
+  });
+  it('drops cues without any length and sizes cues after escaping', () => {
+    expect(toSrt([{ start: 3, end: 3, text: 'gone' }, { start: 3, end: 4, text: 'kept' }])).toBe('1\n00:00:03,000 --> 00:00:04,000\nkept\n');
+    const amp = 'AT&T '.repeat(14).trim(); // 69 characters raw, 97 as entities
+    const vtt = toVtt([{ start: 0, end: 4, text: amp }]);
+    expect(vtt.match(/ --> /g)!.length).toBeGreaterThan(1);
+    for (const line of vtt.split('\n').filter((l) => l && !l.includes('-->') && l !== 'WEBVTT')) expect(line.length).toBeLessThanOrEqual(42);
   });
   it('never puts a blank line inside a cue', () => {
     const out = toSrt([{ start: 0, end: 2, text: 'one\n\ntwo' }]);
@@ -111,11 +118,38 @@ describe('plain text and names', () => {
   });
   it('escapes for both formats', () => {
     expect(escapeCue('<b>&', true)).toBe('&lt;b&gt;&amp;');
-    expect(escapeCue('<b>&', false)).toBe('&lt;b&gt;&');
+    expect(escapeCue('<b>&', false)).toBe('<b>&');
+    expect(escapeCue('a --> b', false)).toBe('a -> b');
   });
   it('names downloads after the audio file', () => {
     expect(transcriptName('interview.final.mp3', 'srt')).toBe('interview.final.srt');
     expect(transcriptName('.hidden', 'txt')).toBe('.hidden.txt');
     expect(transcriptName('', 'vtt')).toBe('audio.vtt');
+  });
+});
+
+import { collapseRepeats, stripSpecialTokens } from './stt-format';
+
+describe('special tokens', () => {
+  it('removes timestamp and control markers, also doubled', () => {
+    expect(stripSpecialTokens('<|0.00|> Hello <|11.00|><|22.00|><|22.00|> world<|endoftext|>')).toBe(' Hello  world');
+    expect(toSegments([{ timestamp: [0, 2], text: '<|0.00|> Hi there<|2.00|>' }])[0].text).toBe('Hi there');
+    expect(stripSpecialTokens('a < b | c > d')).toBe('a < b | c > d');
+  });
+});
+
+describe('collapseRepeats', () => {
+  const seg = (i: number, text: string) => ({ start: i * 2, end: i * 2 + 2, text });
+  it('turns a loop of the same piece into one', () => {
+    const out = collapseRepeats(Array.from({ length: 8 }, (_, i) => seg(i, 'Thank you.')));
+    expect(out).toEqual([{ start: 0, end: 16, text: 'Thank you.' }]);
+  });
+  it('keeps a few honest repeats', () => {
+    expect(collapseRepeats([seg(0, 'No.'), seg(1, 'No.'), seg(2, 'No.')])).toHaveLength(3);
+  });
+  it('cuts a repeated phrase inside a piece, but not normal text', () => {
+    expect(collapseRepeats([seg(0, 'Bydgoszcz '.repeat(12).trim())])[0].text).toBe('Bydgoszcz');
+    expect(collapseRepeats([seg(0, 'Cześć, cześć, cześć, cześć, cześć, cześć, jak się masz?')])[0].text).toBe('Cześć, jak się masz?');
+    expect(collapseRepeats([seg(0, 'It was the best of times, it was the worst of times.')])[0].text).toBe('It was the best of times, it was the worst of times.');
   });
 });

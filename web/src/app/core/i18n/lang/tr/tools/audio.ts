@@ -91,4 +91,6 @@ export const dict: Dict = {
   'Detected language: {name}': 'Algılanan dil: {name}',
   'Checking saved files…': 'Kayıtlı dosyalar denetleniyor…',
   'You can also turn speech into text, with subtitles. A small model runs on this device and nothing is uploaded.': 'Konuşmayı altyazılarla birlikte metne de çevirebilirsiniz. Küçük bir model bu cihazda çalışır ve hiçbir şey yüklenmez.',
+  'Finishing…': 'Tamamlanıyor…',
+  'Silence and music can produce made-up text.': 'Sessizlik ve müzik uydurma metin üretebilir.',
 };

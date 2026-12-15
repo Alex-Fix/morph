@@ -10,7 +10,12 @@ const MIN_CUE_SECONDS = 1;
 const MERGE_GAP_SECONDS = 0.5;
 const PARAGRAPH_GAP_SECONDS = 2;
 
-const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
+const clean = (s: string) => stripSpecialTokens(s).replace(/\s+/g, ' ').trim();
+
+/** Whisper's markers such as <|0.00|> or <|endoftext|> are never text. */
+export function stripSpecialTokens(text: string): string {
+  return text.replace(/<\|[^|>]*\|>/g, '');
+}
 
 /**
  * Raw pieces to cues: text is tidied, empty pieces dropped, a missing end is filled from the next start (or the length of the
@@ -103,22 +108,25 @@ export function formatTimestamp(seconds: number, sep: ',' | '.'): string {
   return `${p(h)}:${p(m)}:${p(s)}${sep}${p(ms % 1000, 3)}`;
 }
 
-/** Text inside a cue. "-->" would end the cue in a player, and "<" starts a tag, so they are written as entities. */
-export const escapeCue = (text: string, html: boolean): string => {
-  const t = html ? text.replace(/&/g, '&amp;') : text;
-  return t.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-};
+/**
+ * Text inside a cue. VTT needs & and < escaped, and ">" too so that "-->" cannot end the cue. SRT players show
+ * entities literally, so SRT only loses the arrow itself ("-->" becomes "->"); other text is left as it is.
+ */
+export const escapeCue = (text: string, html: boolean): string =>
+  html ? text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : text.replace(/-->/g, '->');
 
-const cueBody = (s: Segment, html: boolean) => wrapLines(escapeCue(s.text, html)).join('\n');
+/** Cues are sized after escaping, because entities take room too. Cues without any length cannot be shown and are left out. */
+const subtitleCues = (segments: readonly Segment[], html: boolean): Segment[] =>
+  toCues(segments.filter((s) => s.end > s.start).map((s) => ({ ...s, text: escapeCue(s.text, html) }))).filter((c) => c.end > c.start);
+
+const cueBody = (s: Segment) => wrapLines(s.text).join('\n');
 
 export function toSrt(segments: readonly Segment[]): string {
-  const cues = toCues(segments);
-  return cues.map((s, i) => `${i + 1}\n${formatTimestamp(s.start, ',')} --> ${formatTimestamp(s.end, ',')}\n${cueBody(s, false)}\n`).join('\n');
+  return subtitleCues(segments, false).map((s, i) => `${i + 1}\n${formatTimestamp(s.start, ',')} --> ${formatTimestamp(s.end, ',')}\n${cueBody(s)}\n`).join('\n');
 }
 
 export function toVtt(segments: readonly Segment[]): string {
-  const cues = toCues(segments);
-  return `WEBVTT\n\n${cues.map((s) => `${formatTimestamp(s.start, '.')} --> ${formatTimestamp(s.end, '.')}\n${cueBody(s, true)}\n`).join('\n')}`;
+  return `WEBVTT\n\n${subtitleCues(segments, true).map((s) => `${formatTimestamp(s.start, '.')} --> ${formatTimestamp(s.end, '.')}\n${cueBody(s)}\n`).join('\n')}`;
 }
 
 /** Plain text: pieces joined by spaces, with a blank line where the speaker paused for a while. */
@@ -136,4 +144,34 @@ export function transcriptName(inputName: string, ext: 'txt' | 'srt' | 'vtt'): s
   const dot = inputName.lastIndexOf('.');
   const base = (dot > 0 ? inputName.slice(0, dot) : inputName).trim() || 'audio';
   return `${base}.${ext}`;
+}
+
+const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+
+/**
+ * Models sometimes loop on silence or music ("Thank you. Thank you. Thank you. ..."). A run of more than `max` repeats of the same
+ * short group of words is cut down to one occurrence, inside a piece, and more than `max` identical neighbouring pieces become one.
+ */
+export function collapseRepeats(segments: readonly Segment[], max = 4): Segment[] {
+  const shrink = (text: string): string => {
+    const w = text.split(' ');
+    for (let n = 1; n <= 6; n++) {
+      for (let i = 0; i + n * (max + 1) <= w.length; i++) {
+        let reps = 1;
+        while (i + (reps + 1) * n <= w.length && norm(w.slice(i, i + n).join(' ')) === norm(w.slice(i + reps * n, i + (reps + 1) * n).join(' ')) && norm(w.slice(i, i + n).join(' ')) !== '') reps++;
+        if (reps > max) return shrink([...w.slice(0, i + n), ...w.slice(i + reps * n)].join(' '));
+      }
+    }
+    return text;
+  };
+  const shrunk = segments.map((s) => ({ ...s, text: shrink(s.text) }));
+  const out: Segment[] = [];
+  for (let i = 0; i < shrunk.length; ) {
+    let j = i + 1;
+    while (j < shrunk.length && norm(shrunk[j].text) === norm(shrunk[i].text) && norm(shrunk[i].text) !== '') j++;
+    if (j - i > max) out.push({ ...shrunk[i], end: Math.max(...shrunk.slice(i, j).map((x) => x.end)) });
+    else out.push(...shrunk.slice(i, j));
+    i = j;
+  }
+  return out;
 }

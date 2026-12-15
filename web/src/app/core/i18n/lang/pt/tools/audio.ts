@@ -91,4 +91,6 @@ export const dict: Dict = {
   'Detected language: {name}': 'Idioma detetado: {name}',
   'Checking saved files…': 'A verificar os ficheiros guardados…',
   'You can also turn speech into text, with subtitles. A small model runs on this device and nothing is uploaded.': 'Também pode converter fala em texto, com legendas. Um modelo pequeno corre neste dispositivo e nada é enviado.',
+  'Finishing…': 'A concluir…',
+  'Silence and music can produce made-up text.': 'Silêncio e música podem gerar texto inventado.',
 };

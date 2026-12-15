@@ -1,11 +1,13 @@
-import { Injectable, inject } from '@angular/core';
+import { InjectionToken, Injectable, inject } from '@angular/core';
 import { SpeechModel, MODELS_URL, SPEECH_CACHE } from '../../core/speech/speech-models';
 import { StatsService } from '../../core/stats/stats.service';
 import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { inputExtOf } from './audio-format';
 import { decodeForSpeech } from './stt-decode';
 import { ORT_MJS_URL, ORT_WASM_URL } from './stt-assets';
-import { SttEvent, SttResult, SttTask, isSttEvent } from './stt-protocol';
+import { SttEvent, SttOutput, SttTask, isSttEvent } from './stt-protocol';
+import { WHISPER_RATE } from './stt-audio';
+import { allSilent, silentBlocks } from './stt-silence';
 import { STT_RUNNER } from './stt-runner';
 
 export interface TranscribeRequest {
@@ -23,25 +25,36 @@ export interface TranscribeOptions {
   onProgress: (fraction: number) => void;
 }
 
+/** Reads and prepares the sound. A token so that tests can supply sound without a browser decoder. */
+export const STT_DECODE = new InjectionToken<typeof decodeForSpeech>('STT_DECODE', { factory: () => decodeForSpeech });
+
 @Injectable()
 export class SttToolService {
+  private readonly decode = inject(STT_DECODE);
   private readonly runner = inject(STT_RUNNER);
   private readonly stats = inject(StatsService);
 
   /** Only the extension, the model id and the byte size are reported: no names, no text, no language. */
-  async transcribe(r: TranscribeRequest, o: TranscribeOptions): Promise<SttResult> {
+  async transcribe(r: TranscribeRequest, o: TranscribeOptions): Promise<SttOutput> {
     const inputExt = inputExtOf(r.file.name);
     const report = { tool: 'audio', converter: `transcribe-${r.model.id}`, inputExt, outputExt: 'txt', sizeBytes: r.file.size };
     try {
       o.onStage('reading');
-      const samples = await decodeForSpeech(r.file, r.start, r.end);
+      const samples = await this.decode(r.file, r.start, r.end, o.signal);
       if (o.signal.aborted) throw new ToolAbortedError();
+      const seconds = samples.length / WHISPER_RATE;
+      const silent = silentBlocks(samples);
+      if (allSilent(silent)) {
+        // Nothing but silence: the model would only make text up, so it is not even started.
+        void this.stats.record(report);
+        return { text: '', chunks: [], seconds, silent };
+      }
       const result = await this.runner.run(
         { samples, folder: r.model.folder, language: r.language, task: r.task, modelsPath: MODELS_URL, ortMjs: ORT_MJS_URL, ortWasm: ORT_WASM_URL, cacheName: SPEECH_CACHE },
         { signal: o.signal, onProgress: o.onProgress, transfer: [samples.buffer], onEvent: (e) => { if (isSttEvent(e)) { if (e.type === 'stage') o.onStage(e.stage); o.onEvent(e); } } },
       );
       void this.stats.record(report);
-      return result;
+      return { ...result, seconds, silent };
     } catch (error) {
       if (!(error instanceof ToolAbortedError)) void this.stats.record({ ...report, error });
       throw error;

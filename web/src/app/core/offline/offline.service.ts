@@ -1,5 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { SPEECH_CACHE } from '../speech/speech-models';
+import { SpeechModelService } from '../speech/speech-model.service';
 import { Blocker, Connection, HeavyList, blocker, isEngineCache, isSwCache, parseHeavyList } from './offline';
 
 export type OfflineState = 'idle' | 'working' | 'done' | 'error';
@@ -7,6 +9,7 @@ export type OfflineState = 'idle' | 'working' | 'done' | 'error';
 @Injectable({ providedIn: 'root' })
 export class OfflineService {
   private readonly win = inject(DOCUMENT).defaultView!;
+  private readonly speech = inject(SpeechModelService);
   private list: HeavyList = { files: [], bytes: 0 };
 
   readonly online = signal(this.win.navigator.onLine);
@@ -110,6 +113,8 @@ export class OfflineService {
       }
       const names = (await this.win.caches.keys()).filter((n) => isSwCache(n) && (scope === 'all' || isEngineCache(n)));
       await Promise.all(names.map((n) => this.win.caches.delete(n)));
+      // "Everything" includes the saved speech models; removing just the engines leaves them.
+      if (scope === 'all') { await this.win.caches.delete(SPEECH_CACHE); await this.speech.refresh(); }
       this.state.set('idle');
       this.message.set(scope === 'all' ? 'Offline data removed. Morph saves itself again the next time you open it online.' : 'The video and audio engine was removed from this device.');
     } catch {

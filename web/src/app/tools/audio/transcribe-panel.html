@@ -66,18 +66,19 @@
       <p class="hint">{{ i18n.t('You are offline. This works if the speech engine was saved while you were online.') }}</p>
     }
     <p class="hint">{{ i18n.t('It runs in this tab on your device, using the processor, so keep the tab open. The first start is slower because the model has to load. Accuracy depends on the language, the recording quality and background noise, so check the text before you rely on it. Nothing is uploaded.') }}</p>
+    <p class="hint">{{ i18n.t('Silence and music can produce made-up text.') }}</p>
   </section>
 
   @if (busy()) {
     <section>
       <p id="tp-progress" tabindex="-1" role="status">
         {{ i18n.t(stage()) }}
-        @if (running() && chunk().total > 0) { <span class="num">{{ i18n.t('Part {done} of {total}', { done: chunk().done + 1 > chunk().total ? chunk().total : chunk().done + 1, total: chunk().total }) }}</span> }
+        @if (running() && chunk().total > 0) { <span class="num">{{ i18n.t('Part {done} of {total}', { done: chunk().window, total: chunk().total }) }}</span> }
       </p>
       <progress max="100" [value]="runPct()" [attr.aria-label]="i18n.t('Transcribing…')"></progress>
       @if (detected(); as d) { <p class="hint">{{ i18n.t('Detected language: {name}', { name: d }) }}</p> }
       @if (speed(); as sp) {
-        <p class="hint num">{{ i18n.t('Speed so far: {factor}× real time.', { factor: sp.factor }) }} @if (sp.left) { {{ i18n.t('About {time} left.', { time: sp.left }) }} }</p>
+        <p class="hint num">{{ i18n.t('Speed so far: {factor}× real time.', { factor: sp.factor }) }} @if (sp.left) { {{ i18n.t('About {time} left.', { time: sp.left }) }} } @else if (sp.finishing) { {{ i18n.t('Finishing…') }} }</p>
       }
       @if (partial()) { <p class="live" lang="und" dir="auto">{{ partial() }}</p> }
       <div class="controls"><button type="button" class="btn" (click)="cancel()">{{ i18n.t('Cancel') }}</button></div>

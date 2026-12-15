@@ -7,7 +7,7 @@ export type SttErrorKind = 'not-installed' | 'oom' | 'engine' | 'unsupported' | 
 export function classifyWorkerError(e: unknown): SttErrorKind {
   const text = `${e instanceof Error ? e.name : ''} ${e instanceof Error ? e.message : String(e)}`.toLowerCase();
   if (/not found locally|modelfilenotfound|\b404\b|could not locate file|unable to load from local path|allowremotemodels/.test(text)) return 'not-installed';
-  if (/out of memory|allocation failed|array buffer allocation|invalid typed array length|memory access out of bounds|rangeerror|oom|bad_alloc|\bmemory\b/.test(text)) return 'oom';
+  if (/out of memory|allocation failed|array buffer allocation|invalid typed array length|memory access out of bounds|rangeerror|\boom\b|bad_alloc|\bmemory\b/.test(text)) return 'oom';
   if (/webassembly|wasm|dynamically imported module|failed to fetch|importscripts|backend/.test(text)) return 'engine';
   return 'failed';
 }

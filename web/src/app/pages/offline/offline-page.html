@@ -48,7 +48,7 @@
 <section class="card" aria-labelledby="sp">
   <h2 id="sp" tabindex="-1">{{ i18n.t('Speech models') }}</h2>
   <p>{{ i18n.t('Speech to text in the Audio tool uses a model that is saved on this device only when you download it there. The files come from this site, and your sound never leaves your device.') }}</p>
-  <ul class="tools">
+  <ul class="speech">
     @for (m of speech.models; track m.id) {
       <li>
         <span>{{ i18n.t(m.name) }} <span class="tag num">· {{ size(m.bytes) }}</span></span>

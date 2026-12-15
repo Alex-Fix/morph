@@ -19,9 +19,17 @@ describe('speech model catalog', () => {
   });
   it('builds absolute urls under /models/ on our own origin', () => {
     const m = modelById('base')!;
-    expect(modelFileUrl(m, 'config.json')).toBe('/models/whisper-base/config.json');
-    for (const x of SPEECH_MODELS) for (const f of x.files) expect(modelFileUrl(x, f.path)).toMatch(/^\/models\/whisper-(tiny|base)\/[\w./-]+$/);
+    expect(modelFileUrl(m, 'config.json')).toBe('/models/whisper-base-64da572/config.json');
+    for (const x of SPEECH_MODELS) for (const f of x.files) expect(modelFileUrl(x, f.path)).toMatch(/^\/models\/whisper-(tiny|base)-[0-9a-f]{7}\/[\w./-]+$/);
     expect(modelById('large')).toBeUndefined();
+  });
+  it('puts the pinned revision in each folder name, matching fetch-models.sh', () => {
+    const script = fs.readFileSync('../deploy/fetch-models.sh', 'utf8') as string;
+    for (const m of SPEECH_MODELS) {
+      expect(m.folder).toMatch(/^whisper-(tiny|base)-[0-9a-f]{7}$/);
+      expect(script).toContain(`[${m.folder}]=`);
+      expect(script).toMatch(new RegExp(`\\[${m.folder}\\]=${m.folder.slice(-7)}[0-9a-f]{33}`));
+    }
   });
   it('lists exactly the files that deploy/models.sha256 lists', () => {
     const listed = (fs.readFileSync('../deploy/models.sha256', 'utf8') as string).split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.trim().split(/\s+/)[1]).sort();

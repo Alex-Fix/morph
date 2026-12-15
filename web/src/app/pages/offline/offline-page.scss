@@ -19,3 +19,8 @@ header p { margin: 0; font-size: 15px; color: var(--muted); }
 .tag.ok::before { content: '✓ '; }
 a { color: var(--link); }
 .btn.danger { color: var(--danger, #c62d3b); }
+.speech { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.speech li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-height: 44px; padding: 4px 0; border-bottom: 1px solid var(--hairline); }
+.speech li > span:first-child { flex: 1 1 100%; }
+.speech .actions { align-items: center; flex-wrap: nowrap; }
+.speech .tag.ok { background: none; padding: 0; }

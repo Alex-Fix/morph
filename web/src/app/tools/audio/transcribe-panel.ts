@@ -7,9 +7,12 @@ import { OfflineService } from '../../core/offline/offline.service';
 import { SpeechModelService } from '../../core/speech/speech-model.service';
 import { SPEECH_MODELS, SpeechModelId, failureText, modelById } from '../../core/speech/speech-models';
 import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
-import { estimateRemaining, formatSpan, speedFactor } from './stt-audio';
+import { formatSpan } from './stt-audio';
+import { processingSpeed, secondsLeft } from './stt-progress';
+import { collapseRepeats } from './stt-format';
+import { dropInSilence } from './stt-silence';
 import { engineSupport, sttErrorText } from './stt-errors';
-import { Segment, toPlainText, toSegments, toSrt, toVtt, transcriptName } from './stt-format';
+import { Segment, stripSpecialTokens, toPlainText, toSegments, toSrt, toVtt, transcriptName } from './stt-format';
 import { AUTO_LANGUAGE, SPOKEN_LANGUAGES, languageForJob, languageName } from './stt-languages';
 import { SttEvent, SttTask } from './stt-protocol';
 import { SttToolService } from './stt-tool.service';
@@ -52,7 +55,7 @@ export class TranscribePanel {
   protected readonly task = signal<SttTask>('transcribe');
   protected readonly phase = signal<Phase>('idle');
   protected readonly fraction = signal(0);
-  protected readonly chunk = signal({ done: 0, total: 0, elapsedMs: 0 });
+  protected readonly chunk = signal({ window: 1, total: 0, fraction: 0, elapsedMs: 0, seconds: 0 });
   protected readonly partial = signal('');
   protected readonly detected = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -71,13 +74,12 @@ export class TranscribePanel {
   protected readonly runPct = computed(() => Math.round(this.fraction() * 100));
   protected readonly running = computed(() => this.phase() === 'running');
   protected readonly stage = computed(() => ({ idle: '', reading: 'Reading the sound…', loading: 'Loading the speech model…', running: 'Transcribing…' })[this.phase()]);
+  /** Speed and time left, only once there is enough to go on. `finishing` replaces "0 seconds left", which would be a lie until the result is there. */
   protected readonly speed = computed(() => {
     const c = this.chunk();
-    if (c.done < 1) return null;
-    // Each window after the first adds 20 s of new sound (30 s windows overlap by 5 s on each side).
-    const sound = c.done === 1 ? 30 : 30 + (c.done - 1) * 20;
-    const left = estimateRemaining(c.done, c.total, c.elapsedMs);
-    return { factor: Math.round(speedFactor(sound, c.elapsedMs) * 10) / 10, left: left === null ? '' : formatSpan(left) };
+    if (c.fraction <= 0 || c.seconds <= 0) return null;
+    const left = secondsLeft(c.fraction, c.elapsedMs);
+    return { factor: processingSpeed(c.fraction, c.seconds, c.elapsedMs), left: left === null || left === 0 ? '' : formatSpan(left), finishing: left === 0 };
   });
   private abort?: AbortController;
 
@@ -98,9 +100,10 @@ export class TranscribePanel {
 
   protected async download(force = false) {
     await this.models.download(this.modelId(), force);
-    this.focus(this.ready() ? 'tp-start' : 'tp-model-status');
+    // The button for the next step: Start when the model is ready; otherwise Download or Try again, which is where a cancel or a failure leaves things.
+    this.focus(this.ready() ? 'tp-start' : 'tp-download');
   }
-  protected cancelDownload() { this.models.cancel(this.modelId()); this.focus('tp-download'); }
+  protected cancelDownload() { this.models.cancel(this.modelId()); }
   protected async removeModel() {
     await this.models.remove(this.modelId());
     this.focus('tp-download');
@@ -116,7 +119,7 @@ export class TranscribePanel {
     this.partial.set('');
     this.detected.set(null);
     this.fraction.set(0);
-    this.chunk.set({ done: 0, total: 0, elapsedMs: 0 });
+    this.chunk.set({ window: 1, total: 0, fraction: 0, elapsedMs: 0, seconds: 0 });
     this.phase.set('reading');
     this.focus('tp-progress');
     const start = this.start();
@@ -132,8 +135,9 @@ export class TranscribePanel {
           onEvent: (e) => this.onEvent(e),
         },
       );
-      const segments = toSegments(r.chunks, start ?? 0);
-      const text = segments.length ? toPlainText(segments) : r.text.trim();
+      // Text over silence and endless loops are the model making things up; both are removed before anything is shown or saved.
+      const segments = collapseRepeats(dropInSilence(toSegments(r.chunks, start ?? 0, (start ?? 0) + r.seconds), r.silent, start ?? 0));
+      const text = segments.length ? toPlainText(segments) : r.chunks.length || r.silent.every(Boolean) ? '' : stripSpecialTokens(r.text).trim();
       if (!text) { this.error.set('No speech was found in this part. Check the language, or choose a part with speech.'); }
       else {
         const srt = toSrt(segments);
@@ -152,10 +156,10 @@ export class TranscribePanel {
   }
 
   private onEvent(e: SttEvent) {
-    if (e.type === 'stage') this.chunk.update((c) => ({ ...c, total: e.total }));
+    if (e.type === 'stage') this.chunk.update((c) => ({ ...c, total: e.total, seconds: e.seconds }));
     else if (e.type === 'language') this.detected.set(languageName(e.code));
     else if (e.type === 'partial') this.partial.set(e.text);
-    else if (e.type === 'chunk') this.chunk.set({ done: e.done, total: e.total, elapsedMs: e.elapsedMs });
+    else if (e.type === 'chunk') this.chunk.update((c) => ({ ...c, window: e.window, total: e.total, fraction: e.fraction, elapsedMs: e.elapsedMs }));
   }
 
   private makeDownloads(name: string, text: string, srt: string, vtt: string) {

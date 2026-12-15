@@ -3,13 +3,14 @@ import { ToolError } from '../../core/tool-runner/tool-runner';
 import { serveTool } from '../../core/tool-runner/worker-host';
 import { WHISPER_RATE, expectedChunks } from './stt-audio';
 import { classifyWorkerError } from './stt-errors';
-import { RawChunk } from './stt-format';
+import { RawChunk, stripSpecialTokens } from './stt-format';
+import { ProgressTracker, passAdvance, shownFraction } from './stt-progress';
 import { SttEvent, SttJob, SttResult } from './stt-protocol';
 
 interface TensorLike { data: ArrayLike<number> }
 interface Model {
   (inputs: Record<string, unknown>): Promise<{ logits: TensorLike }>;
-  generation_config?: { decoder_start_token_id?: number; lang_to_id?: Record<string, number> };
+  generation_config?: { decoder_start_token_id?: number; lang_to_id?: Record<string, number>; no_timestamps_token_id?: number; eos_token_id?: number | number[] };
 }
 type Transcriber = ((audio: Float32Array, options: Record<string, unknown>) => Promise<{ text: string; chunks?: RawChunk[] }>) & {
   tokenizer: { decode(ids: bigint[], o: object): string };
@@ -69,32 +70,37 @@ serveTool<SttJob, SttResult>(async (job, progress, emit) => {
   const seconds = job.samples.length / WHISPER_RATE;
   const total = expectedChunks(seconds);
   try {
-    post({ type: 'stage', stage: 'loading', total });
+    post({ type: 'stage', stage: 'loading', total, seconds });
     const l = await load(job);
     const transcriber = l.transcriber;
-    post({ type: 'stage', stage: 'running', total });
+    post({ type: 'stage', stage: 'running', total, seconds });
     let language = job.language;
     if (!language) {
       language = await detectLanguage(l, job.samples).catch(() => null);
       if (language) post({ type: 'language', code: language });
     }
     const started = performance.now();
-    let done = 0;
-    let ids: bigint[] = [];
+    const cfg = transcriber.model.generation_config;
+    const tsBegin = (cfg?.no_timestamps_token_id ?? 50363) + 1;
+    const eos = Array.isArray(cfg?.eos_token_id) ? cfg.eos_token_id[0] : (cfg?.eos_token_id ?? null);
+    const tracker = new ProgressTracker(seconds);
+    // The library decodes each 30 s window in one or more passes and calls the streamer for every token. The first put() of a pass
+    // carries the prompt; end() closes the pass. Passes are not windows, so the position is followed through the timestamp tokens.
+    let ids: bigint[] | null = null;
     let lastText = '';
-    // The library calls the streamer for every token of every 30 s window and calls end() when a window is finished.
     const streamer = {
       put(batch: bigint[][]) {
+        if (ids === null) { ids = []; return; } // the prompt
         ids.push(...(batch[0] ?? []));
-        const text = transcriber.tokenizer.decode(ids, { skip_special_tokens: true }).trim();
-        if (text !== lastText) { lastText = text; post({ type: 'partial', chunk: done + 1, text }); }
+        const text = stripSpecialTokens(transcriber.tokenizer.decode(ids, { skip_special_tokens: true })).replace(/\s+/g, ' ').trim();
+        if (text !== lastText) { lastText = text; post({ type: 'partial', chunk: tracker.current, text }); }
       },
       end() {
-        done++;
-        ids = [];
+        tracker.pass(passAdvance((ids ?? []).map(Number), tsBegin, eos));
+        ids = null;
         lastText = '';
-        post({ type: 'chunk', done: Math.min(done, total), total, elapsedMs: performance.now() - started });
-        progress(Math.min(1, done / total));
+        post({ type: 'chunk', window: tracker.current, total: tracker.windows, fraction: tracker.fraction, elapsedMs: performance.now() - started });
+        progress(shownFraction(tracker.fraction));
       },
     };
     const out = await transcriber(job.samples, {

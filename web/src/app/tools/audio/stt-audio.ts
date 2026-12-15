@@ -6,7 +6,10 @@ export const STRIDE_SECONDS = 5;
 export const MAX_SECONDS = 2 * 3600;
 /** The sound is decoded in this tab before it is handed to the worker; this is the most memory that may take. */
 export const MAX_DECODED_BYTES = 1024 * 1024 * 1024;
-export const MAX_FILE_BYTES = 1024 * 1024 * 1024;
+/** Files are read whole into memory before decoding, so they are capped much lower than the decoded sound. */
+export const MAX_FILE_BYTES = 300 * 1024 * 1024;
+/** When the browser cannot tell the length, only smaller files are tried. */
+export const MAX_UNKNOWN_LENGTH_BYTES = 100 * 1024 * 1024;
 
 export class SttInputError extends Error {
   constructor(readonly kind: 'too-long' | 'too-large' | 'empty', message: string) { super(message); this.name = 'SttInputError'; }
@@ -83,6 +86,7 @@ export const decodedBytes = (seconds: number, channels: number, rate: number): n
 export function checkInput(fileBytes: number, durationSeconds: number | null): void {
   if (fileBytes <= 0) throw new SttInputError('empty', 'This file is empty.');
   if (fileBytes > MAX_FILE_BYTES) throw new SttInputError('too-large', 'This file is too large to transcribe in the browser. Cut it into parts shorter than 2 hours first.');
+  if (durationSeconds === null && fileBytes > MAX_UNKNOWN_LENGTH_BYTES) throw new SttInputError('too-large', 'This file is too large to transcribe in the browser. Cut it into parts shorter than 2 hours first.');
   // Decoded sound is held at 16 kHz in up to two channels while it is converted.
   if (durationSeconds !== null && (durationSeconds > MAX_SECONDS || decodedBytes(durationSeconds, 2, WHISPER_RATE) > MAX_DECODED_BYTES))
     throw new SttInputError('too-long', 'This sound is longer than 2 hours. Select a shorter part (or cut the file) and try again.');
@@ -110,3 +114,10 @@ export function formatSpan(seconds: number): string {
 
 /** How many times faster than real time the work runs, from sound seconds done and the time spent. */
 export const speedFactor = (soundSeconds: number, elapsedMs: number): number => (elapsedMs > 0 ? soundSeconds / (elapsedMs / 1000) : 0);
+
+/** Checks a decoded buffer (its length in frames, channels and rate) before it is mixed down, so a huge one is refused early. */
+export function checkDecoded(frames: number, channels: number, rate: number): void {
+  const seconds = frames / rate;
+  if (seconds > MAX_SECONDS || frames * channels * 4 > MAX_DECODED_BYTES)
+    throw new SttInputError('too-long', 'This sound is longer than 2 hours. Select a shorter part (or cut the file) and try again.');
+}
