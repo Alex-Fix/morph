@@ -32,7 +32,7 @@ const ACTIONS: readonly PaletteItem[] = [
 ];
 
 /** Words people type that the tool's name and description do not contain. */
-const ALIASES: Record<string, string> = {
+export const ALIASES: Record<string, string> = {
   text: 'regex regexp glob diff compare unicode slug lorem ipsum test data word count readability',
   json: 'prettify minify validate format',
   time: 'cron unix timestamp epoch timezone',
@@ -48,6 +48,22 @@ const ALIASES: Record<string, string> = {
   audio: 'mp3 wav ogg ffmpeg',
   markdown: 'md editor html',
   utils: 'units calculator percent',
+  query: 'jq jsonpath filter extract select',
+  curl: 'http request fetch axios python go httpie postman api',
+  datauri: 'base64 inline image embed css html',
+  openapi: 'swagger api spec endpoints rest yaml',
+  yaml: 'yml convert config kubernetes',
+  data: 'toml xml csv json yaml convert transform',
+  color: 'hex rgb hsl oklch contrast wcag accessibility palette',
+  crypto: 'certificate csr x509 pem checksum encrypt password aes public key ssl tls',
+  csv: 'excel spreadsheet table sort',
+  pdf: 'merge split pages combine extract',
+  svg: 'vector optimize compress icon',
+  imgedit: 'crop rotate flip favicon icon compare',
+  gen: 'jwt mock fake data cron builder',
+  topdf: 'print markdown text document',
+  docs: 'word docx html convert',
+  batch: 'zip many bulk images',
 };
 
 /** Every ready tool, the pages, and the actions. */
