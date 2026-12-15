@@ -147,4 +147,5 @@ export const shell: Dict = {
   'JSON query': 'JSON-Abfrage',
   'curl converter': 'curl-Konverter',
   'Base64 image (data URI)': 'Base64-Bild (Data-URI)',
+  'OpenAPI viewer': 'OpenAPI-Viewer',
 };

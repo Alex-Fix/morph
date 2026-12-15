@@ -136,6 +136,10 @@
      "name": "Base64 görsel (data URI)",
      "description": "Bir görseli HTML ve CSS parçacıklarıyla Base64 data URI’ye dönüştürün ya da resmi görmek ve kaydetmek için bir data URI yapıştırın."
     },
+    "openapi": {
+     "name": "OpenAPI görüntüleyici",
+     "description": "Bir OpenAPI veya Swagger belgesine (JSON ya da YAML) göz atın: uç noktalar, parametreler, istek ve yanıt gövdeleri, şemalar ve curl örnekleri. Hiçbir şey getirilmez."
+    },
     "yaml": {
       "name": "YAML ⇄ JSON",
       "description": "YAML'yi JSON'a ve geri çevirin; hatalar satırı net biçimde gösterir."
