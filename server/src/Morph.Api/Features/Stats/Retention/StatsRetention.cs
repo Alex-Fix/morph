@@ -24,16 +24,25 @@ public sealed record RetentionOptions(int Months, TimeSpan Interval)
 }
 
 /// <summary>Deletes stats events older than the retention period, once at start-up and then on a schedule.</summary>
-public sealed class StatsRetentionService(
+public sealed partial class StatsRetentionService(
     IStatsRepository repository, RetentionOptions options, TimeProvider time, ILogger<StatsRetentionService> log) : BackgroundService
 {
+    [LoggerMessage(Level = LogLevel.Information, Message = "Stats retention: deleted {Count} events older than {Months} months")]
+    private partial void LogDeleted(int count, int months);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Stats retention is off (Retention:Months = 0): events are kept forever")]
+    private partial void LogOff();
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Stats retention pass failed; will retry at the next interval")]
+    private partial void LogFailed(Exception e);
+
     /// <summary>One cleanup pass. Returns the number of events deleted. Only the count is logged.</summary>
     public async Task<int> RunOnceAsync(CancellationToken ct)
     {
         var cutoff = options.Cutoff(time.GetUtcNow());
         if (cutoff is null) return 0;
         var deleted = await repository.DeleteReceivedBeforeAsync(cutoff.Value, ct);
-        if (deleted > 0) log.LogInformation("Stats retention: deleted {Count} events older than {Months} months", deleted, options.Months);
+        if (deleted > 0) LogDeleted(deleted, options.Months);
         return deleted;
     }
 
@@ -41,7 +50,7 @@ public sealed class StatsRetentionService(
     {
         if (options.Months == 0)
         {
-            log.LogWarning("Stats retention is off (Retention:Months = 0): events are kept forever");
+            LogOff();
             return;
         }
         try
@@ -53,7 +62,7 @@ public sealed class StatsRetentionService(
                 try { await RunOnceAsync(stoppingToken); }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
-                    log.LogError(e, "Stats retention pass failed; will retry at the next interval");
+                    LogFailed(e);
                 }
             } while (await timer.WaitForNextTickAsync(stoppingToken));
         }

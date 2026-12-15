@@ -33,7 +33,7 @@ public class FeedbackEndpointTests
         {
             b.UseSetting("Database:AutoMigrate", "false");
             b.UseSetting("Retention:Months", "0");
-            b.UseSetting("RateLimit:FeedbackPerHour", perHour.ToString());
+            b.UseSetting("RateLimit:FeedbackPerHour", perHour.ToString(System.Globalization.CultureInfo.InvariantCulture));
             b.ConfigureServices(s =>
             {
                 s.AddSingleton<IFeedbackRepository>(repo);

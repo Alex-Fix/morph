@@ -31,8 +31,8 @@ public class IngestEndpointTests
         {
             b.UseSetting("Database:AutoMigrate", "false");
             b.UseSetting("Retention:Months", "0");
-            b.UseSetting("Health:CacheSeconds", healthCacheSeconds.ToString());
-            b.UseSetting("RateLimit:PermitsPerMinute", permits.ToString());
+            b.UseSetting("Health:CacheSeconds", healthCacheSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            b.UseSetting("RateLimit:PermitsPerMinute", permits.ToString(System.Globalization.CultureInfo.InvariantCulture));
             b.ConfigureServices(s =>
             {
                 s.AddSingleton<IStatsRepository>(repo);
