@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countDone, isDone, parseDone, RECIPES, STEPS, toggleDone } from './guide';
+import { countDone, detectDevice, INSTALL_GUIDES, isDone, parseDone, RECIPES, STEPS, toggleDone } from './guide';
 import { TOOLS } from '../../core/tools/tool-registry';
 
 const none = { tour: false, favorite: false, theme: false, offline: false, installed: false };
@@ -37,5 +37,32 @@ describe('guide progress', () => {
     const find = STEPS.find((s) => s.id === 'find')!;
     expect(isDone(find, [], { tour: true, favorite: true, theme: true, offline: true, installed: true })).toBe(false);
     expect(isDone(STEPS.find((s) => s.id === 'favorite')!, [], { ...none, favorite: true })).toBe(true);
+  });
+});
+
+describe('detectDevice', () => {
+  const ua = {
+    chrome: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36',
+    edge: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36 Edg/130.0',
+    android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36',
+    samsung: 'Mozilla/5.0 (Linux; Android 14; SM-S911B) AppleWebKit/537.36 SamsungBrowser/25.0 Chrome/121.0 Mobile Safari/537.36',
+    ios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1',
+    mac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.5 Safari/605.1.15',
+    firefox: 'Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0',
+  };
+  it('recognises the common browsers', () => {
+    expect(detectDevice(ua.chrome)).toBe('chrome');
+    expect(detectDevice(ua.edge)).toBe('edge');
+    expect(detectDevice(ua.android)).toBe('android');
+    expect(detectDevice(ua.samsung)).toBe('samsung');
+    expect(detectDevice(ua.ios)).toBe('ios');
+    expect(detectDevice(ua.mac)).toBe('safari-mac');
+    expect(detectDevice(ua.firefox)).toBe('firefox');
+  });
+  it('treats an iPad that reports as a Mac as iOS', () => {
+    expect(detectDevice(ua.mac, 5)).toBe('ios');
+  });
+  it('has a guide with steps for every device', () => {
+    for (const g of INSTALL_GUIDES) expect(g.steps.length).toBeGreaterThanOrEqual(3);
   });
 });

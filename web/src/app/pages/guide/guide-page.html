@@ -39,6 +39,21 @@
         }
         @case ('install') {
           <p class="status">{{ auto().installed ? i18n.t('You are running the installed app.') : i18n.t('You are using Morph in a browser tab.') }}</p>
+          @if (canInstall()) { <p><button type="button" class="btn" (click)="install()">{{ i18n.t('Install Morph') }}</button></p> }
+          <p class="status" role="status">{{ auto().offline ? i18n.t('Ready: this device has saved Morph for offline use.') : i18n.t('Not ready yet. Keep this page open for a few seconds, or reload once, so Morph can save itself.') }}</p>
+          <div class="devices">
+            @for (g of orderedGuides; track g.id) {
+              <details [open]="g.id === myDevice">
+                <summary>{{ i18n.t(g.name) }} @if (g.id === myDevice) { <span class="you">{{ i18n.t('your browser') }}</span> }</summary>
+                <ol>@for (st of g.steps; track $index) { <li>{{ i18n.t(st) }}</li> }</ol>
+              </details>
+            }
+          </div>
+          <ul class="extras">
+            <li>{{ i18n.t(extras.update) }}</li>
+            <li>{{ i18n.t(extras.offline) }}</li>
+            <li>{{ i18n.t(extras.uninstall) }}</li>
+          </ul>
         }
       }
 

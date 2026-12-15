@@ -10,7 +10,7 @@ import { TourService } from '../../core/tour/tour.service';
 import { ThemeSwitch } from '../../core/theme/theme-switch';
 import { ToolPrefs } from '../../core/tools/tool-prefs';
 import { formatJson } from '../../tools/json/json-format';
-import { AutoState, countDone, GUIDE_KEY, GuideStep, isDone, parseDone, RECIPES, STEPS, toggleDone } from './guide';
+import { AutoState, countDone, GUIDE_KEY, GuideStep, isDone, parseDone, RECIPES, STEPS, toggleDone, INSTALL_EXTRAS, INSTALL_GUIDES, detectDevice } from './guide';
 
 const SAMPLE = '{"name":"Morph","private":true,"tools":["json","pdf","image"],"nested":{"a":1,"b":[1,2,3]}}';
 
@@ -33,6 +33,12 @@ export class GuidePage {
   protected readonly recipes = RECIPES;
   private readonly done = signal<string[]>(this.load());
   private readonly offlineReady = signal(!!this.win?.navigator.serviceWorker?.controller);
+  private readonly prompt = signal<{ prompt: () => Promise<unknown> } | null>(null);
+  protected readonly canInstall = computed(() => !!this.prompt() && !this.installed());
+  protected readonly guides = INSTALL_GUIDES;
+  protected readonly extras = INSTALL_EXTRAS;
+  protected readonly myDevice = detectDevice(this.win?.navigator.userAgent ?? '', this.win?.navigator.maxTouchPoints ?? 0);
+  protected readonly orderedGuides = [...INSTALL_GUIDES].sort((a, b) => Number(b.id === this.myDevice) - Number(a.id === this.myDevice));
   private readonly installed = signal(!!this.win?.matchMedia?.('(display-mode: standalone)').matches);
 
   protected readonly auto = computed<AutoState>(() => ({
@@ -46,11 +52,26 @@ export class GuidePage {
   protected readonly total = STEPS.length;
   protected readonly allDone = computed(() => this.count() === this.total);
 
+  protected async install() {
+    const p = this.prompt();
+    if (!p) return;
+    this.prompt.set(null);
+    try { await p.prompt(); } catch { /* the user closed it or the browser refused */ }
+  }
+
   protected readonly jsonIn = signal(SAMPLE);
   protected readonly jsonOut = signal('');
   protected readonly jsonError = signal<string | null>(null);
 
   constructor() {
+    const w = this.win;
+    if (w) {
+      const onPrompt = (e: Event) => { e.preventDefault(); this.prompt.set(e as unknown as { prompt: () => Promise<unknown> }); };
+      const onInstalled = () => { this.installed.set(true); this.prompt.set(null); };
+      w.addEventListener('beforeinstallprompt', onPrompt);
+      w.addEventListener('appinstalled', onInstalled);
+      inject(DestroyRef).onDestroy(() => { w.removeEventListener('beforeinstallprompt', onPrompt); w.removeEventListener('appinstalled', onInstalled); });
+    }
     const sw = this.win?.navigator.serviceWorker;
     if (sw) {
       const onChange = () => this.offlineReady.set(!!sw.controller);
