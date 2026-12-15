@@ -6,6 +6,7 @@ import { SendTo } from '../../shared/send-to';
 import { Handoff } from '../../core/handoff/handoff';
 import { HashToolService } from './hash-tool.service';
 import { CodecDirection, HASH_ALGORITHMS, HashAlgorithm, HashMode, parseJwt, ParsedJwt, transform, utf8 } from './hash-format';
+import { I18n } from '../../core/i18n/i18n.service';
 import { extensionOf } from '../../core/stats/sanitize';
 
 @Component({
@@ -19,6 +20,7 @@ import { extensionOf } from '../../core/stats/sanitize';
 export class HashPage {
   private readonly tool = inject(HashToolService);
   private readonly handoff = inject(Handoff);
+  protected readonly i18n = inject(I18n);
 
   protected readonly algorithms = HASH_ALGORITHMS;
   protected readonly mode = signal<HashMode>('hash');
@@ -90,7 +92,7 @@ export class HashPage {
   }
 
   protected when(d: Date) {
-    return Number.isNaN(d.getTime()) ? 'out of range' : d.toLocaleString();
+    return Number.isNaN(d.getTime()) ? this.i18n.t('out of range') : d.toLocaleString();
   }
 
   protected clearFile() {

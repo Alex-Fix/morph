@@ -4,6 +4,7 @@ import { StatsService } from '../../core/stats/stats.service';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { ASPECTS, Aspect, EditError, HTML_SNIPPET, ICON_SIZES, ICO_SIZES, Rect, Transform, baseName, buildIco, centeredCrop, clampRect, turnedSize } from './edit';
 import { Source, cropped, decode, squareIcon, toBlob, transformed } from './canvas';
+import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 
 type Mode = 'edit' | 'icons' | 'compare';
@@ -21,6 +22,8 @@ interface Item { url: string; name: string; label: string }
   styleUrl: './imgedit-page.scss',
 })
 export class ImgeditPage {
+  protected readonly i18n = inject(I18n);
+  protected readonly headTag = '<head>';
   private readonly stats = inject(StatsService);
   private urls: string[] = [];
   private src: Source | null = null;

@@ -1,96 +1,96 @@
 <header class="head">
-  <h1>Time &amp; cron</h1>
+  <h1>{{ i18n.t('Time & cron') }}</h1>
   <div class="controls">
-    <div class="segmented" role="group" aria-label="Mode">
-      <button type="button" [attr.aria-pressed]="mode() === 'time'" (click)="mode.set('time')">Timestamp</button>
-      <button type="button" [attr.aria-pressed]="mode() === 'zones'" (click)="mode.set('zones')">Time zones</button>
+    <div class="segmented" role="group" [attr.aria-label]="i18n.t('Mode')">
+      <button type="button" [attr.aria-pressed]="mode() === 'time'" (click)="mode.set('time')">{{ i18n.t('Timestamp') }}</button>
+      <button type="button" [attr.aria-pressed]="mode() === 'zones'" (click)="mode.set('zones')">{{ i18n.t('Time zones') }}</button>
       <button type="button" [attr.aria-pressed]="mode() === 'cron'" (click)="mode.set('cron')">Cron</button>
     </div>
   </div>
 </header>
 
 @if (mode() === 'zones') {
-  <section aria-label="Input">
-    <div class="pane-head"><span>Date and time in</span>
-      <button type="button" class="btn" (click)="zoneNow()">Now</button>
+  <section [attr.aria-label]="i18n.t('Input')">
+    <div class="pane-head"><span>{{ i18n.t('Date and time in') }}</span>
+      <button type="button" class="btn" (click)="zoneNow()">{{ i18n.t('Now') }}</button>
     </div>
     <div class="controls">
-      <input type="text" aria-label="Date and time" aria-describedby="zone-format" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="zoneInput()" (ngModelChange)="zoneInput.set($event)" placeholder="2026-12-13 10:30" />
-      <select aria-label="Source time zone" (change)="zoneSource.set($any($event.target).value)">
+      <input type="text" [attr.aria-label]="i18n.t('Date and time')" aria-describedby="zone-format" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="zoneInput()" (ngModelChange)="zoneInput.set($event)" placeholder="2026-12-13 10:30" />
+      <select [attr.aria-label]="i18n.t('Source time zone')" (change)="zoneSource.set($any($event.target).value)">
         @for (z of zoneList; track z) { <option [value]="z" [selected]="z === zoneSource()">{{ z }}</option> }
       </select>
     </div>
   </section>
-  <p id="zone-format" class="hint">Write the time as year-month-day hours:minutes, for example 2026-12-13 10:30 (1900 to 2200).</p>
-  <section aria-label="Result">
+  <p id="zone-format" class="hint">{{ i18n.t('Write the time as year-month-day hours:minutes, for example 2026-12-13 10:30 (1900 to 2200).') }}</p>
+  <section [attr.aria-label]="i18n.t('Result')">
     @if (zoneResult().error; as e) {
-      <p class="err" role="alert">{{ e }}</p>
+      <p class="err" role="alert">{{ i18n.t(e) }}</p>
     } @else {
       @for (r of zoneResult().rows; track r.zone) {
         <div class="row">
           <span class="key">{{ r.zone }} <small>{{ r.offset }}</small></span>
-          <span class="value num">{{ r.time }} <small>{{ r.date }}@if (r.dayShift !== 0) { ({{ r.dayShift > 0 ? 'next day' : 'previous day' }}) }</small></span>
-          <button type="button" class="btn" [attr.aria-label]="'Remove ' + r.zone" (click)="removeZone(r.zone)">Remove</button>
+          <span class="value num">{{ r.time }} <small>{{ r.date }}@if (r.dayShift !== 0) { ({{ i18n.t(r.dayShift > 0 ? 'next day' : 'previous day') }}) }</small></span>
+          <button type="button" class="btn" [attr.aria-label]="i18n.t('Remove {zone}', { zone: r.zone })" (click)="removeZone(r.zone)">{{ i18n.t('Remove') }}</button>
         </div>
       }
-      @if (zoneResult().rows.length === 0) { <p class="hint">Add a time zone to see the time there.</p> }
-      @if (zoneResult().shifted) { <p class="hint">That time does not exist in {{ zoneSource() }} (the clocks skip it), so it was moved forward.</p> }
+      @if (zoneResult().rows.length === 0) { <p class="hint">{{ i18n.t('Add a time zone to see the time there.') }}</p> }
+      @if (zoneResult().shifted) { <p class="hint">{{ i18n.t('That time does not exist in {zone} (the clocks skip it), so it was moved forward.', { zone: zoneSource() }) }}</p> }
     }
     <div class="controls">
-      <label class="field">Add a time zone
+      <label class="field">{{ i18n.t('Add a time zone') }}
         <select id="add-zone" #addSel>
-          <option value="">Choose a time zone…</option>
+          <option value="">{{ i18n.t('Choose a time zone…') }}</option>
           @for (z of addable(); track z) { <option [value]="z">{{ z }}</option> }
         </select>
       </label>
-      <button type="button" class="btn" (click)="addZone(addSel.value); addSel.value = ''">Add</button>
+      <button type="button" class="btn" (click)="addZone(addSel.value); addSel.value = ''">{{ i18n.t('Add') }}</button>
     </div>
   </section>
 } @else if (mode() === 'time') {
-  <section aria-label="Input">
-    <div class="pane-head"><span>Unix timestamp or date</span>
-      <button type="button" class="btn" (click)="useNow()">Now</button>
+  <section [attr.aria-label]="i18n.t('Input')">
+    <div class="pane-head"><span>{{ i18n.t('Unix timestamp or date') }}</span>
+      <button type="button" class="btn" (click)="useNow()">{{ i18n.t('Now') }}</button>
     </div>
-    <input type="text" aria-label="Timestamp or date" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="input()" (ngModelChange)="input.set($event)" placeholder="1700000000 or 2026-12-13T10:30:00Z" />
+    <input type="text" [attr.aria-label]="i18n.t('Timestamp or date')" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="input()" (ngModelChange)="input.set($event)" placeholder="1700000000 or 2026-12-13T10:30:00Z" />
   </section>
-  <section aria-label="Result" aria-live="polite">
+  <section [attr.aria-label]="i18n.t('Result')" aria-live="polite">
     @if (instant().error; as e) {
-      <p class="err" role="alert">{{ e }}</p>
+      <p class="err" role="alert">{{ i18n.t(e) }}</p>
     } @else {
       @for (r of instant().rows; track r.label) {
         <div class="row">
-          <span class="key">{{ r.label }}</span>
+          <span class="key">{{ i18n.t(r.label) }}</span>
           <span class="value num">{{ r.value }}</span>
-          <button type="button" class="btn" [attr.aria-label]="'Copy ' + r.label" (click)="copy(r.label, r.value)">{{ copied() === r.label ? 'Copied' : 'Copy' }}</button>
+          <button type="button" class="btn" [attr.aria-label]="i18n.t('Copy {label}', { label: i18n.t(r.label) })" (click)="copy(r.label, r.value)">{{ i18n.t(copied() === r.label ? 'Copied' : 'Copy') }}</button>
         </div>
       }
-      <p class="hint">Read as {{ instant().source === 'seconds' ? 'seconds' : instant().source === 'milliseconds' ? 'milliseconds' : instant().source === 'now' ? 'the current time' : 'a date' }}. Your time zone is {{ zone }}.</p>
+      <p class="hint">{{ i18n.t(instant().source === 'seconds' ? 'Read as seconds. Your time zone is {zone}.' : instant().source === 'milliseconds' ? 'Read as milliseconds. Your time zone is {zone}.' : instant().source === 'now' ? 'Read as the current time. Your time zone is {zone}.' : 'Read as a date. Your time zone is {zone}.', { zone: zone }) }}</p>
     }
   </section>
 } @else {
-  <section aria-label="Input">
-    <div class="pane-head"><span>Cron expression (minute hour day month weekday)</span></div>
-    <input type="text" aria-label="Cron expression" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="cron()" (ngModelChange)="cron.set($event)" placeholder="*/15 9-17 * * 1-5" />
+  <section [attr.aria-label]="i18n.t('Input')">
+    <div class="pane-head"><span>{{ i18n.t('Cron expression (minute hour day month weekday)') }}</span></div>
+    <input type="text" [attr.aria-label]="i18n.t('Cron expression')" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="cron()" (ngModelChange)="cron.set($event)" placeholder="*/15 9-17 * * 1-5" />
   </section>
-  <section aria-label="Result" aria-live="polite">
+  <section [attr.aria-label]="i18n.t('Result')" aria-live="polite">
     @if (schedule().error; as e) {
-      <p class="err" role="alert">{{ e }}</p>
+      <p class="err" role="alert">{{ i18n.t(e) }}</p>
     } @else {
-      <div class="row"><span class="key">Meaning</span><span class="value">{{ schedule().text }}</span></div>
-      <div class="pane-head"><span>Next {{ schedule().runs.length }} runs</span>
-        <label class="field inline">Time zone
+      <div class="row"><span class="key">{{ i18n.t('Meaning') }}</span><span class="value">{{ schedule().text }}</span></div>
+      <div class="pane-head"><span>{{ i18n.t('Next {n} runs', { n: schedule().runs.length }) }}</span>
+        <label class="field inline">{{ i18n.t('Time zone') }}
           <select [ngModel]="cronZone()" (ngModelChange)="cronZone.set($event)" name="cronZone">@for (z of zoneList; track z) { <option [value]="z">{{ z }}</option> }</select>
         </label>
       </div>
       @for (r of schedule().runs; track r.iso) {
         <div class="row">
           <span class="value num">{{ r.label }}</span>
-          <button type="button" class="btn" [attr.aria-label]="'Copy ISO ' + r.iso" (click)="copy(r.iso, r.iso)">{{ copied() === r.iso ? 'Copied' : 'Copy ISO' }}</button>
+          <button type="button" class="btn" [attr.aria-label]="i18n.t('Copy ISO {iso}', { iso: r.iso })" (click)="copy(r.iso, r.iso)">{{ i18n.t(copied() === r.iso ? 'Copied' : 'Copy ISO') }}</button>
         </div>
       } @empty {
-        <p class="hint">This never runs in the next few years (for example 31 February).</p>
+        <p class="hint">{{ i18n.t('This never runs in the next few years (for example 31 February).') }}</p>
       }
-      <p class="hint">Standard 5-field cron. Lists (1,15), ranges (9-17), steps (*/10), month and weekday names, and @daily-style shortcuts work. When both day-of-month and weekday are set, either one matches.</p>
+      <p class="hint">{{ i18n.t('Standard 5-field cron. Lists (1,15), ranges (9-17), steps (*/10), month and weekday names, and @daily-style shortcuts work. When both day-of-month and weekday are set, either one matches.') }}</p>
     }
   </section>
 }

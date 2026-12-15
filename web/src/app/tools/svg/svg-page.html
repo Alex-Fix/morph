@@ -1,44 +1,44 @@
 <header class="head">
-  <h1>SVG optimizer</h1>
-  <label class="field inline">Decimal places
+  <h1>{{ i18n.t('SVG optimizer') }}</h1>
+  <label class="field inline">{{ i18n.t('Decimal places') }}
     <select (change)="setPrecision($any($event.target).value)">
       @for (p of [0, 1, 2, 3, 4, 5]; track p) { <option [value]="p" [selected]="p === options().precision">{{ p }}</option> }
     </select>
   </label>
 </header>
 
-<div class="options" role="group" aria-label="What to remove">
-  <label class="check"><input type="checkbox" [checked]="options().removeMetadata" (change)="set('removeMetadata', $any($event.target).checked)" /> Comments and editor data</label>
-  <label class="check" title="Untick this if other pages link to parts of the file, like logo.svg#icon"><input type="checkbox" [checked]="options().removeUnusedIds" (change)="set('removeUnusedIds', $any($event.target).checked)" /> Unused ids</label>
-  <label class="check"><input type="checkbox" [checked]="options().removeScripts" (change)="set('removeScripts', $any($event.target).checked)" /> Scripts and event handlers</label>
-  <label class="check"><input type="checkbox" [checked]="options().removeTitles" (change)="set('removeTitles', $any($event.target).checked)" /> Title and description (screen readers use them)</label>
+<div class="options" role="group" [attr.aria-label]="i18n.t('What to remove')">
+  <label class="check"><input type="checkbox" [checked]="options().removeMetadata" (change)="set('removeMetadata', $any($event.target).checked)" /> {{ i18n.t('Comments and editor data') }}</label>
+  <label class="check" [attr.title]="i18n.t('Untick this if other pages link to parts of the file, like logo.svg#icon')"><input type="checkbox" [checked]="options().removeUnusedIds" (change)="set('removeUnusedIds', $any($event.target).checked)" /> {{ i18n.t('Unused ids') }}</label>
+  <label class="check"><input type="checkbox" [checked]="options().removeScripts" (change)="set('removeScripts', $any($event.target).checked)" /> {{ i18n.t('Scripts and event handlers') }}</label>
+  <label class="check"><input type="checkbox" [checked]="options().removeTitles" (change)="set('removeTitles', $any($event.target).checked)" /> {{ i18n.t('Title and description (screen readers use them)') }}</label>
 </div>
 
 <div class="panes">
-  <section aria-label="Input">
-    <div class="pane-head"><span>SVG code</span>
-      <label class="link">Choose a file<input type="file" accept=".svg,image/svg+xml" (change)="openFile($event)" hidden /></label>
+  <section [attr.aria-label]="i18n.t('Input')">
+    <div class="pane-head"><span>{{ i18n.t('SVG code') }}</span>
+      <label class="link">{{ i18n.t('Choose a file') }}<input type="file" accept=".svg,image/svg+xml" (change)="openFile($event)" hidden /></label>
     </div>
-    <textarea aria-label="SVG code" spellcheck="false" [ngModel]="input()" (ngModelChange)="setInput($event)"></textarea>
+    <textarea [attr.aria-label]="i18n.t('SVG code')" spellcheck="false" [ngModel]="input()" (ngModelChange)="setInput($event)"></textarea>
   </section>
-  <section aria-label="Result">
-    <div class="pane-head"><span>Optimized</span>
+  <section [attr.aria-label]="i18n.t('Result')">
+    <div class="pane-head"><span>{{ i18n.t('Optimized') }}</span>
       <span class="actions">
-        <button type="button" class="btn" (click)="copy()" [disabled]="!result()">{{ copied() ? 'Copied' : 'Copy' }}</button>
-        <button type="button" class="btn primary" (click)="save()" [disabled]="!result()">Save SVG</button>
+        <button type="button" class="btn" (click)="copy()" [disabled]="!result()">{{ copied() ? i18n.t('Copied') : i18n.t('Copy') }}</button>
+        <button type="button" class="btn primary" (click)="save()" [disabled]="!result()">{{ i18n.t('Save SVG') }}</button>
       </span>
     </div>
-    <textarea aria-label="Optimized SVG code" readonly spellcheck="false" [value]="result()?.text ?? ''"></textarea>
+    <textarea [attr.aria-label]="i18n.t('Optimized SVG code')" readonly spellcheck="false" [value]="result()?.text ?? ''"></textarea>
   </section>
 </div>
 
 @if (error(); as e) {
-  <p class="err" role="alert">{{ e }}</p>
+  <p class="err" role="alert">{{ i18n.t(e) }}</p>
 } @else if (result(); as r) {
-  <p class="status" role="status"><strong class="num">{{ kb(r.inputBytes) }} → {{ kb(r.outputBytes) }}</strong> · {{ saved() }}% smaller. Done on this device; nothing is uploaded.</p>
+  <p class="status" role="status"><strong class="num">{{ kb(r.inputBytes) }} → {{ kb(r.outputBytes) }}</strong> · {{ i18n.t('{n}% smaller. Done on this device; nothing is uploaded.', { n: saved() }) }}</p>
   <div class="compare">
-    <figure><figcaption>Before</figcaption><div class="frame"><img [src]="beforeUrl()" alt="The SVG before optimizing" /></div></figure>
-    <figure><figcaption>After</figcaption><div class="frame"><img [src]="afterUrl()" alt="The SVG after optimizing" /></div></figure>
+    <figure><figcaption>{{ i18n.t('Before') }}</figcaption><div class="frame"><img [src]="beforeUrl()" [attr.alt]="i18n.t('The SVG before optimizing')" /></div></figure>
+    <figure><figcaption>{{ i18n.t('After') }}</figcaption><div class="frame"><img [src]="afterUrl()" [attr.alt]="i18n.t('The SVG after optimizing')" /></div></figure>
   </div>
-  <p class="hint">Compare the two pictures before you use the result: rounding more decimals makes files smaller but can shift fine details.</p>
+  <p class="hint">{{ i18n.t('Compare the two pictures before you use the result: rounding more decimals makes files smaller but can shift fine details.') }}</p>
 }

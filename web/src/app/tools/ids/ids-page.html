@@ -1,7 +1,7 @@
 <header class="head">
-  <h1>UUID &amp; ULID</h1>
+  <h1>{{ i18n.t('UUID & ULID') }}</h1>
   <div class="controls">
-    <div class="segmented" role="group" aria-label="Kind">
+    <div class="segmented" role="group" [attr.aria-label]="i18n.t('Kind')">
       @for (k of kinds; track k.id) {
         <button type="button" [attr.aria-pressed]="kind() === k.id" (click)="setKind(k.id)">{{ k.label }}</button>
       }
@@ -10,25 +10,25 @@
 </header>
 
 <div class="controls">
-  <label class="field">How many
+  <label class="field">{{ i18n.t('How many') }}
     <input type="number" inputmode="numeric" min="1" [max]="maxCount" [ngModel]="count()" (ngModelChange)="setCount($event)" />
   </label>
-  <label class="check"><input type="checkbox" [ngModel]="uppercase()" (ngModelChange)="setUppercase($event)" /> Uppercase</label>
+  <label class="check"><input type="checkbox" [ngModel]="uppercase()" (ngModelChange)="setUppercase($event)" /> {{ i18n.t('Uppercase') }}</label>
   @if (kind() !== 'ulid') {
-    <label class="check"><input type="checkbox" [ngModel]="hyphens()" (ngModelChange)="setHyphens($event)" /> Hyphens</label>
+    <label class="check"><input type="checkbox" [ngModel]="hyphens()" (ngModelChange)="setHyphens($event)" /> {{ i18n.t('Hyphens') }}</label>
   }
-  <button type="button" class="btn primary" (click)="regenerate()">Generate again</button>
+  <button type="button" class="btn primary" (click)="regenerate()">{{ i18n.t('Generate again') }}</button>
 </div>
 
-<section aria-label="Result">
-  <div class="pane-head"><span>{{ ids().length }} {{ ids().length === 1 ? 'id' : 'ids' }}</span>
-    <button type="button" class="btn" (click)="copy()">{{ copied() ? 'Copied' : 'Copy all' }}</button>
+<section [attr.aria-label]="i18n.t('Result')">
+  <div class="pane-head"><span>{{ ids().length === 1 ? i18n.t('{n} id', { n: 1 }) : i18n.t('{n} ids', { n: ids().length }) }}</span>
+    <button type="button" class="btn" (click)="copy()">{{ copied() ? i18n.t('Copied') : i18n.t('Copy all') }}</button>
   </div>
   <pre class="num" aria-live="polite">{{ text() }}</pre>
 </section>
 
 @if (created(); as c) {
-  <p class="hint">These carry the time they were made ({{ c.toISOString() }}), so they sort in creation order. They are generated here with your browser's random number generator and never leave this device.</p>
+  <p class="hint">{{ i18n.t('These carry the time they were made ({time}), so they sort in creation order. They are generated here with your browser\'s random number generator and never leave this device.', { time: c.toISOString() }) }}</p>
 } @else {
-  <p class="hint">Generated here with your browser's random number generator. Nothing leaves this device.</p>
+  <p class="hint">{{ i18n.t('Generated here with your browser\'s random number generator. Nothing leaves this device.') }}</p>
 }

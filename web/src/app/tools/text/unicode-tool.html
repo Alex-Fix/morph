@@ -1,26 +1,26 @@
-<section aria-label="Text to inspect"><div class="pane-head"><span>Text</span></div>
-  <textarea aria-label="Text to inspect" spellcheck="false" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea></section>
-<section aria-label="Findings">
+<section [attr.aria-label]="i18n.t('Text to inspect')"><div class="pane-head"><span>{{ i18n.t('Text') }}</span></div>
+  <textarea [attr.aria-label]="i18n.t('Text to inspect')" spellcheck="false" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea></section>
+<section [attr.aria-label]="i18n.t('Findings')">
   @if (invisibleCount() > 0) {
-    <p class="warn" role="status" aria-live="polite"><strong>{{ invisibleCount() }} invisible or unusual {{ invisibleCount() === 1 ? 'character' : 'characters' }} found.</strong> They are marked below.</p>
+    <p class="warn" role="status" aria-live="polite"><strong>{{ i18n.t(invisibleCount() === 1 ? '{n} invisible or unusual character found.' : '{n} invisible or unusual characters found.', { n: invisibleCount() }) }}</strong> {{ i18n.t('They are marked below.') }}</p>
   }
-  @if (mixed()) { <p class="warn" role="status"><strong>A word mixes alphabets</strong> (for example Latin and Cyrillic). Look-alike letters like this are used to fake names and addresses.</p> }
+  @if (mixed()) { <p class="warn" role="status"><strong>{{ i18n.t('A word mixes alphabets') }}</strong> {{ i18n.t('(for example Latin and Cyrillic). Look-alike letters like this are used to fake names and addresses.') }}</p> }
   <div class="actions">
-    <button type="button" class="btn" [disabled]="invisibleCount() === 0" (click)="clean()">Remove invisible characters</button>
-    <button type="button" class="btn" (click)="copy('rev', revealed())">{{ copied() === 'rev' ? 'Copied' : 'Copy with invisibles shown' }}</button>
+    <button type="button" class="btn" [disabled]="invisibleCount() === 0" (click)="clean()">{{ i18n.t('Remove invisible characters') }}</button>
+    <button type="button" class="btn" (click)="copy('rev', revealed())">{{ i18n.t(copied() === 'rev' ? 'Copied' : 'Copy with invisibles shown') }}</button>
   </div>
 </section>
-<section aria-label="Characters">
-  <div class="pane-head"><span>{{ info().chars.length }}{{ info().truncated ? '+' : '' }} code points</span></div>
-  <div class="table-wrap" tabindex="0" role="region" aria-label="Character table">
+<section [attr.aria-label]="i18n.t('Characters')">
+  <div class="pane-head"><span>{{ i18n.t('{n} code points', { n: info().chars.length + (info().truncated ? '+' : '') }) }}</span></div>
+  <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="i18n.t('Character table')">
     <table>
-      <thead><tr><th scope="col">Char</th><th scope="col">Code point</th><th scope="col">What it is</th><th scope="col">UTF-8</th><th scope="col">UTF-16</th></tr></thead>
+      <thead><tr><th scope="col">{{ i18n.t('Char') }}</th><th scope="col">{{ i18n.t('Code point') }}</th><th scope="col">{{ i18n.t('What it is') }}</th><th scope="col">UTF-8</th><th scope="col">UTF-16</th></tr></thead>
       <tbody>
         @for (c of info().chars; track $index) {
           <tr [class.odd]="c.invisible">
             <td class="ch">{{ c.invisible || c.cp < 32 ? '·' : c.char }}</td>
             <td class="num">{{ c.hex }}</td>
-            <td>{{ c.note ?? c.category }}<span class="sub">{{ c.note ? c.category + ', ' : '' }}{{ c.script }}</span></td>
+            <td>{{ i18n.t(c.note ?? c.category) }}<span class="sub">{{ c.note ? i18n.t(c.category) + ', ' : '' }}{{ i18n.t(c.script) }}</span></td>
             <td class="num">{{ c.utf8 }}</td>
             <td class="num">{{ c.utf16 }}</td>
           </tr>
@@ -28,18 +28,18 @@
       </tbody>
     </table>
   </div>
-  @if (info().truncated) { <p class="hint">Showing the first 2000 characters.</p> }
+  @if (info().truncated) { <p class="hint">{{ i18n.t('Showing the first 2000 characters.') }}</p> }
 </section>
-<section aria-label="Normalization">
-  <div class="pane-head"><span>Normalization forms</span></div>
+<section [attr.aria-label]="i18n.t('Normalization')">
+  <div class="pane-head"><span>{{ i18n.t('Normalization forms') }}</span></div>
   <div class="matches">
     @for (n of norms(); track n.form) {
       <div class="row">
         <span class="key">{{ n.form }}</span>
-        <span class="value num pre">{{ n.codePoints }} code points, {{ n.same ? 'unchanged' : 'changed' }}</span>
-        <button type="button" class="btn" [disabled]="n.same" (click)="text.set(n.text)">Use {{ n.form }}</button>
+        <span class="value num pre">{{ i18n.t(n.same ? '{n} code points, unchanged' : '{n} code points, changed', { n: n.codePoints }) }}</span>
+        <button type="button" class="btn" [disabled]="n.same" (click)="text.set(n.text)">{{ i18n.t('Use {form}', { form: n.form }) }}</button>
       </div>
     }
   </div>
-  <p class="hint">The same-looking text can be stored in different ways (é as one code point or as e plus an accent). Normalizing makes comparisons and searches reliable.</p>
+  <p class="hint">{{ i18n.t('The same-looking text can be stored in different ways (é as one code point or as e plus an accent). Normalizing makes comparisons and searches reliable.') }}</p>
 </section>

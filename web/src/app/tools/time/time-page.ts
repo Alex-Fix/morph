@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
 import { CronError, describe, nextRunsIn, parseCron } from './cron';
@@ -20,6 +21,7 @@ const nowLocal = () => { const d = new Date(); return `${d.getFullYear()}-${pad(
 })
 export class TimePage {
   private readonly stats = inject(StatsService);
+  protected readonly i18n = inject(I18n);
 
   protected readonly mode = signal<Mode>('time');
   protected readonly input = signal(String(Math.floor(Date.now() / 1000)));

@@ -1,0 +1,33 @@
+type Dict = Readonly<Record<string, string>>;
+
+/** topdf page texts: English text -> translation. */
+export const dict: Dict = {
+  'Choose a .md or .txt file': 'Wybierz plik .md lub .txt',
+  'Format of the text': 'Format tekstu',
+  'Text to turn into a PDF': 'Tekst do zamiany na PDF',
+  'Page': 'Strona',
+  'Font': 'Czcionka',
+  'Text size': 'Rozmiar tekstu',
+  'Sans-serif': 'Bezszeryfowa',
+  'Serif': 'Szeryfowa',
+  'Monospace': 'Stałej szerokości',
+  'Page numbers': 'Numery stron',
+  'Making PDF…': 'Tworzenie PDF…',
+  'Make PDF': 'Utwórz PDF',
+  'Making the PDF': 'Tworzenie PDF',
+  'The PDF is ready': 'PDF jest gotowy',
+  '{n} page': '{n} str.',
+  '{n} pages': '{n} str.',
+  'Download PDF': 'Pobierz PDF',
+  '{n} character ({examples}) cannot be drawn with the built-in PDF fonts and was shown as "?". Letters from Latin languages work; Cyrillic, Greek, Asian scripts and emoji do not.': 'Znaków: {n} ({examples}) nie można narysować wbudowanymi czcionkami PDF, więc pokazano je jako „?”. Litery języków łacińskich działają; cyrylica, greka, pisma azjatyckie i emoji nie.',
+  '{n} characters ({examples}) cannot be drawn with the built-in PDF fonts and were shown as "?". Letters from Latin languages work; Cyrillic, Greek, Asian scripts and emoji do not.': 'Znaków: {n} ({examples}) nie można narysować wbudowanymi czcionkami PDF, więc pokazano je jako „?”. Litery języków łacińskich działają; cyrylica, greka, pisma azjatyckie i emoji nie.',
+  'Made on this device. Markdown supports headings, bold, italics, lists, quotes, code blocks and tables. Images are not included; links show their address after the text.': 'Utworzono na tym urządzeniu. Markdown obsługuje nagłówki, pogrubienie, kursywę, listy, cytaty, bloki kodu i tabele. Obrazy nie są uwzględniane; linki pokazują adres po tekście.',
+  'That file is too large (limit 2 MB).': 'Ten plik jest za duży (limit 2 MB).',
+  'That file does not look like text. Choose a UTF-8 text file instead.': 'Ten plik nie wygląda na tekst. Wybierz zamiast tego plik tekstowy UTF-8.',
+  'That file could not be read.': 'Nie udało się odczytać tego pliku.',
+  'Could not make this PDF.': 'Nie udało się utworzyć tego PDF.',
+  'Write or paste some text first.': 'Najpierw wpisz lub wklej tekst.',
+  'There is nothing to print in that text.': 'W tym tekście nie ma nic do wydrukowania.',
+  'That is too long for this page (limit 500,000 characters).': 'Tekst jest za długi na tę stronę (limit 500 000 znaków).',
+  'This would be more than 500 pages. Try less text.': 'Wyszłoby ponad 500 stron. Użyj krótszego tekstu.',
+};

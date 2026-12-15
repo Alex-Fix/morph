@@ -1,79 +1,79 @@
 <header class="head">
-  <h1>Hash, Base64 &amp; JWT</h1>
+  <h1>{{ i18n.t('Hash, Base64 & JWT') }}</h1>
   <div class="controls">
-    <div class="segmented" role="group" aria-label="Mode">
-      <button type="button" [attr.aria-pressed]="mode() === 'hash'" (click)="setMode('hash')">Hash</button>
+    <div class="segmented" role="group" [attr.aria-label]="i18n.t('Mode')">
+      <button type="button" [attr.aria-pressed]="mode() === 'hash'" (click)="setMode('hash')">{{ i18n.t('Hash') }}</button>
       <button type="button" [attr.aria-pressed]="mode() === 'base64'" (click)="setMode('base64')">Base64</button>
       <button type="button" [attr.aria-pressed]="mode() === 'url'" (click)="setMode('url')">URL</button>
       <button type="button" [attr.aria-pressed]="mode() === 'jwt'" (click)="setMode('jwt')">JWT</button>
     </div>
     @if (showDirection()) {
-      <div class="segmented" role="group" aria-label="Direction">
-        <button type="button" [attr.aria-pressed]="direction() === 'encode'" (click)="direction.set('encode')">Encode</button>
-        <button type="button" [attr.aria-pressed]="direction() === 'decode'" (click)="direction.set('decode')">Decode</button>
+      <div class="segmented" role="group" [attr.aria-label]="i18n.t('Direction')">
+        <button type="button" [attr.aria-pressed]="direction() === 'encode'" (click)="direction.set('encode')">{{ i18n.t('Encode') }}</button>
+        <button type="button" [attr.aria-pressed]="direction() === 'decode'" (click)="direction.set('decode')">{{ i18n.t('Decode') }}</button>
       </div>
     }
   </div>
 </header>
 
-<section aria-label="Input">
-  <div class="pane-head"><span>{{ file() ? 'File' : 'Text' }}</span>
+<section [attr.aria-label]="i18n.t('Input')">
+  <div class="pane-head"><span>{{ i18n.t(file() ? 'File' : 'Text') }}</span>
     @if (isHash()) {
       @if (file()) {
-        <button type="button" class="link" (click)="clearFile()">Use text instead</button>
+        <button type="button" class="link" (click)="clearFile()">{{ i18n.t('Use text instead') }}</button>
       } @else {
-        <label class="link">Choose a file<input type="file" (change)="openFile($event)" hidden /></label>
+        <label class="link">{{ i18n.t('Choose a file') }}<input type="file" (change)="openFile($event)" hidden /></label>
       }
     }
   </div>
   @if (file(); as f) {
-    <p class="filebox num">{{ f.name }} · {{ f.size }} bytes</p>
+    <p class="filebox num">{{ f.name }} · {{ i18n.t('{n} bytes', { n: f.size }) }}</p>
   } @else {
-    <textarea [attr.aria-label]="isJwt() ? 'JWT input' : 'Text input'" [attr.placeholder]="isJwt() ? 'Paste a token: xxxxx.yyyyy.zzzzz' : null" spellcheck="false" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea>
+    <textarea [attr.aria-label]="i18n.t(isJwt() ? 'JWT input' : 'Text input')" [attr.placeholder]="isJwt() ? i18n.t('Paste a token: xxxxx.yyyyy.zzzzz') : null" spellcheck="false" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea>
   }
 </section>
 
-<section aria-label="Result">
+<section [attr.aria-label]="i18n.t('Result')">
   @if (error(); as e) {
-    <p class="err" role="alert">{{ e }}</p>
+    <p class="err" role="alert">{{ i18n.t(e) }}</p>
   } @else if (isHash()) {
     @if (hashes(); as h) {
-      @if (text() === '' && !file()) { <p class="hint">Nothing entered yet. These are the hashes of an empty input. Type, paste or choose a file to hash something.</p> }
+      @if (text() === '' && !file()) { <p class="hint">{{ i18n.t('Nothing entered yet. These are the hashes of an empty input. Type, paste or choose a file to hash something.') }}</p> }
       @for (a of algorithms; track a) {
         <div class="row">
           <div class="alg">{{ a }}</div>
           <code class="value">{{ h[a] }}</code>
-          <button type="button" class="btn" (click)="copy(a, h[a])">{{ copied() === a ? 'Copied' : 'Copy' }}</button>
+          <button type="button" class="btn" (click)="copy(a, h[a])">{{ i18n.t(copied() === a ? 'Copied' : 'Copy') }}</button>
         </div>
       }
     }
   } @else if (isJwt()) {
     @if (jwt(); as j) {
-      <p class="warn" role="note">Decoded only. The signature is <strong>not verified</strong>, so don't use this to decide whether a token is trustworthy.</p>
-      @if (j.expired) { <p class="err" role="status">This token has expired.</p> }
-      <div class="pane-head"><span>Header{{ j.alg ? ' · ' + j.alg : '' }}</span>
-        <button type="button" class="btn" (click)="copy('header', j.header)">{{ copied() === 'header' ? 'Copied' : 'Copy' }}</button></div>
-      <pre aria-label="JWT header">{{ j.header }}</pre>
-      <div class="pane-head"><span>Payload</span>
-        <button type="button" class="btn" (click)="copy('payload', j.payload)">{{ copied() === 'payload' ? 'Copied' : 'Copy' }}</button></div>
-      <pre aria-label="JWT payload">{{ j.payload }}</pre>
+      <p class="warn" role="note">@for (p of i18n.rich('Decoded only. The signature is [not verified], so don’t use this to decide whether a token is trustworthy.'); track $index) { @if (p.link) {<strong>{{ p.text }}</strong>} @else {<ng-container>{{ p.text }}</ng-container>} }</p>
+      @if (j.expired) { <p class="err" role="status">{{ i18n.t('This token has expired.') }}</p> }
+      <div class="pane-head"><span>{{ i18n.t('Header') }}{{ j.alg ? ' · ' + j.alg : '' }}</span>
+        <button type="button" class="btn" (click)="copy('header', j.header)">{{ i18n.t(copied() === 'header' ? 'Copied' : 'Copy') }}</button></div>
+      <pre [attr.aria-label]="i18n.t('JWT header')">{{ j.header }}</pre>
+      <div class="pane-head"><span>{{ i18n.t('Payload') }}</span>
+        <button type="button" class="btn" (click)="copy('payload', j.payload)">{{ i18n.t(copied() === 'payload' ? 'Copied' : 'Copy') }}</button></div>
+      <pre [attr.aria-label]="i18n.t('JWT payload')">{{ j.payload }}</pre>
       @if (j.times.length) {
         <dl class="times">
           @for (t of j.times; track t.claim) { <dt>{{ t.claim }}</dt><dd class="num">{{ when(t.at) }}</dd> }
         </dl>
       }
-      <div class="pane-head"><span>Signature</span></div>
-      <pre aria-label="JWT signature">{{ j.signature }}</pre>
+      <div class="pane-head"><span>{{ i18n.t('Signature') }}</span></div>
+      <pre [attr.aria-label]="i18n.t('JWT signature')">{{ j.signature }}</pre>
     }
   } @else {
-    <div class="pane-head"><span>Result</span>
+    <div class="pane-head"><span>{{ i18n.t('Result') }}</span>
       <span class="actions">
         <app-send-to from="hash" [text]="converted()" />
-        <button type="button" class="btn" (click)="copy('result', converted())">{{ copied() === 'result' ? 'Copied' : 'Copy' }}</button>
+        <button type="button" class="btn" (click)="copy('result', converted())">{{ i18n.t(copied() === 'result' ? 'Copied' : 'Copy') }}</button>
       </span>
     </div>
-    <pre aria-label="Result text">{{ converted() }}</pre>
+    <pre [attr.aria-label]="i18n.t('Result text')">{{ converted() }}</pre>
   }
 </section>
 
-<footer class="status" role="status">Everything is computed on this device. Nothing you enter or open is uploaded.</footer>
+<footer class="status" role="status">{{ i18n.t('Everything is computed on this device. Nothing you enter or open is uploaded.') }}</footer>

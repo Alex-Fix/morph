@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { I18n } from '../../core/i18n/i18n.service';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { StatsToggle } from '../../core/stats/stats-toggle';
 import { ThemeService } from '../../core/theme/theme.service';
@@ -21,6 +22,7 @@ const SAMPLE = '{"name":"Morph","private":true,"tools":["json","pdf","image"],"n
   styleUrl: './guide-page.scss',
 })
 export class GuidePage {
+  protected readonly i18n = inject(I18n);
   private readonly prefs = inject(ToolPrefs);
   private readonly theme = inject(ThemeService);
   protected readonly tour = inject(TourService);

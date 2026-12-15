@@ -2,7 +2,7 @@ type Dict = Readonly<Record<string, string>>;
 
 /** privacy: English text -> translation. */
 export const privacy: Dict = {
-  'Privacy': 'Конфіденційність',
+  'Privacy': 'Приватність',
   'Morph works on your files in your browser. They are never uploaded.': 'Morph обробляє ваші файли у браузері. Вони ніколи не завантажуються на сервер.',
   'Statistics setting': 'Налаштування статистики',
   'What never leaves your device': 'Що ніколи не залишає ваш пристрій',

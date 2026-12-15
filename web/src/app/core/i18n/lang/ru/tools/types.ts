@@ -1,0 +1,30 @@
+type Dict = Readonly<Record<string, string>>;
+
+/** types page texts: English text -> translation. */
+export const dict: Dict = {
+  'Root name': 'Имя корневого типа',
+  'Options': 'Параметры',
+  'Declare with': 'Объявлять как',
+  'Missing fields are': 'Отсутствующие поля',
+  'type alias': 'псевдоним типа',
+  'optional (?:)': 'необязательные (?:)',
+  'nullable (| null)': 'nullable (| null)',
+  'JSON library': 'Библиотека JSON',
+  'arrays instead of List<T>': 'массивы вместо List<T>',
+  'nullable reference types (string?)': 'nullable ссылочные типы (string?)',
+  'pointers for missing fields': 'указатели для отсутствующих полей',
+  'Style': 'Стиль',
+  'pydantic model': 'модель pydantic',
+  'Detect dates and UUIDs': 'Распознавать даты и UUID',
+  'JSON sample': 'Пример JSON',
+  'JSON input': 'Ввод JSON',
+  'Download {name}': 'Скачать {name}',
+  'Types are guessed from your sample, so check them. Fields missing from some objects become optional, and mixed values become unions. Paste several documents, one per line (JSON Lines), to combine them as samples. With date detection on, strings that look like dates or UUIDs get the language\'s own type where there is one. Nothing is uploaded.': 'Типы определяются по вашему примеру, поэтому проверьте их. Поля, которых нет в некоторых объектах, становятся необязательными, а смешанные значения — объединениями (unions). Вставьте несколько документов, по одному в строке (JSON Lines), чтобы объединить их как примеры. Если распознавание дат включено, строки, похожие на даты или UUID, получают собственный тип языка, если он есть. Ничего не загружается.',
+  'Paste some JSON to begin.': 'Вставьте JSON, чтобы начать.',
+  'Input is too large (limit {n} characters).': 'Данные слишком большие (лимит: {n} символов).',
+  'This JSON is nested too deeply.': 'Этот JSON вложен слишком глубоко.',
+  'An object has more than {n} fields. This looks like a map, not a record type.': 'В объекте больше {n} полей. Это похоже на словарь, а не на тип записи.',
+  'The samples together have more than {n} different fields in one object.': 'В примерах вместе больше {n} разных полей в одном объекте.',
+  'This is not valid JSON.': 'Это не корректный JSON.',
+  'Something went wrong.': 'Что-то пошло не так.',
+};

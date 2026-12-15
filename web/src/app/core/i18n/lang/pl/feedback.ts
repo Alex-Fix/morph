@@ -2,7 +2,7 @@ type Dict = Readonly<Record<string, string>>;
 
 /** feedback: English text -> translation. */
 export const feedback: Dict = {
-  'Feedback': 'Opinie',
+  'Feedback': 'Uwagi',
   'Found something broken, or want a tool or feature added? Tell us here. It goes straight to the person who builds Morph.': 'Coś nie działa albo chcesz nowe narzędzie lub funkcję? Napisz tutaj. Trafia to prosto do osoby, która tworzy Morph.',
   'Thank you, it was sent.': 'Dziękujemy, wysłano.',
   'We read every message. If you left a way to reach you, we may follow up.': 'Czytamy każdą wiadomość. Jeśli zostawiłeś(-aś) sposób kontaktu, możemy się odezwać.',

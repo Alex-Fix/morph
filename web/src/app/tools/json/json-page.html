@@ -1,46 +1,46 @@
 <header class="head">
-  <h1>JSON formatter</h1>
+  <h1>{{ i18n.t('JSON formatter') }}</h1>
   <div class="controls">
-    <div class="segmented" role="group" aria-label="Mode">
-      <button type="button" [attr.aria-pressed]="mode() === 'pretty'" (click)="mode.set('pretty')">Pretty</button>
-      <button type="button" [attr.aria-pressed]="mode() === 'minify'" (click)="mode.set('minify')">Minify</button>
+    <div class="segmented" role="group" [attr.aria-label]="i18n.t('Mode')">
+      <button type="button" [attr.aria-pressed]="mode() === 'pretty'" (click)="mode.set('pretty')">{{ i18n.t('Pretty') }}</button>
+      <button type="button" [attr.aria-pressed]="mode() === 'minify'" (click)="mode.set('minify')">{{ i18n.t('Minify') }}</button>
     </div>
-    <label class="indent">Indent
+    <label class="indent">{{ i18n.t('Indent') }}
       <select [disabled]="mode() === 'minify'" (change)="setIndent($any($event.target).value)">
-        <option value="2">2 spaces</option>
-        <option value="4">4 spaces</option>
-        <option value="tab">Tab</option>
+        <option value="2">{{ i18n.t('2 spaces') }}</option>
+        <option value="4">{{ i18n.t('4 spaces') }}</option>
+        <option value="tab">{{ i18n.t('Tab') }}</option>
       </select>
     </label>
   </div>
 </header>
 
 <div class="panes">
-  <section aria-label="Input">
-    <div class="pane-head"><span>Input</span>
-      <label class="link">Choose a file<input type="file" accept=".json,application/json" (change)="openFile($event)" hidden /></label>
+  <section [attr.aria-label]="i18n.t('Input')">
+    <div class="pane-head"><span>{{ i18n.t('Input') }}</span>
+      <label class="link">{{ i18n.t('Choose a file') }}<input type="file" accept=".json,application/json" (change)="openFile($event)" hidden /></label>
     </div>
-    <textarea aria-label="JSON input" spellcheck="false" [ngModel]="input()" (ngModelChange)="input.set($event)"></textarea>
+    <textarea [attr.aria-label]="i18n.t('JSON input')" spellcheck="false" [ngModel]="input()" (ngModelChange)="input.set($event)"></textarea>
   </section>
-  <section aria-label="Output">
-    <div class="pane-head"><span>Output</span>
+  <section [attr.aria-label]="i18n.t('Output')">
+    <div class="pane-head"><span>{{ i18n.t('Output') }}</span>
       <span class="actions">
         <app-send-to from="json" [text]="valid() ? output() : ''" />
-        <button type="button" class="btn" (click)="copy()" [disabled]="!valid()">{{ copied() ? 'Copied' : 'Copy' }}</button>
-        <button type="button" class="btn primary" (click)="save()" [disabled]="!valid()">Save file</button>
+        <button type="button" class="btn" (click)="copy()" [disabled]="!valid()">{{ copied() ? i18n.t('Copied') : i18n.t('Copy') }}</button>
+        <button type="button" class="btn primary" (click)="save()" [disabled]="!valid()">{{ i18n.t('Save file') }}</button>
       </span>
     </div>
-    <pre aria-label="Formatted JSON" [class.dim]="!valid()">{{ valid() ? output() : 'The formatted result appears here once the JSON is valid.' }}</pre>
+    <pre [attr.aria-label]="i18n.t('Formatted JSON')" [class.dim]="!valid()">{{ valid() ? output() : i18n.t('The formatted result appears here once the JSON is valid.') }}</pre>
   </section>
 </div>
 
 <footer class="status" [class.bad]="!valid()" role="status">
   @if (valid()) {
-    <span><i class="dot"></i>Valid JSON</span>
+    <span><i class="dot"></i>{{ i18n.t('Valid JSON') }}</span>
     @if (sizes(); as s) {
-      <span class="num">{{ s.inB }} B to {{ s.outB }} B · done on this device in {{ s.ms }} ms</span>
+      <span class="num">{{ i18n.t('{inB} B to {outB} B · done on this device in {ms} ms', { inB: s.inB, outB: s.outB, ms: s.ms }) }}</span>
     }
   } @else {
-    <span><i class="dot"></i>{{ error() }}</span>
+    <span><i class="dot"></i>{{ errorText() }}</span>
   }
 </footer>

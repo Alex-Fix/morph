@@ -1,0 +1,30 @@
+type Dict = Readonly<Record<string, string>>;
+
+/** types page texts: English text -> translation. */
+export const dict: Dict = {
+  'Root name': 'Nombre raíz',
+  'Options': 'Opciones',
+  'Declare with': 'Declarar con',
+  'Missing fields are': 'Los campos que faltan son',
+  'type alias': 'alias de tipo',
+  'optional (?:)': 'opcionales (?:)',
+  'nullable (| null)': 'nullable (| null)',
+  'JSON library': 'Biblioteca JSON',
+  'arrays instead of List<T>': 'arrays en lugar de List<T>',
+  'nullable reference types (string?)': 'tipos de referencia nullable (string?)',
+  'pointers for missing fields': 'punteros para los campos que faltan',
+  'Style': 'Estilo',
+  'pydantic model': 'modelo pydantic',
+  'Detect dates and UUIDs': 'Detectar fechas y UUID',
+  'JSON sample': 'Muestra JSON',
+  'JSON input': 'Entrada JSON',
+  'Download {name}': 'Descargar {name}',
+  'Types are guessed from your sample, so check them. Fields missing from some objects become optional, and mixed values become unions. Paste several documents, one per line (JSON Lines), to combine them as samples. With date detection on, strings that look like dates or UUIDs get the language\'s own type where there is one. Nothing is uploaded.': 'Los tipos se deducen de tu muestra, así que revísalos. Los campos que faltan en algunos objetos pasan a ser opcionales y los valores mixtos se convierten en uniones. Pega varios documentos, uno por línea (JSON Lines), para combinarlos como muestras. Con la detección de fechas activada, las cadenas que parecen fechas o UUID reciben el tipo propio del lenguaje cuando existe. No se sube nada.',
+  'Paste some JSON to begin.': 'Pega algo de JSON para empezar.',
+  'Input is too large (limit {n} characters).': 'La entrada es demasiado grande (límite: {n} caracteres).',
+  'This JSON is nested too deeply.': 'Este JSON está anidado a demasiada profundidad.',
+  'An object has more than {n} fields. This looks like a map, not a record type.': 'Un objeto tiene más de {n} campos. Parece un mapa, no un tipo de registro.',
+  'The samples together have more than {n} different fields in one object.': 'Las muestras juntas tienen más de {n} campos distintos en un objeto.',
+  'This is not valid JSON.': 'No es un JSON válido.',
+  'Something went wrong.': 'Algo salió mal.',
+};

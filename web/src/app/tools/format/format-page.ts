@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { Handoff } from '../../core/handoff/handoff';
 import { StatsService } from '../../core/stats/stats.service';
@@ -22,6 +23,7 @@ const SAMPLES: Record<Language, string> = {
   styleUrl: './format-page.scss',
 })
 export class FormatPage {
+  protected readonly i18n = inject(I18n);
   private readonly stats = inject(StatsService);
   private readonly handoff = inject(Handoff);
   private seq = 0;
@@ -96,6 +98,11 @@ export class FormatPage {
   protected setMode(m: Mode) {
     this.mode.set(m);
     this.copied.set(false);
+  }
+
+  /** Paths and values are the user's own text: only the two fixed notes are translated. */
+  protected shown(s: string): string {
+    return s === '(whole document)' || s === '(nested too deeply to show)' ? this.i18n.t(s) : s;
   }
 
   protected symbol(k: string) {

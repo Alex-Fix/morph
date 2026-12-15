@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { AudioToolService } from './audio-tool.service';
 import { AUDIO_FORMATS, AudioError, AudioFormat, BITRATES, Bitrate, checkTrim, formatBytes, hasBitrate, inputExtOf, isMediaFile, labelOf, outputName, parseTime } from './audio-format';
+import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
 
 interface Output { blob: Blob; url: string; name: string }
@@ -20,6 +21,7 @@ interface Output { blob: Blob; url: string; name: string }
 export class AudioPage {
   private readonly tool = inject(AudioToolService);
   protected readonly offline = inject(OfflineService);
+  protected readonly i18n = inject(I18n);
   private abort?: AbortController;
 
   protected readonly formats = AUDIO_FORMATS;

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToolError } from '../../core/tool-runner/tool-runner';
+import { I18n } from '../../core/i18n/i18n.service';
 import { Handoff } from '../../core/handoff/handoff';
 import { QrToolService } from './qr-tool.service';
 import { buildQr, drawQr, QR_LEVELS, QrLevel, QrMatrix, toSvg } from './qr-format';
@@ -16,6 +17,7 @@ import { buildQr, drawQr, QR_LEVELS, QrLevel, QrMatrix, toSvg } from './qr-forma
 export class QrPage {
   private readonly tool = inject(QrToolService);
   private readonly handoff = inject(Handoff);
+  protected readonly i18n = inject(I18n);
 
   protected readonly levels = QR_LEVELS;
   protected readonly text = signal('https://example.com');

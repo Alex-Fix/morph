@@ -12,6 +12,7 @@ import {
   outputName,
   supportsQuality,
 } from './image-format';
+import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
 
 interface Source {
@@ -35,6 +36,7 @@ interface Output {
   styleUrl: './image-page.scss',
 })
 export class ImagePage {
+  protected readonly i18n = inject(I18n);
   private readonly tool = inject(ImageToolService);
 
   protected readonly source = signal<Source | null>(null);

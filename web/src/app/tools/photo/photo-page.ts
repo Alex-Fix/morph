@@ -6,6 +6,7 @@ import { ExifItem, readExif } from './exif';
 import { EXT, OutFormat, PageSize, PhotoError, baseName, fileName, formatBytes, limitPixels, targetSize } from './photo';
 import { decode, reencode } from './canvas';
 import { imagesToPdf } from './images-to-pdf';
+import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
 
 type Mode = 'resize' | 'strip' | 'pdf';
@@ -30,6 +31,7 @@ const MAX_FILES = 50;
 })
 export class PhotoPage {
   private readonly stats = inject(StatsService);
+  protected readonly i18n = inject(I18n);
 
   protected readonly modes: readonly { id: Mode; label: string }[] = [
     { id: 'resize', label: 'Resize & compress' },
@@ -127,14 +129,16 @@ export class PhotoPage {
     const images = list.filter((f) => f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif|heic|heif)$/i.test(f.name));
     this.note.set(
       images.length < list.length
-        ? `${list.length - images.length} ${list.length - images.length === 1 ? 'file was' : 'files were'} skipped because ${list.length - images.length === 1 ? 'it is' : 'they are'} not an image.`
+        ? list.length - images.length === 1
+          ? this.i18n.t('{n} file was skipped because it is not an image.', { n: 1 })
+          : this.i18n.t('{n} files were skipped because they are not an image.', { n: list.length - images.length })
         : null,
     );
     if (images.length === 0) return;
     this.clearResults();
     this.error.set(null);
     const all = this.multiple() ? [...this.files(), ...images] : [images[0]];
-    if (all.length > MAX_FILES) this.note.set(`Only the first ${MAX_FILES} images are used.`);
+    if (all.length > MAX_FILES) this.note.set(this.i18n.t('Only the first {max} images are used.', { max: MAX_FILES }));
     this.files.set(all.slice(0, MAX_FILES));
   }
 
@@ -222,13 +226,13 @@ export class PhotoPage {
   }
 
   private async makePdf(files: File[]): Promise<Result> {
-    const blob = await imagesToPdf(files, this.pageSize(), (n) => this.progress.set(`${n} of ${files.length}`));
+    const blob = await imagesToPdf(files, this.pageSize(), (n) => this.progress.set(this.i18n.t('{n} of {total}', { n, total: files.length })));
     return {
       url: URL.createObjectURL(blob),
       name: `${baseName(files[0].name)}${files.length > 1 ? `-and-${files.length - 1}-more` : ''}.pdf`,
       size: blob.size,
       key: '',
-      detail: `${files.length} ${files.length === 1 ? 'page' : 'pages'} · ${formatBytes(blob.size)}`,
+      detail: `${this.i18n.t(files.length === 1 ? '{n} page' : '{n} pages', { n: files.length })} · ${formatBytes(blob.size)}`,
     };
   }
 }

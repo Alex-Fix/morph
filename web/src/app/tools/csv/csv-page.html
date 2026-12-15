@@ -1,114 +1,114 @@
 <header class="head">
   <div>
-    <h1>CSV viewer and editor</h1>
+    <h1>{{ i18n.t('CSV viewer and editor') }}</h1>
     @if (data(); as d) {
-      <p class="sub num">{{ fileLabel() }} · {{ d.rows.length }} rows · {{ d.headers.length }} columns@if (dirty()) { · <strong>unsaved changes</strong> }</p>
+      <p class="sub num">{{ fileLabel() === 'Pasted text' ? i18n.t('Pasted text') : fileLabel() }} · {{ i18n.t('{n} rows', { n: d.rows.length }) }} · {{ i18n.t('{n} columns', { n: d.headers.length }) }}@if (dirty()) { · <strong>{{ i18n.t('unsaved changes') }}</strong> }</p>
     }
   </div>
   <div class="tools">
     @if (data()) {
-      <label class="search"><span class="sr">Find in table</span>
-        <input type="search" placeholder="Find in table" [value]="query()" (input)="setQuery($any($event.target).value)" />
+      <label class="search"><span class="sr">{{ i18n.t('Find in table') }}</span>
+        <input type="search" [attr.placeholder]="i18n.t('Find in table')" [value]="query()" (input)="setQuery($any($event.target).value)" />
       </label>
     }
     @if (data()) {
-      <button type="button" class="btn" [attr.aria-pressed]="editing()" [disabled]="!canEdit()" (click)="toggleEdit()">Edit table</button>
+      <button type="button" class="btn" [attr.aria-pressed]="editing()" [disabled]="!canEdit()" (click)="toggleEdit()">{{ i18n.t('Edit table') }}</button>
     }
-    <label class="btn">{{ data() ? 'Choose another file' : 'Choose a file' }}
+    <label class="btn">{{ data() ? i18n.t('Choose another file') : i18n.t('Choose a file') }}
       <input type="file" accept=".csv,.tsv,.txt,text/csv" (change)="onPick($event)" />
     </label>
   </div>
 </header>
 
-@if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
+@if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 
-@if (data() && !canEdit()) { <p class="hint">This table is too large to edit here (over {{ maxCells.toLocaleString() }} cells). You can still view, search and sort it.</p> }
+@if (data() && !canEdit()) { <p class="hint">{{ i18n.t('This table is too large to edit here (over {n} cells). You can still view, search and sort it.', { n: maxCells.toLocaleString() }) }}</p> }
 
 @if (editing()) {
-  <section class="editbar" aria-label="Editing tools">
-    <div class="group" role="group" aria-label="History and rows">
-      <button type="button" class="btn" (click)="undo()" [disabled]="!canUndo()">Undo</button>
-      <button type="button" class="btn" (click)="redo()" [disabled]="!canRedo()">Redo</button>
-      <button type="button" class="btn" (click)="addRow()">Add row at the end</button>
-      <button type="button" class="btn" (click)="dedupe()">Remove duplicate rows</button>
+  <section class="editbar" [attr.aria-label]="i18n.t('Editing tools')">
+    <div class="group" role="group" [attr.aria-label]="i18n.t('History and rows')">
+      <button type="button" class="btn" (click)="undo()" [disabled]="!canUndo()">{{ i18n.t('Undo') }}</button>
+      <button type="button" class="btn" (click)="redo()" [disabled]="!canRedo()">{{ i18n.t('Redo') }}</button>
+      <button type="button" class="btn" (click)="addRow()">{{ i18n.t('Add row at the end') }}</button>
+      <button type="button" class="btn" (click)="dedupe()">{{ i18n.t('Remove duplicate rows') }}</button>
     </div>
-    <div class="group" role="group" aria-label="Column tools">
-      <label class="lab">Column
+    <div class="group" role="group" [attr.aria-label]="i18n.t('Column tools')">
+      <label class="lab">{{ i18n.t('Column') }}
         <select [ngModel]="col()" (ngModelChange)="col.set(+$event)" name="col">
-          @for (h of data()!.headers; track $index) { <option [ngValue]="$index">{{ $index + 1 }}. {{ h || 'Column ' + ($index + 1) }}</option> }
+          @for (h of data()!.headers; track $index) { <option [ngValue]="$index">{{ $index + 1 }}. {{ h || i18n.t('Column {n}', { n: $index + 1 }) }}</option> }
         </select>
       </label>
-      <button type="button" class="btn" (click)="addCol(0)">Add before</button>
-      <button type="button" class="btn" (click)="addCol(1)">Add after</button>
-      <button type="button" class="btn" (click)="moveCol(-1)" [disabled]="col() === 0">Move left</button>
-      <button type="button" class="btn" (click)="moveCol(1)" [disabled]="col() >= data()!.headers.length - 1">Move right</button>
-      <button type="button" class="btn" (click)="delCol()" [disabled]="data()!.headers.length <= 1">Delete column</button>
+      <button type="button" class="btn" (click)="addCol(0)">{{ i18n.t('Add before') }}</button>
+      <button type="button" class="btn" (click)="addCol(1)">{{ i18n.t('Add after') }}</button>
+      <button type="button" class="btn" (click)="moveCol(-1)" [disabled]="col() === 0">{{ i18n.t('Move left') }}</button>
+      <button type="button" class="btn" (click)="moveCol(1)" [disabled]="col() >= data()!.headers.length - 1">{{ i18n.t('Move right') }}</button>
+      <button type="button" class="btn" (click)="delCol()" [disabled]="data()!.headers.length <= 1">{{ i18n.t('Delete column') }}</button>
     </div>
-    <div class="group" role="group" aria-label="Clean up the selected column">
-      <span class="lab">Clean up</span>
-      <button type="button" class="btn" (click)="clean('trim')">Trim spaces</button>
-      <button type="button" class="btn" (click)="clean('upper')">UPPER</button>
-      <button type="button" class="btn" (click)="clean('lower')">lower</button>
-      <button type="button" class="btn" (click)="clean('title')">Title Case</button>
-      <label class="lab"><span class="sr">Value for empty cells</span>
-        <input type="text" placeholder="Fill empty with…" [ngModel]="fillValue()" (ngModelChange)="fillValue.set($event)" name="fill" />
+    <div class="group" role="group" [attr.aria-label]="i18n.t('Clean up the selected column')">
+      <span class="lab">{{ i18n.t('Clean up') }}</span>
+      <button type="button" class="btn" (click)="clean('trim')">{{ i18n.t('Trim spaces') }}</button>
+      <button type="button" class="btn" (click)="clean('upper')">{{ i18n.t('UPPER') }}</button>
+      <button type="button" class="btn" (click)="clean('lower')">{{ i18n.t('lower') }}</button>
+      <button type="button" class="btn" (click)="clean('title')">{{ i18n.t('Title Case') }}</button>
+      <label class="lab"><span class="sr">{{ i18n.t('Value for empty cells') }}</span>
+        <input type="text" [attr.placeholder]="i18n.t('Fill empty with…')" [ngModel]="fillValue()" (ngModelChange)="fillValue.set($event)" name="fill" />
       </label>
-      <button type="button" class="btn" (click)="clean('fill')">Fill empty cells</button>
+      <button type="button" class="btn" (click)="clean('fill')">{{ i18n.t('Fill empty cells') }}</button>
     </div>
-    <div class="group" role="group" aria-label="Find and replace (all columns)">
-      <label class="lab"><span class="sr">Find</span><input type="text" placeholder="Find" [ngModel]="findText()" (ngModelChange)="findText.set($event)" name="find" /></label>
-      <label class="lab"><span class="sr">Replace with</span><input type="text" placeholder="Replace with" [ngModel]="replaceText()" (ngModelChange)="replaceText.set($event)" name="repl" /></label>
+    <div class="group" role="group" [attr.aria-label]="i18n.t('Find and replace (all columns)')">
+      <label class="lab"><span class="sr">{{ i18n.t('Find') }}</span><input type="text" [attr.placeholder]="i18n.t('Find')" [ngModel]="findText()" (ngModelChange)="findText.set($event)" name="find" /></label>
+      <label class="lab"><span class="sr">{{ i18n.t('Replace with') }}</span><input type="text" [attr.placeholder]="i18n.t('Replace with')" [ngModel]="replaceText()" (ngModelChange)="replaceText.set($event)" name="repl" /></label>
       <label class="check"><input type="checkbox" [ngModel]="useRegex()" (ngModelChange)="useRegex.set($event)" name="rx" /> Regex</label>
-      <label class="check"><input type="checkbox" [ngModel]="matchCase()" (ngModelChange)="matchCase.set($event)" name="mc" /> Match case</label>
-      <button type="button" class="btn" (click)="find()">Count matches</button>
-      <button type="button" class="btn" (click)="replaceAllText()">Replace all</button>
+      <label class="check"><input type="checkbox" [ngModel]="matchCase()" (ngModelChange)="matchCase.set($event)" name="mc" /> {{ i18n.t('Match case') }}</label>
+      <button type="button" class="btn" (click)="find()">{{ i18n.t('Count matches') }}</button>
+      <button type="button" class="btn" (click)="replaceAllText()">{{ i18n.t('Replace all') }}</button>
     </div>
-    <div class="group" role="group" aria-label="Download">
-      <label class="lab">Format
+    <div class="group" role="group" [attr.aria-label]="i18n.t('Download')">
+      <label class="lab">{{ i18n.t('Format') }}
         <select [ngModel]="exportFormat()" (ngModelChange)="exportFormat.set($event)" name="fmt">
           <option value="csv">CSV</option><option value="tsv">TSV</option><option value="json">JSON</option>
         </select>
       </label>
       @if (exportFormat() === 'csv') {
-        <label class="lab">Separator
+        <label class="lab">{{ i18n.t('Separator') }}
           <select [ngModel]="exportDelimiter()" (ngModelChange)="exportDelimiter.set($event)" name="dl">
-            <option value=",">Comma</option><option value=";">Semicolon</option><option value="|">Pipe</option>
+            <option value=",">{{ i18n.t('Comma') }}</option><option value=";">{{ i18n.t('Semicolon') }}</option><option value="|">{{ i18n.t('Pipe') }}</option>
           </select>
         </label>
       }
       @if (exportFormat() !== 'json') {
-        <label class="check"><input type="checkbox" [ngModel]="exportCrlf()" (ngModelChange)="exportCrlf.set($event)" name="crlf" /> Windows line endings</label>
+        <label class="check"><input type="checkbox" [ngModel]="exportCrlf()" (ngModelChange)="exportCrlf.set($event)" name="crlf" /> {{ i18n.t('Windows line endings') }}</label>
       }
       @if (exportFormat() !== 'json') {
-        <label class="check"><input type="checkbox" [ngModel]="protect()" (ngModelChange)="protect.set($event)" name="prot" /> Protect against spreadsheet formulas</label>
+        <label class="check"><input type="checkbox" [ngModel]="protect()" (ngModelChange)="protect.set($event)" name="prot" /> {{ i18n.t('Protect against spreadsheet formulas') }}</label>
       }
-      <button type="button" class="btn primary" (click)="download()">Download</button>
+      <button type="button" class="btn primary" (click)="download()">{{ i18n.t('Download') }}</button>
       @if (formulaCells() > 0 && exportFormat() !== 'json' && !protect()) {
-        <span class="hint">{{ formulaCells() }} {{ formulaCells() === 1 ? 'cell starts' : 'cells start' }} with = + - or @, which a spreadsheet may run as a formula. Tick "Protect" to prefix them with an apostrophe.</span>
+        <span class="hint">{{ formulaCells() === 1 ? i18n.t('{n} cell starts with = + - or @, which a spreadsheet may run as a formula. Tick "Protect" to prefix them with an apostrophe.', { n: formulaCells() }) : i18n.t('{n} cells start with = + - or @, which a spreadsheet may run as a formula. Tick "Protect" to prefix them with an apostrophe.', { n: formulaCells() }) }}</span>
       }
     </div>
   </section>
 }
-<p class="note" role="status">{{ note() }}</p>
+<p class="note" role="status">{{ i18n.t(note().k, note().p) }}</p>
 
 @if (data(); as d) {
-  <section class="table-wrap" aria-label="Table">
+  <section class="table-wrap" [attr.aria-label]="i18n.t('Table')">
     <table>
       <thead><tr>
         <th scope="col" class="n idx">#</th>
         @for (h of d.headers; track $index) {
           <th scope="col" [attr.aria-sort]="ariaSort($index)" [class.sel]="editing() && col() === $index">
             @if (editing()) {
-              <button type="button" class="sortbtn" (click)="toggleSort($index)" [attr.aria-label]="'Sort by ' + (h || 'column ' + ($index + 1))"><span aria-hidden="true">{{ sortMark($index) || '↕' }}</span></button>
+              <button type="button" class="sortbtn" (click)="toggleSort($index)" [attr.aria-label]="i18n.t('Sort by {name}', { name: h || i18n.t('column {n}', { n: $index + 1 }) })"><span aria-hidden="true">{{ sortMark($index) || '↕' }}</span></button>
             } @else {
-              <button type="button" (click)="toggleSort($index)">{{ h || 'Column ' + ($index + 1) }} <span aria-hidden="true">{{ sortMark($index) }}</span></button>
+              <button type="button" (click)="toggleSort($index)">{{ h || i18n.t('Column {n}', { n: $index + 1 }) }} <span aria-hidden="true">{{ sortMark($index) }}</span></button>
             }
             @if (editing()) {
-              <input class="cell hd" type="text" [value]="h" [attr.aria-label]="'Name of column ' + ($index + 1)" (focus)="col.set($index)" (change)="renameCol($index, $any($event.target).value)" />
+              <input class="cell hd" type="text" [value]="h" [attr.aria-label]="i18n.t('Name of column {n}', { n: $index + 1 })" (focus)="col.set($index)" (change)="renameCol($index, $any($event.target).value)" />
             }
           </th>
         }
-        @if (editing()) { <th scope="col"><span class="sr">Row actions</span></th> }
+        @if (editing()) { <th scope="col"><span class="sr">{{ i18n.t('Row actions') }}</span></th> }
       </tr></thead>
       <tbody>
         @for (row of pageRows(); track row.i) {
@@ -118,18 +118,18 @@
               @if (editing()) {
                 <td [class.sel]="col() === ci">
                   @if (c.includes('\n')) {
-                    <textarea class="cell multi" rows="2" [value]="c" [attr.data-row]="row.i" [attr.aria-label]="'Row ' + (row.i + 1) + ', ' + (d.headers[ci] || 'column ' + (ci + 1))" (focus)="col.set(ci)" (change)="editCell(row.i, ci, $any($event.target).value)"></textarea>
+                    <textarea class="cell multi" rows="2" [value]="c" [attr.data-row]="row.i" [attr.aria-label]="i18n.t('Row {row}, {name}', { row: row.i + 1, name: d.headers[ci] || i18n.t('column {n}', { n: ci + 1 }) })" (focus)="col.set(ci)" (change)="editCell(row.i, ci, $any($event.target).value)"></textarea>
                   } @else {
-                    <input class="cell" type="text" [value]="c" [attr.data-row]="row.i" [attr.aria-label]="'Row ' + (row.i + 1) + ', ' + (d.headers[ci] || 'column ' + (ci + 1))" (focus)="col.set(ci)" (change)="editCell(row.i, ci, $any($event.target).value)" />
+                    <input class="cell" type="text" [value]="c" [attr.data-row]="row.i" [attr.aria-label]="i18n.t('Row {row}, {name}', { row: row.i + 1, name: d.headers[ci] || i18n.t('column {n}', { n: ci + 1 }) })" (focus)="col.set(ci)" (change)="editCell(row.i, ci, $any($event.target).value)" />
                   }
                 </td>
               } @else { <td>{{ c }}</td> }
             }
             @if (editing()) {
               <td class="acts">
-                <button type="button" class="mini" (click)="addRow(row.i + 1)" [attr.aria-label]="'Insert a row below row ' + (row.i + 1)">Insert</button>
-                <button type="button" class="mini" (click)="dupRow(row.i)" [attr.aria-label]="'Duplicate row ' + (row.i + 1)">Copy</button>
-                <button type="button" class="mini" (click)="delRow(row.i)" [attr.aria-label]="'Delete row ' + (row.i + 1)">Delete</button>
+                <button type="button" class="mini" (click)="addRow(row.i + 1)" [attr.aria-label]="i18n.t('Insert a row below row {n}', { n: row.i + 1 })">{{ i18n.t('Insert') }}</button>
+                <button type="button" class="mini" (click)="dupRow(row.i)" [attr.aria-label]="i18n.t('Duplicate row {n}', { n: row.i + 1 })">{{ i18n.t('Copy') }}</button>
+                <button type="button" class="mini" (click)="delRow(row.i)" [attr.aria-label]="i18n.t('Delete row {n}', { n: row.i + 1 })">{{ i18n.t('Delete') }}</button>
               </td>
             }
           </tr>
@@ -138,22 +138,22 @@
     </table>
   </section>
   <footer class="status">
-    <span class="num">Rows {{ firstRow() }} to {{ lastRow() }} of {{ view().length }}</span>
+    <span class="num">{{ i18n.t('Rows {from} to {to} of {total}', { from: firstRow(), to: lastRow(), total: view().length }) }}</span>
     <span class="pager">
-      <button type="button" class="btn" (click)="step(-1)" [disabled]="page() === 0">Previous</button>
-      <span class="num">Page {{ page() + 1 }} of {{ pageCount() }}</span>
-      <button type="button" class="btn" (click)="step(1)" [disabled]="page() >= pageCount() - 1">Next</button>
+      <button type="button" class="btn" (click)="step(-1)" [disabled]="page() === 0">{{ i18n.t('Previous') }}</button>
+      <span class="num">{{ i18n.t('Page {n} of {total}', { n: page() + 1, total: pageCount() }) }}</span>
+      <button type="button" class="btn" (click)="step(1)" [disabled]="page() >= pageCount() - 1">{{ i18n.t('Next') }}</button>
     </span>
   </footer>
 } @else {
-  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" aria-label="Choose or drop a file">
-    @if (busy()) { <p>Opening…</p> } @else {
-      <p class="big">Choose or drop a CSV file</p>
-      <p class="hint">or paste CSV text (Ctrl+V on a computer). Everything is read on this device and never uploaded.</p>
-      <label class="paste"><span class="sr">Paste CSV text</span>
-        <textarea #box rows="4" placeholder="Paste CSV text here"></textarea>
+  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose or drop a file')">
+    @if (busy()) { <p>{{ i18n.t('Opening…') }}</p> } @else {
+      <p class="big">{{ i18n.t('Choose or drop a CSV file') }}</p>
+      <p class="hint">{{ i18n.t('or paste CSV text (Ctrl+V on a computer). Everything is read on this device and never uploaded.') }}</p>
+      <label class="paste"><span class="sr">{{ i18n.t('Paste CSV text') }}</span>
+        <textarea #box rows="4" [attr.placeholder]="i18n.t('Paste CSV text here')"></textarea>
       </label>
-      <button type="button" class="btn" (click)="viewText(box.value)">View pasted text</button>
+      <button type="button" class="btn" (click)="viewText(box.value)">{{ i18n.t('View pasted text') }}</button>
     }
   </section>
 }

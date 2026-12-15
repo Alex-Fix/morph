@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { VideoToolService } from './video-tool.service';
 import { VIDEO_FORMATS, VideoFormat, formatBytes, inputExtOf, isVideoFile, labelOf, outputName } from './video-format';
+import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
 
 interface Output {
@@ -23,6 +24,7 @@ interface Output {
 export class VideoPage {
   private readonly tool = inject(VideoToolService);
   protected readonly offline = inject(OfflineService);
+  protected readonly i18n = inject(I18n);
 
   protected readonly file = signal<File | null>(null);
   protected readonly output = signal<Output | null>(null);

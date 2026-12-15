@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
 import { ColorError, contrast, formatColor, parseColor, toHex } from './color';
@@ -14,6 +15,7 @@ import { readPixels } from './image-pixels';
   styleUrl: './color-page.scss',
 })
 export class ColorPage {
+  protected readonly i18n = inject(I18n);
   private readonly stats = inject(StatsService);
 
   protected readonly text = signal('#0066cc');

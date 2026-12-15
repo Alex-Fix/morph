@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, HostListener, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { Box, placeCard } from './placement';
+import { I18n } from '../i18n/i18n.service';
 import { TourService } from './tour.service';
 
 /** The spotlight and the card of the guided tour. Lives once in the app shell; shows nothing until the tour starts. */
@@ -13,14 +14,14 @@ import { TourService } from './tour.service';
       @else { <div class="veil" aria-hidden="true"></div> }
       <div #card class="card" role="dialog" aria-labelledby="tour-h" aria-describedby="tour-t" tabindex="-1"
         [style.top.px]="pos().top" [style.left.px]="pos().left" (keydown)="onKey($event)">
-        <p class="count num">Step {{ (tour.index() ?? 0) + 1 }} of {{ tour.steps.length }}</p>
-        <h2 id="tour-h">{{ s.title }}</h2>
-        <p id="tour-t">{{ s.text }}</p>
+        <p class="count num">{{ i18n.t('Step {n} of {total}', { n: (tour.index() ?? 0) + 1, total: tour.steps.length }) }}</p>
+        <h2 id="tour-h">{{ i18n.t(s.title) }}</h2>
+        <p id="tour-t">{{ i18n.t(s.text) }}</p>
         <div class="actions">
-          <button type="button" class="link" (click)="tour.stop(false)">Skip tour</button>
+          <button type="button" class="link" (click)="tour.stop(false)">{{ i18n.t('Skip tour') }}</button>
           <span class="spacer"></span>
-          @if ((tour.index() ?? 0) > 0) { <button type="button" class="btn" (click)="tour.back()">Back</button> }
-          <button type="button" class="btn primary" (click)="tour.next()">{{ last() ? 'Finish' : 'Next' }}</button>
+          @if ((tour.index() ?? 0) > 0) { <button type="button" class="btn" (click)="tour.back()">{{ i18n.t('Back') }}</button> }
+          <button type="button" class="btn primary" (click)="tour.next()">{{ i18n.t(last() ? 'Finish' : 'Next') }}</button>
         </div>
       </div>
     }
@@ -47,6 +48,7 @@ import { TourService } from './tour.service';
 })
 export class TourOverlay {
   protected readonly tour = inject(TourService);
+  protected readonly i18n = inject(I18n);
   private readonly doc = inject(DOCUMENT);
   private readonly cardRef = viewChild<ElementRef<HTMLElement>>('card');
   private readonly target = signal<Box | null>(null);

@@ -1,9 +1,9 @@
 <header class="head">
-  <h1>Formatters &amp; JSON diff</h1>
+  <h1>{{ i18n.t('Formatters & JSON diff') }}</h1>
   <div class="controls">
-    <div class="segmented" role="group" aria-label="Tool">
+    <div class="segmented" role="group" [attr.aria-label]="i18n.t('Tool')">
       @for (m of modes; track m.id) {
-        <button type="button" [attr.aria-pressed]="mode() === m.id" (click)="setMode(m.id)">{{ m.label }}</button>
+        <button type="button" [attr.aria-pressed]="mode() === m.id" (click)="setMode(m.id)">{{ i18n.t(m.label) }}</button>
       }
     </div>
   </div>
@@ -11,51 +11,51 @@
 
 @if (mode() === 'diff') {
   <div class="panes">
-    <section aria-label="Left JSON"><div class="pane-head"><span>Before</span></div>
-      <textarea aria-label="Left JSON" spellcheck="false" autocapitalize="off" [ngModel]="left()" (ngModelChange)="left.set($event)"></textarea></section>
-    <section aria-label="Right JSON"><div class="pane-head"><span>After</span></div>
-      <textarea aria-label="Right JSON" spellcheck="false" autocapitalize="off" [ngModel]="right()" (ngModelChange)="right.set($event)"></textarea></section>
+    <section [attr.aria-label]="i18n.t('Left JSON')"><div class="pane-head"><span>{{ i18n.t('Before') }}</span></div>
+      <textarea [attr.aria-label]="i18n.t('Left JSON')" spellcheck="false" autocapitalize="off" [ngModel]="left()" (ngModelChange)="left.set($event)"></textarea></section>
+    <section [attr.aria-label]="i18n.t('Right JSON')"><div class="pane-head"><span>{{ i18n.t('After') }}</span></div>
+      <textarea [attr.aria-label]="i18n.t('Right JSON')" spellcheck="false" autocapitalize="off" [ngModel]="right()" (ngModelChange)="right.set($event)"></textarea></section>
   </div>
-  <section aria-label="Differences">
-    <div class="pane-head"><span>{{ diff().result ? (diff().result!.identical ? 'No differences' : diff().result!.changes.length + (diff().result!.truncated ? '+' : '') + ' differences') : 'Differences' }}</span>
-      <button type="button" class="btn" [disabled]="!diff().result || diff().result!.identical" (click)="copy()">{{ copied() ? 'Copied' : 'Copy' }}</button></div>
-    @if (diff().error; as e) { <p class="err" role="alert">{{ e }}</p> }
+  <section [attr.aria-label]="i18n.t('Differences')">
+    <div class="pane-head"><span>{{ diff().result ? (diff().result!.identical ? i18n.t('No differences') : i18n.t('{n} differences', { n: diff().result!.changes.length + (diff().result!.truncated ? '+' : '') })) : i18n.t('Differences') }}</span>
+      <button type="button" class="btn" [disabled]="!diff().result || diff().result!.identical" (click)="copy()">{{ i18n.t(copied() ? 'Copied' : 'Copy') }}</button></div>
+    @if (diff().error; as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
     @else if (diff().result; as r) {
-      @if (r.identical) { <p class="ok" role="status">These are the same. Key order is ignored.</p> }
+      @if (r.identical) { <p class="ok" role="status">{{ i18n.t('These are the same. Key order is ignored.') }}</p> }
       <ul class="list">
         @for (c of r.changes; track $index) {
-          <li><span class="name num"><b>{{ symbol(c.kind) }}</b> {{ c.path }}</span>
-            <span class="size num">@if (c.before !== undefined) { {{ c.before }} }@if (c.before !== undefined && c.after !== undefined) { → }@if (c.after !== undefined) { {{ c.after }} }</span></li>
+          <li><span class="name num"><b>{{ symbol(c.kind) }}</b> {{ shown(c.path) }}</span>
+            <span class="size num">@if (c.before !== undefined) { {{ shown(c.before!) }} }@if (c.before !== undefined && c.after !== undefined) { → }@if (c.after !== undefined) { {{ shown(c.after!) }} }</span></li>
         }
       </ul>
-      @if (r.truncated) { <p class="hint">Only the first 2,000 differences are shown.</p> }
+      @if (r.truncated) { <p class="hint">{{ i18n.t('Only the first 2,000 differences are shown.') }}</p> }
     }
   </section>
-  <p class="hint">Compared on this device. Arrays are compared item by item, by position.</p>
+  <p class="hint">{{ i18n.t('Compared on this device. Arrays are compared item by item, by position.') }}</p>
 } @else {
   <div class="controls">
     @if (mode() === 'sql') {
-      <label class="field">Dialect
+      <label class="field">{{ i18n.t('Dialect') }}
         <select [ngModel]="dialect()" (ngModelChange)="dialect.set($event)">@for (d of dialects; track d.id) { <option [value]="d.id">{{ d.label }}</option> }</select></label>
-      <label class="field">Keywords
-        <select [ngModel]="keywordCase()" (ngModelChange)="keywordCase.set($event)"><option value="upper">UPPER</option><option value="lower">lower</option><option value="preserve">As typed</option></select></label>
+      <label class="field">{{ i18n.t('Keywords') }}
+        <select [ngModel]="keywordCase()" (ngModelChange)="keywordCase.set($event)"><option value="upper">UPPER</option><option value="lower">lower</option><option value="preserve">{{ i18n.t('As typed') }}</option></select></label>
     }
     @if (mode() === 'css') {
-      <div class="segmented" role="group" aria-label="Language">
+      <div class="segmented" role="group" [attr.aria-label]="i18n.t('Language')">
         @for (f of ['css', 'scss', 'less']; track f) { <button type="button" [attr.aria-pressed]="cssFlavor() === f" (click)="cssFlavor.set($any(f))">{{ f.toUpperCase() }}</button> }
       </div>
     }
-    <div class="segmented" role="group" aria-label="Indentation">
-      <button type="button" [attr.aria-pressed]="indent() === 2" (click)="indent.set(2)">2 spaces</button>
-      <button type="button" [attr.aria-pressed]="indent() === 4" (click)="indent.set(4)">4 spaces</button>
-      <button type="button" [attr.aria-pressed]="indent() === 'tab'" (click)="indent.set('tab')">Tab</button>
+    <div class="segmented" role="group" [attr.aria-label]="i18n.t('Indentation')">
+      <button type="button" [attr.aria-pressed]="indent() === 2" (click)="indent.set(2)">{{ i18n.t('2 spaces') }}</button>
+      <button type="button" [attr.aria-pressed]="indent() === 4" (click)="indent.set(4)">{{ i18n.t('4 spaces') }}</button>
+      <button type="button" [attr.aria-pressed]="indent() === 'tab'" (click)="indent.set('tab')">{{ i18n.t('Tab') }}</button>
     </div>
   </div>
-  <section aria-label="Input"><div class="pane-head"><span>{{ mode().toUpperCase() }}</span></div>
-    <textarea [attr.aria-label]="mode().toUpperCase() + ' input'" spellcheck="false" autocapitalize="off" [ngModel]="current()" (ngModelChange)="setCode($event)"></textarea></section>
-  <section aria-label="Result"><div class="pane-head"><span>Formatted@if (out().busy) { · working… }</span>
-    <button type="button" class="btn" [disabled]="!out().text" (click)="copy()">{{ copied() ? 'Copied' : 'Copy' }}</button></div>
-    @if (out().error; as e) { <p class="err" role="alert">{{ e }}</p> } @else { <pre>{{ out().text }}</pre> }
+  <section [attr.aria-label]="i18n.t('Input')"><div class="pane-head"><span>{{ mode().toUpperCase() }}</span></div>
+    <textarea [attr.aria-label]="i18n.t('{lang} input', { lang: mode().toUpperCase() })" spellcheck="false" autocapitalize="off" [ngModel]="current()" (ngModelChange)="setCode($event)"></textarea></section>
+  <section [attr.aria-label]="i18n.t('Result')"><div class="pane-head"><span>{{ i18n.t('Formatted') }}@if (out().busy) { · {{ i18n.t('working…') }} }</span>
+    <button type="button" class="btn" [disabled]="!out().text" (click)="copy()">{{ i18n.t(copied() ? 'Copied' : 'Copy') }}</button></div>
+    @if (out().error; as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> } @else { <pre>{{ out().text }}</pre> }
   </section>
-  <p class="hint">Formatted on this device. The formatter loads the first time you use each language.</p>
+  <p class="hint">{{ i18n.t('Formatted on this device. The formatter loads the first time you use each language.') }}</p>
 }

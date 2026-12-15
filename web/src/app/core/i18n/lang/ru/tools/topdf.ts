@@ -1,0 +1,33 @@
+type Dict = Readonly<Record<string, string>>;
+
+/** topdf page texts: English text -> translation. */
+export const dict: Dict = {
+  'Choose a .md or .txt file': 'Выберите файл .md или .txt',
+  'Format of the text': 'Формат текста',
+  'Text to turn into a PDF': 'Текст для превращения в PDF',
+  'Page': 'Страница',
+  'Font': 'Шрифт',
+  'Text size': 'Размер текста',
+  'Sans-serif': 'Без засечек',
+  'Serif': 'С засечками',
+  'Monospace': 'Моноширинный',
+  'Page numbers': 'Номера страниц',
+  'Making PDF…': 'Создание PDF…',
+  'Make PDF': 'Создать PDF',
+  'Making the PDF': 'Создание PDF',
+  'The PDF is ready': 'PDF готов',
+  '{n} page': '{n} стр.',
+  '{n} pages': '{n} стр.',
+  'Download PDF': 'Скачать PDF',
+  '{n} character ({examples}) cannot be drawn with the built-in PDF fonts and was shown as "?". Letters from Latin languages work; Cyrillic, Greek, Asian scripts and emoji do not.': 'Символов: {n} ({examples}) нельзя нарисовать встроенными шрифтами PDF, поэтому они показаны как «?». Буквы латинских языков работают; кириллица, греческий, азиатские письменности и эмодзи — нет.',
+  '{n} characters ({examples}) cannot be drawn with the built-in PDF fonts and were shown as "?". Letters from Latin languages work; Cyrillic, Greek, Asian scripts and emoji do not.': 'Символов: {n} ({examples}) нельзя нарисовать встроенными шрифтами PDF, поэтому они показаны как «?». Буквы латинских языков работают; кириллица, греческий, азиатские письменности и эмодзи — нет.',
+  'Made on this device. Markdown supports headings, bold, italics, lists, quotes, code blocks and tables. Images are not included; links show their address after the text.': 'Создано на этом устройстве. Markdown поддерживает заголовки, жирный шрифт, курсив, списки, цитаты, блоки кода и таблицы. Изображения не включаются; ссылки показывают адрес после текста.',
+  'That file is too large (limit 2 MB).': 'Этот файл слишком большой (лимит 2 МБ).',
+  'That file does not look like text. Choose a UTF-8 text file instead.': 'Этот файл не похож на текст. Выберите вместо него текстовый файл UTF-8.',
+  'That file could not be read.': 'Не удалось прочитать этот файл.',
+  'Could not make this PDF.': 'Не удалось создать этот PDF.',
+  'Write or paste some text first.': 'Сначала напишите или вставьте текст.',
+  'There is nothing to print in that text.': 'В этом тексте нечего печатать.',
+  'That is too long for this page (limit 500,000 characters).': 'Текст слишком длинный для этого документа (лимит 500 000 символов).',
+  'This would be more than 500 pages. Try less text.': 'Получилось бы больше 500 страниц. Попробуйте меньше текста.',
+};

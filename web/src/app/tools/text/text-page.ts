@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { Handoff } from '../../core/handoff/handoff';
 import { StatsService } from '../../core/stats/stats.service';
@@ -29,6 +30,7 @@ type Mode = 'diff' | 'regex' | 'glob' | 'case' | 'count' | 'unicode' | 'data' | 
   styleUrl: './text-page.scss',
 })
 export class TextPage {
+  protected readonly i18n = inject(I18n);
   private readonly stats = inject(StatsService);
   private readonly handoff = inject(Handoff);
   private readonly runner = inject(REGEX_RUNNER);

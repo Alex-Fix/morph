@@ -1,9 +1,9 @@
 <header class="head">
-  <h1>Text tools</h1>
+  <h1>{{ i18n.t('Text tools') }}</h1>
   <div class="controls">
-    <div class="segmented" role="group" aria-label="Tool">
+    <div class="segmented" role="group" [attr.aria-label]="i18n.t('Tool')">
       @for (m of modes; track m.id) {
-        <button type="button" [attr.aria-pressed]="mode() === m.id" (click)="setMode(m.id)">{{ m.label }}</button>
+        <button type="button" [attr.aria-pressed]="mode() === m.id" (click)="setMode(m.id)">{{ i18n.t(m.label) }}</button>
       }
     </div>
   </div>
@@ -12,187 +12,187 @@
 @switch (mode()) {
   @case ('diff') {
     <div class="panes">
-      <section aria-label="Original"><div class="pane-head"><span>Original</span></div>
-        <textarea aria-label="Original text" spellcheck="false" [ngModel]="left()" (ngModelChange)="left.set($event)"></textarea></section>
-      <section aria-label="Changed"><div class="pane-head"><span>Changed</span></div>
-        <textarea aria-label="Changed text" spellcheck="false" [ngModel]="right()" (ngModelChange)="right.set($event)"></textarea></section>
+      <section [attr.aria-label]="i18n.t('Original')"><div class="pane-head"><span>{{ i18n.t('Original') }}</span></div>
+        <textarea [attr.aria-label]="i18n.t('Original text')" spellcheck="false" [ngModel]="left()" (ngModelChange)="left.set($event)"></textarea></section>
+      <section [attr.aria-label]="i18n.t('Changed')"><div class="pane-head"><span>{{ i18n.t('Changed') }}</span></div>
+        <textarea [attr.aria-label]="i18n.t('Changed text')" spellcheck="false" [ngModel]="right()" (ngModelChange)="right.set($event)"></textarea></section>
     </div>
-    <section aria-label="Differences">
+    <section [attr.aria-label]="i18n.t('Differences')">
       @if (diff().error; as e) {
-        <p class="err" role="alert">{{ e }}</p>
+        <p class="err" role="alert">{{ i18n.t(e) }}</p>
       } @else {
-        <div class="pane-head"><span role="status">{{ diff().added }} added, {{ diff().removed }} removed</span>
-          <div class="segmented" role="group" aria-label="Layout">
-            <button type="button" [attr.aria-pressed]="diffView() === 'unified'" (click)="diffView.set('unified')">Unified</button>
-            <button type="button" [attr.aria-pressed]="diffView() === 'side'" (click)="diffView.set('side')">Side by side</button>
+        <div class="pane-head"><span role="status">{{ i18n.t('{added} added, {removed} removed', { added: diff().added, removed: diff().removed }) }}</span>
+          <div class="segmented" role="group" [attr.aria-label]="i18n.t('Layout')">
+            <button type="button" [attr.aria-pressed]="diffView() === 'unified'" (click)="diffView.set('unified')">{{ i18n.t('Unified') }}</button>
+            <button type="button" [attr.aria-pressed]="diffView() === 'side'" (click)="diffView.set('side')">{{ i18n.t('Side by side') }}</button>
           </div>
         </div>
         @if (diff().lines.length && diffView() === 'side') {
-          <div class="side" role="group" aria-label="Side by side differences">
+          <div class="side" role="group" [attr.aria-label]="i18n.t('Side by side differences')">
             @for (r of sideRows(); track $index) {
               <div class="cell" [class]="r.left?.kind ?? 'empty'">
                 @if (r.left; as c) {
                   <span class="n" aria-hidden="true">{{ c.n }}</span>
-                  <span class="t"><span class="sr-only">{{ c.kind === 'del' ? 'Removed: ' : '' }}</span>@for (s of c.segs; track $index) { @if (s.changed) { <mark>{{ s.text }}</mark> } @else { <span>{{ s.text }}</span> } }</span>
+                  <span class="t"><span class="sr-only">{{ c.kind === 'del' ? i18n.t('Removed:') + ' ' : '' }}</span>@for (s of c.segs; track $index) { @if (s.changed) { <mark>{{ s.text }}</mark> } @else { <span>{{ s.text }}</span> } }</span>
                 }
               </div>
               <div class="cell" [class]="r.right?.kind ?? 'empty'">
                 @if (r.right; as c) {
                   <span class="n" aria-hidden="true">{{ c.n }}</span>
-                  <span class="t"><span class="sr-only">{{ c.kind === 'add' ? 'Added: ' : '' }}</span>@for (s of c.segs; track $index) { @if (s.changed) { <mark>{{ s.text }}</mark> } @else { <span>{{ s.text }}</span> } }</span>
+                  <span class="t"><span class="sr-only">{{ c.kind === 'add' ? i18n.t('Added:') + ' ' : '' }}</span>@for (s of c.segs; track $index) { @if (s.changed) { <mark>{{ s.text }}</mark> } @else { <span>{{ s.text }}</span> } }</span>
                 }
               </div>
             }
           </div>
-          @if (diff().hidden > 0) { <p class="hint">Showing the first 600 lines. {{ diff().hidden }} more are not shown; the counts above include them.</p> }
+          @if (diff().hidden > 0) { <p class="hint">{{ i18n.t('Showing the first 600 lines. {n} more are not shown; the counts above include them.', { n: diff().hidden }) }}</p> }
         } @else if (diff().lines.length) {
-          <div class="diff" role="group" aria-label="Line differences">
+          <div class="diff" role="group" [attr.aria-label]="i18n.t('Line differences')">
             @for (l of diff().lines; track $index) {
               <div [class]="l.kind">
                 <span class="n" aria-hidden="true">{{ l.a ?? '' }}</span><span class="n" aria-hidden="true">{{ l.b ?? '' }}</span>
-                <span class="t"><span class="sr-only">{{ l.kind === 'add' ? 'Added: ' : l.kind === 'del' ? 'Removed: ' : '' }}</span>{{ l.kind === 'add' ? '+ ' : l.kind === 'del' ? '- ' : '  ' }}{{ l.text }}</span>
+                <span class="t"><span class="sr-only">{{ l.kind === 'add' ? i18n.t('Added:') + ' ' : l.kind === 'del' ? i18n.t('Removed:') + ' ' : '' }}</span>{{ l.kind === 'add' ? '+ ' : l.kind === 'del' ? '- ' : '  ' }}{{ l.text }}</span>
               </div>
             }
           </div>
-          @if (diff().hidden > 0) { <p class="hint">Showing the first 600 lines. {{ diff().hidden }} more are not shown; the counts above include them.</p> }
+          @if (diff().hidden > 0) { <p class="hint">{{ i18n.t('Showing the first 600 lines. {n} more are not shown; the counts above include them.', { n: diff().hidden }) }}</p> }
         } @else {
-          <p class="hint">Paste text on both sides to compare it line by line.</p>
+          <p class="hint">{{ i18n.t('Paste text on both sides to compare it line by line.') }}</p>
         }
       }
     </section>
   }
   @case ('regex') {
-    <section aria-label="Pattern">
-      <div class="pane-head"><span>Pattern (JavaScript syntax)</span>
-        <label class="field inline">Examples
-          <select (change)="usePreset($any($event.target).value); $any($event.target).value = ''"><option value="">Choose…</option>@for (p of presets; track p.id) { <option [value]="p.id">{{ p.label }}</option> }</select>
+    <section [attr.aria-label]="i18n.t('Pattern')">
+      <div class="pane-head"><span>{{ i18n.t('Pattern (JavaScript syntax)') }}</span>
+        <label class="field inline">{{ i18n.t('Examples') }}
+          <select (change)="usePreset($any($event.target).value); $any($event.target).value = ''"><option value="">{{ i18n.t('Choose…') }}</option>@for (p of presets; track p.id) { <option [value]="p.id">{{ i18n.t(p.label) }}</option> }</select>
         </label>
       </div>
       <div class="pat"><span aria-hidden="true">/</span>
-        <input type="text" aria-label="Regular expression" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="pattern()" (ngModelChange)="pattern.set($event)" placeholder="(\d+)-(\d+)" />
+        <input type="text" [attr.aria-label]="i18n.t('Regular expression')" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="pattern()" (ngModelChange)="pattern.set($event)" placeholder="(\d+)-(\d+)" />
         <span aria-hidden="true">/</span></div>
       <div class="flags">
-        <label class="check"><input type="checkbox" [ngModel]="hasFlag('i')" (ngModelChange)="setFlag('i', $event)" /> Ignore case (i)</label>
-        <label class="check"><input type="checkbox" [ngModel]="hasFlag('m')" (ngModelChange)="setFlag('m', $event)" /> Multiline (m)</label>
-        <label class="check"><input type="checkbox" [ngModel]="hasFlag('s')" (ngModelChange)="setFlag('s', $event)" /> Dot matches newline (s)</label>
-        <label class="check"><input type="checkbox" [ngModel]="hasFlag('u')" (ngModelChange)="setFlag('u', $event)" /> Unicode (u)</label>
+        <label class="check"><input type="checkbox" [ngModel]="hasFlag('i')" (ngModelChange)="setFlag('i', $event)" /> {{ i18n.t('Ignore case (i)') }}</label>
+        <label class="check"><input type="checkbox" [ngModel]="hasFlag('m')" (ngModelChange)="setFlag('m', $event)" /> {{ i18n.t('Multiline (m)') }}</label>
+        <label class="check"><input type="checkbox" [ngModel]="hasFlag('s')" (ngModelChange)="setFlag('s', $event)" /> {{ i18n.t('Dot matches newline (s)') }}</label>
+        <label class="check"><input type="checkbox" [ngModel]="hasFlag('u')" (ngModelChange)="setFlag('u', $event)" /> {{ i18n.t('Unicode (u)') }}</label>
       </div>
-      @if (risk(); as w) { <p class="warn" role="status"><strong>Slow pattern warning.</strong> {{ w }}</p> }
+      @if (risk(); as w) { <p class="warn" role="status"><strong>{{ i18n.t('Slow pattern warning.') }}</strong> {{ i18n.t(w) }}</p> }
       @if (pattern() && explanation().length) {
-        <details class="explain"><summary>Explain this pattern</summary>
+        <details class="explain"><summary>{{ i18n.t('Explain this pattern') }}</summary>
           <ul>@for (x of explanation(); track $index) { <li [style.padding-left.px]="x.depth * 16"><code>{{ x.token }}</code> {{ x.meaning }}</li> }</ul>
         </details>
       }
     </section>
-    <section aria-label="Test text"><div class="pane-head"><span>Test text</span></div>
-      <textarea aria-label="Test text" spellcheck="false" [ngModel]="sample()" (ngModelChange)="sample.set($event)"></textarea></section>
-    <section aria-label="Matches">
+    <section [attr.aria-label]="i18n.t('Test text')"><div class="pane-head"><span>{{ i18n.t('Test text') }}</span></div>
+      <textarea [attr.aria-label]="i18n.t('Test text')" spellcheck="false" [ngModel]="sample()" (ngModelChange)="sample.set($event)"></textarea></section>
+    <section [attr.aria-label]="i18n.t('Matches')">
       @if (regex().error; as e) {
-        <p class="err" role="alert">{{ e }}</p>
+        <p class="err" role="alert">{{ i18n.t(e) }}</p>
       } @else {
-        <div class="pane-head"><span role="status">{{ regex().busy ? 'Matching…' : regex().matches.length + (regex().truncated ? '+' : '') + (regex().matches.length === 1 ? ' match' : ' matches') }}</span></div>
+        <div class="pane-head"><span role="status">{{ regex().busy ? i18n.t('Matching…') : i18n.t(regex().matches.length === 1 ? '{n} match' : '{n} matches', { n: regex().matches.length + (regex().truncated ? '+' : '') }) }}</span></div>
         <div class="matches">
           @for (m of regex().matches; track $index) {
             <div class="row">
-              <span class="key">At {{ m.index }}</span>
-              <span class="value num pre">{{ m.text === '' ? '(empty)' : m.text }}@for (g of m.groups; track $index) {
-Group {{ $index + 1 }}: {{ g === '' ? '(empty)' : g }}}</span>
+              <span class="key">{{ i18n.t('At {n}', { n: m.index }) }}</span>
+              <span class="value num pre">{{ m.text === '' ? i18n.t('(empty)') : m.text }}@for (g of m.groups; track $index) {
+{{ i18n.t('Group {n}:', { n: $index + 1 }) }} {{ g === '' ? i18n.t('(empty)') : g }}}</span>
             </div>
           }
         </div>
-        @if (regex().truncated) { <p class="hint">Showing the first 500 matches.</p> }
+        @if (regex().truncated) { <p class="hint">{{ i18n.t('Showing the first 500 matches.') }}</p> }
       }
     </section>
   }
   @case ('glob') {
     <div class="panes">
-      <section aria-label="Patterns"><div class="pane-head"><span>Patterns (one per line)</span></div>
-        <textarea aria-label="Glob patterns" spellcheck="false" autocapitalize="off" [ngModel]="globPatterns()" (ngModelChange)="globPatterns.set($event)"></textarea>
-        <p class="hint">* any name part, ** any folders, ? one character, [a-z] a range, &#123;a,b&#125; choices. Start a line with ! to exclude, # for a comment. Later lines win.</p></section>
-      <section aria-label="Paths"><div class="pane-head"><span>Paths to test (one per line, up to {{ maxPaths }})</span></div>
-        <textarea aria-label="Paths" spellcheck="false" autocapitalize="off" [ngModel]="globPaths()" (ngModelChange)="globPaths.set($event)"></textarea></section>
+      <section [attr.aria-label]="i18n.t('Patterns')"><div class="pane-head"><span>{{ i18n.t('Patterns (one per line)') }}</span></div>
+        <textarea [attr.aria-label]="i18n.t('Glob patterns')" spellcheck="false" autocapitalize="off" [ngModel]="globPatterns()" (ngModelChange)="globPatterns.set($event)"></textarea>
+        <p class="hint">{{ i18n.t('* any name part, ** any folders, ? one character, [a-z] a range, {a,b} choices. Start a line with ! to exclude, # for a comment. Later lines win.') }}</p></section>
+      <section [attr.aria-label]="i18n.t('Paths')"><div class="pane-head"><span>{{ i18n.t('Paths to test (one per line, up to {n})', { n: maxPaths }) }}</span></div>
+        <textarea [attr.aria-label]="i18n.t('Paths')" spellcheck="false" autocapitalize="off" [ngModel]="globPaths()" (ngModelChange)="globPaths.set($event)"></textarea></section>
     </div>
     <div class="flags">
-      <label class="check"><input type="checkbox" [ngModel]="globDot()" (ngModelChange)="globDot.set($event)" /> Match dot files (.env)</label>
-      <label class="check"><input type="checkbox" [ngModel]="globCase()" (ngModelChange)="globCase.set($event)" /> Case sensitive</label>
-      <label class="check"><input type="checkbox" [ngModel]="globBase()" (ngModelChange)="globBase.set($event)" /> Patterns without / match the file name anywhere</label>
+      <label class="check"><input type="checkbox" [ngModel]="globDot()" (ngModelChange)="globDot.set($event)" /> {{ i18n.t('Match dot files (.env)') }}</label>
+      <label class="check"><input type="checkbox" [ngModel]="globCase()" (ngModelChange)="globCase.set($event)" /> {{ i18n.t('Case sensitive') }}</label>
+      <label class="check"><input type="checkbox" [ngModel]="globBase()" (ngModelChange)="globBase.set($event)" /> {{ i18n.t('Patterns without / match the file name anywhere') }}</label>
     </div>
-    <section aria-label="Results" aria-live="polite">
-      @if (glob().error; as e) { <p class="err" role="alert">{{ e }}</p> }
+    <section [attr.aria-label]="i18n.t('Results')" aria-live="polite">
+      @if (glob().error; as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
       @else if (glob().r; as g) {
-        <div class="pane-head"><span>{{ g.matched }} of {{ g.rows.length }} paths match</span></div>
+        <div class="pane-head"><span>{{ i18n.t('{matched} of {total} paths match', { matched: g.matched, total: g.rows.length }) }}</span></div>
         <div class="matches">
           @for (row of g.rows; track $index) {
             <div class="row" [class.hit]="row.matched">
-              <span class="key">{{ row.matched ? 'Match' : 'No match' }}</span>
+              <span class="key">{{ i18n.t(row.matched ? 'Match' : 'No match') }}</span>
               <span class="value num pre">{{ row.path }}@if (row.by) { — {{ row.by }} }</span>
             </div>
           }
         </div>
-        @if (g.truncated) { <p class="hint">Only the first {{ maxPaths }} paths were tested.</p> }
+        @if (g.truncated) { <p class="hint">{{ i18n.t('Only the first {n} paths were tested.', { n: maxPaths }) }}</p> }
       }
     </section>
   }
   @case ('case') {
-    <section aria-label="Input"><div class="pane-head"><span>Text</span></div>
-      <textarea aria-label="Text to convert" spellcheck="false" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea></section>
-    <div class="pills" role="group" aria-label="Case">
+    <section [attr.aria-label]="i18n.t('Input')"><div class="pane-head"><span>{{ i18n.t('Text') }}</span></div>
+      <textarea [attr.aria-label]="i18n.t('Text to convert')" spellcheck="false" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea></section>
+    <div class="pills" role="group" [attr.aria-label]="i18n.t('Case')">
       @for (c of cases; track c.id) {
-        <button type="button" class="btn" [attr.aria-pressed]="kind() === c.id" (click)="kind.set(c.id)">{{ c.label }}</button>
+        <button type="button" class="btn" [attr.aria-pressed]="kind() === c.id" (click)="kind.set(c.id)">{{ i18n.t(c.label) }}</button>
       }
     </div>
-    <section aria-label="Result"><div class="pane-head"><span>Result</span>
-      <button type="button" class="btn" (click)="copy(converted())">{{ copied() ? 'Copied' : 'Copy' }}</button></div>
+    <section [attr.aria-label]="i18n.t('Result')"><div class="pane-head"><span>{{ i18n.t('Result') }}</span>
+      <button type="button" class="btn" (click)="copy(converted())">{{ i18n.t(copied() ? 'Copied' : 'Copy') }}</button></div>
       <pre>{{ converted() }}</pre></section>
   }
   @case ('unicode') { <app-unicode-tool /> }
   @case ('data') { <app-testdata-tool /> }
   @case ('table') {
     <div class="controls">
-      <div class="segmented" role="group" aria-label="Output format">
+      <div class="segmented" role="group" [attr.aria-label]="i18n.t('Output format')">
         <button type="button" [attr.aria-pressed]="tableFormat() === 'markdown'" (click)="tableFormat.set('markdown')">Markdown</button>
-        <button type="button" [attr.aria-pressed]="tableFormat() === 'ascii'" (click)="tableFormat.set('ascii')">Plain text</button>
+        <button type="button" [attr.aria-pressed]="tableFormat() === 'ascii'" (click)="tableFormat.set('ascii')">{{ i18n.t('Plain text') }}</button>
         <button type="button" [attr.aria-pressed]="tableFormat() === 'html'" (click)="tableFormat.set('html')">HTML</button>
       </div>
-      <label class="check"><input type="checkbox" [checked]="tableHeader()" (change)="tableHeader.set($any($event.target).checked)" /> First row is a header</label>
-      <label class="field inline">Align
+      <label class="check"><input type="checkbox" [checked]="tableHeader()" (change)="tableHeader.set($any($event.target).checked)" /> {{ i18n.t('First row is a header') }}</label>
+      <label class="field inline">{{ i18n.t('Align') }}
         <select [disabled]="tableFormat() === 'html'" (change)="tableAlign.set($any($event.target).value)">
-          <option value="left" [selected]="tableAlign() === 'left'">Left</option>
-          <option value="center" [selected]="tableAlign() === 'center'">Center</option>
-          <option value="right" [selected]="tableAlign() === 'right'">Right</option>
+          <option value="left" [selected]="tableAlign() === 'left'">{{ i18n.t('Left') }}</option>
+          <option value="center" [selected]="tableAlign() === 'center'">{{ i18n.t('Center') }}</option>
+          <option value="right" [selected]="tableAlign() === 'right'">{{ i18n.t('Right') }}</option>
         </select>
       </label>
     </div>
     <div class="panes">
-      <section aria-label="Input"><div class="pane-head"><span>Spreadsheet cells, CSV or TSV</span></div>
-        <textarea aria-label="Table data" spellcheck="false" [ngModel]="tableInput()" (ngModelChange)="tableInput.set($event)"></textarea></section>
-      <section aria-label="Result"><div class="pane-head"><span>{{ table().rows }} rows, {{ table().cols }} columns</span>
-        <button type="button" class="btn" (click)="copy(table().text)" [disabled]="!table().text">{{ copied() ? 'Copied' : 'Copy' }}</button></div>
-        <textarea aria-label="Table result" readonly spellcheck="false" [value]="table().text"></textarea></section>
+      <section [attr.aria-label]="i18n.t('Input')"><div class="pane-head"><span>{{ i18n.t('Spreadsheet cells, CSV or TSV') }}</span></div>
+        <textarea [attr.aria-label]="i18n.t('Table data')" spellcheck="false" [ngModel]="tableInput()" (ngModelChange)="tableInput.set($event)"></textarea></section>
+      <section [attr.aria-label]="i18n.t('Result')"><div class="pane-head"><span>{{ i18n.t('{rows} rows, {cols} columns', { rows: table().rows, cols: table().cols }) }}</span>
+        <button type="button" class="btn" (click)="copy(table().text)" [disabled]="!table().text">{{ i18n.t(copied() ? 'Copied' : 'Copy') }}</button></div>
+        <textarea [attr.aria-label]="i18n.t('Table result')" readonly spellcheck="false" [value]="table().text"></textarea></section>
     </div>
-    @if (table().error; as e) { <p class="err" role="alert">{{ e }}</p> }
-    @else if (!tableInput().trim()) { <p class="hint">Paste cells from a spreadsheet, or type CSV, to make a table.</p> }
+    @if (table().error; as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
+    @else if (!tableInput().trim()) { <p class="hint">{{ i18n.t('Paste cells from a spreadsheet, or type CSV, to make a table.') }}</p> }
   }
   @case ('count') {
-    <section aria-label="Input"><div class="pane-head"><span>Text</span></div>
-      <textarea aria-label="Text to count" spellcheck="false" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea></section>
-    <section class="count" aria-label="Counts">
-      <div class="stat"><b>{{ counts().words }}</b><span>Words</span></div>
-      <div class="stat"><b>{{ counts().characters }}</b><span>Characters</span></div>
-      <div class="stat"><b>{{ counts().charactersNoSpaces }}</b><span>Without spaces</span></div>
-      <div class="stat"><b>{{ counts().lines }}</b><span>Lines</span></div>
-      <div class="stat"><b>{{ counts().sentences }}</b><span>Sentences</span></div>
-      <div class="stat"><b>{{ counts().readingMinutes }} min</b><span>Reading time</span></div>
-      <div class="stat"><b>{{ counts().speakingMinutes }} min</b><span>Speaking time</span></div>
-      <div class="stat"><b>{{ counts().uniqueWords }}</b><span>Unique words</span></div>
-      <div class="stat"><b>{{ counts().paragraphs }}</b><span>Paragraphs</span></div>
-      <div class="stat"><b>{{ counts().bytes }}</b><span>Bytes (UTF-8)</span></div>
+    <section [attr.aria-label]="i18n.t('Input')"><div class="pane-head"><span>{{ i18n.t('Text') }}</span></div>
+      <textarea [attr.aria-label]="i18n.t('Text to count')" spellcheck="false" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea></section>
+    <section class="count" [attr.aria-label]="i18n.t('Counts')">
+      <div class="stat"><b>{{ counts().words }}</b><span>{{ i18n.t('Words') }}</span></div>
+      <div class="stat"><b>{{ counts().characters }}</b><span>{{ i18n.t('Characters') }}</span></div>
+      <div class="stat"><b>{{ counts().charactersNoSpaces }}</b><span>{{ i18n.t('Without spaces') }}</span></div>
+      <div class="stat"><b>{{ counts().lines }}</b><span>{{ i18n.t('Lines') }}</span></div>
+      <div class="stat"><b>{{ counts().sentences }}</b><span>{{ i18n.t('Sentences') }}</span></div>
+      <div class="stat"><b>{{ i18n.t('{n} min', { n: counts().readingMinutes }) }}</b><span>{{ i18n.t('Reading time') }}</span></div>
+      <div class="stat"><b>{{ i18n.t('{n} min', { n: counts().speakingMinutes }) }}</b><span>{{ i18n.t('Speaking time') }}</span></div>
+      <div class="stat"><b>{{ counts().uniqueWords }}</b><span>{{ i18n.t('Unique words') }}</span></div>
+      <div class="stat"><b>{{ counts().paragraphs }}</b><span>{{ i18n.t('Paragraphs') }}</span></div>
+      <div class="stat"><b>{{ counts().bytes }}</b><span>{{ i18n.t('Bytes (UTF-8)') }}</span></div>
       @if (read(); as r) {
-        <div class="stat"><b>{{ r.ease }}</b><span>Reading ease: {{ r.label }}</span></div>
-        <div class="stat"><b>{{ r.grade }}</b><span>School grade level</span></div>
+        <div class="stat"><b>{{ r.ease }}</b><span>{{ i18n.t('Reading ease: {label}', { label: i18n.t(r.label) }) }}</span></div>
+        <div class="stat"><b>{{ r.grade }}</b><span>{{ i18n.t('School grade level') }}</span></div>
       }
     </section>
-    @if (!read() && counts().words > 0) { <p class="hint">Reading scores need at least a few English words.</p> }
+    @if (!read() && counts().words > 0) { <p class="hint">{{ i18n.t('Reading scores need at least a few English words.') }}</p> }
   }
 }
-<p class="hint">Everything runs on this device. Your text is never uploaded.</p>
+<p class="hint">{{ i18n.t('Everything runs on this device. Your text is never uploaded.') }}</p>

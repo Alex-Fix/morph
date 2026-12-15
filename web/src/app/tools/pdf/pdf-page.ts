@@ -3,6 +3,7 @@ import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { PdfToolService } from './pdf-tool.service';
 import { parseRanges } from './page-ranges';
 import { Rotation, formatBytes, outputName } from './pdf-job';
+import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
 
 type Mode = 'merge' | 'split' | 'organize';
@@ -29,6 +30,7 @@ interface Download {
 })
 export class PdfPage {
   private readonly tool = inject(PdfToolService);
+  protected readonly i18n = inject(I18n);
   private nextKey = 1;
 
   protected readonly mode = signal<Mode>('merge');
@@ -49,6 +51,14 @@ export class PdfPage {
   protected readonly busy = signal(false);
   protected readonly dragging = signal(false);
   protected readonly bytes = formatBytes;
+
+  protected pagesLabel(n: number): string {
+    return this.i18n.t(n === 1 ? '{n} page' : '{n} pages', { n });
+  }
+
+  protected filesLabel(n: number): string {
+    return this.i18n.t(n === 1 ? '{n} file' : '{n} files', { n });
+  }
 
   protected readonly totalPages = computed(() => this.entries().reduce((n, e) => n + e.pages, 0));
   protected readonly parsed = computed(() => {
@@ -140,7 +150,7 @@ export class PdfPage {
     if (files.length === 0) return;
     const pdfs = files.filter((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
     if (pdfs.length === 0) {
-      this.error.set('Only PDF files are supported.');
+      this.error.set(this.i18n.t('Only PDF files are supported.'));
       return;
     }
     const split = this.mode() !== 'merge';
@@ -164,17 +174,17 @@ export class PdfPage {
           }
         } catch (e) {
           // The message never contains the file name; the position tells which one failed.
-          problems.push(e instanceof Error ? e.message : 'Could not read this PDF.');
+          problems.push(this.i18n.t(e instanceof Error ? e.message : 'Could not read this PDF.'));
         }
       }
     } finally {
       this.busy.set(false);
     }
     if (problems.length) {
-      const skipped = chosen.length > 1 ? `${problems.length} of ${chosen.length} files skipped. ` : '';
+      const skipped = chosen.length > 1 ? this.i18n.t('{n} of {total} files skipped.', { n: problems.length, total: chosen.length }) + ' ' : '';
       this.error.set(skipped + problems[0]);
     } else if (split && pdfs.length < files.length) {
-      this.error.set('Only PDF files are supported.');
+      this.error.set(this.i18n.t('Only PDF files are supported.'));
     }
   }
 
@@ -235,7 +245,7 @@ export class PdfPage {
       );
     } catch (e) {
       if (e instanceof ToolAbortedError) return;
-      this.error.set(e instanceof Error ? e.message : 'Could not process these PDFs.');
+      this.error.set(this.i18n.t(e instanceof Error ? e.message : 'Could not process these PDFs.'));
     } finally {
       if (this.abort === ctrl) this.busy.set(false);
     }

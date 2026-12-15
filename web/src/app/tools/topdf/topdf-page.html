@@ -1,42 +1,42 @@
 <header class="head">
-  <h1>Text to PDF</h1>
-  <label class="btn">Choose a .md or .txt file<input type="file" accept=".md,.markdown,.txt,text/plain,text/markdown" (change)="openFile($event)" /></label>
+  <h1>{{ i18n.t('Text to PDF') }}</h1>
+  <label class="btn">{{ i18n.t('Choose a .md or .txt file') }}<input type="file" accept=".md,.markdown,.txt,text/plain,text/markdown" (change)="openFile($event)" /></label>
 </header>
 
 <div class="controls">
-  <div class="segmented" role="group" aria-label="Format of the text">
+  <div class="segmented" role="group" [attr.aria-label]="i18n.t('Format of the text')">
     <button type="button" [attr.aria-pressed]="source() === 'markdown'" (click)="set(source, 'markdown')">Markdown</button>
-    <button type="button" [attr.aria-pressed]="source() === 'text'" (click)="set(source, 'text')">Plain text</button>
+    <button type="button" [attr.aria-pressed]="source() === 'text'" (click)="set(source, 'text')">{{ i18n.t('Plain text') }}</button>
   </div>
 </div>
 
-<section aria-label="Text">
-  <textarea aria-label="Text to turn into a PDF" spellcheck="false" [ngModel]="text()" (ngModelChange)="set(text, $event)"></textarea>
+<section [attr.aria-label]="i18n.t('Text')">
+  <textarea [attr.aria-label]="i18n.t('Text to turn into a PDF')" spellcheck="false" [ngModel]="text()" (ngModelChange)="set(text, $event)"></textarea>
 </section>
 
 <div class="controls">
-  <label class="field">Page
+  <label class="field">{{ i18n.t('Page') }}
     <select [ngModel]="page()" (ngModelChange)="set(page, $event)"><option value="a4">A4</option><option value="letter">Letter</option></select></label>
-  <label class="field">Font
-    <select [ngModel]="family()" (ngModelChange)="set(family, $event)"><option value="sans">Sans-serif</option><option value="serif">Serif</option><option value="mono">Monospace</option></select></label>
-  <label class="field">Text size
+  <label class="field">{{ i18n.t('Font') }}
+    <select [ngModel]="family()" (ngModelChange)="set(family, $event)"><option value="sans">{{ i18n.t('Sans-serif') }}</option><option value="serif">{{ i18n.t('Serif') }}</option><option value="mono">{{ i18n.t('Monospace') }}</option></select></label>
+  <label class="field">{{ i18n.t('Text size') }}
     <select [ngModel]="size()" (ngModelChange)="set(size, +$event)"><option [ngValue]="10">10 pt</option><option [ngValue]="11">11 pt</option><option [ngValue]="12">12 pt</option><option [ngValue]="14">14 pt</option></select></label>
-  <label class="check"><input type="checkbox" [ngModel]="pageNumbers()" (ngModelChange)="set(pageNumbers, $event)" /> Page numbers</label>
+  <label class="check"><input type="checkbox" [ngModel]="pageNumbers()" (ngModelChange)="set(pageNumbers, $event)" /> {{ i18n.t('Page numbers') }}</label>
 </div>
 
 <div class="controls">
-  <button type="button" class="btn primary" [disabled]="busy()" (click)="make()">{{ busy() ? 'Making PDF…' : 'Make PDF' }}</button>
+  <button type="button" class="btn primary" [disabled]="busy()" (click)="make()">{{ i18n.t(busy() ? 'Making PDF…' : 'Make PDF') }}</button>
 </div>
 
-@if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
-<div class="sr-only" role="status">{{ busy() ? 'Making the PDF' : result() ? 'The PDF is ready' : '' }}</div>
+@if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
+<div class="sr-only" role="status">{{ busy() ? i18n.t('Making the PDF') : result() ? i18n.t('The PDF is ready') : '' }}</div>
 @if (result(); as r) {
   <div class="row">
-    <span class="value num">{{ r.pages }} {{ r.pages === 1 ? 'page' : 'pages' }} · {{ bytes(r.size) }}</span>
-    <a class="btn primary" [href]="r.url" download="document.pdf">Download PDF</a>
+    <span class="value num">{{ r.pages === 1 ? i18n.t('{n} page', { n: r.pages }) : i18n.t('{n} pages', { n: r.pages }) }} · {{ bytes(r.size) }}</span>
+    <a class="btn primary" [href]="r.url" download="document.pdf">{{ i18n.t('Download PDF') }}</a>
   </div>
   @if (r.replaced > 0) {
-    <p class="hint" role="status">{{ r.replaced }} {{ r.replaced === 1 ? 'character' : 'characters' }} ({{ r.examples.join(' ') }}) cannot be drawn with the built-in PDF fonts and {{ r.replaced === 1 ? 'was' : 'were' }} shown as "?". Letters from Latin languages work; Cyrillic, Greek, Asian scripts and emoji do not.</p>
+    <p class="hint" role="status">{{ r.replaced === 1 ? i18n.t('{n} character ({examples}) cannot be drawn with the built-in PDF fonts and was shown as "?". Letters from Latin languages work; Cyrillic, Greek, Asian scripts and emoji do not.', { n: r.replaced, examples: r.examples.join(' ') }) : i18n.t('{n} characters ({examples}) cannot be drawn with the built-in PDF fonts and were shown as "?". Letters from Latin languages work; Cyrillic, Greek, Asian scripts and emoji do not.', { n: r.replaced, examples: r.examples.join(' ') }) }}</p>
   }
 }
-<p class="hint">Made on this device. Markdown supports headings, bold, italics, lists, quotes, code blocks and tables. Images are not included; links show their address after the text.</p>
+<p class="hint">{{ i18n.t('Made on this device. Markdown supports headings, bold, italics, lists, quotes, code blocks and tables. Images are not included; links show their address after the text.') }}</p>

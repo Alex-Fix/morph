@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
 import { clampCount, generate, IdKind, MAX_COUNT, timeOf } from './ids';
@@ -12,6 +13,7 @@ import { clampCount, generate, IdKind, MAX_COUNT, timeOf } from './ids';
   styleUrl: '../../shared/tool-page.scss',
 })
 export class IdsPage {
+  protected readonly i18n = inject(I18n);
   private readonly stats = inject(StatsService);
 
   protected readonly kinds: readonly { id: IdKind; label: string }[] = [
