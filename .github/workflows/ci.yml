@@ -27,6 +27,7 @@ jobs:
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run check:assets
+      - run: npm run check:docx
       - run: npm run build
       - run: npx ng test --no-watch
 

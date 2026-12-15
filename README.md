@@ -106,7 +106,7 @@ Grafana is on http://localhost:3000 with the "usage" dashboard provisioned. Post
 ## Test and build
 
 ```bash
-cd web && npm run check:assets && npx ng test --no-watch && npx ng build
+cd web && npm run check:assets && npx ng test --no-watch && npm run build && npm run check:docx
 dotnet build server/Morph.slnx -c Release && dotnet test server/Morph.slnx -c Release --no-build
 ```
 
@@ -138,6 +138,7 @@ Read feedback in the Grafana dashboard's last panel, or `SELECT * FROM feedback 
 - Layout, per tool: one flat folder `src/app/tools/<tool>/` (page, services, workers, pure logic and specs side by side); heavy work runs in a Web Worker behind a `ToolRunner`.
 - Add a tool in three places: the tool slice, `core/tools/tool-registry.ts` and `app.routes.ts`.
 - Stats must stay content-free. Run the `security-privacy-review` checklist (`.claude/skills`) before changing the stats pipeline, API, file handling or deploy config.
+- `npm run check:docx` opens the built app in Chrome (via `playwright-core`, `CHROME=/usr/bin/google-chrome` by default) and previews a generated .docx. Run it after `npm run build`. It exists because every .docx once failed in the production bundle (mammoth's API sits on `default` there) while the Node unit tests passed; `tools/docs/mammoth-api.ts` handles both shapes.
 - The ffmpeg core is served from `/ffmpeg/<core>-<lib>/`. After upgrading `@ffmpeg/*`, update `FFMPEG_CORE_VERSION` and `angular.json`; `npm run check:assets` tells you if they drift.
 - The PDF tool's "Text & images" mode uses `pdfjs-dist` (Apache-2.0, pinned exactly). It is loaded with a dynamic `import()` only when you press Extract or Save, so it is a lazy chunk; its worker is `tools/pdf/pdfjs.worker.ts` (a one-line import of `pdfjs-dist/build/pdf.worker.mjs`), bundled by esbuild and prefetched by the service worker like the other workers. Pages are drawn on a canvas on the main thread (at most 16 million pixels per page, 200 pages per run). Extraction runs on this device only; the usage event is content-free (tool `pdf`, converter `text` or `images`, extension and size). Known limits: pdf.js's wasm decoders (JPEG 2000 images), CMap files and standard-font data are not shipped, so JPEG 2000 images and some non-embedded CJK or standard fonts can render incompletely (text extraction still works); password-protected PDFs are rejected with a message; scanned PDFs have no text layer and OCR is not available.
 - The jq engine for the JSON query tool is served from `/jq/<version>/jq.wasm` (copied from `node_modules/jq-wasm` by `angular.json`, cached lazily by the service worker, immutable in nginx). After upgrading `jq-wasm`, update `JQ_VERSION` in `tools/query/jq-assets.ts` and the `angular.json` output folder; `npm run check:assets` fails when they drift.
