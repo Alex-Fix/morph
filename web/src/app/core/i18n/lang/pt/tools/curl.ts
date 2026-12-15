@@ -38,4 +38,13 @@ export const dict: Dict = {
   'Paste a curl command, or switch to Build a request.': 'Cole um comando curl ou mude para Montar uma requisição.',
   'Pick fetch, axios, Python, HTTPie, Go or curl.': 'Escolha fetch, axios, Python, HTTPie, Go ou curl.',
   'Copy the code. Nothing is sent: it only writes text.': 'Copie o código. Nada é enviado: só escreve texto.',
+  'A header with an empty value removes that header in curl, so it was left out.': 'Um cabeçalho com valor vazio remove esse cabeçalho no curl, por isso foi omitido.',
+  'An option that is not supported here was ignored.': 'Uma opção não suportada aqui foi ignorada.',
+  'No scheme was given, so http:// was assumed, as curl does.': 'Nenhum esquema foi indicado, por isso foi assumido http://, como o curl faz.',
+  'Both --json and -d were given; the pieces are joined with &.': '--json e -d foram indicados; as partes são unidas com &.',
+  'fetch and axios cannot send a body with GET or HEAD.': 'fetch e axios não podem enviar um corpo com GET ou HEAD.',
+  'Digest authentication is not carried over.': 'A autenticação Digest não é levada adiante.',
+  'NTLM authentication is not carried over.': 'A autenticação NTLM não é levada adiante.',
+  'Negotiate authentication is not carried over.': 'A autenticação Negotiate não é levada adiante.',
+  'The authentication method is not carried over.': 'O método de autenticação não é levado adiante.',
 };

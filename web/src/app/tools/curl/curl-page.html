@@ -52,7 +52,7 @@
   @if (result().error; as e) {
     <p class="err" role="alert">{{ i18n.t(e) }}</p>
   } @else {
-    <pre aria-live="polite">{{ result().code }}</pre>
+    <pre>{{ result().code }}</pre>
     @for (n of result().notes; track n) { <p class="hint">{{ i18n.t(n) }}</p> }
   }
 </section>

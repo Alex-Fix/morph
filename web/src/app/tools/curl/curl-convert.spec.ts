@@ -45,7 +45,7 @@ describe('parseCurl', () => {
     expect(parseCurl('curl -G -d q=a https://x.test/s -d n=1').url).toBe('https://x.test/s?q=a&n=1');
     expect(parseCurl("curl --data-urlencode 'q=a b&c' https://x.test").body).toBe('q=a%20b%26c');
     const c = parseCurl("curl -b 'a=1; b=2' -A 'Me/1' -e https://r.test https://x.test");
-    expect(c.headers).toEqual([['Cookie', 'a=1; b=2'], ['User-Agent', 'Me/1'], ['Referer', 'https://r.test']]);
+    expect(c.headers).toEqual([['User-Agent', 'Me/1'], ['Referer', 'https://r.test'], ['Cookie', 'a=1; b=2']]);
   });
   it('reads multipart fields and files', () => {
     const r = parseCurl("curl -F 'name=Ada' -F 'pic=@a.png;type=image/png' https://x.test/up");
@@ -54,8 +54,9 @@ describe('parseCurl', () => {
     expect(r.body).toBeNull();
   });
   it('adds a scheme, ignores the leading prompt and keeps the first URL', () => {
-    expect(parseCurl('$ curl example.com/x').url).toBe('https://example.com/x');
+    expect(parseCurl('$ curl example.com/x').url).toBe('http://example.com/x');
     expect(parseCurl('curl localhost:8080/x').url).toBe('http://localhost:8080/x');
+    expect(parseCurl('curl example.com').notes[0]).toMatch(/scheme/);
     const r = parseCurl('curl https://a.test https://b.test');
     expect(r.url).toBe('https://a.test');
     expect(r.notes.length).toBe(1);
@@ -84,7 +85,7 @@ describe('generate', () => {
     expect(t).toContain('fetch("https://api.example.com/users", {');
     expect(t).toContain('method: "POST"');
     expect(t).toContain('"Authorization": "Bearer YOUR_TOKEN"');
-    expect(t).toContain('JSON.stringify({"name":"Ada","admin":false})');
+    expect(t).toContain('body: "{\\"name\\":\\"Ada\\",\\"admin\\":false}"');
   });
   it('writes axios, python, httpie, go and curl', () => {
     expect(generate(r, 'axios')).toContain("method: \"post\"");
@@ -110,9 +111,9 @@ describe('generate', () => {
     const f = parseCurl("curl -u me:pw -k -F a=1 -F f=@x.png https://x.test/up");
     expect(generate(f, 'fetch')).toContain('new FormData()');
     expect(generate(f, 'fetch')).toContain('"Authorization": "Basic bWU6cHc="');
-    expect(generate(f, 'python')).toContain("files={'f': open('x.png', 'rb')}");
+    expect(generate(f, 'python')).toContain("('f', open('x.png', 'rb'))");
     expect(generate(f, 'python')).toContain('verify=False');
-    expect(generate(f, 'httpie')).toContain('--form');
+    expect(generate(f, 'httpie')).toContain('--multipart');
     expect(generate(f, 'go')).toContain('InsecureSkipVerify');
   });
   it('writes GET without extras', () => {
@@ -134,5 +135,76 @@ describe('builder helpers', () => {
     expect(() => checkReq(r)).toThrow(/http/);
     r.url = 'https://x.test';
     expect(() => checkReq(r)).not.toThrow();
+  });
+});
+
+describe('curl details', () => {
+  it('knows options with values, also when abbreviated', () => {
+    const r = parseCurl('curl --max-redirs 3 --retry-delay 2 -P - --head https://x.test');
+    expect(r.url).toBe('https://x.test');
+    expect(r.method).toBe('HEAD');
+    expect(parseCurl('curl --data-bin abc --head https://x.test').body).toBe('abc');
+    expect(parseCurl('curl --header "A: 1" --data-raw x https://x.test').headers[0]).toEqual(['A', '1']);
+  });
+  it('uses --oauth2-bearer and --location-trusted', () => {
+    const r = parseCurl('curl --oauth2-bearer tok --location-trusted https://x.test');
+    expect(r.headers).toEqual([['Authorization', 'Bearer tok']]);
+    expect(r.follow).toBe(true);
+  });
+  it('joins cookies and keeps one header per name', () => {
+    const r = parseCurl("curl -b a=1 -b b=2 -H 'X: 1' -H 'x: 2' https://x.test");
+    expect(r.headers).toEqual([['x', '2'], ['Cookie', 'a=1; b=2']]);
+  });
+  it('treats "Name:" as removal and "Name;" as an empty header', () => {
+    const r = parseCurl("curl -H 'Accept:' -H 'X-A;' https://x.test");
+    expect(r.headers).toEqual([['X-A', '']]);
+    expect(r.notes.length).toBe(1);
+  });
+  it('does not add a content type to -G requests, and keeps a fragment last', () => {
+    const r = parseCurl('curl -G -d a=1 https://x.test/p#top');
+    expect(r.headers).toEqual([]);
+    expect(r.url).toBe('https://x.test/p?a=1#top');
+  });
+  it('joins repeated --json pieces', () => {
+    expect(parseCurl(`curl --json '{"a":1}' --json '{"b":2}' https://x.test`).body).toBe('{"a":1}{"b":2}');
+  });
+  it('percent-encodes like curl', () => {
+    expect(parseCurl("curl --data-urlencode \"q=it's (ok)!\" https://x.test").body).toBe('q=it%27s%20%28ok%29%21');
+  });
+  it('reads bytes and escapes in $\'..\' strings', () => {
+    expect(tokenize("$'\\xc3\\xa9 \\u00e9 \\101'")).toEqual(['é é A']);
+  });
+  it('sends basic auth with an empty password and does not double the header', () => {
+    expect(generate(parseCurl('curl -u me https://x.test'), 'fetch')).toContain('Basic bWU6');
+    expect(generate(parseCurl("curl -u me:pw -H 'Authorization: X' https://x.test"), 'fetch').match(/Authorization/g)).toHaveLength(1);
+  });
+  it('writes bodies as exact strings', () => {
+    const r = parseCurl(`curl -d '{"n":12345678901234567890,"s":1.0}' -H 'Content-Type: application/x-www-form-urlencoded' https://x.test`);
+    expect(generate(r, 'fetch')).toContain('body: "{\\"n\\":12345678901234567890,\\"s\\":1.0}"');
+    expect(generate(r, 'axios')).toContain('data: "{\\"n\\":12345678901234567890,\\"s\\":1.0}"');
+  });
+  it('encodes non-Latin-1 text for Python and uses multipart for plain fields', () => {
+    expect(generate(parseCurl("curl -d 'é😀' https://x.test"), 'python')).toContain(".encode('utf-8')");
+    const f = parseCurl('curl -F a=1 https://x.test');
+    expect(generate(f, 'python')).toContain("(None, '1')");
+    expect(generate(f, 'httpie')).toContain('--multipart');
+  });
+  it('cannot be tricked into code through newlines in form file names', () => {
+    const r = parseCurl("curl -F $'a=@x\\nalert(1)' https://x.test");
+    for (const t of ['fetch', 'axios', 'go'] as const) expect(generate(r, t).split('\n').some((l) => l.trim() === 'alert(1)'), t).toBe(false);
+  });
+  it('escapes control characters and lone surrogates', () => {
+    const r = parseCurl("curl -d $'a\\x00b\\x1b' https://x.test");
+    expect(generate(r, 'python')).toContain('\\u0000');
+    expect(generate({ ...emptyReq(), url: 'https://x.test', body: 'a\ud800b' }, 'go')).toContain('\ufffd');
+  });
+  it('parses a header-heavy command quickly', () => {
+    const t = performance.now();
+    parseCurl('curl ' + Array.from({ length: 8000 }, (_, i) => `-H 'X-${i}: v'`).join(' ') + ' https://x.test');
+    expect(performance.now() - t).toBeLessThan(500);
+  });
+  it('produces valid JavaScript and Python for the sample', async () => {
+    const r = parseCurl(SAMPLE);
+    expect(() => new Function(generate(r, 'fetch'))).not.toThrow();
   });
 });

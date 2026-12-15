@@ -38,4 +38,13 @@ export const dict: Dict = {
   'Paste a curl command, or switch to Build a request.': 'Вставте команду curl або перейдіть до режиму «Створити запит».',
   'Pick fetch, axios, Python, HTTPie, Go or curl.': 'Виберіть fetch, axios, Python, HTTPie, Go або curl.',
   'Copy the code. Nothing is sent: it only writes text.': 'Скопіюйте код. Нічого не надсилається: лише створюється текст.',
+  'A header with an empty value removes that header in curl, so it was left out.': 'Заголовок із порожнім значенням у curl видаляє цей заголовок, тому його пропущено.',
+  'An option that is not supported here was ignored.': 'Непідтримуваний тут параметр проігноровано.',
+  'No scheme was given, so http:// was assumed, as curl does.': 'Схему не вказано, тому використано http://, як і робить curl.',
+  'Both --json and -d were given; the pieces are joined with &.': 'Указано і --json, і -d; частини з’єднуються через &.',
+  'fetch and axios cannot send a body with GET or HEAD.': 'fetch і axios не можуть надсилати тіло із GET або HEAD.',
+  'Digest authentication is not carried over.': 'Автентифікація Digest не переноситься.',
+  'NTLM authentication is not carried over.': 'Автентифікація NTLM не переноситься.',
+  'Negotiate authentication is not carried over.': 'Автентифікація Negotiate не переноситься.',
+  'The authentication method is not carried over.': 'Метод автентифікації не переноситься.',
 };

@@ -38,4 +38,13 @@ export const dict: Dict = {
   'Paste a curl command, or switch to Build a request.': 'Bir curl komutu yapıştırın veya İstek oluştur seçeneğine geçin.',
   'Pick fetch, axios, Python, HTTPie, Go or curl.': 'fetch, axios, Python, HTTPie, Go veya curl seçin.',
   'Copy the code. Nothing is sent: it only writes text.': 'Kodu kopyalayın. Hiçbir şey gönderilmez: yalnızca metin yazar.',
+  'A header with an empty value removes that header in curl, so it was left out.': 'Boş değerli bir başlık curl’de o başlığı kaldırır, bu yüzden atlandı.',
+  'An option that is not supported here was ignored.': 'Burada desteklenmeyen bir seçenek yok sayıldı.',
+  'No scheme was given, so http:// was assumed, as curl does.': 'Şema belirtilmedi, bu yüzden curl’ün yaptığı gibi http:// varsayıldı.',
+  'Both --json and -d were given; the pieces are joined with &.': 'Hem --json hem -d verildi; parçalar & ile birleştirilir.',
+  'fetch and axios cannot send a body with GET or HEAD.': 'fetch ve axios, GET veya HEAD ile gövde gönderemez.',
+  'Digest authentication is not carried over.': 'Digest kimlik doğrulaması aktarılmaz.',
+  'NTLM authentication is not carried over.': 'NTLM kimlik doğrulaması aktarılmaz.',
+  'Negotiate authentication is not carried over.': 'Negotiate kimlik doğrulaması aktarılmaz.',
+  'The authentication method is not carried over.': 'Kimlik doğrulama yöntemi aktarılmaz.',
 };

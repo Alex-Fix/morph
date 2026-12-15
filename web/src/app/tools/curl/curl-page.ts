@@ -46,8 +46,8 @@ export class CurlPage {
         req = parseCurl(this.input());
       } else {
         req = { ...emptyReq(), method: this.method(), url: this.url().trim(), headers: parseHeaderLines(this.headers()), body: this.body() === '' ? null : this.body(), user: this.user() === '' ? null : this.user(), follow: this.follow() };
-        checkReq(req);
       }
+      checkReq(req);
       return { code: generate(req, this.target()), notes: req.notes, error: null };
     } catch (e) {
       return { code: '', notes: [], error: e instanceof CurlError ? e.message : 'Could not convert that.' };
@@ -62,6 +62,6 @@ export class CurlPage {
     await copyText(this.result().code);
     this.copied.set(true);
     setTimeout(() => this.copied.set(false), 1500);
-    void this.stats.record({ tool: 'curl', converter: `${this.mode()}-${this.target()}`, inputExt: 'txt', sizeBytes: this.input().length });
+    void this.stats.record({ tool: 'curl', converter: `${this.mode()}-${this.target()}`, inputExt: 'txt', sizeBytes: this.result().code.length });
   }
 }
