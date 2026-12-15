@@ -1,7 +1,7 @@
 <div class="shell" [class.has-update]="update.ready() || update.broken()" [class.is-offline]="!offline.online()">
   <a class="skip" href="#main" (click)="skipToMain($event)">{{ i18n.t('Skip to content') }}</a>
   <header class="topbar">
-    <a class="brand" routerLink="/" (click)="menuOpen.set(false)"><span class="logo">M</span><span>Morph</span></a>
+    <a class="brand" routerLink="/" (click)="menuOpen.set(false)"><img class="logo" src="icons/icon.svg" alt="" width="28" height="28" /><span>Morph</span></a>
     <button type="button" class="quick-top" (click)="palette.open()">{{ i18n.t('Quick open') }} <kbd>{{ shortcut }}</kbd></button>
     <a class="guide-link" routerLink="/guide" routerLinkActive="active" [attr.aria-label]="tour.finished() ? i18n.t('Guide: how to use Morph') : i18n.t('Guide: how to use Morph') + ' (' + i18n.t('tour not finished') + ')'" (click)="menuOpen.set(false)"><span class="q" aria-hidden="true">?</span><span class="word">{{ i18n.t('Guide') }}</span>@if (!tour.finished()) { <span class="dot" aria-hidden="true"></span> }</a>
     <div class="desk"><app-language-picker /><app-theme-switch /><app-more-menu /></div>
@@ -10,7 +10,7 @@
     </button>
   </header>
   <nav id="tools-nav" [attr.aria-label]="i18n.t('Tools')" [class.open]="menuOpen()" (click)="onNavClick($event)">
-    <a class="brand" routerLink="/"><span class="logo">M</span><span>Morph</span></a>
+    <a class="brand" routerLink="/"><img class="logo" src="icons/icon.svg" alt="" width="28" height="28" /><span>Morph</span></a>
     <input class="menu-search" type="search" [attr.aria-label]="i18n.t('Search tools in the menu')" [placeholder]="i18n.t('Search tools')" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="query()" (ngModelChange)="query.set($event)" (keydown.enter)="openFirst()" (keydown.escape)="clearQuery($event)" />
     @if (noMatch()) { <p class="no-match" role="status">{{ i18n.t('No tool matches "{q}".', { q: query() }) }}</p> }
     <a class="item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ i18n.t('All tools') }}</a>
