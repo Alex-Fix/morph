@@ -10,7 +10,7 @@ a.item:focus-visible { outline: 3px solid var(--focus); }
 .item.active { background: var(--active); font-weight: 600; }
 .item.soon { color: var(--muted); cursor: default; }
 main { flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px max(40px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(40px, env(safe-area-inset-left)); display: flex; flex-direction: column; }
-main > :not(router-outlet) { flex: 1; }
+main > :not(router-outlet):not(app-help-button) { flex: 1; }
 /* Phones: a top bar with a menu. Also phones held sideways, where a sidebar would eat the short screen. */
 @media (max-width: 720px), (max-height: 480px) and (pointer: coarse) {
   main { padding: 20px max(16px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }

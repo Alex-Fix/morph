@@ -51,7 +51,7 @@
       <button type="button" class="star" [attr.data-id]="t.id" [class.on]="prefs.isFavorite(t.id)" [attr.aria-pressed]="prefs.isFavorite(t.id)" [attr.aria-label]="i18n.t('Favorite') + ': ' + i18n.t(t.name)" [attr.title]="!prefs.isFavorite(t.id) && prefs.atLimit() ? i18n.t('You can have up to 24 favorites') : null" [disabled]="!prefs.isFavorite(t.id) && prefs.atLimit()" (click)="toggleFavorite(t.id, !!fav)"><span aria-hidden="true">{{ prefs.isFavorite(t.id) ? '★' : '☆' }}</span></button>
     </div>
   </ng-template>
-  <main id="main" tabindex="-1" [attr.lang]="contentLang()" [attr.inert]="menuOpen() ? '' : null"><router-outlet /></main>
+  <main id="main" tabindex="-1" [attr.lang]="contentLang()" [attr.inert]="menuOpen() ? '' : null"><app-help-button /><router-outlet /></main>
 </div>
 @if (update.broken()) {
   <div class="update" role="alert">
