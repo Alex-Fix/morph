@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AudioError, buildArgs, checkTrim, inputExtOf, isMediaFile, outputName, parseTime } from './audio-format';
+import { AudioError, buildArgs, checkTrim, copyExtOf, copyMimeOf, inputExtOf, isMediaFile, outputName, parseTime } from './audio-format';
 
 describe('parseTime', () => {
   it('reads seconds and clock times', () => {
@@ -20,15 +20,39 @@ describe('trim and args', () => {
     expect(checkTrim(null, 5)).toEqual({ start: null, end: 5 });
   });
   it('builds a trimmed mp3 command', () => {
-    expect(buildArgs({ inputExt: 'mp4', to: 'mp3', bitrate: 192, trim: { start: 10, end: 25 } })).toEqual(
+    expect(buildArgs({ inputExt: 'mp4', to: 'mp3', bitrate: 192, trim: { start: 10, end: 25 }, copy: false })).toEqual(
       ['-i', 'input.mp4', '-vn', '-ss', '10.000', '-t', '15.000', '-c:a', 'libmp3lame', '-b:a', '192k', 'output.mp3'],
     );
   });
   it('uses quality-based Vorbis', () => {
-    expect(buildArgs({ inputExt: 'wav', to: 'ogg', bitrate: 320, trim: { start: null, end: null } })).toContain('-q:a');
+    expect(buildArgs({ inputExt: 'wav', to: 'ogg', bitrate: 320, trim: { start: null, end: null }, copy: false })).toContain('-q:a');
   });
   it('has no bitrate for lossless formats and ignores unsafe extensions', () => {
-    expect(buildArgs({ inputExt: '../x', to: 'wav', bitrate: 128, trim: { start: null, end: null } })).toEqual(['-i', 'input.bin', '-vn', '-c:a', 'pcm_s16le', 'output.wav']);
+    expect(buildArgs({ inputExt: '../x', to: 'wav', bitrate: 128, trim: { start: null, end: null }, copy: false })).toEqual(['-i', 'input.bin', '-vn', '-c:a', 'pcm_s16le', 'output.wav']);
+  });
+});
+
+describe('fast copy', () => {
+  const none = { start: null, end: null };
+  it('seeks before the input and copies the sound', () => {
+    expect(buildArgs({ inputExt: 'mp3', to: 'mp3', bitrate: 192, trim: { start: 12.5, end: 47 }, copy: true })).toEqual(
+      ['-ss', '12.500', '-i', 'input.mp3', '-t', '34.500', '-vn', '-c:a', 'copy', 'output.mp3'],
+    );
+  });
+  it('handles only an end, only a start and no trim', () => {
+    expect(buildArgs({ inputExt: 'flac', to: 'mp3', bitrate: 192, trim: { start: null, end: 5 }, copy: true })).toEqual(['-i', 'input.flac', '-t', '5.000', '-vn', '-c:a', 'copy', 'output.flac']);
+    expect(buildArgs({ inputExt: 'wav', to: 'mp3', bitrate: 192, trim: { start: 3, end: null }, copy: true })).toEqual(['-ss', '3.000', '-i', 'input.wav', '-vn', '-c:a', 'copy', 'output.wav']);
+    expect(buildArgs({ inputExt: 'wav', to: 'mp3', bitrate: 192, trim: none, copy: true })).toEqual(['-i', 'input.wav', '-vn', '-c:a', 'copy', 'output.wav']);
+  });
+  it('puts the sound of a video into an audio file', () => {
+    expect(buildArgs({ inputExt: 'mp4', to: 'mp3', bitrate: 192, trim: none, copy: true }).at(-1)).toBe('output.m4a');
+    expect(buildArgs({ inputExt: 'webm', to: 'mp3', bitrate: 192, trim: none, copy: true }).at(-1)).toBe('output.ogg');
+  });
+  it('refuses kinds that cannot be copied', () => {
+    expect(copyExtOf('wma')).toBeNull();
+    expect(copyExtOf('constructor')).toBeNull();
+    expect(() => buildArgs({ inputExt: 'wma', to: 'mp3', bitrate: 192, trim: none, copy: true })).toThrow(AudioError);
+    expect(copyMimeOf('m4a')).toBe('audio/mp4');
   });
 });
 

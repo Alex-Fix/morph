@@ -1,7 +1,7 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile } from '@ffmpeg/util';
 import { ToolError } from '../../core/tool-runner/tool-runner';
-import { AudioJob, AudioResult, buildArgs, inputFileName, mimeOf, outputFileName } from './audio-format';
+import { AudioJob, AudioResult, buildArgs, copyMimeOf, inputFileName, mimeOf, outputFileName, resultExt } from './audio-format';
 
 /** Runs ffmpeg.wasm (the same single-thread core as the video tool). Loaded on first use only. */
 export async function convertAudio(job: AudioJob, progress: (fraction: number) => void): Promise<AudioResult> {
@@ -18,20 +18,23 @@ export async function convertAudio(job: AudioJob, progress: (fraction: number) =
   } catch {
     throw new ToolError('Could not load the audio engine.', 'load_failed');
   }
-  const output = outputFileName(job.to);
+  const output = outputFileName(job);
+  const copyFailed = () => new ToolError("This file's sound cannot be copied without re-encoding. Choose a format below.", 'copy_failed');
   try {
     await ffmpeg.writeFile(inputFileName(job.inputExt), await fetchFile(job.blob));
     const code = await ffmpeg.exec(buildArgs(job));
-    if (code !== 0) throw new ToolError('This file could not be converted. It may have no sound, or use an unsupported codec.', 'convert_failed');
+    if (code !== 0) throw job.copy ? copyFailed() : new ToolError('This file could not be converted. It may have no sound, or use an unsupported codec.', 'convert_failed');
     const start = job.trim.start;
     if (start !== null && duration !== null && start >= duration) {
       throw new ToolError(`The start time is after the end of the file (${Math.floor(duration / 60)}:${String(Math.floor(duration % 60)).padStart(2, '0')} long).`, 'trim_outside');
     }
     const data = await ffmpeg.readFile(output);
+    if (job.copy && (typeof data === 'string' || data.length === 0)) throw copyFailed();
     if (typeof data === 'string' || data.length === 0) throw new ToolError('Nothing came out. Check that the file has sound and that the trim times are inside it.', 'empty_output');
-    return { blob: new Blob([data.slice().buffer], { type: mimeOf(job.to) }) };
+    return { blob: new Blob([data.slice().buffer], { type: job.copy ? copyMimeOf(resultExt(job)) : mimeOf(job.to) }) };
   } catch (e) {
     if (e instanceof ToolError) throw e;
+    if (job.copy) throw copyFailed();
     throw new ToolError('This file could not be converted. It may be too large or use an unsupported codec.', 'convert_failed');
   } finally {
     ffmpeg.terminate();

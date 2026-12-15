@@ -45,7 +45,7 @@ export const dict: Dict = {
   'Pick MP4, WebM or GIF and a size.': 'Wähle MP4, WebM oder GIF und eine Größe.',
   'Convert it, watch the preview and download it. Large files take a while.': 'Wandle es um, sieh dir die Vorschau an und lade es herunter. Große Dateien dauern etwas.',
   'Choose an audio or video file.': 'Wähle eine Audio- oder Videodatei.',
-  'Pick the format and quality, and a start and end if you want only part.': 'Wähle Format und Qualität und, wenn du nur einen Teil willst, Start und Ende.',
+  'Pick the format and quality. To keep only part, drag the handles on the waveform.': 'Wähle Format und Qualität. Um nur einen Teil zu behalten, ziehe die Griffe in der Wellenform.',
   'Convert it and download the sound.': 'Wandle sie um und lade den Ton herunter.',
   'Pick a tool: checksum, encrypt text or read a certificate.': 'Wähle ein Werkzeug: Prüfsumme, Text verschlüsseln oder Zertifikat lesen.',
   'Choose a file, or paste text, a checksum or a certificate.': 'Wähle eine Datei oder füge Text, eine Prüfsumme oder ein Zertifikat ein.',

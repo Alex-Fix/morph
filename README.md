@@ -23,7 +23,7 @@ Tools are grouped by what you want to do: **Convert**, **Edit**, **Inspect**, **
 | Image toolkit (`/photo`) | Resize and compress photos, see and remove hidden location, camera and author data (EXIF, plus XMP and IPTC details such as creator, title, keywords and place names; JPEG only), or combine images into a PDF. |
 | Document converters (`/docs`) | Turn Word files and Markdown into clean HTML, and convert between CSV and JSON. |
 | Video converter (`/video`) | Change the format or size of a video with ffmpeg. |
-| Audio converter (`/audio`) | Convert audio to MP3, M4A, OGG, FLAC or WAV, trim it, or pull the sound out of a video. |
+| Audio converter (`/audio`) | Convert audio to MP3, M4A, OGG, FLAC or WAV, trim it, or pull the sound out of a video. Trim by dragging handles on a waveform (drawn on this device; skipped for files over about 150 MB or 2 h) or by typing times, play the selection first, and optionally cut without re-encoding (the original format and quality are kept, cuts land on frame boundaries). |
 | Crypto helpers (`/crypto`) | Check a download against its checksum, encrypt text with a password, and read a certificate, a certificate request (CSR: subject, key, signature, requested names) or a public key. |
 | Hash, Base64 & JWT (`/hash`) | SHA hashes of text or files, Base64 and URL encoding, and a JWT decoder to read a token you already have. |
 | QR code (`/qr`) | Turn text or a link into a QR code you can save as PNG or SVG. |

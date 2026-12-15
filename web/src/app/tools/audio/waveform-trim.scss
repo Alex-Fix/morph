@@ -1,0 +1,26 @@
+:host { display: block; }
+.outer { overflow: hidden; padding-inline: 28px; }
+.wave {
+  --wf-bg: var(--fill); --wf-sel: var(--link); --wf-dim: var(--muted);
+  position: relative; height: 96px; border-radius: 10px; cursor: pointer;
+  box-shadow: 0 0 0 1px var(--control-border);
+  touch-action: pan-y;
+}
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 10px; }
+.playhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); pointer-events: none; }
+/* The hit area is 44 px wide; the visible line sits inside it. Start leans left, end leans right so they never fully overlap. */
+.h { position: absolute; top: 0; bottom: 0; width: 44px; cursor: ew-resize; touch-action: none; z-index: 1; border-radius: 8px; }
+.h::before { content: ''; position: absolute; top: 0; bottom: 0; width: 3px; background: var(--link); }
+.h::after { content: ''; position: absolute; top: 50%; width: 12px; height: 32px; margin-top: -16px; box-sizing: border-box; border-radius: 6px; background: var(--surface); border: 2px solid var(--link); }
+.h.start::before { left: 26.5px; }
+.h.start::after { left: 22px; }
+.h.end::before { left: 14.5px; }
+.h.end::after { left: 10px; }
+.h:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.h[aria-disabled='true'] { cursor: default; opacity: 0.6; }
+@media (forced-colors: active) {
+  .wave { --wf-bg: Canvas; --wf-sel: Highlight; --wf-dim: GrayText; border: 1px solid CanvasText; box-shadow: none; }
+  .h::before { background: Highlight; forced-color-adjust: none; }
+  .h::after { background: Canvas; border-color: Highlight; forced-color-adjust: none; }
+  .playhead { background: CanvasText; forced-color-adjust: none; }
+}
