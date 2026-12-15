@@ -57,7 +57,6 @@ export const shell: Dict = {
   'Media': 'Multimedia',
   'Utilities': 'Utilidades',
   'Developer': 'Desarrollo',
-  'More': 'Más',
   'Edit': 'Editar',
   'Inspect': 'Inspeccionar',
   'Generate': 'Generar',

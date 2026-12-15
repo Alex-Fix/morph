@@ -2,9 +2,7 @@
   <a class="skip" href="#main" (click)="skipToMain($event)">{{ i18n.t('Skip to content') }}</a>
   <header class="topbar">
     <a class="brand" routerLink="/" (click)="menuOpen.set(false)"><img class="logo" src="icons/icon.svg" alt="" width="28" height="28" /><span>Morph</span></a>
-    <button type="button" class="quick-top" (click)="palette.open()">{{ i18n.t('Quick open') }} <kbd>{{ shortcut }}</kbd></button>
     <a class="guide-link" routerLink="/guide" routerLinkActive="active" [attr.aria-label]="tour.finished() ? i18n.t('Guide: how to use Morph') : i18n.t('Guide: how to use Morph') + ' (' + i18n.t('tour not finished') + ')'" (click)="menuOpen.set(false)"><span class="q" aria-hidden="true">?</span><span class="word">{{ i18n.t('Guide') }}</span>@if (!tour.finished()) { <span class="dot" aria-hidden="true"></span> }</a>
-    <div class="desk"><app-language-picker /><app-theme-switch /><app-more-menu /></div>
     <button type="button" class="menu" [attr.aria-expanded]="menuOpen()" aria-controls="tools-nav" (click)="menuOpen.set(!menuOpen())">
       {{ menuOpen() ? i18n.t('Close') : i18n.t('Menu') }}
     </button>
@@ -25,12 +23,14 @@
     }
     @for (g of groups(); track g.name) {
       <div class="group">
-        <div class="label">{{ i18n.t(g.name) }}</div>
-        @for (t of g.tools; track t.id) {
-          @if (t.ready) {
-            <ng-container *ngTemplateOutlet="row; context: { $implicit: t }" />
-          } @else {
-            <span class="item soon" aria-disabled="true">{{ i18n.t(t.name) }}</span>
+        <button type="button" class="label glabel" [attr.aria-expanded]="isOpen(g.name)" (click)="toggleGroup(g.name)"><span>{{ i18n.t(g.name) }}</span><span class="chev" aria-hidden="true">›</span></button>
+        @if (isOpen(g.name)) {
+          @for (t of g.tools; track t.id) {
+            @if (t.ready) {
+              <ng-container *ngTemplateOutlet="row; context: { $implicit: t }" />
+            } @else {
+              <span class="item soon" aria-disabled="true">{{ i18n.t(t.name) }}</span>
+            }
           }
         }
       </div>

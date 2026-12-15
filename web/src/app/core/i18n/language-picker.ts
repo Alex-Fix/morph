@@ -17,9 +17,6 @@ import { I18n } from './i18n.service';
   styles: `
     .lang { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 10px; font-size: 14px; color: var(--text); }
     select { min-height: 36px; max-width: 60%; padding: 0 8px; border-radius: 8px; border: 1px solid var(--control-border); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; }
-    :host-context(.desk) label > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    :host-context(.desk) label { padding: 0; }
-    :host-context(.desk) select { max-width: none; }
     select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
     @media (hover: none) and (pointer: coarse) { select { min-height: 44px; } }
   `,

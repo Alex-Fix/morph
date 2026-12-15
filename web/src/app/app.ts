@@ -1,4 +1,3 @@
-import { MoreMenu } from './core/shell/more-menu';
 import { InstallPrompt } from './core/pwa/install-prompt';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { FileHandoff, listenForLaunchFiles } from './core/files/file-handoff';
@@ -24,7 +23,7 @@ import { Palette, shortcutLabel } from './core/palette/palette';
 import { HelpButton } from './core/help/help';
 
 @Component({
-  imports: [FormsModule, TourOverlay, Welcome, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet, Palette, LanguagePicker, HelpButton, MoreMenu],
+  imports: [FormsModule, TourOverlay, Welcome, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet, Palette, LanguagePicker, HelpButton],
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.scss',
@@ -51,6 +50,12 @@ export class App implements OnInit {
   };
   protected readonly groups = computed(() => GROUPS.map((g) => ({ name: g, tools: TOOLS.filter((t) => t.group === g && this.match(t)) })).filter((g) => g.tools.length));
   protected readonly favoriteTools = computed(() => this.prefs.favorites().map((id) => TOOLS.find((t) => t.id === id)).filter((t): t is ToolInfo => !!t && this.match(t)));
+  /** Tool groups start closed to keep the list short; the group of the tool you are on opens by itself. */
+  protected readonly opened = signal<ReadonlySet<string>>(new Set());
+  protected isOpen(group: string): boolean { return this.searching() || this.opened().has(group); }
+  protected toggleGroup(group: string): void {
+    this.opened.update((s) => { const n = new Set(s); if (!n.delete(group)) n.add(group); return n; });
+  }
   protected readonly searching = computed(() => this.query().trim() !== '');
   protected readonly noMatch = computed(() => this.searching() && this.groups().length === 0);
 
@@ -67,7 +72,12 @@ export class App implements OnInit {
       this.doc.body.style.overflow = this.menuOpen() ? 'hidden' : '';
     });
     // Remember which tools were opened, to list them as "Recently used" on the home page.
-    this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe((e) => { this.prefs.visit(toolIdFromUrl(e.urlAfterRedirects)); });
+    this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe((e) => {
+      const id = toolIdFromUrl(e.urlAfterRedirects);
+      this.prefs.visit(id);
+      const group = TOOLS.find((t) => t.id === id)?.group;
+      if (group && !this.opened().has(group)) this.opened.update((s) => new Set(s).add(group));
+    });
   }
 
   @HostListener('document:keydown.escape')
@@ -81,7 +91,11 @@ export class App implements OnInit {
   protected toggleFavorite(id: string, fromFavorites: boolean) {
     const was = this.prefs.isFavorite(id);
     this.prefs.toggleFavorite(id);
-    if (was && fromFavorites) setTimeout(() => this.doc.querySelector<HTMLElement>(`nav .group:not([aria-label]) .star[data-id="${id}"]`)?.focus());
+    if (was && fromFavorites) setTimeout(() => {
+      // The tool's own group may be collapsed; then focus the next favorite, or the search box.
+      const target = this.doc.querySelector<HTMLElement>(`nav .group:not([aria-label]) .star[data-id="${id}"]`) ?? this.doc.querySelector<HTMLElement>('nav .group[aria-label] .star') ?? this.doc.querySelector<HTMLElement>('nav .menu-search');
+      target?.focus();
+    });
   }
 
   /** Enter opens the first match, Escape clears the box. */
@@ -89,7 +103,7 @@ export class App implements OnInit {
     const q = this.query().trim().toLowerCase();
     const all = this.groups().flatMap((g) => g.tools).filter((t) => t.ready);
     // A name match beats a match in the description: "pdf" opens the PDF tool, not a photo tool that mentions PDF.
-    const first = all.find((t) => `${t.name} ${this.i18n.t(t.name)}`.toLowerCase().includes(q)) ?? all[0];
+    const first = all.find((t) => t.id === q) ?? all.find((t) => `${t.name} ${this.i18n.t(t.name)}`.toLowerCase().includes(q)) ?? all[0];
     if (!first) return;
     this.query.set('');
     this.menuOpen.set(false);

@@ -1,4 +1,4 @@
-.shell { --topbar-h: 64px; --top: calc(var(--topbar-h) + env(safe-area-inset-top)); display: flex; flex-wrap: wrap; align-content: flex-start; min-height: 100vh; min-height: 100dvh; }
+.shell { --topbar-h: 64px; display: flex; flex-wrap: wrap; align-content: flex-start; min-height: 100vh; min-height: 100dvh; }
 nav { flex: 0 0 248px; box-sizing: border-box; padding: 20px 12px; background: var(--sidebar); border-right: 1px solid var(--sidebar-border); display: flex; flex-direction: column; gap: 18px; }
 .brand { min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 17px; font-weight: 600; letter-spacing: -0.2px; color: var(--text); text-decoration: none; }
 .logo { width: 28px; height: 28px; border-radius: 7px; background: var(--text); color: var(--bg); font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; }
@@ -9,36 +9,31 @@ a.item:hover { background: var(--hover); }
 a.item:focus-visible { outline: 3px solid var(--focus); }
 .item.active { background: var(--active); font-weight: 600; }
 .item.soon { color: var(--muted); cursor: default; }
-main { flex: 999 1 440px; scroll-margin-top: var(--top); min-width: 0; box-sizing: border-box; padding: 32px max(40px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(40px, env(safe-area-inset-left)); display: flex; flex-direction: column; }
+main { flex: 999 1 440px; min-width: 0; box-sizing: border-box; padding: 32px max(40px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(40px, env(safe-area-inset-left)); display: flex; flex-direction: column; }
 main > :not(router-outlet):not(app-help-button) { flex: 1; }
 /* Phones: a top bar with a menu. Also phones held sideways, where a sidebar would eat the short screen. */
 @media (max-width: 720px), (max-height: 480px) and (pointer: coarse) {
   main { padding: 20px max(16px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   nav { display: none; flex-basis: 100%; border-right: 0; padding-top: 8px; }
   /* The open menu is a panel under the top bar with its own scroll, so it never pushes the page down. */
-  nav.open { display: flex; position: fixed; z-index: 9; left: 0; right: 0; bottom: 0; top: var(--top); overflow-y: auto; overscroll-behavior: contain; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); border-bottom: 1px solid var(--sidebar-border); padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+  nav.open { display: flex; position: fixed; z-index: 9; left: 0; right: 0; bottom: 0; top: calc(var(--topbar-h) + env(safe-area-inset-top)); overflow-y: auto; overscroll-behavior: contain; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); border-bottom: 1px solid var(--sidebar-border); padding-bottom: max(20px, env(safe-area-inset-bottom)); }
   nav .item { padding: 12px 10px; min-height: 44px; box-sizing: border-box; }
   nav .brand { display: none; }
+  .shell > .topbar { display: flex; }
 }
 main:focus { outline: 0; }
-.shell > .topbar { display: flex; gap: 8px; }
-.topbar .desk { margin-left: auto; display: flex; align-items: center; gap: 4px; }
-.topbar .menu { margin-left: auto; display: none; }
-.quick-top { white-space: nowrap; font: 14px var(--font); color: var(--text-2); background: var(--fill); border: 0; border-radius: 10px; padding: 0 12px; min-height: 36px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
-@media (max-width: 880px) and (min-width: 721px) { .quick-top kbd { display: none; } .guide-link { padding: 0 2px; margin: 0; } }
-@media (max-width: 720px), (max-height: 480px) and (pointer: coarse) { .topbar .desk, .quick-top { display: none; } .topbar .menu { display: block; } }
 .skip { position: absolute; left: 12px; top: -64px; z-index: 20; padding: 12px 18px; border-radius: 10px; background: var(--surface); color: var(--link); font-weight: 600; text-decoration: none; box-shadow: 0 0 0 2px var(--focus); }
 .skip:focus { top: 12px; }
 /* Desktop: the sidebar stays in view and scrolls on its own, so the page height is set by the tool, not by the tool list. */
 @media not ((max-width: 720px) or ((max-height: 480px) and (pointer: coarse))) {
-  nav { position: sticky; top: var(--top); align-self: flex-start; height: calc(100vh - var(--top)); height: calc(100dvh - var(--top)); overflow-y: auto; box-sizing: border-box; scroll-padding: 12px; }
-  nav .brand, nav .foot { display: none; }
+  nav { position: sticky; top: 0; align-self: flex-start; height: 100vh; height: 100dvh; overflow-y: auto; box-sizing: border-box; scroll-padding: 12px; }
+  .foot { position: sticky; bottom: -20px; z-index: 1; margin-bottom: -20px; padding: 8px 0 20px; background: var(--sidebar); box-shadow: 0 -1px 0 var(--sidebar-border); }
 }
 .foot { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }
 .version { padding: 0 10px; font-size: 12px; color: var(--muted); }
-.topbar { flex: 0 0 100%; box-sizing: border-box; min-height: var(--top); align-items: center; justify-content: space-between; padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); background: var(--sidebar); border-bottom: 1px solid var(--sidebar-border); position: sticky; top: 0; z-index: 10; }
+.topbar { display: none; flex: 0 0 100%; box-sizing: border-box; min-height: calc(var(--topbar-h) + env(safe-area-inset-top)); align-items: center; justify-content: space-between; padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); background: var(--sidebar); border-bottom: 1px solid var(--sidebar-border); position: sticky; top: 0; z-index: 10; }
 .menu { font: inherit; font-size: 15px; font-weight: 600; color: var(--link); background: none; border: 0; padding: 8px 4px; min-height: 44px; cursor: pointer; }
-.menu:focus-visible, .quick-top:focus-visible { outline: 3px solid var(--focus); border-radius: 8px; }
+.menu:focus-visible { outline: 3px solid var(--focus); border-radius: 8px; }
 
 .row { display: flex; align-items: center; gap: 2px; }
 .row .item { flex: 1; min-width: 0; }
@@ -63,7 +58,7 @@ main:focus { outline: 0; }
 .guide-item { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--link); margin-left: auto; }
 .guide-item .dot { margin-left: auto; }
-.guide-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; margin-right: 4px; border-radius: 8px; font-size: 15px; font-weight: 600; color: var(--link); text-decoration: none; }
+.guide-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; margin-left: auto; margin-right: 4px; border-radius: 8px; font-size: 15px; font-weight: 600; color: var(--link); text-decoration: none; }
 .guide-link .dot { margin-left: 0; }
 .guide-link:focus-visible, .guide-item:focus-visible { outline: 3px solid var(--focus); }
 @media (forced-colors: active) { .q { border: 1px solid ButtonText; } .dot { background: Highlight; } }
@@ -84,3 +79,8 @@ button.item.quick:focus-visible { outline: 3px solid var(--focus); }
 button.item.quick kbd { font: 12px ui-monospace, Menlo, monospace; color: var(--muted); padding: 1px 6px; border-radius: 6px; box-shadow: 0 0 0 1px var(--hairline); }
 @media (hover: none) and (pointer: coarse) { button.item.quick { min-height: 44px; } }
 @media (hover: none) and (pointer: coarse) { button.item.quick kbd { display: none; } }
+.glabel { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: none; font: 600 12px var(--font); color: var(--muted); cursor: pointer; }
+.glabel:focus-visible { outline: 3px solid var(--focus); }
+.chev { font-size: 16px; }
+.glabel[aria-expanded='true'] .chev { transform: rotate(90deg); }
+@media (hover: none) and (pointer: coarse) { .glabel { min-height: 44px; } }
