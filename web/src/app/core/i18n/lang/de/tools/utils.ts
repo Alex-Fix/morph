@@ -35,7 +35,7 @@ export const dict: Dict = {
   'How many': 'Anzahl',
   'Unit': 'Einheit',
   'Start with "Lorem ipsum"': 'Mit „Lorem ipsum“ beginnen',
-  'Generate again': 'Neu erzeugen',
+  'Generate again': 'Neu generieren',
   'Copy text': 'Text kopieren',
   'Enter a number.': 'Zahl eingeben.',
   'Something went wrong.': 'Etwas ist schiefgelaufen.',

@@ -16,7 +16,7 @@ export const dict: Dict = {
   'Crop': 'Kırpma',
   'Aspect ratio': 'En boy oranı',
   'Free': 'Serbest',
-  'Left': 'Sol',
+  'Left edge': 'Sol',
   'Top': 'Üst',
   'Width': 'Genişlik',
   'Height': 'Yükseklik',

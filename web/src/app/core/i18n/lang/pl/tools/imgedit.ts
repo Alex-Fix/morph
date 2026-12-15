@@ -16,7 +16,7 @@ export const dict: Dict = {
   'Crop': 'Przycinanie',
   'Aspect ratio': 'Proporcje',
   'Free': 'Dowolne',
-  'Left': 'Lewo',
+  'Left edge': 'Lewo',
   'Top': 'Góra',
   'Width': 'Szerokość',
   'Height': 'Wysokość',

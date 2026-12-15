@@ -4,7 +4,7 @@ type Dict = Readonly<Record<string, string>>;
 export const dict: Dict = {
   'Pasted image': 'Yapıştırılan görsel',
   'Choose another image': 'Başka bir görsel seçin',
-  'Choose an image': 'Görsel seçin',
+  'Choose an image': 'Bir görsel seçin',
   'Original image': 'Özgün görsel',
   'Converting…': 'Dönüştürülüyor…',
   'Converted image': 'Dönüştürülen görsel',

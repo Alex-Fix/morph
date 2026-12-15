@@ -6,7 +6,7 @@ export const dict: Dict = {
   'YAML to JSON': 'YAML у JSON',
   'JSON to YAML': 'JSON у YAML',
   'YAML input': 'Вхідний YAML',
-  'JSON input': 'Вхідний JSON',
+  'JSON input': 'Ввід JSON',
   '{n} YAML documents were found, so the result is an array.': 'Знайдено документів YAML: {n}, тому результат є масивом.',
   'Converted on this device. Anchors and aliases are expanded, and comments are dropped.': 'Перетворено на цьому пристрої. Якорі й псевдоніми розгортаються, коментарі відкидаються.',
   'That is too large to convert here (over 200 KB of text).': 'Занадто велике для перетворення тут (понад 200 КБ тексту).',

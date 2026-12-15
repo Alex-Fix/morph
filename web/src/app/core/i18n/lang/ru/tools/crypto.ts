@@ -4,7 +4,7 @@ type Dict = Readonly<Record<string, string>>;
 export const dict: Dict = {
   'What to check': 'Что проверить',
   'File or text': 'Файл или текст',
-  'Choose another file': 'Выбрать другой файл',
+  'Choose another file': 'Выберите другой файл',
   'Use text instead': 'Использовать текст',
   '{n} bytes': '{n} байт',
   'Text to check': 'Текст для проверки',
@@ -35,7 +35,7 @@ export const dict: Dict = {
   'Issuer': 'Издатель',
   'Valid from': 'Действителен с',
   'Valid until': 'Действителен до',
-  'Status': 'Статус',
+  'Status': 'Состояние',
   'Not valid yet': 'Ещё не действителен',
   'Expired': 'Истёк',
   'Currently valid': 'Действителен сейчас',

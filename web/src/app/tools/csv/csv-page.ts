@@ -228,7 +228,7 @@ export class CsvPage {
   }
   protected dupRow(i: number) { this.apply(E.duplicateRow(this.table(), i), 'Row duplicated.'); }
   protected delRow(i: number) { this.apply(E.deleteRow(this.table(), i), 'Row deleted.'); this.focusRow(i); }
-  protected addCol(offset: 0 | 1) { this.sort.set(null); this.apply(E.insertColumn(this.table(), this.col() + offset, 'New column'), 'Column added.'); if (offset) this.col.update((c) => c + 1); }
+  protected addCol(offset: 0 | 1) { this.sort.set(null); this.apply(E.insertColumn(this.table(), this.col() + offset, this.i18n.t('New column')), 'Column added.'); if (offset) this.col.update((c) => c + 1); }
   protected delCol() {
     this.sort.set(null);
     if (this.data()!.headers.length <= 1) { this.note.set({ k: 'A table needs at least one column.' }); return; }

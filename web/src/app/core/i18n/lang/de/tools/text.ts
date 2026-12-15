@@ -7,7 +7,7 @@ export const dict: Dict = {
   'Placeholder text': 'Platzhaltertext',
   'Options': 'Optionen',
   'Fields': 'Felder',
-  'How many': 'Wie viele',
+  'How many': 'Anzahl',
   'Rows (up to {n})': 'Zeilen (bis zu {n})',
   'Lines': 'Zeilen',
   'Unit': 'Einheit',

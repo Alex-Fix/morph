@@ -11,7 +11,7 @@ export const dict: Dict = {
   'Title and description (screen readers use them)': 'Başlık ve açıklama (ekran okuyucular kullanır)',
   'SVG code': 'SVG kodu',
   'Optimized': 'Optimize edilmiş',
-  'Save SVG': 'SVG’yi kaydet',
+  'Save SVG': 'SVG olarak kaydet',
   'Optimized SVG code': 'Optimize edilmiş SVG kodu',
   '{n}% smaller. Done on this device; nothing is uploaded.': '%{n} daha küçük. Bu cihazda yapıldı; hiçbir şey yüklenmez.',
   'Before': 'Önce',

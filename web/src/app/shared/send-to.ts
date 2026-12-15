@@ -15,7 +15,7 @@ import { Handoff, MAX_HANDOFF, targetsFor } from '../core/handoff/handoff';
     }
   `,
   styles: `
-    .send { min-height: 36px; max-width: 100%; padding: 0 10px; border-radius: 10px; border: 1px solid var(--control-border); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; }
+    .send { min-height: 36px; max-width: 14rem; text-overflow: ellipsis; padding: 0 10px; border-radius: 10px; border: 1px solid var(--control-border); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; }
     .send:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
     .send:disabled { opacity: 0.5; }
     @media (hover: none) and (pointer: coarse) { .send { min-height: 44px; } }

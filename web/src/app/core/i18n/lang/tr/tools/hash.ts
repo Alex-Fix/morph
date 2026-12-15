@@ -24,7 +24,7 @@ export const dict: Dict = {
   'Decoded only. The signature is [not verified], so don’t use this to decide whether a token is trustworthy.': 'Yalnızca çözüldü. İmza [doğrulanmaz]; bu yüzden bir belirtecin güvenilir olup olmadığına karar vermek için kullanmayın.',
   'This token has expired.': 'Bu belirtecin süresi doldu.',
   'Header': 'Üst bilgi',
-  'Payload': 'Yük (payload)',
+  'Payload': 'Yük',
   'Signature': 'İmza',
   'JWT header': 'JWT üst bilgisi',
   'JWT payload': 'JWT yükü',

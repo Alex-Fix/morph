@@ -122,7 +122,7 @@ export const dict: Dict = {
   'Repeated word': 'Palabra repetida',
   'HTML tag': 'Etiqueta HTML',
   'Full name': 'Nombre completo',
-  'First name': 'Nombre',
+  'First name': 'Nombre de pila',
   'Last name': 'Apellido',
   'Email': 'Correo electrónico',
   'Phone': 'Teléfono',

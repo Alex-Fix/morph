@@ -9,7 +9,7 @@ export const dict: Dict = {
   'Converted video preview': 'Просмотр конвертированного видео',
   'Converted GIF preview': 'Просмотр конвертированного GIF',
   'Choose or drop a video': 'Выберите или перетащите видео',
-  'You are offline and the conversion engine is not saved on this device yet. Connect once and use [Offline use] to save it.': 'Вы офлайн, а движок конвертации ещё не сохранён на этом устройстве. Подключитесь один раз и сохраните его в разделе [Офлайн-режим].',
+  'You are offline and the conversion engine is not saved on this device yet. Connect once and use [Offline use] to save it.': 'Вы офлайн, а движок конвертации ещё не сохранён на этом устройстве. Подключитесь один раз и сохраните его на странице [Офлайн-режим].',
   'Converted to MP4, WebM or GIF on this device, never uploaded. Large files can take a while.': 'Конвертация в MP4, WebM или GIF выполняется на этом устройстве, ничего не загружается. Большие файлы могут обрабатываться долго.',
   'Please choose a video file.': 'Выберите видеофайл.',
   'Could not convert this video.': 'Не удалось конвертировать это видео.',

@@ -4,7 +4,7 @@ type Dict = Readonly<Record<string, string>>;
 export const dict: Dict = {
   'Hash': 'Skrót',
   'Encode': 'Zakoduj',
-  'Decode': 'Dekoduj',
+  'Decode': 'Zdekoduj',
   'File': 'Plik',
   'Use text instead': 'Użyj tekstu',
   '{n} bytes': '{n} B',
@@ -24,7 +24,7 @@ export const dict: Dict = {
   'Decoded only. The signature is [not verified], so don’t use this to decide whether a token is trustworthy.': 'Tylko dekodowanie. Podpis [nie jest weryfikowany], więc nie używaj tego do oceny, czy token jest wiarygodny.',
   'This token has expired.': 'Ten token wygasł.',
   'Header': 'Nagłówek',
-  'Payload': 'Dane (payload)',
+  'Payload': 'Ładunek',
   'Signature': 'Podpis',
   'JWT header': 'Nagłówek JWT',
   'JWT payload': 'Dane JWT (payload)',

@@ -12,7 +12,7 @@ export const dict: Dict = {
   'Choose or drop an image': 'Elige o suelta una imagen',
   'Add more images': 'Añadir más imágenes',
   'Choose another image': 'Elegir otra imagen',
-  'Choose an image': 'Elige una imagen',
+  'Choose an image': 'Elegir una imagen',
   'PNG, JPEG, WebP and other formats your browser can open (on iPhone that includes HEIC). Nothing is uploaded; it all happens on this device.': 'PNG, JPEG, WebP y otros formatos que tu navegador pueda abrir (en iPhone incluye HEIC). No se sube nada; todo ocurre en este dispositivo.',
   'Selected images': 'Imágenes seleccionadas',
   'Pasted image': 'Imagen pegada',

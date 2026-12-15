@@ -100,6 +100,11 @@ export class FormatPage {
     this.copied.set(false);
   }
 
+  /** Paths and values are the user's own text: only the two fixed notes are translated. */
+  protected shown(s: string): string {
+    return s === '(whole document)' || s === '(nested too deeply to show)' ? this.i18n.t(s) : s;
+  }
+
   protected symbol(k: string) {
     return k === 'added' ? '+' : k === 'removed' ? '−' : '~';
   }

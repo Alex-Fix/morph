@@ -24,7 +24,7 @@ export const dict: Dict = {
   'Tab': 'Tabulator',
   '{lang} input': '{lang}-Eingabe',
   'Formatted': 'Formatiert',
-  'working…': 'läuft…',
+  'working…': 'wird verarbeitet…',
   'Formatted on this device. The formatter loads the first time you use each language.': 'Auf diesem Gerät formatiert. Der Formatierer wird bei der ersten Nutzung jeder Sprache geladen.',
   'Paste the left JSON.': 'Linkes JSON einfügen.',
   'Paste the right JSON.': 'Rechtes JSON einfügen.',

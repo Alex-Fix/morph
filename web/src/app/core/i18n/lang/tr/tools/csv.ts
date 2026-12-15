@@ -60,7 +60,7 @@ export const dict: Dict = {
   'Rows {from} to {to} of {total}': '{total} satırdan {from}–{to} arası',
   'Previous': 'Önceki',
   'Page {n} of {total}': 'Sayfa {n} / {total}',
-  'Next': 'Sonraki',
+  'Next': 'İleri',
   'Choose or drop a file': 'Bir dosya seçin veya bırakın',
   'Opening…': 'Açılıyor…',
   'Choose or drop a CSV file': 'Bir CSV dosyası seçin veya bırakın',
@@ -103,4 +103,5 @@ export const dict: Dict = {
   'That file does not look like text. Choose a UTF-8 text file instead.': 'Bu dosya metne benzemiyor. Bunun yerine UTF-8 metin dosyası seçin.',
   'The tool stopped unexpectedly.': 'Araç beklenmedik şekilde durdu.',
   'Pasted text': 'Yapıştırılan metin',
+  'New column': 'Yeni sütun',
 };

@@ -32,7 +32,7 @@ export const dict: Dict = {
   'Copy {label}': 'Копировать {label}',
   'Whole numbers up to 2,000 digits work. Spaces and underscores are ignored. Prefixes 0x, 0b and 0o and a minus sign are accepted.': 'Поддерживаются целые числа до 2000 цифр. Пробелы и подчёркивания игнорируются. Допускаются префиксы 0x, 0b и 0o и знак минус.',
   'Lorem ipsum settings': 'Настройки Lorem ipsum',
-  'How many': 'Сколько',
+  'How many': 'Количество',
   'Unit': 'Единица',
   'Start with "Lorem ipsum"': 'Начать с «Lorem ipsum»',
   'Generate again': 'Сгенерировать снова',

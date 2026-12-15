@@ -3,8 +3,8 @@ type Dict = Readonly<Record<string, string>>;
 /** image page texts: English text -> translation. */
 export const dict: Dict = {
   'Pasted image': 'Image collée',
-  'Choose another image': 'Choisissez une autre image',
-  'Choose an image': 'Choisissez une image',
+  'Choose another image': 'Choisir une autre image',
+  'Choose an image': 'Choisir une image',
   'Original image': 'Image d’origine',
   'Converting…': 'Conversion…',
   'Converted image': 'Image convertie',

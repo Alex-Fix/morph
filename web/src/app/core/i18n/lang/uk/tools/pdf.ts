@@ -17,7 +17,7 @@ export const dict: Dict = {
   '{n} files': 'Файлів: {n}',
   'Move {name} up': 'Перемістити {name} вгору',
   'Move {name} down': 'Перемістити {name} вниз',
-  'Remove {name}': 'Видалити {name}',
+  'Remove {name}': 'Вилучити {name}',
   '{files} · {pages} in total': '{files} · разом {pages}',
   'Working…': 'Обробка…',
   'Merge PDFs': 'Об’єднати PDF',

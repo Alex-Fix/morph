@@ -25,6 +25,6 @@ export const dict: Dict = {
   'This JSON is nested too deeply.': 'Este JSON está aninhado profundamente demais.',
   'An object has more than {n} fields. This looks like a map, not a record type.': 'Um objeto tem mais de {n} campos. Isso parece um mapa, não um tipo de registro.',
   'The samples together have more than {n} different fields in one object.': 'As amostras juntas têm mais de {n} campos diferentes em um objeto.',
-  'This is not valid JSON.': 'Este JSON não é válido.',
+  'This is not valid JSON.': 'Isto não é um JSON válido.',
   'Something went wrong.': 'Algo deu errado.',
 };

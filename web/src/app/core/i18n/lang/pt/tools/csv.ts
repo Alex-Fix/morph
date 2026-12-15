@@ -60,7 +60,7 @@ export const dict: Dict = {
   'Rows {from} to {to} of {total}': 'Linhas {from} a {to} de {total}',
   'Previous': 'Anterior',
   'Page {n} of {total}': 'Página {n} de {total}',
-  'Next': 'Próxima',
+  'Next': 'Avançar',
   'Choose or drop a file': 'Escolha ou solte um arquivo',
   'Opening…': 'Abrindo…',
   'Choose or drop a CSV file': 'Escolha ou solte um arquivo CSV',
@@ -103,4 +103,5 @@ export const dict: Dict = {
   'That file does not look like text. Choose a UTF-8 text file instead.': 'Este arquivo não parece ser texto. Escolha um arquivo de texto UTF-8.',
   'The tool stopped unexpectedly.': 'A ferramenta parou inesperadamente.',
   'Pasted text': 'Texto colado',
+  'New column': 'Nova coluna',
 };

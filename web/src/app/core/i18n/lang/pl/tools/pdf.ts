@@ -19,7 +19,7 @@ export const dict: Dict = {
   'Move {name} down': 'Przesuń {name} w dół',
   'Remove {name}': 'Usuń {name}',
   '{files} · {pages} in total': '{files} · razem {pages}',
-  'Working…': 'Przetwarzanie…',
+  'Working…': 'Pracuję…',
   'Merge PDFs': 'Połącz PDF-y',
   'Split PDF': 'Podziel PDF',
   'Apply changes': 'Zastosuj zmiany',

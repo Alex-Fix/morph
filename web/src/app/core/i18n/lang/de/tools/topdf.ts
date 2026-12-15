@@ -23,7 +23,7 @@ export const dict: Dict = {
   '{n} characters ({examples}) cannot be drawn with the built-in PDF fonts and were shown as "?". Letters from Latin languages work; Cyrillic, Greek, Asian scripts and emoji do not.': '{n} Zeichen ({examples}) lassen sich mit den eingebauten PDF-Schriften nicht darstellen und wurden als „?“ angezeigt. Buchstaben lateinischer Sprachen funktionieren; Kyrillisch, Griechisch, asiatische Schriften und Emoji nicht.',
   'Made on this device. Markdown supports headings, bold, italics, lists, quotes, code blocks and tables. Images are not included; links show their address after the text.': 'Auf diesem Gerät erstellt. Markdown unterstützt Überschriften, Fett, Kursiv, Listen, Zitate, Codeblöcke und Tabellen. Bilder sind nicht enthalten; Links zeigen ihre Adresse nach dem Text.',
   'That file is too large (limit 2 MB).': 'Diese Datei ist zu groß (Limit 2 MB).',
-  'That file does not look like text. Choose a UTF-8 text file instead.': 'Diese Datei sieht nicht wie Text aus. Wählen Sie stattdessen eine UTF-8-Textdatei.',
+  'That file does not look like text. Choose a UTF-8 text file instead.': 'Diese Datei sieht nicht nach Text aus. Bitte eine UTF-8-Textdatei wählen.',
   'That file could not be read.': 'Diese Datei konnte nicht gelesen werden.',
   'Could not make this PDF.': 'Dieses PDF konnte nicht erstellt werden.',
   'Write or paste some text first.': 'Zuerst Text schreiben oder einfügen.',

@@ -9,7 +9,7 @@ export const dict: Dict = {
   'Guide progress': 'Fortschritt der Anleitung',
   'Start over': 'Von vorn beginnen',
   'Steps about your own settings (favorites, theme, offline, install) follow what is really set up, so they stay done.': 'Schritte zu deinen eigenen Einstellungen (Favoriten, Design, Offline, Installation) richten sich nach dem tatsächlichen Stand und bleiben daher erledigt.',
-  'Done': 'Erledigt',
+  'Done': 'Fertig',
   'To do': 'Offen',
   'JSON to format': 'Zu formatierendes JSON',
   'Format it': 'Formatieren',

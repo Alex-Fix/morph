@@ -19,7 +19,7 @@ export const dict: Dict = {
   'Download ZIP': 'ZIP herunterladen',
   'Images': 'Bilder',
   'Waiting': 'Wartet',
-  'Converting…': 'Wird umgewandelt…',
+  'Converting…': 'Konvertieren…',
   'Done': 'Fertig',
   'Failed': 'Fehlgeschlagen',
   'Remove {name}': '{name} entfernen',

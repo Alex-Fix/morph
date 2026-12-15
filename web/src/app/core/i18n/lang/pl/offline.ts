@@ -2,7 +2,7 @@ type Dict = Readonly<Record<string, string>>;
 
 /** offline: English text -> translation. */
 export const offline: Dict = {
-  'Offline use': 'Użycie offline',
+  'Offline use': 'Praca offline',
   'Morph runs on your device, so it can work without a connection. Most tools are saved automatically the first time you open Morph. Video and audio need a larger download.': 'Morph działa na Twoim urządzeniu, więc może działać bez połączenia. Większość narzędzi zapisuje się automatycznie przy pierwszym otwarciu Morph. Wideo i audio wymagają większego pobrania.',
   'Status': 'Stan',
   'This browser cannot save Morph for offline use.': 'Ta przeglądarka nie może zapisać Morph do użytku offline.',

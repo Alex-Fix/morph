@@ -15,7 +15,7 @@ export const dict: Dict = {
   'Format it': 'Sformatuj',
   'Formatted result': 'Sformatowany wynik',
   'Take the tour again': 'Zobacz wycieczkę ponownie',
-  'Start the tour': 'Rozpocznij wycieczkę',
+  'Start the tour': 'Rozpocznij samouczek',
   'Ready: this device has saved Morph for offline use.': 'Gotowe: to urządzenie zapisało Morph do użytku offline.',
   'Not ready yet. Keep this page open for a few seconds, or reload once, so Morph can save itself.': 'Jeszcze nie gotowe. Zostaw tę stronę otwartą na kilka sekund lub odśwież ją raz, aby Morph mógł się zapisać.',
   'You are running the installed app.': 'Używasz zainstalowanej aplikacji.',
@@ -46,7 +46,7 @@ export const dict: Dict = {
   'In Chrome or Edge use the install icon in the address bar; on iPhone use Share, then Add to Home Screen. Morph then opens in its own window.': 'W Chrome lub Edge użyj ikony instalacji na pasku adresu; na iPhonie użyj Udostępnij, a potem Dodaj do ekranu początkowego. Morph otworzy się wtedy we własnym oknie.',
   'Check what is shared': 'Sprawdź, co jest udostępniane',
   'Files and text never leave your browser. Morph can send anonymous usage numbers (no file names or content). You decide:': 'Pliki i tekst nigdy nie opuszczają Twojej przeglądarki. Morph może wysyłać anonimowe dane o użyciu (bez nazw plików i zawartości). Ty decydujesz:',
-  'Tell us what is missing': 'Powiedz nam, czego brakuje',
+  'Tell us what is missing': 'Powiedz, czego brakuje',
   'Found a bug or want a tool added? Send it from the feedback page.': 'Znalazłeś błąd lub chcesz dodać narzędzie? Wyślij to ze strony uwag.',
   'Open feedback': 'Otwórz uwagi',
 };

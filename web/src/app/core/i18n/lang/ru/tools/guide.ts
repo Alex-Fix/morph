@@ -15,7 +15,7 @@ export const dict: Dict = {
   'Format it': 'Отформатировать',
   'Formatted result': 'Отформатированный результат',
   'Take the tour again': 'Пройти экскурсию снова',
-  'Start the tour': 'Начать экскурсию',
+  'Start the tour': 'Начать знакомство',
   'Ready: this device has saved Morph for offline use.': 'Готово: это устройство сохранило Morph для работы офлайн.',
   'Not ready yet. Keep this page open for a few seconds, or reload once, so Morph can save itself.': 'Пока не готово. Оставьте эту страницу открытой на несколько секунд или перезагрузите её один раз, чтобы Morph смог сохранить себя.',
   'You are running the installed app.': 'Вы используете установленное приложение.',

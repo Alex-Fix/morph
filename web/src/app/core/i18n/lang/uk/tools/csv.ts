@@ -7,7 +7,7 @@ export const dict: Dict = {
   'unsaved changes': 'незбережені зміни',
   'Find in table': 'Шукати в таблиці',
   'Edit table': 'Редагувати таблицю',
-  'Choose another file': 'Вибрати інший файл',
+  'Choose another file': 'Оберіть інший файл',
   'This table is too large to edit here (over {n} cells). You can still view, search and sort it.': 'Ця таблиця завелика для редагування тут (понад {n} клітинок). Її все ще можна переглядати, шукати в ній і сортувати.',
   'Editing tools': 'Інструменти редагування',
   'History and rows': 'Історія та рядки',
@@ -103,4 +103,5 @@ export const dict: Dict = {
   'That file does not look like text. Choose a UTF-8 text file instead.': 'Цей файл не схожий на текст. Виберіть натомість текстовий файл UTF-8.',
   'The tool stopped unexpectedly.': 'Інструмент несподівано зупинився.',
   'Pasted text': 'Вставлений текст',
+  'New column': 'Новий стовпець',
 };

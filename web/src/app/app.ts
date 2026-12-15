@@ -51,8 +51,7 @@ export class App implements OnInit {
   protected readonly noMatch = computed(() => this.searching() && this.groups().length === 0);
 
   private readonly doc = inject(DOCUMENT);
-  private readonly url = signal(this.router.url);
-  /** The page text is translated only on the home and shortcuts pages; screen readers should read the rest as English. */
+  /** Every page is translated, so screen readers read the page in the language shown. */
   protected readonly contentLang = computed(() => this.i18n.shown());
   protected readonly shortcut = shortcutLabel(typeof navigator === 'undefined' ? '' : navigator.platform);
 
@@ -64,7 +63,7 @@ export class App implements OnInit {
       this.doc.body.style.overflow = this.menuOpen() ? 'hidden' : '';
     });
     // Remember which tools were opened, to list them as "Recently used" on the home page.
-    this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe((e) => { this.url.set(e.urlAfterRedirects); this.prefs.visit(toolIdFromUrl(e.urlAfterRedirects)); });
+    this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe((e) => { this.prefs.visit(toolIdFromUrl(e.urlAfterRedirects)); });
   }
 
   @HostListener('document:keydown.escape')

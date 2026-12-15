@@ -24,8 +24,8 @@
       @if (r.identical) { <p class="ok" role="status">{{ i18n.t('These are the same. Key order is ignored.') }}</p> }
       <ul class="list">
         @for (c of r.changes; track $index) {
-          <li><span class="name num"><b>{{ symbol(c.kind) }}</b> {{ i18n.t(c.path) }}</span>
-            <span class="size num">@if (c.before !== undefined) { {{ i18n.t(c.before!) }} }@if (c.before !== undefined && c.after !== undefined) { → }@if (c.after !== undefined) { {{ i18n.t(c.after!) }} }</span></li>
+          <li><span class="name num"><b>{{ symbol(c.kind) }}</b> {{ shown(c.path) }}</span>
+            <span class="size num">@if (c.before !== undefined) { {{ shown(c.before!) }} }@if (c.before !== undefined && c.after !== undefined) { → }@if (c.after !== undefined) { {{ shown(c.after!) }} }</span></li>
         }
       </ul>
       @if (r.truncated) { <p class="hint">{{ i18n.t('Only the first 2,000 differences are shown.') }}</p> }

@@ -86,8 +86,8 @@
             <label class="field">{{ i18n.t('Type') }}
               <select [attr.aria-label]="i18n.t('Column {n} type', { n: $index + 1 })" [ngModel]="f.type" (ngModelChange)="setType($index, $event)">@for (t of types; track t.id) { <option [value]="t.id">{{ i18n.t(t.label) }}</option> }</select></label>
             @if (f.type === 'int' || f.type === 'float') {
-              <label class="field">{{ i18n.t('From') }} <input type="number" [ngModel]="f.min" (ngModelChange)="patch($index, { min: num($event, 0) })" /></label>
-              <label class="field">{{ i18n.t('To') }} <input type="number" [ngModel]="f.max" (ngModelChange)="patch($index, { max: num($event, 0) })" /></label>
+              <label class="field">{{ i18n.t('Min') }} <input type="number" [ngModel]="f.min" (ngModelChange)="patch($index, { min: num($event, 0) })" /></label>
+              <label class="field">{{ i18n.t('Max') }} <input type="number" [ngModel]="f.max" (ngModelChange)="patch($index, { max: num($event, 0) })" /></label>
             }
             @if (f.type === 'date') {
               <label class="field">{{ i18n.t('From year') }} <input type="number" [ngModel]="f.min" (ngModelChange)="patch($index, { min: num($event, 2020) })" /></label>

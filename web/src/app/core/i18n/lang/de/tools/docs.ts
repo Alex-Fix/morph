@@ -7,7 +7,7 @@ export const dict: Dict = {
   'Markdown to HTML': 'Markdown in HTML',
   'Choose a Word file': 'Word-Datei auswählen',
   'Choose or drop a .docx file': '.docx-Datei auswählen oder ablegen',
-  'Choose another file': 'Andere Datei auswählen',
+  'Choose another file': 'Andere Datei wählen',
   'Headings, lists, tables, links and basic formatting are kept. Images and page layout are left out. Nothing is uploaded.': 'Überschriften, Listen, Tabellen, Links und einfache Formatierung bleiben erhalten. Bilder und Seitenlayout entfallen. Es wird nichts hochgeladen.',
   'Reading the document…': 'Dokument wird gelesen…',
   'View': 'Ansicht',

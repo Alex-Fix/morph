@@ -103,4 +103,5 @@ export const dict: Dict = {
   'That file does not look like text. Choose a UTF-8 text file instead.': 'Ce fichier ne ressemble pas à du texte. Choisissez plutôt un fichier texte UTF-8.',
   'The tool stopped unexpectedly.': 'L’outil s’est arrêté de façon inattendue.',
   'Pasted text': 'Texte collé',
+  'New column': 'Nouvelle colonne',
 };

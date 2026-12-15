@@ -17,7 +17,7 @@ export const dict: Dict = {
   'pydantic model': 'modèle pydantic',
   'Detect dates and UUIDs': 'Détecter les dates et les UUID',
   'JSON sample': 'Exemple JSON',
-  'JSON input': 'Entrée JSON',
+  'JSON input': 'Saisie JSON',
   'Download {name}': 'Télécharger {name}',
   'Types are guessed from your sample, so check them. Fields missing from some objects become optional, and mixed values become unions. Paste several documents, one per line (JSON Lines), to combine them as samples. With date detection on, strings that look like dates or UUIDs get the language\'s own type where there is one. Nothing is uploaded.': 'Les types sont devinés à partir de votre exemple, vérifiez-les donc. Les champs absents de certains objets deviennent optionnels, et les valeurs mixtes deviennent des unions. Collez plusieurs documents, un par ligne (JSON Lines), pour les combiner comme exemples. Lorsque la détection des dates est activée, les chaînes qui ressemblent à des dates ou à des UUID reçoivent le type propre au langage, s’il en existe un. Rien n’est envoyé.',
   'Paste some JSON to begin.': 'Collez du JSON pour commencer.',
@@ -25,6 +25,6 @@ export const dict: Dict = {
   'This JSON is nested too deeply.': 'Ce JSON est imbriqué trop profondément.',
   'An object has more than {n} fields. This looks like a map, not a record type.': 'Un objet comporte plus de {n} champs. Cela ressemble à une map, pas à un type d’enregistrement.',
   'The samples together have more than {n} different fields in one object.': 'Les exemples réunis comportent plus de {n} champs différents dans un même objet.',
-  'This is not valid JSON.': 'Ce JSON n’est pas valide.',
+  'This is not valid JSON.': 'Ce n’est pas un JSON valide.',
   'Something went wrong.': 'Une erreur s’est produite.',
 };

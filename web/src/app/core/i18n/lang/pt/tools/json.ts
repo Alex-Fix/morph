@@ -7,7 +7,7 @@ export const dict: Dict = {
   'Indent': 'Recuo',
   '2 spaces': '2 espaços',
   '4 spaces': '4 espaços',
-  'Tab': 'Tabulação',
+  'Tab': 'Tab',
   'JSON input': 'Entrada JSON',
   'Save file': 'Salvar arquivo',
   'Formatted JSON': 'JSON formatado',

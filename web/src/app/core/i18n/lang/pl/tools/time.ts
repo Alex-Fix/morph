@@ -29,7 +29,7 @@ export const dict: Dict = {
   'Read as the current time. Your time zone is {zone}.': 'Odczytano jako bieżący czas. Twoja strefa czasowa to {zone}.',
   'Read as a date. Your time zone is {zone}.': 'Odczytano jako datę. Twoja strefa czasowa to {zone}.',
   'Cron expression (minute hour day month weekday)': 'Wyrażenie cron (minuta godzina dzień miesiąc dzień tygodnia)',
-  'Cron expression': 'Wyrażenie cron',
+  'Cron expression': 'Wyrażenie crona',
   'Meaning': 'Znaczenie',
   'Next {n} runs': 'Następne uruchomienia: {n}',
   'Time zone': 'Strefa czasowa',

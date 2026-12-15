@@ -124,7 +124,7 @@ export const dict: Dict = {
   'Full name': 'Nome completo',
   'First name': 'Nome',
   'Last name': 'Cognome',
-  'Email': 'Email',
+  'Email': 'E-mail',
   'Phone': 'Telefono',
   'Street address': 'Indirizzo (via)',
   'City': 'Città',
