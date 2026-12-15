@@ -12,13 +12,13 @@ describe('pickLang', () => {
     expect(pickLang('xx', ['pl-PL'])).toBe('pl');
   });
   it('follows the browser and maps ua to uk', () => {
-    expect(pickLang(null, ['fr', 'uk-UA'])).toBe('uk');
+    expect(pickLang(null, ['ja', 'uk-UA'])).toBe('uk');
     expect(pickLang(null, ['ua'])).toBe('uk');
     expect(pickLang(null, ['de-AT'])).toBe('de');
   });
   it('falls back to English', () => {
     expect(pickLang(null, [])).toBe('en');
-    expect(pickLang(null, ['fr-FR', 'ja'])).toBe('en');
+    expect(pickLang(null, ['zh-CN', 'ja'])).toBe('en');
     expect(isLang('__proto__')).toBe(false);
   });
 });

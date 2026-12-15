@@ -1,0 +1,144 @@
+{
+  "htmlLang": "es",
+  "ogLocale": "es_ES",
+  "titleSuffix": "en línea, gratis y privado",
+  "tail": " Funciona en tu navegador; no se envía nada.",
+  "pages": {
+    "home": {
+      "title": "Morph: herramientas privadas para archivos, PDF, imágenes y código",
+      "description": "Herramientas privadas en el navegador: convierte imágenes, vídeo y PDF, formatea JSON, calcula hashes, crea códigos QR y mucho más. Todo se ejecuta en tu dispositivo."
+    },
+    "privacy": {
+      "title": "Privacidad | Morph",
+      "description": "Morph procesa los archivos en tu dispositivo y nunca los sube. Conoce exactamente qué estadísticas anónimas se envían y cómo desactivarlas."
+    },
+    "feedback": {
+      "title": "Comentarios | Morph",
+      "description": "Informa de un error o pide una nueva herramienta o función en Morph. El mensaje se guarda en nuestro servidor; no se adjuntan archivos ni datos de entrada de las herramientas."
+    },
+    "offline": {
+      "title": "Uso sin conexión | Morph",
+      "description": "Usa Morph sin conexión: guarda todas las herramientas en tu dispositivo, mira qué está guardado y bórralo. Nada sale de tu dispositivo."
+    },
+    "guide": {
+      "title": "Guía | Morph",
+      "description": "Un recorrido práctico y breve por Morph: encuentra una herramienta, convierte un archivo, fija favoritos, trabaja sin conexión, instala la aplicación y descubre qué se comparte."
+    },
+    "shortcuts": {
+      "title": "Atajos de teclado | Morph",
+      "description": "Todos los atajos de teclado de Morph: apertura rápida con Ctrl+K, cierre de ventanas, recorrido guiado, editor de Markdown y editor de CSV."
+    }
+  },
+  "ui": {
+    "allTools": "Todas las herramientas de Morph",
+    "privacy": "Privacidad",
+    "runs": "Morph se ejecuta en tu navegador. Tus archivos y tu texto se procesan en tu dispositivo y nunca se suben.",
+    "tools": "Todas las herramientas"
+  },
+  "tools": {
+    "json": {
+      "name": "Formateador de JSON",
+      "description": "Formatea o minimiza JSON y encuentra errores de sintaxis mientras escribes."
+    },
+    "csv": {
+      "name": "Visor y editor de CSV",
+      "description": "Abre un CSV grande como tabla con ordenación y búsqueda, edita celdas, filas y columnas, y descarga el resultado."
+    },
+    "image": {
+      "name": "Conversor de imágenes",
+      "description": "Convierte entre PNG, JPEG y WebP directamente en tu navegador."
+    },
+    "pdf": {
+      "name": "Unir y dividir PDF",
+      "description": "Une varios PDF en uno solo o extrae páginas y rangos a archivos nuevos."
+    },
+    "svg": {
+      "name": "Optimizador de SVG",
+      "description": "Reduce un archivo SVG quitando datos del editor, comentarios y dígitos sobrantes, y compáralo con el original."
+    },
+    "batch": {
+      "name": "Conversor de imágenes por lotes",
+      "description": "Convierte y comprime muchas imágenes a la vez y descárgalas juntas en un único archivo ZIP."
+    },
+    "markdown": {
+      "name": "Editor de Markdown",
+      "description": "Escribe en Markdown con vista previa en vivo y barra de herramientas, copia o descarga como .md o HTML y convierte HTML de vuelta a Markdown."
+    },
+    "topdf": {
+      "name": "Texto a PDF",
+      "description": "Convierte Markdown o texto sin formato en un PDF limpio, con tamaño de página, fuente y números de página a elegir."
+    },
+    "imgedit": {
+      "name": "Editor de imágenes",
+      "description": "Recorta, gira y voltea imágenes, crea un favicon y un conjunto de iconos de aplicación, o compara dos imágenes."
+    },
+    "photo": {
+      "name": "Kit de imágenes",
+      "description": "Cambia el tamaño y comprime fotos, mira y elimina los datos ocultos de ubicación y cámara, o une imágenes en un PDF."
+    },
+    "docs": {
+      "name": "Conversores de documentos",
+      "description": "Convierte archivos de Word y Markdown a HTML limpio y convierte entre CSV y JSON."
+    },
+    "video": {
+      "name": "Conversor de vídeo",
+      "description": "Cambia el formato o el tamaño de un vídeo con ffmpeg."
+    },
+    "audio": {
+      "name": "Conversor de audio",
+      "description": "Convierte audio a MP3, M4A, OGG, FLAC o WAV, recórtalo o extrae el sonido de un vídeo."
+    },
+    "crypto": {
+      "name": "Utilidades criptográficas",
+      "description": "Verifica una descarga con su suma de comprobación, cifra texto con una contraseña y lee un certificado o una clave pública."
+    },
+    "hash": {
+      "name": "Hash, Base64 y JWT",
+      "description": "Hashes SHA de texto o archivos, codificación Base64 y URL, y un decodificador de JWT para leer un token que ya tengas."
+    },
+    "qr": {
+      "name": "Código QR",
+      "description": "Convierte texto o un enlace en un código QR que puedes guardar como PNG o SVG."
+    },
+    "ids": {
+      "name": "UUID y ULID",
+      "description": "Genera identificadores UUID v4 y v7 o ULID, de uno en uno o de mil en mil."
+    },
+    "time": {
+      "name": "Hora y cron",
+      "description": "Convierte marcas de tiempo Unix y fechas, mira la hora en distintas zonas horarias y lee qué significa una expresión cron y cuándo se ejecutará la próxima vez en cualquier zona."
+    },
+    "color": {
+      "name": "Color",
+      "description": "Convierte entre HEX, RGB, HSL y OKLCH, comprueba el contraste del texto según WCAG y extrae los colores principales de una imagen."
+    },
+    "gen": {
+      "name": "JWT, cron y datos de prueba",
+      "description": "Crea un JWT de prueba firmado nuevo, arma un horario cron con selecciones sencillas y genera filas falsas como JSON, CSV o SQL."
+    },
+    "format": {
+      "name": "Formateadores y comparación de JSON",
+      "description": "Compara dos documentos JSON y ordena SQL, HTML y CSS."
+    },
+    "yaml": {
+      "name": "YAML ⇄ JSON",
+      "description": "Convierte YAML a JSON y viceversa, con errores claros que señalan la línea."
+    },
+    "encode": {
+      "name": "Codificar y decodificar",
+      "description": "Codifica y decodifica URL, entidades HTML, secuencias de escape Unicode y hexadecimal."
+    },
+    "types": {
+      "name": "JSON a tipos",
+      "description": "Genera tipos de TypeScript, C#, Go, Python, Java, Kotlin, Rust o JSON Schema a partir de un ejemplo de JSON."
+    },
+    "utils": {
+      "name": "Utilidades del día a día",
+      "description": "Convierte unidades (longitud, masa, volumen, área, tiempo, presión, energía, potencia, ángulo, consumo de combustible y más), crea contraseñas seguras, cambia entre sistemas de numeración y genera texto de relleno."
+    },
+    "text": {
+      "name": "Herramientas de texto",
+      "description": "Compara textos, prueba regex y patrones glob, cambia mayúsculas o crea slugs, cuenta palabras con legibilidad, inspecciona Unicode y caracteres invisibles, genera datos de prueba y construye tablas."
+    }
+  }
+}

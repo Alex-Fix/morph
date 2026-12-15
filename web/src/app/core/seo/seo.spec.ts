@@ -216,7 +216,7 @@ describe('SeoService', () => {
       expect(meta('meta[property="og:title"]')).toBe(seoTitle('PDF merge & split'));
       expect(meta('meta[property="og:url"]')).toBe('https://morph.example/pdf');
       expect(document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!.href).toBe('https://morph.example/pdf');
-      expect(document.querySelectorAll('link[rel="alternate"][hreflang]').length).toBe(5);
+      expect(document.querySelectorAll('link[rel="alternate"][hreflang]').length).toBe(LANGS.length + 1);
       expect(document.querySelector<HTMLLinkElement>('link[hreflang="pl"]')!.href).toBe('https://morph.example/pl/pdf');
       expect(document.querySelector<HTMLLinkElement>('link[hreflang="x-default"]')!.href).toBe('https://morph.example/pdf');
       await seo.apply('/who-knows');
@@ -236,7 +236,7 @@ describe('translated SEO texts', () => {
   });
   it('cover every tool and page, with sensible lengths, and agree with the interface dictionaries', () => {
     for (const f of files()) {
-      const code = f.slice(0, -5) as 'pl' | 'uk' | 'de';
+      const code = f.slice(0, -5) as 'pl' | 'uk' | 'de' | 'ru' | 'es' | 'fr' | 'pt' | 'it' | 'tr';
       const d = JSON.parse(read(`${dir}/${f}`)) as import('./seo-lang').SeoLangData;
       expect(Object.keys(d.tools).sort(), code).toEqual(TOOLS.filter((t) => t.ready).map((t) => t.id).sort());
       for (const t of TOOLS.filter((x) => x.ready)) {
@@ -250,7 +250,7 @@ describe('translated SEO texts', () => {
         expect(d.pages[k].title.length, `${code} ${k}`).toBeGreaterThan(5);
         expect(d.pages[k].description.length, `${code} ${k}`).toBeGreaterThan(40);
       }
-      expect(d.htmlLang).toBe(code);
+      expect(d.htmlLang.split('-')[0]).toBe(code);
     }
   });
   it('write translated static pages with hreflang alternates and a prefixed canonical', () => {

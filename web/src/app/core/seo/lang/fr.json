@@ -1,0 +1,144 @@
+{
+  "htmlLang": "fr",
+  "ogLocale": "fr_FR",
+  "titleSuffix": "en ligne, gratuit et privé",
+  "tail": " Fonctionne dans votre navigateur ; rien n’est envoyé.",
+  "pages": {
+    "home": {
+      "title": "Morph : outils privés pour fichiers, PDF, images et code",
+      "description": "Outils privés dans le navigateur : convertissez images, vidéos et PDF, formatez du JSON, calculez des hash, créez des codes QR et bien plus. Tout s’exécute sur votre appareil."
+    },
+    "privacy": {
+      "title": "Confidentialité | Morph",
+      "description": "Morph traite vos fichiers sur votre appareil et ne les envoie jamais. Découvrez quelles statistiques anonymes sont partagées, précisément, et comment les désactiver."
+    },
+    "feedback": {
+      "title": "Commentaires | Morph",
+      "description": "Signalez un bogue ou demandez un nouvel outil ou une nouvelle fonctionnalité pour Morph. Le message est enregistré sur notre serveur ; aucun fichier ni aucune donnée d’outil n’est joint."
+    },
+    "offline": {
+      "title": "Utilisation hors ligne | Morph",
+      "description": "Utilisez Morph sans connexion : enregistrez tous les outils sur votre appareil, voyez ce qui est enregistré et supprimez-le. Rien ne quitte votre appareil."
+    },
+    "guide": {
+      "title": "Guide | Morph",
+      "description": "Une courte visite pratique de Morph : trouvez un outil, convertissez un fichier, épinglez vos favoris, travaillez hors ligne, installez l’application et voyez ce qui est partagé."
+    },
+    "shortcuts": {
+      "title": "Raccourcis clavier | Morph",
+      "description": "Tous les raccourcis clavier de Morph : ouverture rapide avec Ctrl+K, fermeture des fenêtres, visite guidée, éditeur Markdown et éditeur CSV."
+    }
+  },
+  "ui": {
+    "allTools": "Tous les outils Morph",
+    "privacy": "Confidentialité",
+    "runs": "Morph s’exécute dans votre navigateur. Vos fichiers et votre texte sont traités sur votre appareil et ne sont jamais envoyés.",
+    "tools": "Tous les outils"
+  },
+  "tools": {
+    "json": {
+      "name": "Formateur JSON",
+      "description": "Formatez ou minifiez du JSON et repérez les erreurs de syntaxe pendant la saisie."
+    },
+    "csv": {
+      "name": "Visionneuse et éditeur CSV",
+      "description": "Ouvrez un gros CSV sous forme de tableau triable et consultable, modifiez cellules, lignes et colonnes, puis téléchargez le résultat."
+    },
+    "image": {
+      "name": "Convertisseur d’images",
+      "description": "Convertissez entre PNG, JPEG et WebP directement dans votre navigateur."
+    },
+    "pdf": {
+      "name": "Fusion et découpage de PDF",
+      "description": "Fusionnez plusieurs PDF en un seul, ou extrayez des pages et des plages vers de nouveaux fichiers."
+    },
+    "svg": {
+      "name": "Optimiseur SVG",
+      "description": "Réduisez un fichier SVG en retirant les données d’éditeur, les commentaires et les décimales superflues, puis comparez-le à l’original."
+    },
+    "batch": {
+      "name": "Convertisseur d’images par lot",
+      "description": "Convertissez et compressez de nombreuses images à la fois, puis téléchargez-les ensemble dans un seul fichier ZIP."
+    },
+    "markdown": {
+      "name": "Éditeur Markdown",
+      "description": "Écrivez en Markdown avec aperçu en direct et barre d’outils, copiez ou téléchargez en .md ou HTML, et reconvertissez du HTML en Markdown."
+    },
+    "topdf": {
+      "name": "Texte vers PDF",
+      "description": "Transformez du Markdown ou du texte brut en un PDF soigné, avec choix du format de page, de la police et des numéros de page."
+    },
+    "imgedit": {
+      "name": "Éditeur d’images",
+      "description": "Recadrez, pivotez et retournez des images, créez un favicon et un jeu d’icônes d’application, ou comparez deux images."
+    },
+    "photo": {
+      "name": "Boîte à outils images",
+      "description": "Redimensionnez et compressez des photos, affichez et supprimez les données cachées de lieu et d’appareil, ou assemblez des images en PDF."
+    },
+    "docs": {
+      "name": "Convertisseurs de documents",
+      "description": "Transformez des fichiers Word et Markdown en HTML propre, et convertissez entre CSV et JSON."
+    },
+    "video": {
+      "name": "Convertisseur vidéo",
+      "description": "Changez le format ou la taille d’une vidéo avec ffmpeg."
+    },
+    "audio": {
+      "name": "Convertisseur audio",
+      "description": "Convertissez de l’audio en MP3, M4A, OGG, FLAC ou WAV, découpez-le ou extrayez le son d’une vidéo."
+    },
+    "crypto": {
+      "name": "Aides cryptographiques",
+      "description": "Vérifiez un téléchargement avec une somme de contrôle, chiffrez du texte avec un mot de passe et lisez un certificat ou une clé publique."
+    },
+    "hash": {
+      "name": "Hash, Base64 et JWT",
+      "description": "Hash SHA de texte ou de fichiers, encodage Base64 et URL, et décodeur JWT pour lire un jeton existant."
+    },
+    "qr": {
+      "name": "Code QR",
+      "description": "Transformez un texte ou un lien en code QR que vous pouvez enregistrer en PNG ou en SVG."
+    },
+    "ids": {
+      "name": "UUID et ULID",
+      "description": "Générez des identifiants UUID v4 et v7 ou ULID, un par un ou par milliers."
+    },
+    "time": {
+      "name": "Heure et cron",
+      "description": "Convertissez des horodatages Unix et des dates, comparez l’heure entre fuseaux horaires, et voyez ce que signifie une expression cron et quand elle s’exécutera, dans n’importe quel fuseau."
+    },
+    "color": {
+      "name": "Couleur",
+      "description": "Convertissez entre HEX, RGB, HSL et OKLCH, vérifiez le contraste du texte selon WCAG et extrayez les couleurs principales d’une image."
+    },
+    "gen": {
+      "name": "JWT, cron et données fictives",
+      "description": "Créez un nouveau JWT de test signé, composez un horaire cron en quelques choix et générez de fausses lignes en JSON, CSV ou SQL."
+    },
+    "format": {
+      "name": "Formateurs et comparaison JSON",
+      "description": "Comparez deux documents JSON et mettez en forme du SQL, du HTML et du CSS."
+    },
+    "yaml": {
+      "name": "YAML ⇄ JSON",
+      "description": "Convertissez du YAML en JSON et inversement, avec des erreurs claires qui indiquent la ligne."
+    },
+    "encode": {
+      "name": "Encodage et décodage",
+      "description": "Encodez et décodez des URL, des entités HTML, des échappements Unicode et de l’hexadécimal."
+    },
+    "types": {
+      "name": "JSON vers types",
+      "description": "Générez des types TypeScript, C#, Go, Python, Java, Kotlin, Rust ou JSON Schema à partir d’un exemple JSON."
+    },
+    "utils": {
+      "name": "Utilitaires du quotidien",
+      "description": "Convertissez des unités (longueur, masse, volume, surface, durée, pression, énergie, puissance, angle, consommation de carburant et plus), créez des mots de passe robustes, changez de base numérique et générez du texte de remplissage."
+    },
+    "text": {
+      "name": "Outils de texte",
+      "description": "Comparez des textes, testez des regex et des motifs glob, changez la casse ou créez des slugs, comptez les mots avec un score de lisibilité, inspectez l’Unicode et les caractères invisibles, et créez des données de test."
+    }
+  }
+}
