@@ -22,6 +22,8 @@ export interface AudioJob {
   to: AudioFormat;
   bitrate: Bitrate;
   trim: Trim;
+  /** Cut without re-encoding: the sound is copied as it is into the original kind of file. */
+  copy: boolean;
   coreBaseUrl: string;
 }
 
@@ -58,16 +60,39 @@ export function isMediaFile(mime: string, fileName = ''): boolean {
   return ['mp3', 'm4a', 'aac', 'wav', 'flac', 'ogg', 'oga', 'opus', 'wma', 'aiff', 'mp4', 'm4v', 'mov', 'webm', 'mkv', 'avi', '3gp'].includes(inputExtOf(fileName));
 }
 
-export const converterId = (inputExt: string, to: AudioFormat) => `${inputExt}-to-${to}`;
+export const converterId = (inputExt: string, to: string) => `${inputExt}-to-${to}`;
 export const inputFileName = (inputExt: string) => `input.${/^[a-z0-9]{1,5}$/.test(inputExt) ? inputExt : 'bin'}`;
-export const outputFileName = (to: AudioFormat) => `output.${extOf(to)}`;
+
+/** Output file extension for a stream copy, or null when the input kind cannot be copied here. */
+const COPY_EXT: Readonly<Record<string, string>> = {
+  mp3: 'mp3', m4a: 'm4a', ogg: 'ogg', oga: 'oga', opus: 'opus', flac: 'flac', wav: 'wav',
+  // Video files: the sound goes into a plain audio file (AAC into m4a, Opus or Vorbis into ogg).
+  mp4: 'm4a', mov: 'm4a', m4v: 'm4a', webm: 'ogg', mkv: 'ogg',
+};
+export const copyExtOf = (inputExt: string): string | null => (Object.hasOwn(COPY_EXT, inputExt) ? COPY_EXT[inputExt] : null);
+const COPY_MIME: Readonly<Record<string, string>> = { mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', flac: 'audio/flac', wav: 'audio/wav' };
+export const copyMimeOf = (ext: string) => COPY_MIME[ext] ?? 'application/octet-stream';
+
+/** The extension of the file that is made (the original kind when copying). */
+export const resultExt = (job: Pick<AudioJob, 'inputExt' | 'to' | 'copy'>): string => (job.copy ? (copyExtOf(job.inputExt) ?? 'bin') : extOf(job.to));
+export const outputFileName = (job: Pick<AudioJob, 'inputExt' | 'to' | 'copy'>) => `output.${resultExt(job)}`;
 
 const seconds = (n: number) => n.toFixed(3);
 
 /** Full ffmpeg arguments. Only numbers and fixed words are used, never user text. */
-export function buildArgs(job: Pick<AudioJob, 'inputExt' | 'to' | 'bitrate' | 'trim'>): string[] {
-  const args = ['-i', inputFileName(job.inputExt), '-vn'];
+export function buildArgs(job: Pick<AudioJob, 'inputExt' | 'to' | 'bitrate' | 'trim' | 'copy'>): string[] {
   const { start, end } = job.trim;
+  if (job.copy) {
+    if (copyExtOf(job.inputExt) === null) throw new AudioError('This file cannot be cut without re-encoding.');
+    // -ss after -i: ffmpeg reads from the start and drops what is before the cut. Seeking in the container first
+    // is quicker but lands early for ogg and is off by seconds for MP3 without an index.
+    const copyArgs = ['-i', inputFileName(job.inputExt)];
+    if (start !== null && start > 0) copyArgs.push('-ss', seconds(start));
+    if (end !== null) copyArgs.push('-t', seconds(end - (start ?? 0)));
+    copyArgs.push('-vn', '-c:a', 'copy', '-avoid_negative_ts', 'make_zero', outputFileName(job));
+    return copyArgs;
+  }
+  const args = ['-i', inputFileName(job.inputExt), '-vn'];
   if (start !== null && start > 0) args.push('-ss', seconds(start));
   if (end !== null) args.push('-t', seconds(end - (start ?? 0)));
   const k = `${job.bitrate}k`;
@@ -79,14 +104,14 @@ export function buildArgs(job: Pick<AudioJob, 'inputExt' | 'to' | 'bitrate' | 't
     case 'flac': args.push('-c:a', 'flac'); break;
     case 'wav': args.push('-c:a', 'pcm_s16le'); break;
   }
-  args.push(outputFileName(job.to));
+  args.push(outputFileName(job));
   return args;
 }
 
-export function outputName(inputName: string, to: AudioFormat): string {
+export function outputName(inputName: string, ext: string): string {
   const dot = inputName.lastIndexOf('.');
   const base = (dot > 0 ? inputName.slice(0, dot) : inputName).trim() || 'audio';
-  return `${base}.${extOf(to)}`;
+  return `${base}.${ext}`;
 }
 
 export function formatBytes(n: number): string {

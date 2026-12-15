@@ -4,7 +4,7 @@
     @if (file(); as f) { <p class="hint num">{{ f.name }} · {{ ext() }} · {{ bytes(f.size) }}</p> }
   </div>
   <label class="btn">{{ file() ? i18n.t('Choose another file') : i18n.t('Choose an audio or video file') }}
-    <input type="file" accept="audio/*,video/*,.mkv,.flac,.opus,.m4a" (change)="onPick($event)" />
+    <input type="file" accept="audio/*,video/*,.mkv,.flac,.opus,.m4a" [disabled]="busy()" (change)="onPick($event)" />
   </label>
 </header>
 
@@ -12,27 +12,47 @@
 
 @if (file()) {
   <section [attr.aria-label]="i18n.t('Output settings')">
-    <div class="controls">
-      <div class="segmented" role="group" [attr.aria-label]="i18n.t('Convert to')">
-        @for (f of formats; track f) {
-          <button type="button" [attr.aria-pressed]="target() === f" [disabled]="busy()" (click)="set(target, f)">{{ i18n.t(label(f)) }}</button>
-        }
-      </div>
-      @if (showBitrate()) {
-        <label class="field">{{ i18n.t('Quality') }}
-          <select [ngModel]="bitrate()" [disabled]="busy()" (ngModelChange)="set(bitrate, +$event)">
-            @for (b of bitrates; track b) { <option [ngValue]="b">{{ b }} kbps</option> }
-          </select></label>
+    @if (waveLoading()) { <p class="hint" role="status">{{ i18n.t('Loading the waveform…') }}</p> }
+    @if (wave(); as w) {
+      @if (selection(); as sel) {
+        <app-waveform-trim [peaks]="w.peaks" [duration]="w.duration" [start]="sel.start" [end]="sel.end" [playhead]="playhead()" [disabled]="busy()" (startChange)="setStart($event)" (endChange)="setEnd($event)" />
+        <p class="hint">{{ i18n.t('Drag the handles or click the waveform to choose the part to keep. Arrow keys move a handle by 1 second, Shift by 10.') }}</p>
+        <div class="controls">
+          <button type="button" class="btn" [attr.aria-pressed]="playing()" [disabled]="busy()" (click)="togglePlay()">{{ playing() ? i18n.t('Stop') : i18n.t('Play selection') }}</button>
+          <button type="button" class="btn" [disabled]="busy() || !hasSelection()" (click)="resetSelection()">{{ i18n.t('Reset') }}</button>
+          <span class="hint num">{{ selectedText() }}</span>
+        </div>
       }
-    </div>
+    }
     <div class="controls">
       <label class="field">{{ i18n.t('Start (optional)') }}
-        <input type="text" placeholder="0:00" autocomplete="off" [ngModel]="startText()" [disabled]="busy()" (ngModelChange)="set(startText, $event)" /></label>
+        <input type="text" placeholder="0:00" autocomplete="off" [attr.aria-invalid]="trimError() ? true : null" [ngModel]="startText()" [disabled]="busy()" (ngModelChange)="set(startText, $event)" /></label>
       <label class="field">{{ i18n.t('End (optional)') }}
-        <input type="text" placeholder="1:30" autocomplete="off" [ngModel]="endText()" [disabled]="busy()" (ngModelChange)="set(endText, $event)" /></label>
+        <input type="text" placeholder="1:30" autocomplete="off" [attr.aria-invalid]="trimError() ? true : null" [ngModel]="endText()" [disabled]="busy()" (ngModelChange)="set(endText, $event)" /></label>
     </div>
     @if (trimError(); as t) { <p class="err" role="alert">{{ i18n.t(t) }}</p> }
     <p class="hint">{{ i18n.t('Use seconds (90) or minutes:seconds (1:30) to keep only part of the file. For a video, the sound is taken out.') }}</p>
+    @if (waveLarge()) { <p class="hint">{{ i18n.t('Waveform not shown for large files; use the time fields') }}</p> }
+    @if (waveNone()) { <p class="hint">{{ i18n.t('Waveform not available for this file; use the time fields.') }}</p> }
+    @if (copyExt()) {
+      <label class="check"><input type="checkbox" [checked]="copy()" [disabled]="busy()" (change)="onCopy($event)" /> {{ i18n.t('Keep the original format and quality (fast, no re-encoding)') }}</label>
+      @if (useCopy()) { <p class="hint">{{ i18n.t('Cuts are accurate to a fraction of a second.') }}</p> }
+    }
+    @if (!useCopy()) {
+      <div class="controls">
+        <div class="segmented" role="group" [attr.aria-label]="i18n.t('Convert to')">
+          @for (f of formats; track f) {
+            <button type="button" [attr.aria-pressed]="target() === f" [disabled]="busy()" (click)="set(target, f)">{{ i18n.t(label(f)) }}</button>
+          }
+        </div>
+        @if (showBitrate()) {
+          <label class="field">{{ i18n.t('Quality') }}
+            <select [ngModel]="bitrate()" [disabled]="busy()" (ngModelChange)="set(bitrate, +$event)">
+              @for (b of bitrates; track b) { <option [ngValue]="b">{{ b }} kbps</option> }
+            </select></label>
+        }
+      </div>
+    }
     @if (!busy()) {
       <div class="controls"><button type="button" class="btn primary" [disabled]="!!trimError()" (click)="convert()">{{ i18n.t('Convert') }}</button></div>
     }

@@ -1,0 +1,14 @@
+<div class="outer">
+  <div class="wave" #wrap role="group" [attr.aria-label]="i18n.t('Waveform')" (click)="waveClick($event)">
+    <canvas #cv aria-hidden="true"></canvas>
+    @if (playhead() !== null) { <div class="playhead" aria-hidden="true" [style.left.%]="playPct()"></div> }
+    <div class="h start" role="slider" tabindex="0" [attr.aria-label]="i18n.t('Start')" aria-orientation="horizontal"
+      [attr.aria-disabled]="disabled()" aria-valuemin="0" [attr.aria-valuemax]="tenth(startMax())" [attr.aria-valuenow]="tenth(startNow())" [attr.aria-valuetext]="clock(startNow())"
+      [style.left]="'calc(' + startPct() + '% - 28px)'"
+      (pointerdown)="down('start', $event)" (pointermove)="moveTo('start', $event)" (pointerup)="up()" (pointercancel)="up()" (keydown)="key('start', $event)"></div>
+    <div class="h end" role="slider" tabindex="0" [attr.aria-label]="i18n.t('End')" aria-orientation="horizontal"
+      [attr.aria-disabled]="disabled()" [attr.aria-valuemin]="tenth(endMin())" [attr.aria-valuemax]="tenth(duration())" [attr.aria-valuenow]="tenth(endNow())" [attr.aria-valuetext]="clock(endNow())"
+      [style.left]="'calc(' + endPct() + '% - 16px)'"
+      (pointerdown)="down('end', $event)" (pointermove)="moveTo('end', $event)" (pointerup)="up()" (pointercancel)="up()" (keydown)="key('end', $event)"></div>
+  </div>
+</div>
