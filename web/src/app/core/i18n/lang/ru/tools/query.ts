@@ -40,4 +40,5 @@ export const dict: Dict = {
   'This query is taking too long, so it was stopped. It may loop without end.': 'Этот запрос выполняется слишком долго, поэтому его остановили. Возможно, он зациклился.',
   'Could not load the jq engine. It needs a connection the first time, and is saved for offline use after that.': 'Не удалось загрузить движок jq. В первый раз нужно соединение, потом он сохраняется для работы офлайн.',
   'This program used too much memory or stopped unexpectedly, so it was stopped.': 'Эта программа использовала слишком много памяти или неожиданно остановилась, поэтому её остановили.',
+  'This JSON is nested too deeply to query.': 'Этот JSON вложен слишком глубоко для запроса.',
 };

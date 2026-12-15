@@ -38,6 +38,7 @@ export function runJsonPath(doc: unknown, path: string): JsonPathResult {
       if (values.length < MAX_RESULTS) { values.push(value); paths.push(normalized(p)); }
     });
   } catch (e) {
+    if (e instanceof RangeError) throw new QueryError('This JSON is nested too deeply to query.');
     throw new QueryError(`Not a valid JSONPath: ${(e as Error).message.split('\n')[0]}`);
   }
   return { values, paths, total };
