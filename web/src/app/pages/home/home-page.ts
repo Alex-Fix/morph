@@ -1,3 +1,4 @@
+import { ALIASES } from '../../core/palette/palette-items';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -57,6 +58,6 @@ export class HomePage {
   protected readonly tools = computed(() => {
     const q = this.query().trim().toLowerCase();
     if (!q) return TOOLS;
-    return TOOLS.filter((t) => `${t.name} ${this.i18n.t(t.name)} ${t.group} ${this.i18n.t(t.group)} ${t.description}`.toLowerCase().includes(q));
+    return TOOLS.filter((t) => `${t.name} ${this.i18n.t(t.name)} ${t.group} ${this.i18n.t(t.group)} ${t.description} ${ALIASES[t.id] ?? ''}`.toLowerCase().includes(q));
   });
 }
