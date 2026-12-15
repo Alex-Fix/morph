@@ -14,7 +14,7 @@
   </section>
 }
 
-@if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
+@if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 
 @if (rows().length) {
   <section aria-labelledby="tools-h">

@@ -1,78 +1,77 @@
 <header>
-  <h1>Offline use</h1>
-  <p>Morph runs on your device, so it can work without a connection. Most tools are saved automatically the first time you open Morph. Video and audio need a larger download.</p>
+  <h1>{{ i18n.t('Offline use') }}</h1>
+  <p>{{ i18n.t('Morph runs on your device, so it can work without a connection. Most tools are saved automatically the first time you open Morph. Video and audio need a larger download.') }}</p>
 </header>
 
 <section class="card" aria-labelledby="st">
-  <h2 id="st" tabindex="-1">Status</h2>
+  <h2 id="st" tabindex="-1">{{ i18n.t('Status') }}</h2>
   <p role="status">
-    @if (!offline.supported()) { This browser cannot save Morph for offline use. }
-    @else if (!offline.online()) { You are offline now. }
-    @else { You are online. }
-    @if (offline.supported() && !offline.controlled()) { Offline support turns on after the page has finished loading once and been reloaded. }
+    @if (!offline.supported()) { {{ i18n.t('This browser cannot save Morph for offline use.') }} }
+    @else if (!offline.online()) { {{ i18n.t('You are offline now.') }} }
+    @else { {{ i18n.t('You are online.') }} }
+    @if (offline.supported() && !offline.controlled()) { {{ i18n.t('Offline support turns on after the page has finished loading once and been reloaded.') }} }
   </p>
   @if (offline.usage(); as u) {
-    <p class="num">Storage used by Morph and this site: {{ size(u.used) }} of about {{ size(u.quota) }} available.</p>
+    <p class="num">{{ i18n.t('Storage used by Morph and this site: {used} of about {quota} available.', { used: size(u.used), quota: size(u.quota) }) }}</p>
   }
 </section>
 
 <section class="card" aria-labelledby="dl">
-  <h2 id="dl" tabindex="-1">Save video and audio tools</h2>
+  <h2 id="dl" tabindex="-1">{{ i18n.t('Save video and audio tools') }}</h2>
   <p>
-    Converting video and audio uses ffmpeg, a large engine
-    @if (offline.heavyBytes()) { (about {{ size(offline.heavyBytes()) }}) }
-    that is only saved when you ask. Everything else is already saved.
+    @if (offline.heavyBytes()) { {{ i18n.t('Converting video and audio uses ffmpeg, a large engine (about {size}) that is only saved when you ask. Everything else is already saved.', { size: size(offline.heavyBytes()) }) }} }
+    @else { {{ i18n.t('Converting video and audio uses ffmpeg, a large engine that is only saved when you ask. Everything else is already saved.') }} }
   </p>
   @if (offline.heavyCached()) {
-    <p class="ok" role="status">Saved. The video and audio tools work offline on this device.</p>
+    <p class="ok" role="status">{{ i18n.t('Saved. The video and audio tools work offline on this device.') }}</p>
   }
   @if (offline.state() === 'working') {
-    <div class="bar" role="progressbar" aria-label="Download progress" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="offline.percent()"><span [style.width.%]="offline.percent()"></span></div>
-    <p class="num">The large file shows its progress when it has finished downloading. File {{ offline.done() + 1 > offline.total() ? offline.total() : offline.done() + 1 }} of {{ offline.total() }} · {{ size(offline.bytes()) }} of {{ size(offline.heavyBytes()) }}</p>
+    <div class="bar" role="progressbar" [attr.aria-label]="i18n.t('Download progress')" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="offline.percent()"><span [style.width.%]="offline.percent()"></span></div>
+    <p class="num">{{ i18n.t('The large file shows its progress when it has finished downloading.') }} {{ i18n.t('File {n} of {total}', { n: offline.done() + 1 > offline.total() ? offline.total() : offline.done() + 1, total: offline.total() }) }} · {{ i18n.t('{done} of {all}', { done: size(offline.bytes()), all: size(offline.heavyBytes()) }) }}</p>
   }
-  @if (offline.message(); as m) { <p [class.err]="offline.state() === 'error'" role="status">{{ m }}</p> }
+  @if (offline.message(); as m) { <p [class.err]="offline.state() === 'error'" role="status">{{ i18n.t(m) }}</p> }
   @if (offline.pendingBlocker() === 'saver') {
-    <p role="alert">Your device has data saver on or a slow connection. The download is about {{ size(offline.heavyBytes()) }}.</p>
+    <p role="alert">{{ i18n.t('Your device has data saver on or a slow connection. The download is about {size}.', { size: size(offline.heavyBytes()) }) }}</p>
     <div class="actions">
-      <button type="button" class="btn primary" (click)="download(true)">Download anyway</button>
-      <button type="button" class="btn" (click)="offline.pendingBlocker.set(null); focus('dl')">Not now</button>
+      <button type="button" class="btn primary" (click)="download(true)">{{ i18n.t('Download anyway') }}</button>
+      <button type="button" class="btn" (click)="offline.pendingBlocker.set(null); focus('dl')">{{ i18n.t('Not now') }}</button>
     </div>
   } @else if (!offline.heavyCached()) {
     <div class="actions">
       <button type="button" class="btn primary" [disabled]="offline.state() === 'working' || !offline.supported()" (click)="download()">
-        {{ offline.state() === 'working' ? 'Downloading…' : 'Make available offline' }}
+        {{ i18n.t(offline.state() === 'working' ? 'Downloading…' : 'Make available offline') }}
       </button>
     </div>
   }
 </section>
 
 <section class="card" aria-labelledby="tl">
-  <h2 id="tl">Which tools work offline</h2>
+  <h2 id="tl">{{ i18n.t('Which tools work offline') }}</h2>
   <ul class="tools">
     @for (t of tools(); track t.id) {
       <li>
-        <a [routerLink]="['/', t.id]">{{ t.name }}</a>
-        @if (t.ok) { <span class="tag ok">Works offline<span class="sr-only">{{ t.needs ? ' (saved)' : '' }}</span></span> }
-        @else { <span class="tag">Needs the download above</span> }
+        <a [routerLink]="['/', t.id]">{{ i18n.t(t.name) }}</a>
+        @if (t.ok) { <span class="tag ok">{{ i18n.t('Works offline') }}<span class="sr-only">{{ t.needs ? ' (' + i18n.t('saved') + ')' : '' }}</span></span> }
+        @else { <span class="tag">{{ i18n.t('Needs the download above') }}</span> }
       </li>
     }
   </ul>
-  <p class="hint">Feedback and the usage counter need a connection. Counters are queued and sent when you are back online.</p>
+  <p class="hint">{{ i18n.t('Feedback and the usage counter need a connection. Counters are queued and sent when you are back online.') }}</p>
 </section>
 
 <section class="card" aria-labelledby="cl">
-  <h2 id="cl" tabindex="-1">Remove offline data</h2>
-  <p>Remove just the video and audio engine to free about {{ size(offline.heavyBytes()) }}, or remove everything Morph saved for offline use. Morph saves itself again the next time you open it online. Your settings and favorites are not touched.</p>
+  <h2 id="cl" tabindex="-1">{{ i18n.t('Remove offline data') }}</h2>
+  <p>{{ i18n.t('Remove just the video and audio engine to free about {size}, or remove everything Morph saved for offline use. Morph saves itself again the next time you open it online. Your settings and favorites are not touched.', { size: size(offline.heavyBytes()) }) }}</p>
   @if (confirmClear(); as c) {
-    <p id="cf" tabindex="-1" role="alert">{{ c === 'all' ? 'Remove everything saved for offline use?' : 'Remove the video and audio engine?' }}</p>
+    <p id="cf" tabindex="-1" role="alert">{{ i18n.t(c === 'all' ? 'Remove everything saved for offline use?' : 'Remove the video and audio engine?') }}</p>
     <div class="actions">
-      <button type="button" class="btn danger" (click)="clear(c)">Yes, remove</button>
-      <button type="button" class="btn" (click)="confirmClear.set(null); focus('cl')">Cancel</button>
+      <button type="button" class="btn danger" (click)="clear(c)">{{ i18n.t('Yes, remove') }}</button>
+      <button type="button" class="btn" (click)="confirmClear.set(null); focus('cl')">{{ i18n.t('Cancel') }}</button>
     </div>
   } @else {
     <div class="actions">
-      <button type="button" class="btn" [disabled]="!offline.supported() || offline.state() === 'working' || !offline.heavyCached()" (click)="ask('engine')">Remove video and audio engine</button>
-      <button type="button" class="btn" [disabled]="!offline.supported() || offline.state() === 'working'" (click)="ask('all')">Remove all offline data</button>
+      <button type="button" class="btn" [disabled]="!offline.supported() || offline.state() === 'working' || !offline.heavyCached()" (click)="ask('engine')">{{ i18n.t('Remove video and audio engine') }}</button>
+      <button type="button" class="btn" [disabled]="!offline.supported() || offline.state() === 'working'" (click)="ask('all')">{{ i18n.t('Remove all offline data') }}</button>
     </div>
   }
 </section>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TOOLS, GROUPS } from '../tools/tool-registry';
-import { DICTS } from './dictionaries';
-import { LANGS, isLang, pickLang, translate } from './i18n';
+import { DICTS } from './test-dicts';
+import { LANGS, isLang, pickLang, splitRich, translate } from './i18n';
 
 const langs = LANGS.filter((l) => l.id !== 'en').map((l) => l.id);
 const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(',');
@@ -51,5 +51,13 @@ describe('dictionaries', () => {
       for (const t of TOOLS.filter((x) => x.ready)) expect(DICTS[l]![t.name], `${l}: ${t.name}`).toBeTruthy();
       for (const g of GROUPS) expect(DICTS[l]![g], `${l}: ${g}`).toBeTruthy();
     }
+  });
+});
+
+describe('splitRich', () => {
+  it('marks bracketed words as links', () => {
+    expect(splitRich('Use the [feedback form] now.')).toEqual([{ text: 'Use the ', link: false }, { text: 'feedback form', link: true }, { text: ' now.', link: false }]);
+    expect(splitRich('plain')).toEqual([{ text: 'plain', link: false }]);
+    expect(splitRich('[a][b]').map((p) => p.link)).toEqual([true, true]);
   });
 });

@@ -68,12 +68,12 @@ export class OpenPage {
       return;
     }
     if (row.text) {
-      if (f.size > MAX_TEXT_FILE) { this.error.set(this.i18n.t('This file is too large to open as text here.')); return; }
+      if (f.size > MAX_TEXT_FILE) { this.error.set('This file is too large to open as text here.'); return; }
       let text: string;
       try {
         text = await f.text();
       } catch {
-        this.error.set(this.i18n.t('This file could not be read.'));
+        this.error.set('This file could not be read.');
         return;
       }
       const mode = row.tool === 'yaml' && /\.json$/i.test(f.name) ? 'json-to-yaml' : tool?.mode;

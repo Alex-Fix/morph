@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { I18n } from '../../core/i18n/i18n.service';
 import { OfflineService } from '../../core/offline/offline.service';
 import { APP_VERSION_VALUE } from '../../core/version/app-version';
 import { buildBody, draftProblem, FeedbackKind, MAX_CONTACT, MAX_MESSAGE, MIN_MESSAGE, pageOf } from './feedback';
@@ -18,6 +19,7 @@ export const FEEDBACK_ENDPOINT = '/api/feedback';
 export class FeedbackPage {
   private readonly router = inject(Router);
   private readonly doc = inject(DOCUMENT);
+  protected readonly i18n = inject(I18n);
   protected readonly offline = inject(OfflineService);
   /** The page the person came from, so a bug report says where it happened. Only the first path segment is kept. */
   private readonly from = pageOf(this.router.getCurrentNavigation()?.previousNavigation?.finalUrl?.toString());

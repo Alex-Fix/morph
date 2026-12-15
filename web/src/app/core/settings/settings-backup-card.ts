@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
+import { I18n } from '../i18n/i18n.service';
 import { applyBackup, makeBackup, MAX_BACKUP_BYTES, parseBackup } from './settings-backup';
 
 /** Export and import of the few things Morph remembers in this browser. The file is made and read here; nothing is sent anywhere. */
@@ -8,10 +9,10 @@ import { applyBackup, makeBackup, MAX_BACKUP_BYTES, parseBackup } from './settin
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="row">
-      <button type="button" class="btn" (click)="save()">Save settings file</button>
-      <label class="btn">Load settings file<input type="file" accept=".json,application/json" (change)="load($event)" hidden /></label>
+      <button type="button" class="btn" (click)="save()">{{ i18n.t('Save settings file') }}</button>
+      <label class="btn">{{ i18n.t('Load settings file') }}<input type="file" accept=".json,application/json" (change)="load($event)" hidden /></label>
     </div>
-    @if (message(); as m) { <p [class.err]="failed()" [attr.role]="failed() ? 'alert' : 'status'">{{ m }}</p> }`,
+    @if (message(); as m) { <p [class.err]="failed()" [attr.role]="failed() ? 'alert' : 'status'">{{ i18n.t(m.text, m.params) }}</p> }`,
   styles: `
     :host { display: flex; flex-direction: column; gap: 8px; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -21,7 +22,8 @@ import { applyBackup, makeBackup, MAX_BACKUP_BYTES, parseBackup } from './settin
 })
 export class SettingsBackupCard {
   private readonly doc = inject(DOCUMENT);
-  protected readonly message = signal<string | null>(null);
+  protected readonly i18n = inject(I18n);
+  protected readonly message = signal<{ text: string; params?: Record<string, number> } | null>(null);
   protected readonly failed = signal(false);
 
   protected save() {
@@ -49,12 +51,12 @@ export class SettingsBackupCard {
     } catch {
       return this.say('The settings could not be saved: this browser blocks storage for the site.', true);
     }
-    this.say(`Loaded ${n} setting${n === 1 ? '' : 's'}. Reloading…`, false);
+    this.say(n === 1 ? 'Loaded {n} setting. Reloading…' : 'Loaded {n} settings. Reloading…', false, { n });
     setTimeout(() => this.doc.defaultView!.location.reload(), 600);
   }
 
-  private say(text: string, failed: boolean) {
+  private say(text: string, failed: boolean, params?: Record<string, number>) {
     this.failed.set(failed);
-    this.message.set(text);
+    this.message.set({ text, params });
   }
 }
