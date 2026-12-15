@@ -37,4 +37,6 @@ export const dict: Dict = {
   'Cuts are accurate to a fraction of a second.': 'Les coupes sont précises à une fraction de seconde près.',
   'This file\'s sound cannot be copied without re-encoding. Choose a format below.': 'Le son de ce fichier ne peut pas être copié sans réencodage. Choisissez un format ci-dessous.',
   '{ext} (original quality)': '{ext} (qualité d’origine)',
+  'Waveform not available for this file; use the time fields.': 'Forme d’onde indisponible pour ce fichier ; utilisez les champs de temps.',
+  'The start is after the end of the file.': 'Le début est après la fin du fichier.',
 };

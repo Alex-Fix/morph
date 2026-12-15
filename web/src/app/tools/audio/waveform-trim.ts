@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterEveryRender, afterNextRender, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n.service';
-import { Handle, Peaks, clampEnd, clampStart, displayGain, formatClock, keyTime, minGap, nearestHandle, roundTenth, timeToX, xToTime } from './waveform';
+import { Handle, Peaks, clampEnd, clampStart, displayGain, formatClock, keyTime, minGap, nearestHandle, roundTenth, timeToX, within, xToTime } from './waveform';
 
 /** The picture of the sound with two draggable, keyboard-operable handles. */
 @Component({
@@ -28,18 +28,21 @@ export class WaveformTrim {
   private pending: { start?: number; end?: number } = {};
   private drag: { handle: Handle; offset: number } | null = null;
 
-  protected readonly gap = computed(() => minGap(this.duration(), this.width()));
+  protected readonly gap = computed(() => minGap(this.duration()));
   protected readonly startPct = computed(() => this.pct(this.start()));
   protected readonly endPct = computed(() => this.pct(this.end()));
   protected readonly playPct = computed(() => this.pct(this.playhead() ?? 0));
   protected readonly startMax = computed(() => Math.max(0, this.end() - this.gap()));
   protected readonly endMin = computed(() => Math.min(this.duration(), this.start() + this.gap()));
+  protected readonly startNow = computed(() => within(this.start(), 0, this.startMax()));
+  protected readonly endNow = computed(() => within(this.end(), this.endMin(), this.duration()));
   protected readonly clock = formatClock;
   protected readonly tenth = roundTenth;
 
   constructor() {
     effect(() => this.draw());
-    effect(() => { this.start(); this.end(); this.pending = {}; });
+    // Once the page has shown the values, the inputs are the truth again (also when the page kept the old ones).
+    afterEveryRender(() => { this.pending = {}; });
     const destroy = inject(DestroyRef);
     afterNextRender(() => {
       const wrap = this.wrap().nativeElement;
@@ -93,16 +96,19 @@ export class WaveformTrim {
     c.globalAlpha = 0.14;
     c.fillStyle = sel;
     c.fillRect(xs, 0, Math.max(0, xe - xs), height);
+    // Top and bottom lines mark the kept part even without colour.
+    c.globalAlpha = 1;
+    c.fillRect(xs, 0, Math.max(0, xe - xs), 2);
+    c.fillRect(xs, height - 2, Math.max(0, xe - xs), 2);
     const dim = color('--wf-dim', '#5f5f64');
     const gain = displayGain(peaks);
     const mid = height / 2;
     const n = peaks.max.length;
     for (let x = 0; x < width; x++) {
       const b = Math.min(n - 1, Math.floor((x / width) * n));
-      const top = mid - Math.min(1, peaks.max[b] * gain) * (mid - 2);
-      const bottom = mid - Math.max(-1, peaks.min[b] * gain) * (mid - 2);
+      const top = mid - Math.min(1, peaks.max[b] * gain) * (mid - 4);
+      const bottom = mid - Math.max(-1, peaks.min[b] * gain) * (mid - 4);
       const inside = x + 0.5 >= xs && x + 0.5 <= xe;
-      c.globalAlpha = inside ? 1 : 0.45;
       c.fillStyle = inside ? sel : dim;
       c.fillRect(x, top, 1, Math.max(1, bottom - top));
     }
@@ -117,10 +123,10 @@ export class WaveformTrim {
   private move(handle: Handle, t: number) {
     const rounded = roundTenth(t);
     if (handle === 'start') {
-      const v = clampStart(rounded, this.pending.end ?? this.end(), this.gap());
+      const v = clampStart(rounded, this.start(), this.pending.end ?? this.end(), this.gap());
       if (v !== this.start()) { this.pending.start = v; this.startChange.emit(v); }
     } else {
-      const v = clampEnd(rounded, this.pending.start ?? this.start(), this.duration(), this.gap());
+      const v = clampEnd(rounded, this.end(), this.pending.start ?? this.start(), this.duration(), this.gap());
       if (v !== this.end()) { this.pending.end = v; this.endChange.emit(v); }
     }
   }
@@ -154,10 +160,10 @@ export class WaveformTrim {
   }
 
   protected key(handle: Handle, ev: KeyboardEvent) {
-    if (this.disabled() || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    if (this.disabled() || ev.ctrlKey || ev.metaKey) return;
     const isStart = handle === 'start';
     const now = isStart ? (this.pending.start ?? this.start()) : (this.pending.end ?? this.end());
-    const t = keyTime(ev.key, ev.shiftKey, now, isStart ? 0 : Math.min(this.duration(), (this.pending.start ?? this.start()) + this.gap()), isStart ? Math.max(0, (this.pending.end ?? this.end()) - this.gap()) : this.duration());
+    const t = keyTime(ev.key, ev.shiftKey, now, isStart ? 0 : Math.min(this.duration(), (this.pending.start ?? this.start()) + this.gap()), isStart ? Math.max(0, (this.pending.end ?? this.end()) - this.gap()) : this.duration(), this.duration() < 30 || ev.altKey);
     if (t === null) return;
     ev.preventDefault();
     this.move(handle, t);

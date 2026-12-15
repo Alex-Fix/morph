@@ -1,6 +1,6 @@
 import { RouterLink } from '@angular/router';
 import { OfflineService } from '../../core/offline/offline.service';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
 import { AudioToolService } from './audio-tool.service';
@@ -8,7 +8,7 @@ import { AUDIO_FORMATS, AudioError, AudioFormat, BITRATES, Bitrate, checkTrim, c
 import { Decoded, decodeForWaveform } from './audio-decode';
 import { SelectionPlayer } from './selection-player';
 import { WaveformTrim } from './waveform-trim';
-import { Peaks, formatClock } from './waveform';
+import { Peaks, formatClock, minGap } from './waveform';
 import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
 
@@ -21,7 +21,7 @@ interface Wave { peaks: Peaks; duration: number }
   providers: [AudioToolService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './audio-page.html',
-  styleUrl: '../../shared/tool-page.scss',
+  styleUrls: ['../../shared/tool-page.scss', './audio-page.scss'],
 })
 export class AudioPage {
   private readonly tool = inject(AudioToolService);
@@ -49,20 +49,23 @@ export class AudioPage {
   protected readonly wave = signal<Wave | null>(null);
   protected readonly waveLoading = signal(false);
   protected readonly waveLarge = signal(false);
+  protected readonly waveNone = signal(false);
   protected readonly playhead = signal<number | null>(null);
   protected readonly playing = computed(() => this.playhead() !== null);
   protected readonly copyExt = computed(() => (this.file() ? copyExtOf(inputExtOf(this.file()!.name)) : null));
   protected readonly useCopy = computed(() => this.copy() && this.copyExt() !== null);
+  /** The last times that were valid, so the handles stay put while a field holds something unusable. */
+  private readonly validStart = signal(0);
+  private readonly validEnd = signal<number | null>(null);
+  private lastSelection: { start: number; end: number } | null = null;
   protected readonly selection = computed(() => {
     const w = this.wave();
     if (!w) return null;
     const d = w.duration;
-    let start = 0;
-    let end = d;
-    try { start = parseTime(this.startText()) ?? 0; end = parseTime(this.endText()) ?? d; } catch { return { start: 0, end: d }; }
-    start = Math.min(Math.max(0, start), d);
-    end = Math.min(Math.max(0, end), d);
-    return end > start ? { start, end } : { start: 0, end: d };
+    const start = Math.min(Math.max(0, this.validStart()), d);
+    const end = this.validEnd() === null ? d : Math.min(Math.max(0, this.validEnd()!), d);
+    if (end - start >= minGap(d) - 1e-6) return (this.lastSelection = { start, end });
+    return this.lastSelection ?? { start: 0, end: d };
   });
   protected readonly selectedText = computed(() => {
     const s = this.selection();
@@ -73,7 +76,10 @@ export class AudioPage {
   protected readonly pct = computed(() => Math.round(this.progress() * 100));
   protected readonly trimError = computed(() => {
     try {
-      checkTrim(parseTime(this.startText()), parseTime(this.endText()));
+      const start = parseTime(this.startText());
+      checkTrim(start, parseTime(this.endText()));
+      const d = this.wave()?.duration;
+      if (d !== undefined && start !== null && start >= d) return 'The start is after the end of the file.';
       return null;
     } catch (e) {
       return e instanceof AudioError ? e.message : 'Check the times.';
@@ -82,6 +88,8 @@ export class AudioPage {
   protected readonly ext = computed(() => (this.file() ? inputExtOf(this.file()!.name).toUpperCase() : ''));
 
   constructor() {
+    effect(() => { try { this.validStart.set(parseTime(this.startText()) ?? 0); } catch { /* keep the last valid time */ } });
+    effect(() => { try { this.validEnd.set(parseTime(this.endText())); } catch { /* keep the last valid time */ } });
     const held = inject(FileHandoff).take('audio');
     if (held) this.load(held[0]);
     inject(DestroyRef).onDestroy(() => {
@@ -120,6 +128,7 @@ export class AudioPage {
     this.error.set(null);
     this.clearOutput();
     this.dropWave();
+    this.copy.set(false);
     this.startText.set('');
     this.endText.set('');
     this.file.set(f);
@@ -136,6 +145,7 @@ export class AudioPage {
     }
     this.waveLoading.set(false);
     if (r.kind === 'large') this.waveLarge.set(true);
+    if (r.kind === 'none') this.waveNone.set(true);
     if (r.kind === 'ok') this.showWave(r.decoded);
   }
 
@@ -150,6 +160,8 @@ export class AudioPage {
     this.playhead.set(null);
     this.wave.set(null);
     this.waveLarge.set(false);
+    this.waveNone.set(false);
+    this.lastSelection = null;
     this.waveLoading.set(false);
   }
 
@@ -183,6 +195,7 @@ export class AudioPage {
   protected set<T>(sig: { set(v: T): void }, v: T) {
     if (this.busy()) return;
     this.player?.stop();
+    this.error.set(null);
     sig.set(v);
     this.clearOutput();
   }

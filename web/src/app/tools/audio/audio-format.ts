@@ -84,12 +84,12 @@ export function buildArgs(job: Pick<AudioJob, 'inputExt' | 'to' | 'bitrate' | 't
   const { start, end } = job.trim;
   if (job.copy) {
     if (copyExtOf(job.inputExt) === null) throw new AudioError('This file cannot be cut without re-encoding.');
-    // -ss before -i seeks in the container; the cut lands on a frame boundary.
-    const copyArgs: string[] = [];
+    // -ss after -i: ffmpeg reads from the start and drops what is before the cut. Seeking in the container first
+    // is quicker but lands early for ogg and is off by seconds for MP3 without an index.
+    const copyArgs = ['-i', inputFileName(job.inputExt)];
     if (start !== null && start > 0) copyArgs.push('-ss', seconds(start));
-    copyArgs.push('-i', inputFileName(job.inputExt));
     if (end !== null) copyArgs.push('-t', seconds(end - (start ?? 0)));
-    copyArgs.push('-vn', '-c:a', 'copy', outputFileName(job));
+    copyArgs.push('-vn', '-c:a', 'copy', '-avoid_negative_ts', 'make_zero', outputFileName(job));
     return copyArgs;
   }
   const args = ['-i', inputFileName(job.inputExt), '-vn'];

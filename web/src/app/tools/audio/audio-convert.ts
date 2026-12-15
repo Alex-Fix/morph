@@ -7,7 +7,9 @@ import { AudioJob, AudioResult, buildArgs, copyMimeOf, inputFileName, mimeOf, ou
 export async function convertAudio(job: AudioJob, progress: (fraction: number) => void): Promise<AudioResult> {
   const ffmpeg = new FFmpeg();
   let duration: number | null = null;
+  let hasAudio = false;
   ffmpeg.on('log', ({ message }) => {
+    if (/Stream #\S+.*: Audio:/.test(message)) hasAudio = true;
     const m = duration === null ? /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(message) : null;
     if (m) duration = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
   });
@@ -23,18 +25,17 @@ export async function convertAudio(job: AudioJob, progress: (fraction: number) =
   try {
     await ffmpeg.writeFile(inputFileName(job.inputExt), await fetchFile(job.blob));
     const code = await ffmpeg.exec(buildArgs(job));
-    if (code !== 0) throw job.copy ? copyFailed() : new ToolError('This file could not be converted. It may have no sound, or use an unsupported codec.', 'convert_failed');
     const start = job.trim.start;
+    // Checked first: a start past the end also makes ffmpeg fail, and that is the real cause.
     if (start !== null && duration !== null && start >= duration) {
       throw new ToolError(`The start time is after the end of the file (${Math.floor(duration / 60)}:${String(Math.floor(duration % 60)).padStart(2, '0')} long).`, 'trim_outside');
     }
-    const data = await ffmpeg.readFile(output);
-    if (job.copy && (typeof data === 'string' || data.length === 0)) throw copyFailed();
-    if (typeof data === 'string' || data.length === 0) throw new ToolError('Nothing came out. Check that the file has sound and that the trim times are inside it.', 'empty_output');
+    if (code !== 0) throw job.copy && hasAudio ? copyFailed() : new ToolError('This file could not be converted. It may have no sound, or use an unsupported codec.', 'convert_failed');
+    const data = await ffmpeg.readFile(output).catch(() => null);
+    if (data === null || typeof data === 'string' || data.length === 0) throw new ToolError('Nothing came out. Check that the file has sound and that the trim times are inside it.', 'empty_output');
     return { blob: new Blob([data.slice().buffer], { type: job.copy ? copyMimeOf(resultExt(job)) : mimeOf(job.to) }) };
   } catch (e) {
     if (e instanceof ToolError) throw e;
-    if (job.copy) throw copyFailed();
     throw new ToolError('This file could not be converted. It may be too large or use an unsupported codec.', 'convert_failed');
   } finally {
     ffmpeg.terminate();

@@ -7,9 +7,20 @@ export const PEAK_BUCKETS = 800;
 export interface Peaks { min: Float32Array; max: Float32Array }
 export type Handle = 'start' | 'end';
 
-/** True when the file is too big to decode in memory for a picture of its sound. */
-export function tooLargeForWaveform(sizeBytes: number, durationSeconds: number | null): boolean {
-  return sizeBytes > MAX_WAVEFORM_BYTES || (durationSeconds !== null && durationSeconds > MAX_WAVEFORM_SECONDS);
+export const MAX_DECODED_BYTES = 600 * 1024 * 1024;
+export const MAX_UNKNOWN_DURATION_BYTES = 40 * 1024 * 1024;
+
+/** Memory of the decoded sound (32-bit floats). */
+export const decodedBytes = (seconds: number, sampleRate: number, channels: number): number => seconds * sampleRate * channels * 4;
+
+/**
+ * True when the file is too big to decode in memory for a picture of its sound.
+ * With an unknown duration only small files are decoded. Stereo is assumed until the real count is known.
+ */
+export function tooLargeForWaveform(sizeBytes: number, durationSeconds: number | null, sampleRate = 22050, channels = 2): boolean {
+  if (sizeBytes > MAX_WAVEFORM_BYTES) return true;
+  if (durationSeconds === null) return sizeBytes > MAX_UNKNOWN_DURATION_BYTES;
+  return durationSeconds > MAX_WAVEFORM_SECONDS || decodedBytes(durationSeconds, sampleRate, channels) > MAX_DECODED_BYTES;
 }
 
 /** Lowest and highest sample of every bucket, over all channels. */
@@ -50,26 +61,42 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 export const timeToX = (t: number, duration: number, width: number): number => (duration > 0 ? clamp(t / duration, 0, 1) * width : 0);
 export const xToTime = (x: number, width: number, duration: number): number => (width > 0 ? clamp(x / width, 0, 1) * duration : 0);
 
-/** Smallest allowed distance between the handles: 0.2 s, but at least about 24 px. */
-export const minGap = (duration: number, width: number): number => Math.min(duration / 2, Math.max(0.2, width > 0 ? (duration * 24) / width : 0.2));
+/** Smallest allowed distance between the handles: 0.1 s (less for very short files). */
+export const minGap = (duration: number): number => Math.min(duration / 2, 0.1);
+
+/**
+ * Where a handle goes when asked to move to `target`, kept inside [lo, hi] but never against the
+ * direction of the move: if it is already outside the range it stays put or moves back towards it.
+ */
+export function clampHandle(target: number, current: number, lo: number, hi: number): number {
+  const top = Math.max(lo, hi);
+  let v = clamp(target, lo, top);
+  if (target > current && v < current) v = current;
+  if (target < current && v > current) v = current;
+  return v;
+}
 
 export const roundTenth = (t: number): number => Math.round(t * 10) / 10;
 
-export const clampStart = (t: number, end: number, gap: number): number => clamp(t, 0, Math.max(0, end - gap));
-export const clampEnd = (t: number, start: number, duration: number, gap: number): number => clamp(t, Math.min(duration, start + gap), duration);
+export const clampStart = (t: number, current: number, end: number, gap: number): number => clampHandle(t, current, 0, end - gap);
+export const clampEnd = (t: number, current: number, start: number, duration: number, gap: number): number => clampHandle(t, current, start + gap, duration);
+
+/** A value for aria-valuenow: always inside valuemin and valuemax. */
+export const within = (v: number, lo: number, hi: number): number => clamp(v, Math.min(lo, hi), Math.max(lo, hi));
 
 export function nearestHandle(t: number, start: number, end: number): Handle {
   return Math.abs(t - start) <= Math.abs(t - end) ? 'start' : 'end';
 }
 
 /** New time for a handle after a key press, or null when the key is not for sliders. */
-export function keyTime(key: string, shift: boolean, current: number, min: number, max: number): number | null {
-  const step = shift ? 10 : 1;
+export function keyTime(key: string, shift: boolean, current: number, min: number, max: number, fine = false): number | null {
+  // Fine steps (0.1 s, Shift 1 s) are for short clips or Alt; otherwise 1 s, Shift 10 s.
+  const step = (fine ? 0.1 : 1) * (shift ? 10 : 1);
   switch (key) {
-    case 'ArrowLeft': case 'ArrowDown': return clamp(current - step, min, max);
-    case 'ArrowRight': case 'ArrowUp': return clamp(current + step, min, max);
-    case 'PageDown': return clamp(current - 10, min, max);
-    case 'PageUp': return clamp(current + 10, min, max);
+    case 'ArrowLeft': case 'ArrowDown': return clampHandle(current - step, current, min, max);
+    case 'ArrowRight': case 'ArrowUp': return clampHandle(current + step, current, min, max);
+    case 'PageDown': return clampHandle(current - 10, current, min, max);
+    case 'PageUp': return clampHandle(current + 10, current, min, max);
     case 'Home': return min;
     case 'End': return max;
     default: return null;

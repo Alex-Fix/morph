@@ -34,15 +34,15 @@ describe('trim and args', () => {
 
 describe('fast copy', () => {
   const none = { start: null, end: null };
-  it('seeks before the input and copies the sound', () => {
+  it('reads the input first, then cuts, and copies the sound', () => {
     expect(buildArgs({ inputExt: 'mp3', to: 'mp3', bitrate: 192, trim: { start: 12.5, end: 47 }, copy: true })).toEqual(
-      ['-ss', '12.500', '-i', 'input.mp3', '-t', '34.500', '-vn', '-c:a', 'copy', 'output.mp3'],
+      ['-i', 'input.mp3', '-ss', '12.500', '-t', '34.500', '-vn', '-c:a', 'copy', '-avoid_negative_ts', 'make_zero', 'output.mp3'],
     );
   });
   it('handles only an end, only a start and no trim', () => {
-    expect(buildArgs({ inputExt: 'flac', to: 'mp3', bitrate: 192, trim: { start: null, end: 5 }, copy: true })).toEqual(['-i', 'input.flac', '-t', '5.000', '-vn', '-c:a', 'copy', 'output.flac']);
-    expect(buildArgs({ inputExt: 'wav', to: 'mp3', bitrate: 192, trim: { start: 3, end: null }, copy: true })).toEqual(['-ss', '3.000', '-i', 'input.wav', '-vn', '-c:a', 'copy', 'output.wav']);
-    expect(buildArgs({ inputExt: 'wav', to: 'mp3', bitrate: 192, trim: none, copy: true })).toEqual(['-i', 'input.wav', '-vn', '-c:a', 'copy', 'output.wav']);
+    expect(buildArgs({ inputExt: 'flac', to: 'mp3', bitrate: 192, trim: { start: null, end: 5 }, copy: true })).toEqual(['-i', 'input.flac', '-t', '5.000', '-vn', '-c:a', 'copy', '-avoid_negative_ts', 'make_zero', 'output.flac']);
+    expect(buildArgs({ inputExt: 'wav', to: 'mp3', bitrate: 192, trim: { start: 3, end: null }, copy: true })).toEqual(['-i', 'input.wav', '-ss', '3.000', '-vn', '-c:a', 'copy', '-avoid_negative_ts', 'make_zero', 'output.wav']);
+    expect(buildArgs({ inputExt: 'wav', to: 'mp3', bitrate: 192, trim: none, copy: true })).toEqual(['-i', 'input.wav', '-vn', '-c:a', 'copy', '-avoid_negative_ts', 'make_zero', 'output.wav']);
   });
   it('puts the sound of a video into an audio file', () => {
     expect(buildArgs({ inputExt: 'mp4', to: 'mp3', bitrate: 192, trim: none, copy: true }).at(-1)).toBe('output.m4a');

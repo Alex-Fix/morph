@@ -1,4 +1,4 @@
-import { PEAK_BUCKETS, Peaks, computePeaks, tooLargeForWaveform } from './waveform';
+import { MAX_WAVEFORM_BYTES, PEAK_BUCKETS, Peaks, computePeaks, tooLargeForWaveform } from './waveform';
 
 export interface Decoded { ctx: AudioContext; buffer: AudioBuffer; peaks: Peaks }
 export type DecodeResult = { kind: 'ok'; decoded: Decoded } | { kind: 'large' } | { kind: 'none' };
@@ -34,21 +34,21 @@ export function probeDuration(file: Blob, timeoutMs = 4000): Promise<number | nu
 
 /**
  * Decodes the sound in this tab to draw it and play a selection. Any failure gives 'none'
- * and the page keeps working with the time fields. Big files are never decoded.
- * The context runs at 22.05 kHz to keep the decoded sound small.
+ * and the page keeps working with the time fields. Big files are never read or decoded.
+ * The context asks for 22.05 kHz to keep the decoded sound small; the real rate is used for the size check.
  */
 export async function decodeForWaveform(file: File): Promise<DecodeResult> {
   try {
-    if (tooLargeForWaveform(file.size, null)) return { kind: 'large' };
+    if (file.size === 0) return { kind: 'none' };
+    if (file.size > MAX_WAVEFORM_BYTES) return { kind: 'large' };
     const Ctx = contextCtor();
     if (!Ctx) return { kind: 'none' };
     const seconds = await probeDuration(file);
-    if (tooLargeForWaveform(file.size, seconds)) return { kind: 'large' };
     let ctx: AudioContext;
     try { ctx = new Ctx({ sampleRate: 22050 }); } catch { ctx = new Ctx(); }
     try {
+      if (tooLargeForWaveform(file.size, seconds, ctx.sampleRate, 2)) { void ctx.close(); return { kind: 'large' }; }
       const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
-      if (tooLargeForWaveform(file.size, buffer.duration)) { void ctx.close(); return { kind: 'large' }; }
       const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
       return { kind: 'ok', decoded: { ctx, buffer, peaks: computePeaks(channels, PEAK_BUCKETS) } };
     } catch {
