@@ -1,11 +1,16 @@
 /** Languages the interface can be shown in. `en` is the source text and the fallback. */
-export type Lang = 'en' | 'pl' | 'uk' | 'de' | 'ru';
+export type Lang = 'en' | 'pl' | 'uk' | 'de' | 'ru' | 'es' | 'fr' | 'pt' | 'it' | 'tr';
 export const LANGS: readonly { id: Lang; name: string }[] = [
   { id: 'en', name: 'English' },
   { id: 'pl', name: 'Polski' },
   { id: 'uk', name: 'Українська' },
   { id: 'de', name: 'Deutsch' },
   { id: 'ru', name: 'Русский' },
+  { id: 'es', name: 'Español' },
+  { id: 'fr', name: 'Français' },
+  { id: 'pt', name: 'Português (Brasil)' },
+  { id: 'it', name: 'Italiano' },
+  { id: 'tr', name: 'Türkçe' },
 ];
 export const LANG_KEY = 'morph.lang';
 

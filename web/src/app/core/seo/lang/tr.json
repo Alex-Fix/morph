@@ -1,0 +1,144 @@
+{
+  "htmlLang": "tr",
+  "ogLocale": "tr_TR",
+  "titleSuffix": "çevrimiçi, ücretsiz ve gizli",
+  "tail": " Tarayıcınızda çalışır; hiçbir şey gönderilmez.",
+  "pages": {
+    "home": {
+      "title": "Morph: dosyalar, PDF, görseller ve kod için gizli araçlar",
+      "description": "Tarayıcıda çalışan gizli araçlar: görselleri, videoları ve PDF'leri dönüştürün, JSON biçimlendirin, hash hesaplayın, QR kod oluşturun ve daha fazlasını yapın. Her şey cihazınızda çalışır."
+    },
+    "privacy": {
+      "title": "Gizlilik | Morph",
+      "description": "Morph dosyalarınızı cihazınızda işler ve asla yüklemez. Tam olarak hangi anonim istatistiklerin paylaşıldığını ve bunları nasıl kapatacağınızı öğrenin."
+    },
+    "feedback": {
+      "title": "Geri bildirim | Morph",
+      "description": "Morph için bir hatayı bildirin ya da yeni bir araç veya özellik isteyin. Mesajınız sunucumuzda saklanır; dosyalar ve araç girdileri eklenmez."
+    },
+    "offline": {
+      "title": "Çevrimdışı kullanım | Morph",
+      "description": "Morph'u bağlantı olmadan kullanın: tüm araçları cihazınıza kaydedin, nelerin kayıtlı olduğunu görün ve temizleyin. Hiçbir şey cihazınızdan çıkmaz."
+    },
+    "guide": {
+      "title": "Rehber | Morph",
+      "description": "Morph'a kısa ve uygulamalı bir tanıtım: bir araç bulun, dosya dönüştürün, favorileri sabitleyin, çevrimdışı çalışın, uygulamayı yükleyin ve nelerin paylaşıldığını öğrenin."
+    },
+    "shortcuts": {
+      "title": "Klavye kısayolları | Morph",
+      "description": "Morph'taki tüm klavye kısayolları: Ctrl+K ile hızlı açma, pencereleri kapatma, tanıtım, Markdown düzenleyici ve CSV düzenleyici."
+    }
+  },
+  "ui": {
+    "allTools": "Morph'un tüm araçları",
+    "privacy": "Gizlilik",
+    "runs": "Morph tarayıcınızda çalışır. Dosyalarınız ve metinleriniz cihazınızda işlenir ve asla yüklenmez.",
+    "tools": "Tüm araçlar"
+  },
+  "tools": {
+    "json": {
+      "name": "JSON biçimlendirici",
+      "description": "JSON'u biçimlendirin veya küçültün ve söz dizimi hatalarını siz yazarken bulun."
+    },
+    "csv": {
+      "name": "CSV görüntüleyici ve düzenleyici",
+      "description": "Büyük bir CSV'yi sıralama ve aramayla tablo olarak açın, hücreleri, satırları ve sütunları düzenleyin, sonucu indirin."
+    },
+    "image": {
+      "name": "Görsel dönüştürücü",
+      "description": "PNG, JPEG ve WebP arasında doğrudan tarayıcınızda dönüştürün."
+    },
+    "pdf": {
+      "name": "PDF birleştirme ve bölme",
+      "description": "Birden çok PDF'yi tek dosyada birleştirin veya sayfaları ve aralıkları yeni dosyalara ayırın."
+    },
+    "svg": {
+      "name": "SVG optimize edici",
+      "description": "Düzenleyici verilerini, yorumları ve fazla basamakları kaldırarak SVG dosyasını küçültün ve aslıyla karşılaştırın."
+    },
+    "batch": {
+      "name": "Toplu görsel dönüştürücü",
+      "description": "Birçok görseli bir seferde dönüştürüp sıkıştırın, ardından hepsini tek bir ZIP dosyası olarak indirin."
+    },
+    "markdown": {
+      "name": "Markdown düzenleyici",
+      "description": "Canlı önizleme ve araç çubuğuyla Markdown yazın, .md veya HTML olarak kopyalayın ya da indirin, HTML'yi tekrar Markdown'a çevirin."
+    },
+    "topdf": {
+      "name": "Metinden PDF’e",
+      "description": "Markdown'ı veya düz metni, sayfa boyutu, yazı tipi ve sayfa numarası seçenekleriyle düzenli bir PDF'e dönüştürün."
+    },
+    "imgedit": {
+      "name": "Görsel düzenleyici",
+      "description": "Görselleri kırpın, döndürün ve çevirin, favicon ve uygulama simgesi seti oluşturun veya iki görseli karşılaştırın."
+    },
+    "photo": {
+      "name": "Görsel araç seti",
+      "description": "Fotoğrafları yeniden boyutlandırıp sıkıştırın, gizli konum ve kamera verilerini görün ve silin ya da görselleri PDF'te birleştirin."
+    },
+    "docs": {
+      "name": "Belge dönüştürücüler",
+      "description": "Word ve Markdown dosyalarını temiz HTML'ye çevirin, CSV ile JSON arasında dönüştürün."
+    },
+    "video": {
+      "name": "Video dönüştürücü",
+      "description": "ffmpeg ile bir videonun biçimini veya boyutunu değiştirin."
+    },
+    "audio": {
+      "name": "Ses dönüştürücü",
+      "description": "Sesi MP3, M4A, OGG, FLAC veya WAV'a dönüştürün, kırpın ya da videolardan ses çıkarın."
+    },
+    "crypto": {
+      "name": "Kriptografi yardımcıları",
+      "description": "Bir indirmeyi sağlama toplamıyla doğrulayın, metni parolayla şifreleyin, sertifikayı veya açık anahtarı okuyun."
+    },
+    "hash": {
+      "name": "Hash, Base64 ve JWT",
+      "description": "Metin veya dosyaların SHA hash'leri, Base64 ve URL kodlama ile eldeki bir jetonu okumak için JWT çözücü."
+    },
+    "qr": {
+      "name": "QR kod",
+      "description": "Metni veya bağlantıyı PNG ya da SVG olarak kaydedebileceğiniz bir QR koda dönüştürün."
+    },
+    "ids": {
+      "name": "UUID ve ULID",
+      "description": "UUID v4 ve v7 ya da ULID kimlikleri tek tek veya bir seferde binlercesini üretin."
+    },
+    "time": {
+      "name": "Zaman ve cron",
+      "description": "Unix zaman damgalarını ve tarihleri dönüştürün, saatleri farklı saat dilimlerinde görün, bir cron ifadesinin ne anlama geldiğini ve bir sonraki çalışma zamanını her saat diliminde okuyun."
+    },
+    "color": {
+      "name": "Renk",
+      "description": "HEX, RGB, HSL ve OKLCH arasında dönüştürün, metin kontrastını WCAG ile kontrol edin ve bir görselden ana renkleri çıkarın."
+    },
+    "gen": {
+      "name": "JWT, cron ve sahte veri",
+      "description": "Yeni bir imzalı test JWT'si oluşturun, cron zamanlamasını basit seçimlerle kurun ve sahte satırları JSON, CSV veya SQL olarak üretin."
+    },
+    "format": {
+      "name": "Biçimlendirici ve JSON farkı",
+      "description": "İki JSON belgesini karşılaştırın ve SQL, HTML ile CSS'i düzenleyin."
+    },
+    "yaml": {
+      "name": "YAML ⇄ JSON",
+      "description": "YAML'yi JSON'a ve geri çevirin; hatalar satırı net biçimde gösterir."
+    },
+    "encode": {
+      "name": "Kodlama ve kod çözme",
+      "description": "URL, HTML varlıkları, Unicode kaçış dizileri ve onaltılık biçim için kodlama ve kod çözme."
+    },
+    "types": {
+      "name": "JSON’dan türlere",
+      "description": "Bir JSON örneğinden TypeScript, C#, Go, Python, Java, Kotlin, Rust türleri veya JSON Schema üretin."
+    },
+    "utils": {
+      "name": "Günlük yardımcı araçlar",
+      "description": "Birimleri (uzunluk, kütle, hacim, alan, zaman, basınç, enerji, güç, açı, yakıt tüketimi ve daha fazlası) çevirin, güçlü parolalar oluşturun, sayı tabanlarını değiştirin ve yer tutucu metin üretin."
+    },
+    "text": {
+      "name": "Metin araçları",
+      "description": "Metinleri karşılaştırın, düzenli ifadeleri ve glob desenlerini test edin, harf büyüklüğünü değiştirin veya slug oluşturun, okunabilirlik puanıyla sözcük sayın, Unicode ve görünmez karakterleri denetleyin, sahte veri üretin."
+    }
+  }
+}

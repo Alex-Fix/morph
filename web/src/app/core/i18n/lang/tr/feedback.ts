@@ -1,0 +1,32 @@
+type Dict = Readonly<Record<string, string>>;
+
+/** The Feedback page. English text -> translation. Links are written as [bracketed words]. */
+export const feedback: Dict = {
+  'Feedback': 'Geri bildirim',
+  'Found something broken, or want a tool or feature added? Tell us here. It goes straight to the person who builds Morph.': 'Bozuk bir şey mi buldunuz ya da bir araç veya özellik eklenmesini mi istiyorsunuz? Buradan bize yazın. Mesajınız doğrudan Morph’u geliştiren kişiye ulaşır.',
+  'Thank you, it was sent.': 'Teşekkürler, gönderildi.',
+  'We read every message. If you left a way to reach you, we may follow up.': 'Her mesajı okuruz. Size ulaşmanın bir yolunu bıraktıysanız dönüş yapabiliriz.',
+  'Send another': 'Bir tane daha gönder',
+  'Send feedback': 'Geri bildirim gönder',
+  'Type of feedback': 'Geri bildirim türü',
+  'Report a bug': 'Hata bildir',
+  'Request a feature': 'Özellik iste',
+  'What went wrong?': 'Ne ters gitti?',
+  'What would you like?': 'Ne istersiniz?',
+  'What did you do, what did you expect, and what happened instead? Which browser and device?': 'Ne yaptınız, ne bekliyordunuz ve bunun yerine ne oldu? Hangi tarayıcı ve cihaz?',
+  'What would you like Morph to do, and what would you use it for?': 'Morph’un ne yapmasını istersiniz ve bunu ne için kullanırdınız?',
+  '{n} characters left. Write at least 10 characters to enable Send. Do not include passwords or private data.': '{n} karakter kaldı. Göndermeyi etkinleştirmek için en az 10 karakter yazın. Parola veya özel veri eklemeyin.',
+  'E-mail or other way to reach you (optional)': 'E-posta veya size ulaşmanın başka bir yolu (isteğe bağlı)',
+  'Only used to reply to this message. Leave it empty to stay anonymous.': 'Yalnızca bu mesajı yanıtlamak için kullanılır. Anonim kalmak için boş bırakın.',
+  'Company site': 'Şirket sitesi',
+  'Please remove special control or text-direction characters.': 'Lütfen özel denetim veya metin yönü karakterlerini kaldırın.',
+  'You have sent a few messages already. Please try again in an hour.': 'Zaten birkaç mesaj gönderdiniz. Lütfen bir saat sonra tekrar deneyin.',
+  'The server could not accept this text. Please check it and try again.': 'Sunucu bu metni kabul edemedi. Lütfen kontrol edip tekrar deneyin.',
+  'Could not send right now. Your text is still here, so you can try again in a moment.': 'Şu anda gönderilemedi. Metniniz hâlâ burada, birazdan tekrar deneyebilirsiniz.',
+  'Could not reach the server. Check your connection; your text is still here.': 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edin; metniniz hâlâ burada.',
+  'You are offline. Feedback needs a connection; your text stays here until you are back online.': 'Çevrimdışısınız. Geri bildirim için bağlantı gerekir; metniniz, yeniden çevrimiçi olana kadar burada kalır.',
+  'Sending…': 'Gönderiliyor…',
+  'Send': 'Gönder',
+  'What is sent': 'Ne gönderilir',
+  'Only what you type here, plus the Morph version and the page you came from (for example "/json"). Your IP address is not stored, and no files or tool inputs are attached. This works even when anonymous statistics are switched off, because you chose to send it. Messages are kept as long as needed to deal with them; ask (using the contact you left) to have yours removed. See [Privacy].': 'Yalnızca buraya yazdıklarınız, ayrıca Morph sürümü ve geldiğiniz sayfa (örneğin “/json”). IP adresiniz saklanmaz; dosyalar veya araç girdileri eklenmez. Bunu kendiniz göndermeyi seçtiğiniz için anonim istatistikler kapalı olsa bile çalışır. Mesajlar, ele alınmaları için gerektiği sürece saklanır; kendinizinkinin silinmesini (bıraktığınız iletişim bilgisiyle) isteyebilirsiniz. Bkz. [Gizlilik].',
+};
