@@ -23,6 +23,7 @@ const METHOD_ORDER = METHODS;
 export class OpenapiPage {
   protected readonly i18n = inject(I18n);
   protected readonly methods = METHOD_ORDER;
+  protected readonly PAGE = PAGE;
 
   protected readonly input = signal(SAMPLE);
   private readonly applied = signal(SAMPLE);
@@ -101,7 +102,7 @@ export class OpenapiPage {
   }
 
   protected async copy(key: string, text: string) {
-    await copyText(text);
+    try { await copyText(text); } catch { return; }
     this.copied.set(key);
     setTimeout(() => this.copied.update((c) => (c === key ? '' : c)), 1500);
   }

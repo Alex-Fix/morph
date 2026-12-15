@@ -5,7 +5,7 @@ import { parseDocument } from 'yaml';
 export class OpenApiError extends Error {}
 
 export const MAX_JSON = 5_000_000;
-export const MAX_YAML = 1_000_000;
+export const MAX_YAML = 5_000_000;
 export const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'] as const;
 export type Method = (typeof METHODS)[number];
 
@@ -73,8 +73,10 @@ export function deref(root: Obj, node: unknown, seen = 0): unknown {
     if (!ref.startsWith('#/')) return { description: `External reference (not loaded): ${ref}` };
     let target: unknown = root;
     for (const part of ref.slice(2).split('/')) {
-      const key = part.replace(/~1/g, '/').replace(/~0/g, '~').replace(/%25/g, '%');
-      target = isObj(target) || Array.isArray(target) ? (target as Obj)[key] : undefined;
+      let dec = part;
+      try { dec = decodeURIComponent(part); } catch { /* keep as written */ }
+      const key = dec.replace(/~1/g, '/').replace(/~0/g, '~');
+      target = (isObj(target) || Array.isArray(target)) && Object.hasOwn(target, key) ? (target as Obj)[key] : undefined;
     }
     cur = target;
   }
@@ -93,7 +95,11 @@ function typeOf(s: Obj): string {
 const MAX_DEPTH = 6;
 const MAX_CHILDREN = 60;
 
-export function schemaTree(root: Obj, schema: unknown, name = '', required = false, path: string[] = [], depth = 0): SchemaNode {
+const MAX_NODES = 1500;
+interface Budget { n: number }
+
+export function schemaTree(root: Obj, schema: unknown, name = '', required = false, path: string[] = [], depth = 0, budget: Budget = { n: 0 }): SchemaNode {
+  budget.n++;
   const rn = refName(schema);
   const s0 = deref(root, schema);
   const s: Obj = isObj(s0) ? s0 : {};
@@ -106,6 +112,7 @@ export function schemaTree(root: Obj, schema: unknown, name = '', required = fal
   if (typeof s['default'] !== 'undefined' && typeof s['default'] !== 'object') node.notes.push(`default: ${str(s['default'])}`);
   const key = rn || '';
   if (key && path.includes(key)) { node.more = true; return node; }
+  if (budget.n > MAX_NODES) { node.more = true; return node; }
   if (depth >= MAX_DEPTH) { node.more = isObj(s['properties']) || !!s['items'] || !!s['allOf']; return node; }
   const next = key ? [...path, key] : path;
   const parts: Obj[] = [s];
@@ -117,22 +124,23 @@ export function schemaTree(root: Obj, schema: unknown, name = '', required = fal
       let n = 0;
       for (const [k, v] of Object.entries(props)) {
         if (n++ >= MAX_CHILDREN) { node.more = true; break; }
-        node.children.push(schemaTree(root, v, k, req.has(k), next, depth + 1));
+        node.children.push(schemaTree(root, v, k, req.has(k), next, depth + 1, budget));
       }
     }
   }
   const items = s['items'];
-  if (items) node.children.push(schemaTree(root, items, '[item]', false, next, depth + 1));
+  if (items) node.children.push(schemaTree(root, items, '[item]', false, next, depth + 1, budget));
   for (const k of ['oneOf', 'anyOf'] as const) {
     const list = s[k];
-    if (Array.isArray(list)) list.slice(0, 12).forEach((v, i) => node.children.push(schemaTree(root, v, `${k}[${i}]`, false, next, depth + 1)));
+    if (Array.isArray(list)) list.slice(0, 12).forEach((v, i) => node.children.push(schemaTree(root, v, `${k}[${i}]`, false, next, depth + 1, budget)));
   }
-  if (isObj(s['additionalProperties'])) node.children.push(schemaTree(root, s['additionalProperties'], '[key]', false, next, depth + 1));
+  if (isObj(s['additionalProperties'])) node.children.push(schemaTree(root, s['additionalProperties'], '[key]', false, next, depth + 1, budget));
   return node;
 }
 
 /** A sample value built from the schema's example, default, enum or type. */
-export function exampleFor(root: Obj, schema: unknown, path: string[] = [], depth = 0): unknown {
+export function exampleFor(root: Obj, schema: unknown, path: string[] = [], depth = 0, budget: Budget = { n: 0 }): unknown {
+  if (++budget.n > MAX_NODES) return null;
   const rn = refName(schema);
   const s0 = deref(root, schema);
   if (!isObj(s0)) return null;
@@ -144,20 +152,20 @@ export function exampleFor(root: Obj, schema: unknown, path: string[] = [], dept
   if (depth > 6) return null;
   const next = rn ? [...path, rn] : path;
   if (Array.isArray(s['allOf'])) {
-    const merged: Obj = {};
-    for (const p of s['allOf']) { const v = exampleFor(root, p, next, depth + 1); if (isObj(v)) Object.assign(merged, v); }
-    if (isObj(s['properties'])) for (const [k, v] of Object.entries(s['properties'])) merged[k] = exampleFor(root, v, next, depth + 1);
+    const merged: Obj = Object.create(null);
+    for (const p of s['allOf']) { const v = exampleFor(root, p, next, depth + 1, budget); if (isObj(v)) Object.assign(merged, v); }
+    if (isObj(s['properties'])) for (const [k, v] of Object.entries(s['properties'])) if (k !== '__proto__') merged[k] = exampleFor(root, v, next, depth + 1, budget);
     return merged;
   }
-  for (const k of ['oneOf', 'anyOf'] as const) { const l = s[k]; if (Array.isArray(l) && l.length) return exampleFor(root, l[0], next, depth + 1); }
+  for (const k of ['oneOf', 'anyOf'] as const) { const l = s[k]; if (Array.isArray(l) && l.length) return exampleFor(root, l[0], next, depth + 1, budget); }
   const t = Array.isArray(s['type']) ? str(s['type'].find((x) => x !== 'null')) : str(s['type']);
   if (isObj(s['properties']) || t === 'object') {
-    const o: Obj = {};
+    const o: Obj = Object.create(null);
     let n = 0;
-    if (isObj(s['properties'])) for (const [k, v] of Object.entries(s['properties'])) { if (n++ >= 30) break; o[k] = exampleFor(root, v, next, depth + 1); }
+    if (isObj(s['properties'])) for (const [k, v] of Object.entries(s['properties'])) { if (n++ >= 30) break; if (k === '__proto__') continue; o[k] = exampleFor(root, v, next, depth + 1, budget); }
     return o;
   }
-  if (t === 'array' || s['items']) return [exampleFor(root, s['items'], next, depth + 1)];
+  if (t === 'array' || s['items']) return [exampleFor(root, s['items'], next, depth + 1, budget)];
   switch (t) {
     case 'string': return s['format'] === 'date-time' ? '2024-01-01T00:00:00Z' : s['format'] === 'date' ? '2024-01-01' : s['format'] === 'uuid' ? '00000000-0000-0000-0000-000000000000' : s['format'] === 'email' ? 'user@example.com' : 'string';
     case 'integer': return 0;
@@ -198,14 +206,16 @@ function params(root: Obj, list: unknown): Param[] {
   return out;
 }
 
+const shq = (v: string): string => "'" + v.replace(/[\r\n\0]/g, ' ').replace(/'/g, "'\\''") + "'";
+
 function curlFor(base: string, method: string, path: string, ps: Param[], body: Body | null): string {
-  const q = ps.filter((p) => p.in === 'query' && p.required).map((p) => `${p.name}=value`).join('&');
+  const q = ps.filter((p) => p.in === 'query' && p.required).map((p) => `${encodeURIComponent(p.name)}=value`).join('&');
   const url = base.replace(/\/+$/, '') + path.replace(/\{([^}]+)\}/g, '<$1>') + (q ? '?' + q : '');
-  const parts = [`curl -X ${method.toUpperCase()} '${url.replace(/'/g, "'\\''")}'`];
-  for (const p of ps) if (p.in === 'header' && p.required) parts.push(`-H '${p.name}: value'`);
+  const parts = [`curl -X ${method.toUpperCase()} ${shq(url)}`];
+  for (const p of ps) if (p.in === 'header' && p.required) parts.push(`-H ${shq(p.name + ': value')}`);
   if (body) {
-    parts.push(`-H 'Content-Type: ${body.contentType}'`);
-    if (body.example && /json/.test(body.contentType)) parts.push(`-d '${body.example.replace(/\s*\n\s*/g, ' ').replace(/'/g, "'\\''")}'`);
+    parts.push(`-H ${shq('Content-Type: ' + body.contentType)}`);
+    if (body.example && /json/.test(body.contentType)) parts.push(`-d ${shq(body.example.replace(/\s*\n\s*/g, ' '))}`);
   }
   return parts.join(' \\\n  ');
 }
@@ -237,13 +247,15 @@ export function summarize(spec: unknown): Summary {
     for (const method of METHODS) {
       const op = item[method];
       if (!isObj(op)) continue;
-      const ps = params(root, [...(Array.isArray(item['parameters']) ? item['parameters'] : []), ...(Array.isArray(op['parameters']) ? op['parameters'] : [])]);
+      const all = params(root, [...(Array.isArray(item['parameters']) ? item['parameters'] : []), ...(Array.isArray(op['parameters']) ? op['parameters'] : [])]);
+      const byKey = new Map(all.map((x) => [`${x.in}:${x.name}`, x])); // the operation's own entry wins over the path-level one
+      const ps = [...byKey.values()].filter((x) => x.in !== 'body');
       let requestBody: Operation['requestBody'] = null;
       if (isObj(op['requestBody'])) {
         const rb = deref(root, op['requestBody']);
         if (isObj(rb)) requestBody = { required: rb['required'] === true, bodies: bodies(root, rb['content']) };
       } else if (v2) {
-        const bp = (Array.isArray(op['parameters']) ? op['parameters'] : []).map((p) => deref(root, p)).find((p) => isObj(p) && p['in'] === 'body');
+        const bp = [...(Array.isArray(item['parameters']) ? item['parameters'] : []), ...(Array.isArray(op['parameters']) ? op['parameters'] : [])].map((p) => deref(root, p)).find((p) => isObj(p) && p['in'] === 'body');
         if (isObj(bp)) requestBody = { required: bp['required'] === true, bodies: bodies(root, undefined, bp['schema'], Array.isArray(op['consumes']) ? op['consumes'].map(str) : rootConsumes) };
       }
       const responses: Response[] = [];
@@ -266,7 +278,7 @@ export function summarize(spec: unknown): Summary {
   const schemas: Summary['schemas'] = [];
   const defs = isObj(root['components']) && isObj(root['components']['schemas']) ? root['components']['schemas'] : isObj(root['definitions']) ? root['definitions'] : {};
   let n = 0;
-  for (const [name, s] of Object.entries(defs)) { if (n++ >= 300) break; schemas.push({ name, node: schemaTree(root, s, name) }); }
+  for (const [name, s] of Object.entries(defs)) { if (n++ >= 1000) break; schemas.push({ name, node: schemaTree(root, s, name) }); }
   return { version: v3 || v2, title: str(info['title']), apiVersion: str(info['version']), description: str(info['description']), servers, tags, operations, schemas };
 }
 

@@ -5,11 +5,11 @@
 
 <section [attr.aria-label]="i18n.t('Input')">
   <div class="pane-head"><span>{{ i18n.t('OpenAPI or Swagger document (JSON or YAML)') }}</span></div>
-  <textarea class="src" [attr.aria-label]="i18n.t('OpenAPI or Swagger document (JSON or YAML)')" spellcheck="false" autocapitalize="off" autocomplete="off" [ngModel]="input()" (ngModelChange)="input.set($event)"></textarea>
+  <textarea class="src" [attr.aria-label]="i18n.t('OpenAPI or Swagger document (JSON or YAML)')" spellcheck="false" autocapitalize="off" autocomplete="off" [ngModel]="input()" (ngModelChange)="input.set($event); fileError.set(null)"></textarea>
 </section>
 
 @if (fileError(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
-@if (parsed().error) { <p class="err" role="alert">{{ errorText() }}</p> }
+@if (parsed().error && !fileError()) { <p class="err" role="alert">{{ errorText() }}</p> }
 
 <ng-template #tree let-n let-top="top">
   <li>
@@ -44,7 +44,7 @@
     <h2>{{ s.title || i18n.t('Untitled API') }} <span class="ver num">{{ s.apiVersion }}</span> <span class="spec num">{{ s.version.startsWith('2') ? 'Swagger' : 'OpenAPI' }} {{ s.version }}</span></h2>
     @if (s.description) { <p class="desc">{{ s.description }}</p> }
     @for (v of s.servers; track v.url) { <p class="srv"><span class="key">{{ i18n.t('Server') }}</span> <code>{{ v.url }}</code> @if (v.description) { <span class="note">{{ v.description }}</span> }</p> }
-    <p class="count num">{{ i18n.t('{n} endpoints', { n: s.operations.length }) }} · {{ i18n.t('{n} schemas', { n: s.schemas.length }) }}</p>
+    <p class="count num">{{ s.operations.length === 1 ? i18n.t('1 endpoint') : i18n.t('{n} endpoints', { n: s.operations.length }) }} · {{ i18n.t('{n} schemas', { n: s.schemas.length }) }}</p>
   </section>
 
   <div class="bar">
@@ -53,9 +53,9 @@
       <button type="button" [attr.aria-pressed]="view() === 'schemas'" (click)="view.set('schemas')">{{ i18n.t('Schemas') }}</button>
     </div>
     @if (view() === 'endpoints') {
-      <input type="search" class="find" [attr.aria-label]="i18n.t('Search endpoints')" [placeholder]="i18n.t('Search endpoints')" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="query()" (ngModelChange)="query.set($event); limit.set(100)" />
+      <input type="search" class="find" [attr.aria-label]="i18n.t('Search endpoints')" [placeholder]="i18n.t('Search endpoints')" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="query()" (ngModelChange)="query.set($event); limit.set(PAGE)" />
       <label class="field row-field">{{ i18n.t('Method') }}
-        <select [ngModel]="method()" (ngModelChange)="method.set($event); limit.set(100)">
+        <select [ngModel]="method()" (ngModelChange)="method.set($event); limit.set(PAGE)">
           <option value="">{{ i18n.t('All') }}</option>
           @for (m of methods; track m) { <option [value]="m">{{ m.toUpperCase() }}</option> }
         </select>
@@ -70,7 +70,7 @@
         <h3>{{ g.name || i18n.t('No tag') }}</h3>
         @if (g.description) { <p class="desc">{{ g.description }}</p> }
         @for (o of g.ops; track o.id) {
-          <details class="op" [class.dep]="o.deprecated" (toggle)="onToggle(o.id, $event)">
+          <details class="op" [class.dep]="o.deprecated" [open]="opened().has(o.id)" (toggle)="onToggle(o.id, $event)">
             <summary><span class="m" [class]="'m ' + o.method">{{ o.method.toUpperCase() }}</span> <code class="path">{{ o.path }}</code> <span class="sum">{{ o.summary }}</span> @if (o.deprecated) { <span class="note">{{ i18n.t('deprecated') }}</span> }</summary>
             @if (opened().has(o.id)) {
               <div class="op-body">
@@ -98,7 +98,7 @@
                   }
                 }
                 <h4>{{ i18n.t('curl example') }} <button type="button" class="btn small" (click)="copy(o.id, o.curl)">{{ i18n.t(copied() === o.id ? 'Copied' : 'Copy') }}</button></h4>
-                <pre class="ex" tabindex="0">{{ o.curl }}</pre>
+                <pre class="ex" tabindex="0" [attr.aria-label]="i18n.t('curl example')">{{ o.curl }}</pre>
               </div>
             }
           </details>
@@ -106,12 +106,12 @@
       </section>
     }
     @if (filtered().length > shown().length) {
-      <button type="button" class="btn" (click)="limit.set(limit() + 100)">{{ i18n.t('Show more') }} ({{ shown().length }} / {{ filtered().length }})</button>
+      <button type="button" class="btn" (click)="limit.set(limit() + PAGE)">{{ i18n.t('Show more') }} ({{ shown().length }} / {{ filtered().length }})</button>
     }
     @if (!filtered().length) { <p class="hint">{{ i18n.t('No endpoint matches.') }}</p> }
   } @else {
     @for (x of s.schemas; track x.name) {
-      <details class="op" (toggle)="onToggle('schema:' + x.name, $event)">
+      <details class="op" [open]="opened().has('schema:' + x.name)" (toggle)="onToggle('schema:' + x.name, $event)">
         <summary><code class="path">{{ x.name }}</code> <span class="note">{{ x.node.type }}</span></summary>
         @if (opened().has('schema:' + x.name)) {
           <div class="op-body"><ul class="tree top"><ng-container *ngTemplateOutlet="tree; context: { $implicit: x.node }" /></ul></div>

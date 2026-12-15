@@ -15,7 +15,7 @@ textarea.src { min-height: 140px; max-height: 40vh; }
 .op summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 14px; min-height: 44px; box-sizing: border-box; cursor: pointer; font-size: 14px; }
 .op summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 12px; }
 .path { font: 600 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
-.sum { color: var(--text-2); font-size: 13px; }
+.sum { overflow-wrap: anywhere; min-width: 0; color: var(--text-2); font-size: 13px; }
 .m { flex: none; min-width: 58px; text-align: center; padding: 2px 6px; border-radius: 6px; font: 700 11px var(--font); letter-spacing: 0.3px; color: #fff; background: #5b6770; }
 .m.get { background: #1c6b3a; } .m.post { background: #0b5cad; } .m.put { background: #946200; } .m.patch { background: #6b45a8; } .m.delete { background: #b3261e; }
 .op-body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 6px; }

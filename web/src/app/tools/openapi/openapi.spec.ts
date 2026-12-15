@@ -11,7 +11,7 @@ describe('parseSpec', () => {
     expect(() => parseSpec('{ nope')).toThrow(/Not valid JSON/);
     expect(() => parseSpec('a: [1')).toThrow(/Not valid YAML/);
     expect(() => parseSpec('{"a":"' + 'x'.repeat(5_000_001) + '"}')).toThrow(/too large/);
-    expect(() => parseSpec('a: ' + 'x'.repeat(1_000_001))).toThrow(/too large/);
+    expect(() => parseSpec('a: ' + 'x'.repeat(5_000_001))).toThrow(/too large/);
   });
   it('refuses an alias bomb', () => {
     const lines = ['a: &a [x,x,x,x,x,x,x,x,x]'];
@@ -108,3 +108,31 @@ describe('filterOperations', () => {
     expect(filterOperations(ops, 'zzz', '').length).toBe(0);
   });
 });
+
+describe('hardening', () => {
+  it('stays small when schemas share references', () => {
+    const schemas: Record<string, unknown> = {};
+    for (let i = 0; i < 8; i++) schemas[`S${i}`] = { type: 'object', properties: Object.fromEntries(Array.from({ length: 10 }, (_, k) => [`p${k}`, { $ref: `#/components/schemas/S${i + 1}` }])) };
+    schemas['S8'] = { type: 'string' };
+    const t0 = Date.now();
+    const s = summarize({ openapi: '3.0.0', paths: {}, components: { schemas } });
+    expect(Date.now() - t0).toBeLessThan(3000);
+    const count = (n: { children: unknown[] }): number => 1 + (n.children as { children: unknown[] }[]).reduce((a, c) => a + count(c), 0);
+    expect(count(s.schemas[0].node)).toBeLessThan(2000);
+  });
+  it('quotes hostile header names in curl', () => {
+    const s = summarize({ openapi: '3.0.0', servers: [{ url: 'https://a.test' }], paths: { '/x': { get: { parameters: [{ name: "X'; echo pwned; '", in: 'header', required: true }], responses: {} } } } });
+    expect(s.operations[0].curl).toContain("-H 'X'\\''; echo pwned; '\\'': value'");
+  });
+  it('lets an operation parameter override the path-level one', () => {
+    const s = summarize({ openapi: '3.0.0', paths: { '/x': { parameters: [{ name: 'q', in: 'query', schema: { type: 'string' } }], get: { parameters: [{ name: 'q', in: 'query', schema: { type: 'integer' } }], responses: {} } } } });
+    expect(s.operations[0].params.length).toBe(1);
+    expect(s.operations[0].params[0].type).toBe('integer');
+  });
+  it('decodes percent-encoded pointers and ignores inherited keys', () => {
+    const r = { paths: { '/pets/{id}': { ok: 1 } } };
+    expect(deref(r, { $ref: '#/paths/~1pets~1%7Bid%7D' })).toEqual({ ok: 1 });
+    expect(deref(r, { $ref: '#/constructor' })).toBeUndefined();
+  });
+});
+
