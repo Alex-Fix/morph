@@ -1,9 +1,14 @@
 import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
 import { OCR_PATH, ocrLangUrl } from './ocr-assets';
 
+export interface OcrPage { text: string; pdf: Uint8Array<ArrayBuffer> | null }
+
 export interface OcrEngine {
-  /** Reads one page picture. Rejects with ToolAbortedError as soon as `signal` aborts, even if the engine itself never answers. */
-  recognize(image: Blob, signal?: AbortSignal): Promise<string>;
+  /**
+   * Reads one page picture. With `pdf` it also returns a one-page PDF that shows the picture with the recognised text behind it.
+   * Rejects with ToolAbortedError as soon as `signal` aborts, even if the engine itself never answers.
+   */
+  recognize(image: Blob, signal?: AbortSignal, pdf?: boolean): Promise<OcrPage>;
   /** Stops the worker. Safe to call more than once. */
   terminate(): Promise<void>;
 }
@@ -79,9 +84,9 @@ export async function createOcrEngine(code: string, signal?: AbortSignal, timeou
   }
   let ended = false;
   return {
-    async recognize(image, s) {
-      const { data } = await abortable(worker.recognize(image), s);
-      return data.text;
+    async recognize(image, s, pdf = false) {
+      const { data } = await abortable(worker.recognize(image, pdf ? { pdfTitle: 'Scanned document' } : {}, pdf ? { text: true, pdf: true } : { text: true }), s);
+      return { text: data.text, pdf: pdf && data.pdf ? new Uint8Array(data.pdf) : null };
     },
     async terminate() {
       if (ended) return;

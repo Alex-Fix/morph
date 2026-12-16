@@ -179,4 +179,6 @@ export const dict: Dict = {
   'Polish': 'Polnisch',
   'Ukrainian': 'Ukrainisch',
   'Turkish': 'Türkisch',
+  'Also make a searchable PDF (pages as pictures with the text behind them)': 'Auch ein durchsuchbares PDF erstellen (Seiten als Bilder mit dem Text dahinter)',
+  'Download searchable PDF': 'Durchsuchbares PDF herunterladen',
 };

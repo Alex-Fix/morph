@@ -10,7 +10,7 @@ import { PDF_RUNNER } from './pdf-runner';
 import { BlackBox, PageImage, Progress, RedactedPage, extractText, openPdf, renderPage, renderPages, renderRedacted } from './pdf-reader';
 import { ImageFormat, PageText, selectPages } from './pdf-text';
 import { loadPdfjs } from './pdfjs-loader';
-import { createOcrEngine } from './ocr';
+import { OcrPage, createOcrEngine } from './ocr';
 
 /** Preview size: a 612 pt wide page comes out about 200 px wide. */
 const THUMB_SCALE = 0.33;
@@ -23,6 +23,8 @@ export interface ReadOptions {
 export interface TextResult {
   pages: PageText[];
   truncated: boolean;
+  /** OCR with `searchable`: the pages as one PDF with a text layer. */
+  searchable?: Uint8Array<ArrayBuffer>;
 }
 
 export interface ImagesResult {
@@ -129,7 +131,7 @@ export class PdfToolService {
    * Reads the text of the chosen pages from their pictures (OCR), for scanned PDFs. Each page is drawn, then recognised by the
    * engine in its own worker; the file never leaves the device and only the language data is downloaded (from our own server).
    */
-  async ocr(file: Blob, ranges: PageRange[] | null, language: string, options: ReadOptions = {}): Promise<TextResult> {
+  async ocr(file: Blob, ranges: PageRange[] | null, language: string, options: ReadOptions & { searchable?: boolean } = {}): Promise<TextResult> {
     return this.report('ocr', file.size, async () => {
       const engine = await this.engineFactory(language, options.signal);
       // Cancel stops the engine at once, so a slow page cannot keep running.
@@ -139,27 +141,38 @@ export class PdfToolService {
         return await this.withDocument(file, async (doc) => {
           const sel = selectPages(ranges, doc.numPages);
           const pages: PageText[] = [];
+          const pdfs: Uint8Array<ArrayBuffer>[] = [];
           for (const [i, n] of sel.pages.entries()) {
             if (options.signal?.aborted) throw new ToolAbortedError();
             options.onProgress?.(i, sel.pages.length, n);
-            const image = await renderPage(doc, n, 'png', OCR_SCALE, options.signal);
-            let text: string;
+            // A searchable PDF keeps the picture, so it is a JPEG (small); plain text reading keeps the sharper PNG.
+            const image = await renderPage(doc, n, options.searchable ? 'jpeg' : 'png', OCR_SCALE, options.signal);
+            let read: OcrPage;
             try {
-              text = await engine.recognize(image, options.signal);
+              read = await engine.recognize(image, options.signal, options.searchable);
             } catch (e) {
               if (options.signal?.aborted) throw new ToolAbortedError();
               throw e;
             }
-            pages.push({ page: n, text: text.trim() });
+            pages.push({ page: n, text: read.text.trim() });
+            if (read.pdf) pdfs.push(read.pdf);
           }
           options.onProgress?.(sel.pages.length, sel.pages.length, sel.pages[sel.pages.length - 1] ?? 0);
-          return { pages, truncated: sel.truncated };
+          const searchable = pdfs.length ? await this.joinPages(pdfs, options.signal) : undefined;
+          return { pages, truncated: sel.truncated, searchable };
         }, options.signal);
       } finally {
         options.signal?.removeEventListener('abort', stop);
         await engine.terminate();
       }
     }, 'txt');
+  }
+
+  /** The one-page PDFs of the OCR engine as one file. */
+  private async joinPages(pdfs: Uint8Array<ArrayBuffer>[], signal?: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
+    if (pdfs.length === 1) return pdfs[0];
+    const out = await this.runner.run({ op: 'merge', files: pdfs.map((b) => new Blob([b], { type: 'application/pdf' })) }, { signal });
+    return out.files[0].bytes;
   }
 
   /** Each chosen page as an image. `onImage` fires as soon as a page is done. */

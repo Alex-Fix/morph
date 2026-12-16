@@ -144,6 +144,7 @@
           </select>
         </label>
         <p id="ocr-help" class="hint">{{ i18n.t('Scanned pages are read on this device. The language file ({size}) is downloaded once from this site and then kept.', { size: ocrSize() }) }}</p>
+        <label class="field check"><input type="checkbox" [checked]="makeSearchable()" [disabled]="busy()" (change)="setSearchable($any($event.target).checked)" /> {{ i18n.t('Also make a searchable PDF (pages as pictures with the text behind them)') }}</label>
       } @else {
       <div class="seg" role="radiogroup" [attr.aria-label]="i18n.t('Output')">
         <button type="button" role="radio" [attr.aria-checked]="splitMode() === 'separate'" [class.on]="splitMode() === 'separate'" (click)="setSplitMode('separate')">{{ i18n.t('One PDF per range') }}</button>
@@ -199,6 +200,9 @@
           <button type="button" class="btn" (click)="copyText()">{{ copied() ? i18n.t('Copied') : i18n.t('Copy') }}</button>
           @if (textHref(); as href) {
             <a class="btn primary" [href]="href" [download]="textFileName">{{ i18n.t('Download .txt') }}</a>
+          }
+          @if (searchableHref(); as pdf) {
+            <a class="btn primary" [href]="pdf" [download]="searchableName">{{ i18n.t('Download searchable PDF') }}</a>
           }
         </div>
       }
