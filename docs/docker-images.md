@@ -37,7 +37,7 @@ Everything is inside the image, nothing is fetched at runtime: the libraries and
 
 Other endpoints: `GET /healthz` (`ok`, for probes, not logged) and `GET /version.txt` (the `VERSION` build argument, never cached). The container is read-only-rootfs friendly when `/tmp`, `/var/cache/nginx`, `/etc/nginx/conf.d` and `/var/run` are writable (for example `emptyDir` or tmpfs): the start script writes the config from the template into `conf.d`.
 
-The API must be told which proxies to trust to see real addresses: `ForwardedHeaders__Enabled=true` and `ForwardedHeaders__KnownProxies__0=<address of this container's pod or network>`; `KnownProxies` takes single IP addresses.
+The API must be told which proxies to trust to see real addresses: `ForwardedHeaders__Enabled=true` and either `ForwardedHeaders__KnownProxies__0=<single IP>` or, when the proxy is a pod whose address changes (cloudflared behind the tunnel), `ForwardedHeaders__KnownNetworks__0=10.42.0.0/16` (the k3s pod range). The proxy must send the visitor in `X-Forwarded-For` (Cloudflare's does).
 
 ## Publishing
 

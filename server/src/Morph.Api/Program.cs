@@ -53,10 +53,12 @@ builder.Services.AddRateLimiter(o =>
 if (builder.Configuration.GetValue("ForwardedHeaders:Enabled", false))
 {
     // Only enable behind a proxy you control, otherwise clients can spoof their IP.
-    // With no known proxies the header is ignored and every client shares the proxy's rate-limit bucket, so refuse to start.
+    // With no known proxies or networks the header is ignored and every client shares the proxy's rate-limit bucket, so refuse to start.
+    // KnownNetworks (CIDR, for example the pod range 10.42.0.0/16) is for proxies whose address changes, such as pods.
     var knownProxies = builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [];
-    if (knownProxies.Length == 0)
-        throw new InvalidOperationException("ForwardedHeaders:Enabled requires ForwardedHeaders:KnownProxies (the IPs of your reverse proxy).");
+    var knownNetworks = builder.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [];
+    if (knownProxies.Length == 0 && knownNetworks.Length == 0)
+        throw new InvalidOperationException("ForwardedHeaders:Enabled requires ForwardedHeaders:KnownProxies (the IPs of your reverse proxy) or ForwardedHeaders:KnownNetworks (CIDR ranges).");
     builder.Services.Configure<ForwardedHeadersOptions>(o =>
     {
         o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor;
@@ -64,6 +66,8 @@ if (builder.Configuration.GetValue("ForwardedHeaders:Enabled", false))
         o.KnownIPNetworks.Clear();
         foreach (var p in knownProxies)
             o.KnownProxies.Add(IPAddress.Parse(p));
+        foreach (var n in knownNetworks)
+            o.KnownIPNetworks.Add(IPNetwork.Parse(n));
     });
 }
 

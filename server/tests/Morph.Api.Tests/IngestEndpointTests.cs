@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -157,5 +159,56 @@ public class IngestEndpointTests
             b.UseSetting("ForwardedHeaders:Enabled", "true");
         });
         Assert.ThrowsAny<Exception>(() => factory.CreateClient());
+    }
+
+    // Behind a pod-network proxy: the peer is made to look like 10.42.0.7, the real visitor comes in X-Forwarded-For.
+    private sealed class PeerFilter(string peer) : Microsoft.AspNetCore.Hosting.IStartupFilter
+    {
+        public Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> Configure(Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> next) => app =>
+        {
+            app.Use(async (HttpContext ctx, Func<Task> n) => { ctx.Connection.RemoteIpAddress = IPAddress.Parse(peer); await n(); });
+            next(app);
+        };
+    }
+
+    private static HttpClient ForwardedClient(string peer)
+    {
+        var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+        {
+            b.UseSetting("Database:AutoMigrate", "false");
+            b.UseSetting("Retention:Months", "0");
+            b.UseSetting("RateLimit:PermitsPerMinute", "1");
+            b.UseSetting("ForwardedHeaders:Enabled", "true");
+            b.UseSetting("ForwardedHeaders:KnownNetworks:0", "10.42.0.0/16");
+            b.ConfigureServices(s =>
+            {
+                s.AddSingleton<IStatsRepository>(new FakeRepo());
+                s.AddSingleton<TimeProvider>(new FixedTime());
+                s.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter>(new PeerFilter(peer));
+            });
+        });
+        return factory.CreateClient();
+    }
+
+    private static async Task<HttpStatusCode> PostFrom(HttpClient c, string visitor)
+    {
+        var req = new HttpRequestMessage(HttpMethod.Post, "/api/stats") { Content = JsonContent.Create(Batch(StatsValidatorTests.Valid()), options: null, mediaType: null) };
+        req.Headers.Add("X-Forwarded-For", visitor);
+        return (await c.SendAsync(req)).StatusCode;
+    }
+
+    [Fact] public async Task Known_network_proxy_gives_each_visitor_their_own_rate_limit_bucket()
+    {
+        var c = ForwardedClient("10.42.0.7");
+        Assert.NotEqual(HttpStatusCode.TooManyRequests, await PostFrom(c, "203.0.113.1"));
+        Assert.NotEqual(HttpStatusCode.TooManyRequests, await PostFrom(c, "203.0.113.2"));
+        Assert.Equal(HttpStatusCode.TooManyRequests, await PostFrom(c, "203.0.113.1"));
+    }
+
+    [Fact] public async Task Peer_outside_the_known_networks_cannot_pick_its_address()
+    {
+        var c = ForwardedClient("192.168.1.5");
+        Assert.NotEqual(HttpStatusCode.TooManyRequests, await PostFrom(c, "203.0.113.1"));
+        Assert.Equal(HttpStatusCode.TooManyRequests, await PostFrom(c, "203.0.113.2"));
     }
 }
