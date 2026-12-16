@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Downloads the speech-to-text models (Whisper, ONNX, 8-bit) from Hugging Face to OUR server's folder, once, at deploy time.
-# The browser never talks to Hugging Face: nginx serves these files from /models/ (see deploy/nginx/morph.conf).
+# The browser never talks to Hugging Face: nginx serves these files from /models/ (the host that serves the site must expose the folder at /models/).
 #
 #   deploy/fetch-models.sh [target-dir]       default target: ~/morph-live/models
 #
