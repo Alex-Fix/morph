@@ -1,4 +1,6 @@
-# Serving Morph with nginx
+# Serving Morph with nginx (reference)
+
+This is a **reference** for what the app needs from its web server; the production deployment lives in a separate repository (see `../README.md`). The dev setup does not use it. Paths such as `~/morph-live/` are examples, not requirements.
 
 1. Build the web app with the public address: `cd web && SITE_URL=https://morph.example npm ci && npm run build`.
 2. Copy `web/dist/web/browser/*` to `/usr/share/nginx/html` and `web/dist/web/security-headers.conf` to `/etc/nginx/morph/security-headers.conf`. Both change with every build, so deploy them together.
@@ -30,4 +32,3 @@ Existing visitors keep the old cached pages until their service worker updates, 
 
 Other hosts: the build also writes `dist/web/browser/_headers` (Netlify and Cloudflare Pages format).
 
-This deployment is for localhost only: no tunnel or public hostname is set up.
