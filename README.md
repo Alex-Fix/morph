@@ -11,7 +11,7 @@ Tools are grouped by what you want to do: **Convert**, **Edit**, **Inspect**, **
 
 | Tool | What it does |
 | --- | --- |
-| JSON formatter (`/json`) | Pretty-print or minify JSON and catch syntax errors as you type. |
+| JSON formatter (`/json`) | Pretty-print or minify JSON and catch syntax errors as you type. The output can be shown as text or as a tree whose objects and arrays fold and unfold (Expand all / Collapse all, which keeps the top level open; up to 2 million characters, 1000 rows at a time, 200 levels deep; the model is `tools/json/json-tree.ts`). |
 | CSV viewer and editor (`/csv`) | Open a large CSV as a sortable, searchable table, then edit cells, rows and columns and download it. |
 | Image converter (`/image`) | Convert between PNG, JPEG and WebP, right in your browser. |
 | PDF merge & split (`/pdf`) | Merge, split and reorder PDFs, or extract the text and save pages as PNG or JPEG images. All in your browser. |
@@ -34,7 +34,7 @@ Tools are grouped by what you want to do: **Convert**, **Edit**, **Inspect**, **
 | Formatters & JSON diff (`/format`) | Compare two JSON documents, and tidy up SQL, HTML and CSS. |
 | Data converter (`/data`) | Convert between JSON, YAML, TOML, XML and CSV (any to any) with options: indent, number detection, CSV header and delimiter, XML root and attributes. Pasted text is checked for its format, and the result can be copied or saved. |
 | Base64 image (`/datauri`) | Turn an image (up to 5 MB, PNG/JPEG/WebP/GIF/BMP/ICO/AVIF/SVG; choose, drop or paste) into a data URI with HTML `<img>`, CSS and Base64-only forms (shorter text form for SVG), or paste a data URI, CSS/HTML snippet or bare Base64 to see the picture, its size and type, and save it. The real type comes from the bytes, not the text. Logic in `tools/datauri/datauri.ts`. |
-| OpenAPI viewer (`/openapi`) | Paste or open an OpenAPI 3.x / Swagger 2.0 document (JSON up to 5 MB, YAML up to 5 MB) and browse its endpoints (grouped by tag, search and method filter), parameters, request and response bodies with schema trees and generated examples, schemas, and a curl example per endpoint. Only `#/...` references are followed (loops and depth are cut); nothing is fetched. Logic in `tools/openapi/openapi.ts`. |
+| OpenAPI viewer (`/openapi`) | Paste or open an OpenAPI 3.x / Swagger 2.0 document (JSON up to 5 MB, YAML up to 5 MB) and browse its endpoints (grouped by tag, search and method filter), parameters, request and response bodies with schema trees (nodes with children fold and unfold) and generated examples, schemas, and a curl example per endpoint. Only `#/...` references are followed (loops and depth are cut); nothing is fetched. Logic in `tools/openapi/openapi.ts`. |
 | curl converter (`/curl`) | Paste a curl command (quotes, `-H`, `-d`, `--json`, `-u`, `-F`, `-G`, `-L`, `-k`, `$'..'`) and get the same request as fetch, axios, Python requests, HTTPie or Go, or build a request from fields and get code or a curl command. Only writes text; never sends a request. Parser and generators are pure code in `tools/curl/curl-convert.ts`. |
 | JSON query (`/query`) | Try JSONPath (RFC 9535, in the page) and jq (jq 1.8 as WebAssembly in a worker, stopped after 4 s) on your JSON, with examples, option flags (compact, raw strings, sorted keys, slurp) and the paths of every match. The jq engine (about 1 MB, `jq/<version>/jq.wasm`) loads on first use and is cached by the service worker. |
 | YAML ⇄ JSON (`/yaml`) | Convert YAML to JSON and back, with clear errors that point to the line. |

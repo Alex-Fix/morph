@@ -11,20 +11,28 @@
 @if (fileError(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 @if (parsed().error && !fileError()) { <p class="err" role="alert">{{ errorText() }}</p> }
 
+<ng-template #line let-n>
+  @if (n.name) { <code class="nm">{{ n.name }}</code> }
+  <span class="ty">{{ n.type }}</span>
+  @if (n.required) { <span class="req">{{ i18n.t('required') }}</span> }
+  @for (x of n.notes; track $index) { <span class="note">{{ x }}</span> }
+  @if (n.more) { <span class="note">…</span> }
+</ng-template>
+
 <ng-template #tree let-n let-top="top">
   <li>
-    <span class="row-line">
-      @if (n.name) { <code class="nm">{{ n.name }}</code> }
-      <span class="ty">{{ n.type }}</span>
-      @if (n.required) { <span class="req">{{ i18n.t('required') }}</span> }
-      @for (x of n.notes; track $index) { <span class="note">{{ x }}</span> }
-      @if (n.more) { <span class="note">…</span> }
-    </span>
-    @if (n.description) { <span class="desc">{{ n.description }}</span> }
     @if (n.children.length) {
-      <ul class="tree">
-        @for (c of n.children; track $index) { <ng-container *ngTemplateOutlet="tree; context: { $implicit: c }" /> }
-      </ul>
+      <!-- Nodes with children can be folded; the native element gives keyboard and screen reader support. -->
+      <details class="nd" open>
+        <summary><span class="row-line"><ng-container *ngTemplateOutlet="line; context: { $implicit: n }" /></span></summary>
+        @if (n.description) { <span class="desc">{{ n.description }}</span> }
+        <ul class="tree">
+          @for (c of n.children; track $index) { <ng-container *ngTemplateOutlet="tree; context: { $implicit: c }" /> }
+        </ul>
+      </details>
+    } @else {
+      <span class="row-line"><ng-container *ngTemplateOutlet="line; context: { $implicit: n }" /></span>
+      @if (n.description) { <span class="desc">{{ n.description }}</span> }
     }
   </li>
 </ng-template>
