@@ -1,4 +1,8 @@
+<p align="center"><img src="web/public/icons/icon.svg" alt="Morph logo" width="96" height="96"></p>
+
 # Morph
+
+**Live site: <https://morph.alexfix.dev>**
 
 A browser toolbox. Convert, edit and inspect files **on your own device**: nothing you open is uploaded. Morph is a PWA (installable, works offline) and only sends anonymous usage statistics, which users can switch off.
 
