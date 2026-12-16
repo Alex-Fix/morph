@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { declaredZipSize } from './zip-size';
+import { declaredZipSize, inflatedZipWithin } from './zip-size';
 
 /** A minimal ZIP with one stored entry, built by hand. */
 function zipWith(uncompressed: number): ArrayBuffer {
@@ -24,5 +24,81 @@ describe('declaredZipSize', () => {
   it('returns null for non-zip data', () => {
     expect(declaredZipSize(new TextEncoder().encode('not a zip file at all, just text').buffer as ArrayBuffer)).toBeNull();
     expect(declaredZipSize(new ArrayBuffer(3))).toBeNull();
+  });
+});
+
+/** A ZIP with one entry, deflated for real, whose header may declare a different size. */
+async function realZip(content: Uint8Array, declared: number, method = 8): Promise<ArrayBuffer> {
+  const packed = method === 8
+    ? new Uint8Array(await new Response(new ReadableStream({ start(c) { c.enqueue(content); c.close(); } }).pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())
+    : content;
+  const name = new TextEncoder().encode('a.xml');
+  const local = new DataView(new ArrayBuffer(30 + name.length));
+  local.setUint32(0, 0x04034b50, true);
+  local.setUint16(26, name.length, true);
+  const cd = new DataView(new ArrayBuffer(46 + name.length));
+  cd.setUint32(0, 0x02014b50, true);
+  cd.setUint16(10, method, true);
+  cd.setUint32(20, packed.length, true);
+  cd.setUint32(24, declared, true);
+  cd.setUint16(28, name.length, true);
+  cd.setUint32(42, 0, true);
+  const eocd = new DataView(new ArrayBuffer(22));
+  eocd.setUint32(0, 0x06054b50, true);
+  eocd.setUint16(10, 1, true);
+  eocd.setUint32(12, cd.byteLength, true);
+  eocd.setUint32(16, local.byteLength + packed.length, true);
+  const out = new Uint8Array(local.byteLength + packed.length + cd.byteLength + 22);
+  out.set(new Uint8Array(local.buffer), 0);
+  out.set(packed, local.byteLength);
+  out.set(new Uint8Array(cd.buffer), local.byteLength + packed.length);
+  out.set(new Uint8Array(eocd.buffer), local.byteLength + packed.length + cd.byteLength);
+  return out.buffer;
+}
+
+describe('inflatedZipWithin', () => {
+  it('accepts a small deflated entry', async () => {
+    expect(await inflatedZipWithin(await realZip(new Uint8Array(1000).fill(65), 1000), 10_000)).toBe(true);
+  });
+  it('accepts a stored entry', async () => {
+    expect(await inflatedZipWithin(await realZip(new Uint8Array(500).fill(66), 500, 0), 10_000)).toBe(true);
+  });
+  it('refuses an entry that inflates past the limit even when the header declares a tiny size', async () => {
+    const zip = await realZip(new Uint8Array(2_000_000), 10);
+    expect(declaredZipSize(zip)).toBe(10);
+    expect(await inflatedZipWithin(zip, 100_000)).toBe(false);
+  });
+  it('returns null for non-zip data and unsupported methods', async () => {
+    expect(await inflatedZipWithin(new TextEncoder().encode('not a zip file at all, just text').buffer as ArrayBuffer, 1000)).toBeNull();
+    const bad = await realZip(new Uint8Array(10), 10, 0);
+    new DataView(bad).setUint16(bad.byteLength - 22 - (46 + 5) + 10, 99, true);
+    expect(await inflatedZipWithin(bad, 1000)).toBeNull();
+  });
+  it('also checks records beyond the count in the end record', async () => {
+    const zip = new Uint8Array(await realZip(new Uint8Array(2_000_000), 10));
+    // Two entries are not needed: the single record is hidden by a count of 0 and must still be read.
+    new DataView(zip.buffer).setUint16(zip.byteLength - 22 + 10, 0, true);
+    expect(await inflatedZipWithin(zip.buffer as ArrayBuffer, 100_000)).toBe(false);
+    expect(declaredZipSize(zip.buffer as ArrayBuffer)).toBe(10);
+  });
+  it('adds up several entries that are each under the limit', async () => {
+    const a = new Uint8Array(await realZip(new Uint8Array(60_000), 60_000));
+    // Point two central records at the same entry by repeating the record.
+    const eocdAt = a.byteLength - 22;
+    const cdStart = new DataView(a.buffer).getUint32(eocdAt + 16, true);
+    const cd = a.slice(cdStart, eocdAt);
+    const out = new Uint8Array(a.byteLength + cd.length);
+    out.set(a.slice(0, eocdAt), 0);
+    out.set(cd, eocdAt);
+    out.set(a.slice(eocdAt), eocdAt + cd.length);
+    expect(await inflatedZipWithin(out.buffer as ArrayBuffer, 100_000)).toBe(false);
+    expect(await inflatedZipWithin(a.buffer as ArrayBuffer, 100_000)).toBe(true);
+  });
+  it('returns null for a truncated deflate stream', async () => {
+    const zip = new Uint8Array(await realZip(new Uint8Array(5000).map((_, i) => i * 7), 5000));
+    const dv = new DataView(zip.buffer);
+    const cd = dv.getUint32(zip.byteLength - 22 + 16, true);
+    dv.setUint32(cd + 20, dv.getUint32(cd + 20, true) - 5, true);
+    expect(await inflatedZipWithin(zip.buffer as ArrayBuffer, 1_000_000)).toBeNull();
   });
 });
