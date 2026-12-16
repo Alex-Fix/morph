@@ -7,7 +7,7 @@ import { PdfOutput, Rotation } from './pdf-job';
 import { CompressLevel } from './pdf-compress';
 import { Placement } from './sign-geometry';
 import { PDF_RUNNER } from './pdf-runner';
-import { PageImage, Progress, extractText, openPdf, renderPage, renderPages } from './pdf-reader';
+import { BlackBox, PageImage, Progress, RedactedPage, extractText, openPdf, renderPage, renderPages, renderRedacted } from './pdf-reader';
 import { ImageFormat, PageText, selectPages } from './pdf-text';
 import { loadPdfjs } from './pdfjs-loader';
 
@@ -28,6 +28,9 @@ export interface ImagesResult {
   images: PageImage[];
   truncated: boolean;
 }
+
+/** Redacted pages are drawn at twice their size in points (about 144 dpi), enough to read the text that is left. */
+const REDACT_SCALE = 2;
 
 @Injectable()
 export class PdfToolService {
@@ -66,6 +69,19 @@ export class PdfToolService {
   /** Puts the signature picture (a PNG with transparency) on the placed spots. */
   async sign(file: Blob, png: Uint8Array<ArrayBuffer>, placements: Placement[], options?: RunOptions): Promise<PdfOutput> {
     return this.report('sign', file.size, () => this.runner.run({ op: 'sign', file, png, placements }, options));
+  }
+
+  /** Burns the black boxes into the chosen pages (as pictures) and copies the other pages as they are. */
+  async redact(file: Blob, boxes: ReadonlyMap<number, BlackBox[]>, options?: RunOptions): Promise<PdfOutput> {
+    return this.report('redact', file.size, async () => {
+      const pages: RedactedPage[] = [];
+      await this.withDocument(file, async (doc) => {
+        for (const [index, list] of [...boxes].sort((a, b) => a[0] - b[0])) {
+          pages.push(await renderRedacted(doc, index + 1, list, REDACT_SCALE, options?.signal));
+        }
+      }, options?.signal);
+      return this.runner.run({ op: 'redact', file, pages }, options);
+    });
   }
 
   /** One page drawn about `widthPx` wide, with its shown size in points. Not reported as usage. */
@@ -138,7 +154,7 @@ export class PdfToolService {
   }
 
   /** Only tool, converter, extensions and total byte size are reported. */
-  private async report<T>(converter: 'merge' | 'split' | 'organize' | 'arrange' | 'compress' | 'sign' | 'text' | 'images', sizeBytes: number, run: () => Promise<T>, outputExt = 'pdf'): Promise<T> {
+  private async report<T>(converter: 'merge' | 'split' | 'organize' | 'arrange' | 'compress' | 'sign' | 'redact' | 'text' | 'images', sizeBytes: number, run: () => Promise<T>, outputExt = 'pdf'): Promise<T> {
     const base = { tool: 'pdf', converter, inputExt: 'pdf', outputExt, sizeBytes };
     try {
       const out = await run();

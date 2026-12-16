@@ -1,4 +1,4 @@
-import { PDFDocument, PDFName, degrees } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFRawStream, decodePDFRawStream, degrees } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { runPdf } from './pdf-ops';
 
@@ -73,5 +73,43 @@ describe('sign', () => {
     await expect(runPdf({ op: 'sign', file: await sample(1), png: PNG, placements: [] })).rejects.toThrow();
     await expect(runPdf({ op: 'sign', file: await sample(1), png: PNG, placements: [{ page: 3, x: 0, y: 0, w: 0.1 }] })).rejects.toThrow();
     await expect(runPdf({ op: 'sign', file: await sample(1), png: new Uint8Array([1, 2, 3]), placements: [{ page: 0, x: 0, y: 0, w: 0.1 }] })).rejects.toThrow(/picture/);
+  });
+});
+
+describe('redact', () => {
+  const JPEG = Uint8Array.from(atob('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA='), (c) => c.charCodeAt(0));
+  it('keeps the page count, turns the chosen pages into pictures and leaves the others as they were', async () => {
+    const out = await runPdf({ op: 'redact', file: await sample(3), pages: [{ index: 1, jpeg: JPEG, widthPt: 120, heightPt: 80 }] });
+    const doc = await PDFDocument.load(out.files[0].bytes);
+    expect(doc.getPageCount()).toBe(3);
+    expect(doc.getPages().map((p) => p.getWidth())).toEqual([100, 120, 102]);
+    expect(doc.getPage(1).getHeight()).toBe(80);
+  });
+  it('does not carry the redacted text along through a link on another page', async () => {
+    const d = await PDFDocument.create();
+    const a = d.addPage([100, 100]);
+    const b = d.addPage([100, 100]);
+    b.drawText('SECRETMARK');
+    const link = d.context.register(d.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [0, 0, 50, 50], Dest: [b.ref, 'Fit'] }));
+    a.node.set(PDFName.of('Annots'), d.context.obj([link]));
+    const file = new Blob([(await d.save({ useObjectStreams: false })) as BlobPart]);
+    // pdf-lib writes the text as hex, so look for the hex of 'SECRE'
+    const holds = async (bytes: Uint8Array) => {
+      const doc = await PDFDocument.load(bytes);
+      return [...doc.context.enumerateIndirectObjects()].some(([, o]) => {
+        if (!(o instanceof PDFRawStream) || o.dict.has(PDFName.of('Subtype'))) return false; // pictures are not text
+        return new TextDecoder('latin1').decode(decodePDFRawStream(o).decode()).includes('53454352455');
+      });
+    };
+    expect(await holds(new Uint8Array(await file.arrayBuffer()))).toBe(true);
+    const out = await runPdf({ op: 'redact', file, pages: [{ index: 1, jpeg: JPEG, widthPt: 100, heightPt: 100 }] });
+    expect(await holds(out.files[0].bytes)).toBe(false);
+  });
+  it('refuses nothing to redact, a bad page, a repeated page and a broken picture', async () => {
+    const f = await sample(2);
+    await expect(runPdf({ op: 'redact', file: f, pages: [] })).rejects.toThrow();
+    await expect(runPdf({ op: 'redact', file: f, pages: [{ index: 5, jpeg: JPEG, widthPt: 10, heightPt: 10 }] })).rejects.toThrow();
+    await expect(runPdf({ op: 'redact', file: f, pages: [{ index: 0, jpeg: JPEG, widthPt: 10, heightPt: 10 }, { index: 0, jpeg: JPEG, widthPt: 10, heightPt: 10 }] })).rejects.toThrow();
+    await expect(runPdf({ op: 'redact', file: f, pages: [{ index: 0, jpeg: new Uint8Array([1, 2]), widthPt: 10, heightPt: 10 }] })).rejects.toThrow();
   });
 });
