@@ -87,6 +87,7 @@ The folder name ends with the first 7 characters of the pinned Hugging Face revi
 web/      Angular app (standalone components, lazy routes, PWA)
 server/   .NET 11 minimal API that ingests anonymous stats (Native AOT ready)
 deploy/   DEVELOPMENT ONLY: docker compose for dev dependencies (Postgres, Grafana), and the model fetch script. The production deployment config lives in a separate repository (see deploy/README.md)
+server/Dockerfile, web/Dockerfile, web/docker/   container images (API and nginx with the built UI), see docs/docker-images.md
 docs/     design notes
 .claude/  project agents and skills
 ```

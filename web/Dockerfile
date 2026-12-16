@@ -1,0 +1,45 @@
+# Morph web app: the Angular build served by nginx (unprivileged, port 8080), with /api proxied to the API.
+#
+#   docker build -t morph-web --build-arg SITE_URL=https://morph.example -f web/Dockerfile web
+#   docker run --rm -p 8080:8080 -e API_UPSTREAM=api:8080 morph-web
+#
+# The build context is the web/ folder. SITE_URL is the public address (it ends up in canonical links, the sitemap and
+# the social cards), so build one image per site. Runtime settings are environment variables, see web/docker/README.md.
+FROM node:22-alpine AS build
+ARG SITE_URL
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+# Fails when SITE_URL is missing: a build without it would publish pages that point at the wrong address.
+RUN test -n "$SITE_URL" && SITE_URL="$SITE_URL" npm run build
+
+FROM nginxinc/nginx-unprivileged:1.29-alpine AS final
+ARG VERSION=dev
+LABEL org.opencontainers.image.title="morph-web" \
+      org.opencontainers.image.description="Morph web app behind nginx" \
+      org.opencontainers.image.source="https://github.com/Alex-Fix/morph" \
+      org.opencontainers.image.version="$VERSION"
+USER root
+RUN rm -f /etc/nginx/conf.d/default.conf /usr/share/nginx/html/* \
+ && mkdir -p /etc/nginx/morph /usr/share/nginx/models /usr/share/nginx/ocr-lang \
+ && chown -R 101:0 /etc/nginx/morph /usr/share/nginx/models /usr/share/nginx/ocr-lang
+COPY --from=build /app/dist/web/browser/ /usr/share/nginx/html/
+COPY --from=build /app/dist/web/security-headers.conf /etc/nginx/morph/security-headers.conf
+COPY docker/hsts.conf /etc/nginx/morph/hsts.conf
+COPY docker/default.conf.template /etc/nginx/templates/default.conf.template
+# Lets a deployment check which build is running: GET /version.txt
+RUN printf '%s\n' "$VERSION" > /usr/share/nginx/html/version.txt
+# API_UPSTREAM: host:port of the API (a Docker service name works; in Kubernetes use the full name, for example api.<namespace>.svc.cluster.local:8080, because nginx does not apply search domains; it is looked up again every 10 seconds).
+# HSTS_VALUE: leave empty until the whole domain works over https, then for example "max-age=31536000".
+# REAL_IP_FROM / REAL_IP_HEADER: when a proxy in front of this container (ingress, tunnel) sends the visitor's address in a
+# header, set these so rate limiting sees visitors, not the proxy. REAL_IP_FROM is ONE address or network (never 0.0.0.0/0: anyone could then fake visitor addresses); neither may be empty.
+ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
+    NGINX_ENVSUBST_FILTER='^(API_UPSTREAM|HSTS_VALUE|REAL_IP_|NGINX_LOCAL_RESOLVERS)' \
+    API_UPSTREAM=api:8080 \
+    HSTS_VALUE="" \
+    REAL_IP_FROM=127.0.0.1 \
+    REAL_IP_HEADER=X-Forwarded-For
+USER 101
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1

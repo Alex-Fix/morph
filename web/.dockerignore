@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.angular/
+public/models/
+public/ocr-lang/
+**/.env*

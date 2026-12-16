@@ -1,0 +1,59 @@
+# Container images
+
+Two images, built from this repository and published to the GitHub Container Registry (`ghcr.io/alex-fix/morph-api`, `ghcr.io/alex-fix/morph-web`). Where and how they run (Kubernetes, secrets, backups, monitoring) is decided in the deployment repository; nothing here deploys anything.
+
+## morph-api (`server/Dockerfile`)
+
+Native AOT build of `server/src/Morph.Api` on a chiseled Ubuntu base (`runtime-deps`): no shell, no package manager, runs as the non-root user `app` (uid 1654). Listens on `8080` (`ASPNETCORE_HTTP_PORTS`).
+
+```
+docker build -t morph-api -f server/Dockerfile server
+```
+
+| Probe | Path | Meaning |
+| --- | --- | --- |
+| liveness | `GET /health` | `ok`, never touches the database |
+| readiness | `GET /api/health` | 200 when the database answers, 503 when it does not |
+
+Settings are environment variables (double underscore for nested keys; the full list is in the README, "API settings"): `ConnectionStrings__Morph` (required), `Database__AutoMigrate`, `Cors__Origins__0`, `ForwardedHeaders__Enabled`, `ForwardedHeaders__KnownProxies__0`, `RateLimit__PermitsPerMinute`, and so on. No secret is baked into the image. The image has no shell, so there is no container-level `HEALTHCHECK`; use the orchestrator's probes.
+
+## morph-web (`web/Dockerfile`)
+
+Builds the Angular app (`npm run build`, which also writes the per-tool pages, sitemap, CSP and offline manifest) and serves it with `nginxinc/nginx-unprivileged` on `8080`. Security headers, cache rules (immutable for hashed files and versioned engine folders, `no-cache` for the service worker, pages and manifest), real 404s and the `/api/` proxy are in `web/docker/default.conf.template`.
+
+```
+docker build -t morph-web --build-arg SITE_URL=https://morph.example --build-arg VERSION=1.0.0 -f web/Dockerfile web
+```
+
+`SITE_URL` is required and is baked into canonical links, the sitemap and the social cards, so build one image per public address.
+
+| Environment variable | Default | Use |
+| --- | --- | --- |
+| `API_UPSTREAM` | `api:8080` | `host:port` of the API. A Docker service name works. In Kubernetes use the full name (`api.<namespace>.svc.cluster.local:8080`): nginx does not apply search domains. It is looked up again every 10 seconds, so the API may restart without restarting this container. |
+| `HSTS_VALUE` | empty (no header) | Set to `max-age=31536000` once the whole domain works over https. |
+| `REAL_IP_FROM`, `REAL_IP_HEADER` | `127.0.0.1`, `X-Forwarded-For` | Address (or network) of the proxy in front of this container and the header it fills in. One address or network only, never `0.0.0.0/0` (visitors could then fake their address); neither may be empty. Set both when an ingress or tunnel sits in front, otherwise rate limiting sees one visitor. For Cloudflare use `CF-Connecting-IP`. |
+
+Optional volumes (without them the pages say the data is not installed on this server and everything else works):
+
+| Mount at | Content |
+| --- | --- |
+| `/usr/share/nginx/models` | speech models, written by `deploy/fetch-models.sh <dir>` |
+| `/usr/share/nginx/ocr-lang` | OCR language data, written by `deploy/fetch-ocr-data.sh <dir>` |
+
+Other endpoints: `GET /healthz` (`ok`, for probes, not logged) and `GET /version.txt` (the `VERSION` build argument, never cached). The container is read-only-rootfs friendly when `/tmp`, `/var/cache/nginx`, `/etc/nginx/conf.d` and `/var/run` are writable (for example `emptyDir` or tmpfs): the start script writes the config from the template into `conf.d`.
+
+The API must be told which proxies to trust to see real addresses: `ForwardedHeaders__Enabled=true` and `ForwardedHeaders__KnownProxies__0=<address of this container's pod or network>`; `KnownProxies` takes single IP addresses.
+
+## Publishing
+
+`.github/workflows/images.yml` builds both images on every pull request that touches them (no push), and on a `v*` tag builds for `linux/amd64` (set the repository variable `IMAGE_PLATFORMS`, for example `linux/amd64,linux/arm64`, to add more; arm64 builds under emulation and the AOT step is slow) and pushes to `ghcr.io/alex-fix/` with the tags `<version>`, `<major>.<minor>` and `latest` (not for tags with a `-`, such as `v2.0.0-rc1`), using the repository's `GITHUB_TOKEN` (no other secret). `SITE_URL` for the published web image comes from the repository variable `SITE_URL`; a tag build fails when it is not set (pull requests use a placeholder).
+
+## Local smoke test
+
+```
+docker network create morph
+docker run -d --name pg --network morph -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=morph postgres:17
+docker run -d --name api --network morph -e "ConnectionStrings__Morph=Host=pg;Database=morph;Username=postgres;Password=dev" -e Database__AutoMigrate=true morph-api
+docker run -d --name web --network morph -p 8080:8080 morph-web
+curl -i localhost:8080/api/health ; curl localhost:8080/version.txt
+```
