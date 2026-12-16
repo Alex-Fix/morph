@@ -3,6 +3,7 @@ import { ToolError } from '../../core/tool-runner/tool-runner';
 import { indicesOf } from './page-ranges';
 import { PdfJob, PdfOutput } from './pdf-job';
 import { Recode, compressImages } from './pdf-compress';
+import { drawBox, rectFor, shownAspectOf, turnOf } from './sign-geometry';
 
 async function open(blob: Blob): Promise<PDFDocument> {
   try {
@@ -70,6 +71,38 @@ export async function runPdf(job: PdfJob, progress: (f: number) => void = () => 
         out.addPage(page);
       });
       return { files: [await save(out)] };
+    }
+    case 'sign': {
+      if (job.placements.length === 0) throw new ToolError('Place the signature on a page first.', 'pdf_input');
+      const doc = await open(job.file);
+      const count = doc.getPageCount();
+      if (job.placements.some((p) => !Number.isInteger(p.page) || p.page < 0 || p.page >= count || ![p.x, p.y, p.w].every(Number.isFinite))) throw new ToolError('The page list does not match this PDF.', 'pdf_input');
+      let image;
+      try {
+        image = await doc.embedPng(job.png);
+      } catch {
+        throw new ToolError('The signature picture could not be read.', 'pdf_input');
+      }
+      for (const [i, p] of job.placements.entries()) {
+        const page = doc.getPage(p.page);
+        // The viewer shows the crop box (the media box when there is none), turned by the page's rotation.
+        // pdf.js shows the crop box cut to the media box, with its corners in either order.
+        const media = page.getMediaBox();
+        const crop = page.getCropBox();
+        const left = Math.max(Math.min(crop.x, crop.x + crop.width), media.x);
+        const bottom = Math.max(Math.min(crop.y, crop.y + crop.height), media.y);
+        const right = Math.min(Math.max(crop.x, crop.x + crop.width), media.x + media.width);
+        const top = Math.min(Math.max(crop.y, crop.y + crop.height), media.y + media.height);
+        const w = right - left;
+        const h = top - bottom;
+        const turn = turnOf(page.getRotation().angle);
+        // The height comes from the picture's own shape, so it is never stretched.
+        const rect = rectFor(p, image.width / image.height, shownAspectOf(w > 0 ? w : crop.width, h > 0 ? h : crop.height, turn));
+        const b = drawBox(rect, w > 0 ? w : crop.width, h > 0 ? h : crop.height, turn);
+        page.drawImage(image, { x: (w > 0 ? left : crop.x) + b.x, y: (h > 0 ? bottom : crop.y) + b.y, width: b.width, height: b.height, rotate: degrees(b.rotate) });
+        progress((i + 1) / job.placements.length);
+      }
+      return { files: [await save(doc)] };
     }
     case 'compress': {
       if (!recode) throw new ToolError('This browser cannot shrink pictures in a PDF. Try a current Chrome, Edge or Firefox.', 'pdf_unsupported');

@@ -5,6 +5,7 @@ import { PageRange } from './page-ranges';
 import { MAX_PAGES_PER_RUN } from './pdf-text';
 import { PdfOutput, Rotation } from './pdf-job';
 import { CompressLevel } from './pdf-compress';
+import { Placement } from './sign-geometry';
 import { PDF_RUNNER } from './pdf-runner';
 import { PageImage, Progress, extractText, openPdf, renderPage, renderPages } from './pdf-reader';
 import { ImageFormat, PageText, selectPages } from './pdf-text';
@@ -60,6 +61,22 @@ export class PdfToolService {
   /** Makes the pictures in a PDF smaller. Text and vector drawings are kept as they are. */
   async compress(file: Blob, level: CompressLevel, options?: RunOptions): Promise<PdfOutput> {
     return this.report('compress', file.size, () => this.runner.run({ op: 'compress', file, level }, options));
+  }
+
+  /** Puts the signature picture (a PNG with transparency) on the placed spots. */
+  async sign(file: Blob, png: Uint8Array<ArrayBuffer>, placements: Placement[], options?: RunOptions): Promise<PdfOutput> {
+    return this.report('sign', file.size, () => this.runner.run({ op: 'sign', file, png, placements }, options));
+  }
+
+  /** One page drawn about `widthPx` wide, with its shown size in points. Not reported as usage. */
+  async pagePreview(file: Blob, pageNumber: number, widthPx: number, signal?: AbortSignal): Promise<{ blob: Blob; widthPt: number; heightPt: number }> {
+    return this.withDocument(file, async (doc) => {
+      const page = await doc.getPage(pageNumber);
+      const vp = page.getViewport({ scale: 1 });
+      page.cleanup();
+      const blob = await renderPage(doc, pageNumber, 'jpeg', widthPx / vp.width, signal);
+      return { blob, widthPt: vp.width, heightPt: vp.height };
+    }, signal);
   }
 
   /** Small previews of the first pages, for the Arrange view. `onThumb` fires as each one is done. Not reported as usage. */
@@ -121,7 +138,7 @@ export class PdfToolService {
   }
 
   /** Only tool, converter, extensions and total byte size are reported. */
-  private async report<T>(converter: 'merge' | 'split' | 'organize' | 'arrange' | 'compress' | 'text' | 'images', sizeBytes: number, run: () => Promise<T>, outputExt = 'pdf'): Promise<T> {
+  private async report<T>(converter: 'merge' | 'split' | 'organize' | 'arrange' | 'compress' | 'sign' | 'text' | 'images', sizeBytes: number, run: () => Promise<T>, outputExt = 'pdf'): Promise<T> {
     const base = { tool: 'pdf', converter, inputExt: 'pdf', outputExt, sizeBytes };
     try {
       const out = await run();

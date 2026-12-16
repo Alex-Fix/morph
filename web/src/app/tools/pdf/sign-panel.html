@@ -1,0 +1,51 @@
+<section class="step" [attr.aria-label]="i18n.t('1. Make your signature')">
+  <h2>{{ i18n.t('1. Make your signature') }}</h2>
+  <app-signature-pad (picked)="onSignature($event)" />
+</section>
+
+<section class="step" [attr.aria-label]="i18n.t('2. Place it on the pages')">
+  <h2>{{ i18n.t('2. Place it on the pages') }}</h2>
+  <div class="nav">
+    <button type="button" class="btn" [disabled]="page() <= 1" (click)="go(-1)" [attr.aria-label]="i18n.t('Previous page')">←</button>
+    <label class="pg">{{ i18n.t('Page') }}
+      <input type="number" inputmode="numeric" min="1" [max]="pageCount()" [value]="page()" (change)="goTo($event)" [attr.aria-label]="i18n.t('Page number')" />
+    </label>
+    <span class="num">{{ i18n.t('of {n}', { n: pageCount() }) }}</span>
+    <button type="button" class="btn" [disabled]="page() >= pageCount()" (click)="go(1)" [attr.aria-label]="i18n.t('Next page')">→</button>
+    <button type="button" class="btn primary place-btn" [disabled]="!signature() || placements().length >= maxPlacements" (click)="place()">{{ i18n.t('Place signature on this page') }}</button>
+  </div>
+  @if (!signature()) { <p class="hint">{{ i18n.t('Make a signature above first.') }}</p> }
+
+  @if (previewError(); as e) { <p class="err" role="alert">{{ e }}</p> }
+  <div class="stage-wrap" [class.loading]="loading()">
+    @if (view(); as v) {
+      <div class="stage" #stage [style.aspect-ratio]="v.widthPt + ' / ' + v.heightPt">
+        <img class="page" [src]="v.url" [alt]="i18n.t('Page {n}', { n: page() })" draggable="false" />
+        @for (x of here(); track x.i) {
+          <div class="ph" [class.sel]="selected() === x.i" [ngStyle]="style(x.r)" tabindex="0" role="group"
+            [attr.aria-label]="i18n.t('Signature on page {n}. Arrow keys move it, plus and minus resize it, Delete removes it.', { n: page() })"
+            (pointerdown)="startDrag($event, x.i, 'move')" (pointermove)="dragMove($event)" (pointerup)="dragEnd()" (pointercancel)="dragEnd()"
+            (focus)="select(x.i)" (keydown)="onKey($event, x.i)">
+            @if (signature(); as s) { <img [src]="s.url" alt="" draggable="false" /> }
+            <span class="grip" (pointerdown)="startDrag($event, x.i, 'size')" (pointermove)="dragMove($event)" (pointerup)="dragEnd()" (pointercancel)="dragEnd()" aria-hidden="true"></span>
+          </div>
+        }
+      </div>
+    } @else if (!previewError()) {
+      <p class="hint">{{ i18n.t('Loading the page…') }}</p>
+    }
+  </div>
+
+  @if (selected() !== null && placements()[selected()!]; as sel) {
+    <div class="row">
+      <button type="button" class="btn" (click)="copyToAll(selected()!)">{{ i18n.t('Copy to every page') }}</button>
+      <button type="button" class="btn" (click)="remove(selected()!)">{{ i18n.t('Remove this signature') }}</button>
+    </div>
+  }
+  <p class="hint" role="status">{{ note() }}</p>
+</section>
+
+<footer class="status">
+  <span class="num">{{ i18n.t(placements().length === 1 ? '{n} signature placed' : '{n} signatures placed', { n: placements().length }) }}</span>
+  <button type="button" class="btn primary" [disabled]="!canApply()" (click)="save()">{{ busy() ? i18n.t('Working…') : i18n.t('Sign and save PDF') }}</button>
+</footer>

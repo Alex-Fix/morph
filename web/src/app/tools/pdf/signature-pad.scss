@@ -1,0 +1,19 @@
+:host { display: flex; flex-direction: column; gap: 10px; }
+.seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; padding: 2px; border-radius: 10px; background: var(--fill); align-self: flex-start; }
+.seg button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; font: 14px var(--font); color: var(--text); cursor: pointer; }
+.seg button.on { background: var(--surface); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
+.seg button:focus-visible, .btn:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1px var(--hairline); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.lbl { font-size: 14px; color: var(--text-2); }
+.pad { width: 100%; max-width: 520px; aspect-ratio: 520 / 170; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--control-border); touch-action: none; cursor: crosshair; }
+.hint { margin: 0; font-size: 13px; color: var(--muted); }
+.err { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--bad-bg); color: var(--bad-text); font-size: 14px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; box-sizing: border-box; padding: 0 18px; border-radius: 10px; border: 1px solid var(--control-border); background: var(--surface); font: 14px var(--font); color: var(--text); cursor: pointer; align-self: flex-start; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; max-width: 420px; }
+.field input { min-height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid var(--control-border); font: 16px var(--font); }
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 44px; }
+.prev { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
+.prev img { max-height: 64px; max-width: 60%; background: #fff; border-radius: 6px; padding: 4px; }
+.draw { display: flex; flex-direction: column; gap: 10px; }
+.draw[hidden] { display: none; }
