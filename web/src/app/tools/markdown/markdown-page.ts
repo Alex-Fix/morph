@@ -6,6 +6,9 @@ import { I18n } from '../../core/i18n/i18n.service';
 import { StatsService } from '../../core/stats/stats.service';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { HtmlToMdError, htmlToMarkdown, MAX_HTML } from './html-to-md';
+import { isMac } from '../../core/palette/palette';
+import { Shortcuts } from '../../core/shortcuts/shortcuts.service';
+import { showKeys } from '../../core/shortcuts/shortcut-keys';
 import { Action, apply, htmlDocument, stats, titleOf } from './md-edit';
 
 type Mode = 'write' | 'html';
@@ -38,6 +41,13 @@ Write on the left and see the result on the right. Nothing is uploaded.
 })
 export class MarkdownPage {
   protected readonly i18n = inject(I18n);
+  private readonly keys = inject(Shortcuts);
+  private readonly mac = isMac();
+  /** The tooltip of a toolbar button; Bold and Italic show their current key. */
+  protected tip(t: { id: Action; label: string; title: string }): string {
+    const id = t.id === 'bold' ? 'md-bold' : t.id === 'italic' ? 'md-italic' : null;
+    return id ? `${this.i18n.t(t.label)} (${showKeys(this.keys.keys(id)[0], this.mac)})` : this.i18n.t(t.title);
+  }
   private readonly statsSvc = inject(StatsService);
   private readonly area = viewChild<ElementRef<HTMLTextAreaElement>>('area');
 
@@ -54,8 +64,8 @@ export class MarkdownPage {
   protected readonly maxHtml = MAX_HTML;
 
   protected readonly tools: readonly { id: Action; label: string; text: string; title: string; aria?: string }[] = [
-    { id: 'bold', label: 'Bold', text: 'B', title: 'Bold (Ctrl+B)', aria: 'Bold' },
-    { id: 'italic', label: 'Italic', text: 'I', title: 'Italic (Ctrl+I)', aria: 'Italic' },
+    { id: 'bold', label: 'Bold', text: 'B', title: 'Bold', aria: 'Bold' },
+    { id: 'italic', label: 'Italic', text: 'I', title: 'Italic', aria: 'Italic' },
     { id: 'strike', label: 'Strikethrough', text: 'S', title: 'Strikethrough', aria: 'Strikethrough' },
     { id: 'code', label: 'Inline code', text: '</>', title: 'Inline code', aria: 'Inline code' },
     { id: 'h1', label: 'Heading 1', text: 'H1', title: 'Heading 1', aria: 'H1 heading level 1' },
@@ -119,10 +129,8 @@ export class MarkdownPage {
   }
 
   protected onKey(ev: KeyboardEvent): void {
-    if (!(ev.ctrlKey || ev.metaKey) || ev.altKey || ev.shiftKey) return;
-    const k = ev.key.toLowerCase();
-    if (k === 'b') { ev.preventDefault(); this.act('bold'); }
-    else if (k === 'i') { ev.preventDefault(); this.act('italic'); }
+    if (this.keys.matches(ev, 'md-bold')) { ev.preventDefault(); this.act('bold'); }
+    else if (this.keys.matches(ev, 'md-italic')) { ev.preventDefault(); this.act('italic'); }
   }
 
   protected async openFile(ev: Event, target: 'md' | 'html'): Promise<void> {

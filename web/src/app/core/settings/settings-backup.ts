@@ -1,8 +1,9 @@
 import { LANGS } from '../i18n/i18n';
+import { parseOverrides } from '../shortcuts/shortcut-keys';
 import { THEMES } from '../theme/theme.service';
 
 /** Everything Morph remembers about the person, and nothing else. Never the install id or the statistics choice. */
-export const BACKUP_KEYS = ['morph.favorites', 'morph.recent', 'morph.theme', 'morph.lang', 'morph.guide', 'morph.tour', 'morph.tour-banner'] as const;
+export const BACKUP_KEYS = ['morph.favorites', 'morph.recent', 'morph.theme', 'morph.lang', 'morph.guide', 'morph.tour', 'morph.tour-banner', 'morph.shortcuts'] as const;
 
 export const BACKUP_APP = 'morph-settings';
 export const MAX_BACKUP_BYTES = 64 * 1024;
@@ -38,6 +39,7 @@ function valid(key: string, v: string): boolean {
     case 'morph.lang': return LANGS.some((l) => l.id === v);
     case 'morph.favorites':
     case 'morph.recent': return isIdList(v);
+    case 'morph.shortcuts': return Object.keys(parseOverrides(v)).length > 0;
     case 'morph.guide': try { return typeof JSON.parse(v) === 'object'; } catch { return false; }
     default: return v.length <= 20;
   }
@@ -61,7 +63,7 @@ export function parseBackup(text: string): ParseResult {
   const settings: Record<string, string> = {};
   for (const k of BACKUP_KEYS) {
     const v = (d.settings as Record<string, unknown>)[k];
-    if (typeof v === 'string' && v.length <= MAX_VALUE && valid(k, v)) settings[k] = v;
+    if (typeof v === 'string' && v.length <= MAX_VALUE && valid(k, v)) settings[k] = k === 'morph.shortcuts' ? JSON.stringify(parseOverrides(v)) : v;
   }
   return Object.keys(settings).length ? { ok: true, settings } : { ok: false, error: 'The file has no settings Morph can use.' };
 }

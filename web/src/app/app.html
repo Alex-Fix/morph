@@ -36,7 +36,7 @@
       </div>
     }
     <div class="foot">
-      <button type="button" class="item quick" (click)="palette.open(); menuOpen.set(false)">{{ i18n.t('Quick open') }} <kbd>{{ shortcut }}</kbd></button>
+      <button type="button" class="item quick" (click)="palette.open(); menuOpen.set(false)">{{ i18n.t('Quick open') }} <kbd>{{ shortcut() }}</kbd></button>
       <app-language-picker />
       <app-theme-switch />
       <a class="item" routerLink="/offline" routerLinkActive="active">{{ i18n.t('Offline use') }}</a>

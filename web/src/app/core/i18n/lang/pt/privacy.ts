@@ -51,4 +51,6 @@ export const privacy: Dict = {
   'Loaded {n} setting. Reloading…': '{n} configuração carregada. Recarregando…',
   'Loaded {n} settings. Reloading…': '{n} configurações carregadas. Recarregando…',
   'Speech models, if you download one. They come from this site, are stored in this browser only, and can be removed on the [offline use] page. Your sound is never uploaded.': 'Os modelos de fala, se transferir algum. Vêm deste site, são guardados só neste navegador e podem ser removidos na página de [uso offline]. O seu som nunca é enviado.',
+  'Shortcut choice': 'Escolha de atalhos',
+  'If you change a keyboard shortcut, the new key is kept in this browser only (key morph.shortcuts). It is never sent to us.': 'Se alterar um atalho de teclado, a nova tecla é guardada apenas neste navegador (chave morph.shortcuts). Nunca nos é enviada.',
 };
