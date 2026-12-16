@@ -1,15 +1,16 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { PdfToolService } from './pdf-tool.service';
 import { parseRanges } from './page-ranges';
 import { Rotation, formatBytes, outputName } from './pdf-job';
+import { PageItem, initialPlan, isChanged, keptPages, moveItem, rotateItem, toggleRemoved } from './page-plan';
 import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
 import { buildZip, ZipError } from '../batch/zip';
 import { ImageFormat, MAX_PAGES_PER_RUN, PageText, TEXT_FILE_NAME, ZIP_FILE_NAME, formatDocumentText, hasAnyText, imageName } from './pdf-text';
 
-type Mode = 'merge' | 'split' | 'organize' | 'text';
+type Mode = 'merge' | 'split' | 'organize' | 'arrange' | 'text';
 
 interface Entry {
   key: number;
@@ -109,11 +110,23 @@ export class PdfPage {
 
   private abort?: AbortController;
 
+  // Arrange: a card per page with a preview, in the order they will be saved.
+  protected readonly plan = signal<PageItem[]>([]);
+  protected readonly thumbs = signal<Record<number, string>>({});
+  protected readonly dragFrom = signal<number | null>(null);
+  protected readonly arrangeNote = signal('');
+  protected readonly moveNote = signal('');
+  private readonly injector = inject(Injector);
+  private thumbAbort?: AbortController;
+  protected readonly kept = computed(() => keptPages(this.plan()).length);
+  protected readonly canArrange = computed(() => this.plan().length > 0 && this.kept() > 0 && isChanged(this.plan()) && !this.busy());
+
   constructor() {
     const held = inject(FileHandoff).take('pdf');
     if (held) void this.addFiles(held);
     inject(DestroyRef).onDestroy(() => {
       this.abort?.abort();
+      this.stopArrange();
       this.clearDownloads();
     });
   }
@@ -122,9 +135,13 @@ export class PdfPage {
     if (this.mode() === m) return;
     this.abort?.abort();
     this.busy.set(false);
+    const wasArrange = this.mode() === 'arrange';
     this.mode.set(m);
     this.error.set(null);
     this.clearDownloads();
+    if (wasArrange) this.stopArrange();
+    const src = this.splitSource();
+    if (m === 'arrange' && src) void this.startArrange(src);
   }
 
   protected onPick(ev: Event) {
@@ -160,6 +177,7 @@ export class PdfPage {
   }
 
   protected clearSplit() {
+    this.stopArrange();
     this.splitSource.set(null);
     this.rangeText.set('');
     this.rotation.set(0);
@@ -197,10 +215,16 @@ export class PdfPage {
           const pages = await this.tool.pageCount(file);
           const entry = { key: this.nextKey++, file, pages };
           if (split) {
+            if (this.mode() === 'arrange' && pages > MAX_PAGES_PER_RUN) {
+              problems.push(this.i18n.t('Arrange works with PDFs of up to {n} pages. Use Pages with ranges for a longer one.', { n: MAX_PAGES_PER_RUN }));
+              continue;
+            }
+            this.stopArrange();
             this.splitSource.set(entry);
             this.rangeText.set('');
             this.rotation.set(0);
             this.reverse.set(false);
+            if (this.mode() === 'arrange') void this.startArrange(entry);
           } else {
             this.entries.update((l) => [...l, entry]);
           }
@@ -218,6 +242,96 @@ export class PdfPage {
     } else if (split && pdfs.length < files.length) {
       this.error.set(this.i18n.t('Only PDF files are supported.'));
     }
+  }
+
+  private async startArrange(src: Entry) {
+    this.stopArrange();
+    if (src.pages > MAX_PAGES_PER_RUN) {
+      this.error.set(this.i18n.t('Arrange works with PDFs of up to {n} pages. Use Pages with ranges for a longer one.', { n: MAX_PAGES_PER_RUN }));
+      return;
+    }
+    this.plan.set(initialPlan(src.pages));
+    const ctrl = (this.thumbAbort = new AbortController());
+    try {
+      await this.tool.thumbnails(src.file, (page, blob) => {
+        if (this.thumbAbort !== ctrl) return;
+        this.thumbs.update((t) => ({ ...t, [page - 1]: URL.createObjectURL(blob) }));
+      }, ctrl.signal);
+    } catch (e) {
+      // Previews are a convenience: the pages can still be arranged by number.
+      if (!(e instanceof ToolAbortedError) && this.thumbAbort === ctrl) this.arrangeNote.set(this.i18n.t('Previews could not be drawn. You can still arrange the pages by number.'));
+    }
+  }
+
+  private stopArrange() {
+    this.thumbAbort?.abort();
+    this.thumbAbort = undefined;
+    Object.values(this.thumbs()).forEach((u) => URL.revokeObjectURL(u));
+    this.thumbs.set({});
+    this.plan.set([]);
+    this.dragFrom.set(null);
+    this.arrangeNote.set('');
+    this.moveNote.set('');
+  }
+
+  protected rotatePage(i: number, delta: 90 | -90) {
+    this.plan.update((p) => rotateItem(p, i, delta));
+    this.clearDownloads();
+  }
+
+  protected toggleRemove(i: number) {
+    this.plan.update((p) => toggleRemoved(p, i));
+    this.clearDownloads();
+  }
+
+  /** Moves a card. With `key` set (a button was used) keyboard focus follows the card to its new place. */
+  protected movePage(from: number, to: number, key?: 'l' | 'r') {
+    const target = Math.max(0, Math.min(this.plan().length - 1, to));
+    if (target === from) return;
+    this.plan.update((p) => moveItem(p, from, to));
+    this.clearDownloads();
+    this.moveNote.set(this.i18n.t('Page {n} moved to position {pos} of {total}', { n: this.plan()[target].index + 1, pos: target + 1, total: this.plan().length }));
+    if (key) {
+      const id = this.plan()[target].index;
+      afterNextRender(() => {
+        const same = this.doc.getElementById(`pg-${id}-${key}`) as HTMLButtonElement | null;
+        // At the start or end that button is disabled, so the other direction takes the focus.
+        (same && !same.disabled ? same : this.doc.getElementById(`pg-${id}-${key === 'l' ? 'r' : 'l'}`))?.focus();
+      }, { injector: this.injector });
+    }
+  }
+
+  protected onCardDragStart(i: number, ev: DragEvent) {
+    this.dragFrom.set(i);
+    ev.dataTransfer?.setData('text/plain', String(i)); // Firefox needs data to start a drag
+    if (ev.dataTransfer) ev.dataTransfer.effectAllowed = 'move';
+  }
+
+  /** Only a card being dragged here may be dropped; text or files from outside are refused. */
+  protected onCardDragOver(ev: DragEvent) {
+    if (this.dragFrom() === null) return;
+    ev.preventDefault();
+    if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+  }
+
+  protected onCardDrop(to: number, ev: DragEvent) {
+    ev.preventDefault();
+    const from = this.dragFrom();
+    this.dragFrom.set(null);
+    if (from !== null) this.movePage(from, to);
+  }
+
+  protected pageLabel(item: PageItem): string {
+    return this.i18n.t('Page {n}', { n: item.index + 1 });
+  }
+
+  protected async arrange() {
+    const src = this.splitSource();
+    if (!src || !this.canArrange()) return;
+    await this.run(async (signal) => {
+      const out = await this.tool.arrange(src.file, keptPages(this.plan()), { signal });
+      return out.files.map((f, i, a) => ({ f, name: outputName('arrange', i, a.length) }));
+    });
   }
 
   protected async merge() {

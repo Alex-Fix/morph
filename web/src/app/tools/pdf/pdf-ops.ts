@@ -5,7 +5,9 @@ import { PdfJob, PdfOutput } from './pdf-job';
 
 async function open(blob: Blob): Promise<PDFDocument> {
   try {
-    return await PDFDocument.load(await blob.arrayBuffer());
+    const doc = await PDFDocument.load(await blob.arrayBuffer());
+    doc.getPageCount(); // a damaged page tree only fails here, so check it inside this try
+    return doc;
   } catch (e) {
     // pdf-lib's error class does not survive its ES5 build, so instanceof alone misses it.
     if (e instanceof EncryptedPDFError || (e instanceof Error && /is encrypted/i.test(e.message))) {
@@ -48,6 +50,23 @@ export async function runPdf(job: PdfJob, progress: (f: number) => void = () => 
       pages.forEach((p) => {
         if (job.rotate) p.setRotation(degrees((((p.getRotation().angle + job.rotate) % 360) + 360) % 360));
         out.addPage(p);
+      });
+      return { files: [await save(out)] };
+    }
+    case 'arrange': {
+      if (job.pages.length === 0) throw new ToolError('Keep at least one page.', 'pdf_input');
+      const src = await open(job.file);
+      const count = src.getPageCount();
+      if (job.pages.some((p) => !Number.isInteger(p.index) || p.index < 0 || p.index >= count)) throw new ToolError('The page list does not match this PDF.', 'pdf_input');
+      const out = await PDFDocument.create();
+      const copies = await out.copyPages(src, job.pages.map((p) => p.index));
+      copies.forEach((page, i) => {
+        const extra = job.pages[i].rotate;
+        if (extra) {
+          const base = Math.round(page.getRotation().angle / 90) * 90; // a file may carry an odd angle; pdf-lib only accepts quarter turns
+          page.setRotation(degrees((((base + extra) % 360) + 360) % 360));
+        }
+        out.addPage(page);
       });
       return { files: [await save(out)] };
     }
