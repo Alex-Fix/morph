@@ -26,7 +26,7 @@ jobs:
             context: server
             file: server/Dockerfile
           - name: morph-web
-            context: web
+            context: .  # repository root: the web image copies deploy/ scripts
             file: web/Dockerfile
     steps:
       - uses: actions/checkout@v4

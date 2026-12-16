@@ -1,0 +1,9 @@
+.git/
+**/node_modules/
+**/dist/
+**/.angular/
+web/public/models/
+web/public/ocr-lang/
+**/.env*
+server/
+docs/

@@ -22,7 +22,7 @@ Settings are environment variables (double underscore for nested keys; the full 
 Builds the Angular app (`npm run build`, which also writes the per-tool pages, sitemap, CSP and offline manifest) and serves it with `nginxinc/nginx-unprivileged` on `8080`. Security headers, cache rules (immutable for hashed files and versioned engine folders, `no-cache` for the service worker, pages and manifest), real 404s and the `/api/` proxy are in `web/docker/default.conf.template`.
 
 ```
-docker build -t morph-web --build-arg SITE_URL=https://morph.example --build-arg VERSION=1.0.0 -f web/Dockerfile web
+docker build -t morph-web --build-arg SITE_URL=https://morph.example --build-arg VERSION=1.0.0 -f web/Dockerfile .
 ```
 
 `SITE_URL` is required and is baked into canonical links, the sitemap and the social cards, so build one image per public address.
@@ -33,12 +33,7 @@ docker build -t morph-web --build-arg SITE_URL=https://morph.example --build-arg
 | `HSTS_VALUE` | empty (no header) | Set to `max-age=31536000` once the whole domain works over https. |
 | `REAL_IP_FROM`, `REAL_IP_HEADER` | `127.0.0.1`, `X-Forwarded-For` | Address (or network) of the proxy in front of this container and the header it fills in. One address or network only, never `0.0.0.0/0` (visitors could then fake their address); neither may be empty. Set both when an ingress or tunnel sits in front, otherwise rate limiting sees one visitor. For Cloudflare use `CF-Connecting-IP`. |
 
-Optional volumes (without them the pages say the data is not installed on this server and everything else works):
-
-| Mount at | Content |
-| --- | --- |
-| `/usr/share/nginx/models` | speech models, written by `deploy/fetch-models.sh <dir>` |
-| `/usr/share/nginx/ocr-lang` | OCR language data, written by `deploy/fetch-ocr-data.sh <dir>` |
+Everything is inside the image, nothing is fetched at runtime: the libraries and engines (ffmpeg, speech runtime, jq, OCR engine, PDF fonts) come from the build, and the speech models (about 120 MB) and OCR language data (about 12 MB) are downloaded during `docker build` by `deploy/fetch-models.sh` and `deploy/fetch-ocr-data.sh` from their pinned revisions and checked against `deploy/models.sha256` and `deploy/ocr-data.sha256`. They sit in their own build stage, so Docker reuses that layer until a script or hash list changes. The build therefore needs internet access (huggingface.co and raw.githubusercontent.com), the only place that does. The image is about 400 MB uncompressed. They are served at `/models/` and `/ocr-lang/` (immutable, no gzip).
 
 Other endpoints: `GET /healthz` (`ok`, for probes, not logged) and `GET /version.txt` (the `VERSION` build argument, never cached). The container is read-only-rootfs friendly when `/tmp`, `/var/cache/nginx`, `/etc/nginx/conf.d` and `/var/run` are writable (for example `emptyDir` or tmpfs): the start script writes the config from the template into `conf.d`.
 

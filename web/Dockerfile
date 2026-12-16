@@ -1,18 +1,25 @@
 # Morph web app: the Angular build served by nginx (unprivileged, port 8080), with /api proxied to the API.
 #
-#   docker build -t morph-web --build-arg SITE_URL=https://morph.example -f web/Dockerfile web
+#   docker build -t morph-web --build-arg SITE_URL=https://morph.example -f web/Dockerfile .
 #   docker run --rm -p 8080:8080 -e API_UPSTREAM=api:8080 morph-web
 #
-# The build context is the web/ folder. SITE_URL is the public address (it ends up in canonical links, the sitemap and
+# The build context is the repository root (the model and language-data scripts live in deploy/). SITE_URL is the public address (it ends up in canonical links, the sitemap and
 # the social cards), so build one image per site. Runtime settings are environment variables, see web/docker/README.md.
 FROM node:22-alpine AS build
 ARG SITE_URL
 WORKDIR /app
-COPY package.json package-lock.json ./
+COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY . .
+COPY web/ .
 # Fails when SITE_URL is missing: a build without it would publish pages that point at the wrong address.
 RUN test -n "$SITE_URL" && SITE_URL="$SITE_URL" npm run build
+
+# The speech models and the OCR language data are downloaded here, once per build, from the pinned revisions and checked
+# against deploy/models.sha256 and deploy/ocr-data.sha256. The result is part of the image: nothing is fetched at runtime.
+FROM alpine:3.22 AS data
+RUN apk add --no-cache bash curl coreutils gzip
+COPY deploy/fetch-models.sh deploy/fetch-ocr-data.sh deploy/models.sha256 deploy/ocr-data.sha256 /deploy/
+RUN /deploy/fetch-models.sh /data/models && /deploy/fetch-ocr-data.sh /data/ocr-lang
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine AS final
 ARG VERSION=dev
@@ -22,12 +29,14 @@ LABEL org.opencontainers.image.title="morph-web" \
       org.opencontainers.image.version="$VERSION"
 USER root
 RUN rm -f /etc/nginx/conf.d/default.conf /usr/share/nginx/html/* \
- && mkdir -p /etc/nginx/morph /usr/share/nginx/models /usr/share/nginx/ocr-lang \
- && chown -R 101:0 /etc/nginx/morph /usr/share/nginx/models /usr/share/nginx/ocr-lang
+ && mkdir -p /etc/nginx/morph \
+ && chown -R 101:0 /etc/nginx/morph
 COPY --from=build /app/dist/web/browser/ /usr/share/nginx/html/
+COPY --from=data /data/models/ /usr/share/nginx/models/
+COPY --from=data /data/ocr-lang/ /usr/share/nginx/ocr-lang/
 COPY --from=build /app/dist/web/security-headers.conf /etc/nginx/morph/security-headers.conf
-COPY docker/hsts.conf /etc/nginx/morph/hsts.conf
-COPY docker/default.conf.template /etc/nginx/templates/default.conf.template
+COPY web/docker/hsts.conf /etc/nginx/morph/hsts.conf
+COPY web/docker/default.conf.template /etc/nginx/templates/default.conf.template
 # Lets a deployment check which build is running: GET /version.txt
 RUN printf '%s\n' "$VERSION" > /usr/share/nginx/html/version.txt
 # API_UPSTREAM: host:port of the API (a Docker service name works; in Kubernetes use the full name, for example api.<namespace>.svc.cluster.local:8080, because nginx does not apply search domains; it is looked up again every 10 seconds).
