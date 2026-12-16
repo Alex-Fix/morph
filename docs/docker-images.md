@@ -43,6 +43,8 @@ The API must be told which proxies to trust to see real addresses: `ForwardedHea
 
 `.github/workflows/images.yml` builds both images on every pull request that touches them (no push), and on a `v*` tag builds for `linux/amd64` (set the repository variable `IMAGE_PLATFORMS`, for example `linux/amd64,linux/arm64`, to add more; arm64 builds under emulation and the AOT step is slow) and pushes to `ghcr.io/alex-fix/` with the tags `<version>`, `<major>.<minor>` and `latest` (not for tags with a `-`, such as `v2.0.0-rc1`), using the repository's `GITHUB_TOKEN` (no other secret). `SITE_URL` for the published web image comes from the repository variable `SITE_URL`; a tag build fails when it is not set (pull requests use a placeholder).
 
+The web image runs `apk upgrade` while it is built, so OS security fixes released after the base image are included (a Trivy scan of the 0.1.0 image found 71 HIGH/CRITICAL findings in Alpine packages, all with fixes available; after the upgrade: 0). Rebuild and republish the images (new tag) regularly, because the fixes only arrive when you build. The API image (chiseled Ubuntu) scanned clean.
+
 ## Local smoke test
 
 ```
