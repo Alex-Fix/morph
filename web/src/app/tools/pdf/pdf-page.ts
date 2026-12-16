@@ -5,6 +5,7 @@ import { PdfToolService } from './pdf-tool.service';
 import { parseRanges } from './page-ranges';
 import { Rotation, formatBytes, outputName } from './pdf-job';
 import { CompressLevel } from './pdf-compress';
+import { RedactPanel, RedactRequest } from './redact-panel';
 import { SignPanel, SignRequest } from './sign-panel';
 import { PageItem, initialPlan, isChanged, keptPages, moveItem, rotateItem, toggleRemoved } from './page-plan';
 import { I18n } from '../../core/i18n/i18n.service';
@@ -12,7 +13,7 @@ import { FileHandoff } from '../../core/files/file-handoff';
 import { buildZip, ZipError } from '../batch/zip';
 import { ImageFormat, MAX_PAGES_PER_RUN, PageText, TEXT_FILE_NAME, ZIP_FILE_NAME, formatDocumentText, hasAnyText, imageName } from './pdf-text';
 
-type Mode = 'merge' | 'split' | 'organize' | 'arrange' | 'compress' | 'sign' | 'text';
+type Mode = 'merge' | 'split' | 'organize' | 'arrange' | 'compress' | 'sign' | 'redact' | 'text';
 
 interface Entry {
   key: number;
@@ -37,7 +38,7 @@ interface PageImageView {
 @Component({
   selector: 'app-pdf-page',
   providers: [PdfToolService],
-  imports: [SignPanel],
+  imports: [SignPanel, RedactPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pdf-page.html',
   styleUrl: './pdf-page.scss',
@@ -372,6 +373,15 @@ export class PdfPage {
     await this.run(async (signal) => {
       const out = await this.tool.sign(src.file, req.png, req.placements, { signal });
       return out.files.map((f, i, a) => ({ f, name: outputName('sign', i, a.length) }));
+    });
+  }
+
+  protected async redact(req: RedactRequest) {
+    const src = this.splitSource();
+    if (!src || this.busy()) return;
+    await this.run(async (signal) => {
+      const out = await this.tool.redact(src.file, req.boxes, { signal });
+      return out.files.map((f, i, a) => ({ f, name: outputName('redact', i, a.length) }));
     });
   }
 

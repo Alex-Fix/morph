@@ -10,6 +10,7 @@
     <button type="button" role="radio" [attr.aria-checked]="mode() === 'arrange'" [class.on]="mode() === 'arrange'" (click)="setMode('arrange')">{{ i18n.t('Arrange') }}</button>
     <button type="button" role="radio" [attr.aria-checked]="mode() === 'compress'" [class.on]="mode() === 'compress'" (click)="setMode('compress')">{{ i18n.t('Compress') }}</button>
     <button type="button" role="radio" [attr.aria-checked]="mode() === 'sign'" [class.on]="mode() === 'sign'" (click)="setMode('sign')">{{ i18n.t('Sign') }}</button>
+    <button type="button" role="radio" [attr.aria-checked]="mode() === 'redact'" [class.on]="mode() === 'redact'" (click)="setMode('redact')">{{ i18n.t('Redact') }}</button>
     <button type="button" role="radio" [attr.aria-checked]="mode() === 'text'" [class.on]="mode() === 'text'" (click)="setMode('text')">{{ i18n.t('Text & images') }}</button>
   </div>
 </header>
@@ -49,7 +50,9 @@
       <span class="meta num">{{ pagesLabel(s.pages) }} · {{ bytes(s.file.size) }}</span>
       <button type="button" class="btn" [disabled]="busy()" (click)="clearSplit()">{{ i18n.t('Choose another') }}</button>
     </section>
-    @if (mode() === 'sign') {
+    @if (mode() === 'redact') {
+      <app-redact-panel [file]="s.file" [pageCount]="s.pages" [busy]="busy()" (apply)="redact($event)" />
+    } @else if (mode() === 'sign') {
       <app-sign-panel [file]="s.file" [pageCount]="s.pages" [busy]="busy()" (apply)="sign($event)" />
     } @else if (mode() === 'compress') {
       <section class="controls" [attr.aria-label]="i18n.t('Compression settings')">
