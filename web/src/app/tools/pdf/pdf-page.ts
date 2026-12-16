@@ -4,13 +4,14 @@ import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { PdfToolService } from './pdf-tool.service';
 import { parseRanges } from './page-ranges';
 import { Rotation, formatBytes, outputName } from './pdf-job';
+import { CompressLevel } from './pdf-compress';
 import { PageItem, initialPlan, isChanged, keptPages, moveItem, rotateItem, toggleRemoved } from './page-plan';
 import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
 import { buildZip, ZipError } from '../batch/zip';
 import { ImageFormat, MAX_PAGES_PER_RUN, PageText, TEXT_FILE_NAME, ZIP_FILE_NAME, formatDocumentText, hasAnyText, imageName } from './pdf-text';
 
-type Mode = 'merge' | 'split' | 'organize' | 'arrange' | 'text';
+type Mode = 'merge' | 'split' | 'organize' | 'arrange' | 'compress' | 'text';
 
 interface Entry {
   key: number;
@@ -109,6 +110,19 @@ export class PdfPage {
   protected readonly canSplit = computed(() => this.parsed()?.ok === true && !this.busy());
 
   private abort?: AbortController;
+
+  // Compress
+  protected readonly level = signal<CompressLevel>('balanced');
+  protected readonly levels: readonly { id: CompressLevel; label: string; hint: string }[] = [
+    { id: 'light', label: 'Gentle', hint: 'Best quality. Pictures up to 2400 px.' },
+    { id: 'balanced', label: 'Balanced', hint: 'Good for screens and e-mail. Pictures up to 1600 px.' },
+    { id: 'strong', label: 'Strong', hint: 'Smallest file. Pictures up to 1100 px, lower quality.' },
+  ];
+  protected readonly compressInfo = signal<{ images: number; recoded: number; before: number; after: number } | null>(null);
+  protected readonly saved = computed(() => {
+    const c = this.compressInfo();
+    return c && c.before > 0 ? Math.round((1 - c.after / c.before) * 100) : 0;
+  });
 
   // Arrange: a card per page with a preview, in the order they will be saved.
   protected readonly plan = signal<PageItem[]>([]);
@@ -334,6 +348,22 @@ export class PdfPage {
     });
   }
 
+  protected setLevel(l: CompressLevel) {
+    this.level.set(l);
+    this.clearDownloads();
+  }
+
+  protected async compress() {
+    const src = this.splitSource();
+    if (!src || this.busy()) return;
+    await this.run(async (signal) => {
+      const out = await this.tool.compress(src.file, this.level(), { signal });
+      const info = out.compress;
+      if (info) this.compressInfo.set({ images: info.images, recoded: info.recoded, before: info.inputBytes, after: out.files[0].bytes.byteLength });
+      return out.files.map((f, i, a) => ({ f, name: outputName('compress', i, a.length) }));
+    });
+  }
+
   protected async merge() {
     if (!this.canMerge()) return;
     await this.run(async (signal) => {
@@ -409,6 +439,7 @@ export class PdfPage {
     this.truncated.set(false);
     this.progress.set(null);
     this.copied.set(false);
+    this.compressInfo.set(null);
   }
 
   protected setFormat(f: ImageFormat) {

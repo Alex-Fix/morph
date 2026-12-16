@@ -2,6 +2,7 @@ import { EncryptedPDFError, PDFDocument, degrees } from 'pdf-lib';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { indicesOf } from './page-ranges';
 import { PdfJob, PdfOutput } from './pdf-job';
+import { Recode, compressImages } from './pdf-compress';
 
 async function open(blob: Blob): Promise<PDFDocument> {
   try {
@@ -24,7 +25,7 @@ async function save(doc: PDFDocument): Promise<PdfOutput['files'][number]> {
   return { bytes, pages: doc.getPageCount() };
 }
 
-export async function runPdf(job: PdfJob, progress: (f: number) => void = () => undefined): Promise<PdfOutput> {
+export async function runPdf(job: PdfJob, progress: (f: number) => void = () => undefined, recode?: Recode): Promise<PdfOutput> {
   switch (job.op) {
     case 'inspect': {
       const doc = await open(job.file);
@@ -69,6 +70,20 @@ export async function runPdf(job: PdfJob, progress: (f: number) => void = () => 
         out.addPage(page);
       });
       return { files: [await save(out)] };
+    }
+    case 'compress': {
+      if (!recode) throw new ToolError('This browser cannot shrink pictures in a PDF. Try a current Chrome, Edge or Firefox.', 'pdf_unsupported');
+      const src = await open(job.file);
+      progress(0.02);
+      const stats = await compressImages(src, job.level, recode, (f) => progress(0.02 + f * 0.9));
+      const file = stats.recoded > 0 ? await save(src) : null;
+      progress(1);
+      // Nothing smaller came out (no large photos, or no gain): hand back the original file untouched, never a bigger one.
+      if (!file || file.bytes.byteLength >= job.file.size) {
+        const bytes = new Uint8Array(await job.file.arrayBuffer());
+        return { files: [{ bytes, pages: src.getPageCount() }], compress: { images: stats.images, recoded: 0, inputBytes: job.file.size } };
+      }
+      return { files: [file], compress: { ...stats, inputBytes: job.file.size } };
     }
     case 'split': {
       const src = await open(job.file);
