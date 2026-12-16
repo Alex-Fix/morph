@@ -143,7 +143,7 @@ Do not run `npm ci` while `ng serve` is running: it deletes `node_modules` under
 | --- | --- | --- |
 | `ConnectionStrings:Morph` | local Postgres | set explicitly outside development |
 | `Cors:Origins` | `http://localhost:4200` | set to the app origin in production |
-| `RateLimit:PermitsPerMinute` | 30 per IP | |
+| `RateLimit:PermitsPerMinute` | 30 per IP (per /64 for IPv6) | |
 | `Retention:Months` | 13 | stats older than this (by the time the server received them) are deleted; `0` keeps everything |
 | `Retention:IntervalHours` | 24 | how often the cleanup runs; it also runs about a minute after start-up. If you change the retention period, update the sentence on the Privacy page (`web/src/app/pages/privacy/privacy-page.html`) too |
 | `ForwardedHeaders:Enabled` + `KnownProxies` | off | behind a reverse proxy both are required, or the API refuses to start |

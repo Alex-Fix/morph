@@ -40,7 +40,7 @@ builder.Services.AddRateLimiter(o =>
             _ => new FixedWindowRateLimiterOptions { PermitLimit = feedbackPermits, Window = TimeSpan.FromHours(1), QueueLimit = 0 }));
     o.AddPolicy(IngestEndpoint.RateLimitPolicy, http =>
         RateLimitPartition.GetSlidingWindowLimiter(
-            http.Connection.RemoteIpAddress ?? IPAddress.None,
+            FeedbackEndpoint.PartitionKey(http.Connection.RemoteIpAddress),
             _ => new SlidingWindowRateLimiterOptions
             {
                 PermitLimit = permits,
