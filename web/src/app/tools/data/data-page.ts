@@ -1,3 +1,4 @@
+import { FullscreenToggle } from '../../shared/fullscreen';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Handoff } from '../../core/handoff/handoff';
@@ -19,7 +20,7 @@ const PREFIXED: readonly { re: RegExp; key: string }[] = [
 
 @Component({
   selector: 'app-data-page',
-  imports: [FormsModule],
+  imports: [FullscreenToggle, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './data-page.html',
   styleUrl: './data-page.scss',

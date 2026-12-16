@@ -11,9 +11,9 @@
 
 @if (mode() === 'diff') {
   <div class="panes">
-    <section [attr.aria-label]="i18n.t('Left JSON')"><div class="pane-head"><span>{{ i18n.t('Before') }}</span></div>
+    <section [attr.aria-label]="i18n.t('Left JSON')"><div class="pane-head"><span>{{ i18n.t('Before') }}</span><app-fullscreen /></div>
       <textarea [attr.aria-label]="i18n.t('Left JSON')" spellcheck="false" autocapitalize="off" [ngModel]="left()" (ngModelChange)="left.set($event)"></textarea></section>
-    <section [attr.aria-label]="i18n.t('Right JSON')"><div class="pane-head"><span>{{ i18n.t('After') }}</span></div>
+    <section [attr.aria-label]="i18n.t('Right JSON')"><div class="pane-head"><span>{{ i18n.t('After') }}</span><app-fullscreen /></div>
       <textarea [attr.aria-label]="i18n.t('Right JSON')" spellcheck="false" autocapitalize="off" [ngModel]="right()" (ngModelChange)="right.set($event)"></textarea></section>
   </div>
   <section [attr.aria-label]="i18n.t('Differences')">
@@ -51,9 +51,9 @@
       <button type="button" [attr.aria-pressed]="indent() === 'tab'" (click)="indent.set('tab')">{{ i18n.t('Tab') }}</button>
     </div>
   </div>
-  <section [attr.aria-label]="i18n.t('Input')"><div class="pane-head"><span>{{ mode().toUpperCase() }}</span></div>
+  <section [attr.aria-label]="i18n.t('Input')"><div class="pane-head"><span>{{ mode().toUpperCase() }}</span><app-fullscreen /></div>
     <textarea [attr.aria-label]="i18n.t('{lang} input', { lang: mode().toUpperCase() })" spellcheck="false" autocapitalize="off" [ngModel]="current()" (ngModelChange)="setCode($event)"></textarea></section>
-  <section [attr.aria-label]="i18n.t('Result')"><div class="pane-head"><span>{{ i18n.t('Formatted') }}@if (out().busy) { · {{ i18n.t('working…') }} }</span>
+  <section [attr.aria-label]="i18n.t('Result')"><div class="pane-head"><span>{{ i18n.t('Formatted') }}@if (out().busy) { · {{ i18n.t('working…') }} }</span><app-fullscreen />
     <button type="button" class="btn" [disabled]="!out().text" (click)="copy()">{{ i18n.t(copied() ? 'Copied' : 'Copy') }}</button></div>
     @if (out().error; as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> } @else { <pre>{{ out().text }}</pre> }
   </section>

@@ -14,7 +14,7 @@
   </div>
   <div class="panes">
     <section aria-label="Markdown">
-      <div class="pane-head"><span>Markdown</span>
+      <div class="pane-head"><span>Markdown</span><app-fullscreen />
         <button type="button" class="btn small" (click)="mdFile.click()">{{ i18n.t('Open file') }}</button>
         <input #mdFile type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" (change)="openFile($event, 'md')" hidden />
       </div>
@@ -38,7 +38,7 @@
 } @else {
   <div class="panes">
     <section [attr.aria-label]="i18n.t('HTML input')">
-      <div class="pane-head"><span>HTML</span>
+      <div class="pane-head"><span>HTML</span><app-fullscreen />
         <button type="button" class="btn small" (click)="htmlFile.click()">{{ i18n.t('Open file') }}</button>
         <input #htmlFile type="file" accept=".html,.htm,text/html" (change)="openFile($event, 'html')" hidden />
       </div>
@@ -46,7 +46,7 @@
       <p class="hint">{{ i18n.t('Up to {n} characters. Scripts and styles are ignored.', { n: maxHtml.toLocaleString('en') }) }}</p>
     </section>
     <section [attr.aria-label]="i18n.t('Markdown result')">
-      <div class="pane-head"><span>Markdown</span>
+      <div class="pane-head"><span>Markdown</span><app-fullscreen />
         <label class="field inline">{{ i18n.t('List marker') }}
           <select [ngModel]="bullet()" (ngModelChange)="setBullet($event)" name="bullet"><option value="-">-</option><option value="*">*</option><option value="+">+</option></select>
         </label>

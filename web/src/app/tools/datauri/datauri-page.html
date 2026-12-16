@@ -30,6 +30,7 @@
         <div class="segmented" role="group" [attr.aria-label]="i18n.t('Write it as')">
           @for (k of snippets; track k) { <button type="button" [attr.aria-pressed]="kind() === k" (click)="kind.set(k)">{{ i18n.t(snippetName(k)) }}</button> }
         </div>
+        <app-fullscreen />
         <span class="actions"><button type="button" class="btn" (click)="copy()">{{ i18n.t(copied() ? 'Copied' : 'Copy') }}</button></span>
       </div>
       @if (f.mime === 'image/svg+xml') {
@@ -41,7 +42,7 @@
   }
 } @else {
   <section [attr.aria-label]="i18n.t('Input')">
-    <div class="pane-head"><span>{{ i18n.t('Data URI or Base64 text') }}</span></div>
+    <div class="pane-head"><span>{{ i18n.t('Data URI or Base64 text') }}</span><app-fullscreen /></div>
     <textarea [attr.aria-label]="i18n.t('Data URI or Base64 text')" spellcheck="false" autocapitalize="off" autocomplete="off" [placeholder]="'data:image/png;base64,iVBORw0KGgo…'" [ngModel]="input()" (ngModelChange)="setInput($event)"></textarea>
   </section>
   <section [attr.aria-label]="i18n.t('Result')">

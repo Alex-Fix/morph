@@ -52,14 +52,14 @@
 </div>
 
 <section [attr.aria-label]="i18n.t('Input')">
-  <div class="pane-head"><span>{{ label[from()] }}</span>
+  <div class="pane-head"><span>{{ label[from()] }}</span><app-fullscreen />
     @if (canDetect()) { <button type="button" class="btn" (click)="detect()">{{ i18n.t('Detect format') }}</button> }
   </div>
   <textarea [attr.aria-label]="i18n.t('{format} input', { format: label[from()] })" spellcheck="false" autocapitalize="off" [ngModel]="input()" (ngModelChange)="onInput($event)"></textarea>
 </section>
 
 <section [attr.aria-label]="i18n.t('Result')">
-  <div class="pane-head"><span>{{ label[to()] }}</span>
+  <div class="pane-head"><span>{{ label[to()] }}</span><app-fullscreen />
     <span class="actions">
       <button type="button" class="btn" [disabled]="!result().text" (click)="copy()">{{ i18n.t(copied() ? 'Copied' : 'Copy') }}</button>
       <button type="button" class="btn primary" [disabled]="!result().text" (click)="save()">{{ i18n.t('Save file') }}</button>

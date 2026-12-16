@@ -1,3 +1,4 @@
+import { FullscreenToggle } from '../../shared/fullscreen';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { copyText } from '../../core/platform/clipboard';
@@ -9,7 +10,7 @@ import { convert, Direction, EncodeError, Kind } from './encode';
 
 @Component({
   selector: 'app-encode-page',
-  imports: [FormsModule, SendTo],
+  imports: [FullscreenToggle, FormsModule, SendTo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './encode-page.html',
   styleUrl: '../../shared/tool-page.scss',

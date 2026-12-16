@@ -50,4 +50,7 @@ export const dict: Dict = {
   'Pick Light, Dark or another look here (on a phone, open the Menu first). It is remembered on this device only.': 'Виберіть тут світлу, темну чи іншу тему (на телефоні спершу відкрийте «Меню»). Вибір запам’ятовується лише на цьому пристрої.',
   'Tell us what is missing': 'Скажіть, чого бракує',
   'Found a bug or want a new tool? The feedback page sends it straight to us (on a phone, it is in the Menu).': 'Знайшли помилку або хочете новий інструмент? Сторінка відгуків надсилає це просто нам (на телефоні вона в «Меню»).',
+  'Full screen': 'На весь екран',
+  'Exit full screen': 'Вийти з повноекранного режиму',
+  'Exit full screen (Esc)': 'Вийти з повноекранного режиму (Esc)',
 };

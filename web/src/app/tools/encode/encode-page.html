@@ -14,12 +14,12 @@
 </header>
 
 <section [attr.aria-label]="i18n.t('Input')">
-  <div class="pane-head"><span>{{ i18n.t('Input') }}</span></div>
+  <div class="pane-head"><span>{{ i18n.t('Input') }}</span><app-fullscreen /></div>
   <textarea [attr.aria-label]="i18n.t('Input text')" spellcheck="false" autocapitalize="off" [ngModel]="input()" (ngModelChange)="input.set($event)"></textarea>
 </section>
 
 <section [attr.aria-label]="i18n.t('Result')">
-  <div class="pane-head"><span>{{ i18n.t('Result') }}</span>
+  <div class="pane-head"><span>{{ i18n.t('Result') }}</span><app-fullscreen />
     <span class="controls">
       <app-send-to from="encode" [text]="result().error ? '' : result().text" />
       <button type="button" class="btn" [disabled]="!!result().error || !result().text" (click)="swap()">{{ i18n.t('Use as input') }}</button>

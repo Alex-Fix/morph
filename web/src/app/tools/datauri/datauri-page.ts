@@ -1,3 +1,4 @@
+import { FullscreenToggle } from '../../shared/fullscreen';
 import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FileHandoff } from '../../core/files/file-handoff';
@@ -16,7 +17,7 @@ const SNIPPET_NAMES: Record<Snippet, string> = { uri: 'Data URI', html: 'HTML <i
  */
 @Component({
   selector: 'app-datauri-page',
-  imports: [FormsModule],
+  imports: [FullscreenToggle, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './datauri-page.html',
   styleUrl: './datauri-page.scss',

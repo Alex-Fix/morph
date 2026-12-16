@@ -1,3 +1,4 @@
+import { FullscreenToggle } from '../../shared/fullscreen';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Handoff } from '../../core/handoff/handoff';
@@ -28,7 +29,7 @@ const IDLE: Outcome = { text: '', count: null, note: '', warnings: '', error: nu
 
 @Component({
   selector: 'app-query-page',
-  imports: [FormsModule, SendTo],
+  imports: [FullscreenToggle, FormsModule, SendTo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './query-page.html',
   styleUrl: './query-page.scss',

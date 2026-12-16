@@ -1,3 +1,4 @@
+import { FullscreenToggle } from '../../shared/fullscreen';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { copyText } from '../../core/platform/clipboard';
@@ -23,7 +24,7 @@ const dataUrl = (svg: string) => 'data:image/svg+xml;charset=utf-8,' + encodeURI
 
 @Component({
   selector: 'app-svg-page',
-  imports: [FormsModule],
+  imports: [FullscreenToggle, FormsModule],
   providers: [SvgToolService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './svg-page.html',

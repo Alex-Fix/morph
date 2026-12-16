@@ -1,3 +1,4 @@
+import { FullscreenToggle } from '../../shared/fullscreen';
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { I18n } from '../../core/i18n/i18n.service';
@@ -17,7 +18,7 @@ const SAMPLES: Record<Language, string> = {
 
 @Component({
   selector: 'app-format-page',
-  imports: [FormsModule],
+  imports: [FullscreenToggle, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './format-page.html',
   styleUrl: './format-page.scss',

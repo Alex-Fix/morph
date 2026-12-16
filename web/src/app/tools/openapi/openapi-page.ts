@@ -1,3 +1,4 @@
+import { FullscreenToggle } from '../../shared/fullscreen';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -15,7 +16,7 @@ const METHOD_ORDER = METHODS;
  */
 @Component({
   selector: 'app-openapi-page',
-  imports: [FormsModule, NgTemplateOutlet],
+  imports: [FullscreenToggle, FormsModule, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './openapi-page.html',
   styleUrls: ['../../shared/tool-page.scss', './openapi-page.scss'],
