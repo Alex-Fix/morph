@@ -85,6 +85,31 @@ The folder name ends with the first 7 characters of the pinned Hugging Face revi
 - `/feedback`: bug / feature form; messages go to the `feedback` table (see the API config below).
 - `/privacy`: what is and is not sent, and the statistics switch.
 
+## How it is built (Claude Code agents and skills)
+
+Morph is developed with [Claude Code](https://claude.com/claude-code). The project-specific helpers live in `.claude/` and are part of this repository.
+
+**Agents** (`.claude/agents/`):
+
+| Agent | Role |
+| --- | --- |
+| `team-lead` | breaks a feature into small tasks, hands them to the other agents and checks the result against `docs/design` |
+| `developer` | implements one task in the Angular app (`web/`) or the .NET API (`server/`), following clean architecture with vertical slices |
+| `tester` | writes and runs tests (unit, component, API integration, offline and stats-privacy checks) and drives the app in a real browser with Playwright |
+
+Two more agents come from the developer's own Claude Code setup rather than this repo and are used on every non-trivial change: `code-reviewer` (reads the diff for correctness and security bugs before a pull request) and general-purpose subagents (for example the machine-assisted translations into the eight other languages, which still need a native speaker's review).
+
+**Skills** (`.claude/skills/`), loaded when the work touches that area:
+
+| Skill | Covers |
+| --- | --- |
+| `angular-conventions` | tool slices, workers behind a typed runner, signals and OnPush, PWA and service-worker config |
+| `dotnet-conventions` | API endpoints, validation, repositories, rate limiting and tests |
+| `ux-ui-review` | layout, states, touch targets, contrast, themes, motion and copy of every page |
+| `seo-discoverability` | metadata, sitemap, llms.txt, structured data and per-tool pages |
+| `security-privacy-review` | checklist for stats, API, file handling, service worker, dependencies and deploy config |
+| `icon-design` | the logo, app icon, favicon and social image |
+
 ## Repository layout
 
 ```
