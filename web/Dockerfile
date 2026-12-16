@@ -28,7 +28,9 @@ LABEL org.opencontainers.image.title="morph-web" \
       org.opencontainers.image.source="https://github.com/Alex-Fix/morph" \
       org.opencontainers.image.version="$VERSION"
 USER root
-RUN rm -f /etc/nginx/conf.d/default.conf /usr/share/nginx/html/* \
+# Pull the security fixes that were released after the base image was built.
+RUN apk upgrade --no-cache \
+ && rm -f /etc/nginx/conf.d/default.conf /usr/share/nginx/html/* \
  && mkdir -p /etc/nginx/morph \
  && chown -R 101:0 /etc/nginx/morph
 COPY --from=build /app/dist/web/browser/ /usr/share/nginx/html/
