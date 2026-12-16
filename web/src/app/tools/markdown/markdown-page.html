@@ -9,7 +9,7 @@
 @if (mode() === 'write') {
   <div class="toolbar" role="toolbar" [attr.aria-label]="i18n.t('Formatting')">
     @for (t of tools; track t.id) {
-      <button type="button" class="tb" [attr.aria-label]="t.aria ? i18n.t(t.aria) : null" [attr.title]="i18n.t(t.title)" (click)="act(t.id)">{{ i18n.t(t.text) }}</button>
+      <button type="button" class="tb" [attr.aria-label]="t.aria ? i18n.t(t.aria) : null" [attr.title]="tip(t)" (click)="act(t.id)">{{ i18n.t(t.text) }}</button>
     }
   </div>
   <div class="panes">

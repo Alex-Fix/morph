@@ -1,22 +1,40 @@
 <header>
   <h1>{{ i18n.t('Keyboard shortcuts') }}</h1>
   <p>{{ i18n.t('Each page may add more shortcuts for its own fields. They are listed here.') }} {{ i18n.t('On a Mac use ⌘ instead of Ctrl.') }}</p>
+  <p>{{ i18n.t('Shortcuts with a Change button can be set to other keys. Your choice stays in this browser only.') }}</p>
 </header>
 
 @for (g of groups; track g.title) {
   <section class="card" [attr.aria-labelledby]="'g-' + $index">
     <h2 [id]="'g-' + $index">{{ i18n.t(g.title) }}</h2>
     <table>
-      <thead><tr><th scope="col">{{ i18n.t('Shortcut') }}</th><th scope="col">{{ i18n.t('What it does') }}</th></tr></thead>
+      <thead><tr><th scope="col">{{ i18n.t('Shortcut') }}</th><th scope="col">{{ i18n.t('What it does') }}</th><th scope="col"><span class="vh">{{ i18n.t('Change') }}</span></th></tr></thead>
       <tbody>
         @for (r of g.rows; track r.what) {
           <tr>
-            <td>@for (k of r.keys; track k; let last = $last) { <kbd>{{ show(k) }}</kbd>@if (!last) { <span class="or"> / </span> } }</td>
+            <td>@for (k of keysOf(r); track k; let last = $last) { <kbd>{{ show(k) }}</kbd>@if (!last) { <span class="or"> / </span> } }</td>
             <td>{{ i18n.t(r.what) }}</td>
+            <td class="act">
+              @if (r.id; as id) {
+                @if (capturing() === id) {
+                  <button type="button" class="btn cap" [attr.aria-label]="i18n.t('Press the new keys… (Esc cancels)') + ': ' + i18n.t(r.what)" (keydown)="onCapture($event, id)" (blur)="stopCapture(id)" (click)="startCapture(id)">{{ i18n.t('Press the new keys… (Esc cancels)') }}</button>
+                } @else {
+                  <button type="button" class="btn" [attr.aria-label]="i18n.t('Change the shortcut: {what}', { what: i18n.t(r.what) })" [id]="'chg-' + id" (click)="startCapture(id)">{{ i18n.t('Change') }}</button>
+                }
+                @if (store.isChanged(id)) {
+                  <button type="button" class="btn" [attr.aria-label]="i18n.t('Reset the shortcut: {what}', { what: i18n.t(r.what) })" (click)="reset(id)">{{ i18n.t('Reset') }}</button>
+                }
+              }
+            </td>
           </tr>
         }
       </tbody>
     </table>
   </section>
 }
+<div class="reset-all">
+  <button type="button" class="btn" [disabled]="!store.changed()" (click)="resetAll()">{{ i18n.t('Reset all to the original keys') }}</button>
+</div>
+<p class="msg" role="status">{{ noteOf(false) }}</p>
+<p class="msg bad" role="alert">{{ noteOf(true) }}</p>
 <p class="back"><a routerLink="/">{{ i18n.t('All tools') }}</a></p>

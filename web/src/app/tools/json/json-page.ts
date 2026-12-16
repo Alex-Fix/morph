@@ -7,6 +7,11 @@ import { I18n } from '../../core/i18n/i18n.service';
 import { Handoff } from '../../core/handoff/handoff';
 import { JsonToolService } from './json-tool.service';
 import { JsonIndent, JsonMode } from './json-format';
+import { Flat, containerPaths, flattenTree, keyText } from './json-tree';
+
+/** Above this size the tree is not built: parsing and drawing it would freeze the page. */
+const MAX_TREE_CHARS = 2_000_000;
+const PAGE_ROWS = 1000;
 
 const SAMPLE = '{"project":"morph","version":"0.1.0","tools":["json","csv"],"offline":true,"limits":{"maxFileMb":200,"workers":1}}';
 
@@ -30,6 +35,41 @@ export class JsonPage {
   protected readonly error = signal<string | null>(null);
   protected readonly sizes = signal<{ inB: number; outB: number; ms: number } | null>(null);
   protected readonly copied = signal(false);
+
+  /** Whether the output is shown as text or as a tree whose nodes can be collapsed. */
+  protected readonly view = signal<'text' | 'tree'>('text');
+  /** Nodes the person has closed, by path. Kept while the text is edited. */
+  protected readonly collapsed = signal<ReadonlySet<string>>(new Set());
+  protected readonly rowLimit = signal(PAGE_ROWS);
+  private readonly parsedTree = computed<{ ok: true; value: unknown } | { ok: false; tooBig: boolean }>(() => {
+    if (this.view() !== 'tree' || !this.valid()) return { ok: false, tooBig: false };
+    const t = this.output();
+    if (t.length > MAX_TREE_CHARS) return { ok: false, tooBig: true };
+    try { return { ok: true, value: JSON.parse(t) }; } catch { return { ok: false, tooBig: false }; }
+  });
+  protected readonly tooBigForTree = computed(() => { const p = this.parsedTree(); return !p.ok && p.tooBig; });
+  protected readonly flat = computed<Flat>(() => {
+    const p = this.parsedTree();
+    return p.ok ? flattenTree(p.value, this.collapsed(), this.rowLimit()) : { rows: [], truncated: false };
+  });
+  protected readonly hasTree = computed(() => this.parsedTree().ok);
+
+  protected readonly keyText = keyText;
+  /** What a screen reader calls a node: its property name, its index or "root". */
+  protected nameOf(r: { key: string | null; index: number | null }): string {
+    return r.key !== null ? keyText(r.key) : r.index !== null ? '[' + r.index + ']' : this.i18n.t('root');
+  }
+
+  protected toggle(path: string): void {
+    this.collapsed.update((s) => { const n = new Set(s); if (!n.delete(path)) n.add(path); return n; });
+  }
+  protected expandAll(): void { this.collapsed.set(new Set()); this.rowLimit.set(PAGE_ROWS); }
+  protected collapseAll(): void {
+    const p = this.parsedTree();
+    if (p.ok) { this.collapsed.set(containerPaths(p.value)); this.rowLimit.set(PAGE_ROWS); }
+  }
+  protected showMore(): void { this.rowLimit.update((n) => n + PAGE_ROWS); }
+  protected setView(v: 'text' | 'tree'): void { this.view.set(v); this.rowLimit.set(PAGE_ROWS); }
   protected readonly valid = computed(() => this.error() === null);
   protected readonly errorText = computed(() => {
     const e = this.error() ?? '';
@@ -40,6 +80,8 @@ export class JsonPage {
   constructor() {
     const h = this.handoff.take('json');
     if (h) this.input.set(h.text);
+    // A new result starts from the first rows again.
+    effect(() => { this.output(); this.rowLimit.set(PAGE_ROWS); });
     effect(() => {
       const job = { text: this.input(), mode: this.mode(), indent: this.indent() };
       void this.process(job);

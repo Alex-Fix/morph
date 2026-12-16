@@ -12,8 +12,8 @@ textarea.src { min-height: 140px; max-height: 40vh; }
 .group h3 { margin: 12px 0 0; font-size: 16px; }
 .op { border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
 .op.dep { opacity: 0.75; }
-.op summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 14px; min-height: 44px; box-sizing: border-box; cursor: pointer; font-size: 14px; }
-.op summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 12px; }
+.op > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 14px; min-height: 44px; box-sizing: border-box; cursor: pointer; font-size: 14px; }
+.op > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 12px; }
 .path { font: 600 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
 .sum { overflow-wrap: anywhere; min-width: 0; color: var(--text-2); font-size: 13px; }
 .m { flex: none; min-width: 58px; text-align: center; padding: 2px 6px; border-radius: 6px; font: 700 11px var(--font); letter-spacing: 0.3px; color: #fff; background: #5b6770; }
@@ -39,3 +39,11 @@ textarea.src { min-height: 140px; max-height: 40vh; }
 .st.bad { color: var(--bad); }
 .btn.small { height: 26px; padding: 0 10px; font-size: 12px; }
 @media (hover: none) and (pointer: coarse) { .btn.small { height: 36px; } }
+
+.nd > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 6px; border-radius: 6px; }
+.nd > summary::-webkit-details-marker { display: none; }
+.nd > summary::before { content: '▾'; flex: none; width: 16px; color: var(--muted); }
+.nd:not([open]) > summary::before { content: '▸'; }
+.nd > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tree li > .row-line, .tree li > .desc { margin-left: 22px; } /* leaves line up with the names of folds, which start after the arrow */
+.tree li > .nd > .desc { margin-left: 22px; }

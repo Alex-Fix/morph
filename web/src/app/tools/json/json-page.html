@@ -25,12 +25,54 @@
   <section [attr.aria-label]="i18n.t('Output')">
     <div class="pane-head"><span>{{ i18n.t('Output') }}</span><app-fullscreen />
       <span class="actions">
+        <span class="segmented small" role="group" [attr.aria-label]="i18n.t('Output view')">
+          <button type="button" [attr.aria-pressed]="view() === 'text'" (click)="setView('text')">{{ i18n.t('Text') }}</button>
+          <button type="button" [attr.aria-pressed]="view() === 'tree'" (click)="setView('tree')">{{ i18n.t('Tree') }}</button>
+        </span>
+        @if (view() === 'tree' && hasTree()) {
+          <button type="button" class="btn" (click)="expandAll()">{{ i18n.t('Expand all') }}</button>
+          <button type="button" class="btn" (click)="collapseAll()">{{ i18n.t('Collapse all') }}</button>
+        }
         <app-send-to from="json" [text]="valid() ? output() : ''" />
         <button type="button" class="btn" (click)="copy()" [disabled]="!valid()">{{ copied() ? i18n.t('Copied') : i18n.t('Copy') }}</button>
         <button type="button" class="btn primary" (click)="save()" [disabled]="!valid()">{{ i18n.t('Save file') }}</button>
       </span>
     </div>
-    <pre [attr.aria-label]="i18n.t('Formatted JSON')" [class.dim]="!valid()">{{ valid() ? output() : i18n.t('The formatted result appears here once the JSON is valid.') }}</pre>
+    @if (view() === 'tree' && valid()) {
+      @if (tooBigForTree()) {
+        <pre class="dim" role="status">{{ i18n.t('This JSON is too large for the tree view. Switch to Text.') }}</pre>
+      } @else {
+        <div class="tree" role="group" tabindex="0" [attr.aria-label]="i18n.t('JSON tree')">
+          @for (r of flat().rows; track r.id) {
+            <div class="node" [style.padding-left.rem]="r.depth * 1.1">
+              @if (r.expandable) {
+                <button type="button" class="tg" [attr.aria-expanded]="!r.collapsed"
+                  [attr.aria-label]="nameOf(r)"
+                  (click)="toggle(r.path)">{{ r.collapsed ? '▸' : '▾' }}</button>
+              } @else { <span class="tg gap"></span> }
+              @if (r.close) {
+                <span class="p">{{ r.close }}{{ r.comma ? ',' : '' }}</span>
+              } @else {
+                @if (r.key !== null) { <span class="k">{{ keyText(r.key) }}</span><span class="p">: </span> }
+                @else if (r.index !== null) { <span class="ix">{{ r.index }}</span><span class="p">: </span> }
+                @if (r.kind === 'object' || r.kind === 'array') {
+                  @if (r.size === 0) { <span class="p">{{ r.kind === 'array' ? '[]' : '{}' }}{{ r.comma ? ',' : '' }}</span> }
+                  @else if (r.collapsed) { <span class="p">{{ r.kind === 'array' ? '[…]' : '{…}' }}{{ r.comma ? ',' : '' }}</span> <span class="cnt">{{ i18n.t(r.size === 1 ? (r.kind === 'array' ? '1 item' : '1 key') : (r.kind === 'array' ? '{n} items' : '{n} keys'), { n: r.size }) }}</span> }
+                  @else { <span class="p">{{ r.kind === 'array' ? '[' : '{' }}</span> }
+                } @else {
+                  <span [class]="'v ' + r.kind">{{ r.text }}</span><span class="p">{{ r.comma ? ',' : '' }}</span>
+                }
+              }
+            </div>
+          }
+          @if (flat().truncated) {
+            <button type="button" class="btn more" (click)="showMore()">{{ i18n.t('Show more rows') }}</button>
+          }
+        </div>
+      }
+    } @else {
+      <pre [attr.aria-label]="i18n.t('Formatted JSON')" [class.dim]="!valid()">{{ valid() ? output() : i18n.t('The formatted result appears here once the JSON is valid.') }}</pre>
+    }
   </section>
 </div>
 

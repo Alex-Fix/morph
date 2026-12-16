@@ -6,6 +6,7 @@ import { CsvResult } from './csv-parse';
 import * as E from './csv-edit';
 import { FileHandoff } from '../../core/files/file-handoff';
 import { I18n } from '../../core/i18n/i18n.service';
+import { Shortcuts } from '../../core/shortcuts/shortcuts.service';
 
 const PAGE_SIZE = 100;
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
@@ -25,6 +26,7 @@ export class CsvPage {
   private readonly tool = inject(CsvToolService);
   private readonly doc = inject(DOCUMENT);
   protected readonly i18n = inject(I18n);
+  private readonly keys = inject(Shortcuts);
 
   protected readonly data = signal<CsvResult | null>(null);
   protected readonly fileLabel = signal('');
@@ -278,12 +280,11 @@ export class CsvPage {
 
   /** Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z (or Y) for the table, except inside a text field where they undo typing. */
   protected onKey(ev: KeyboardEvent) {
-    if (!this.editing() || !(ev.ctrlKey || ev.metaKey)) return;
+    if (!this.editing()) return;
     const t = ev.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
-    const k = ev.key.toLowerCase();
-    if (k === 'z' && !ev.shiftKey) { ev.preventDefault(); this.undo(); }
-    else if ((k === 'z' && ev.shiftKey) || k === 'y') { ev.preventDefault(); this.redo(); }
+    if (this.keys.matches(ev, 'csv-undo')) { ev.preventDefault(); this.undo(); }
+    else if (this.keys.matches(ev, 'csv-redo')) { ev.preventDefault(); this.redo(); }
   }
 
   /** Route guard: leaving the page throws the edits away, so ask first. */
