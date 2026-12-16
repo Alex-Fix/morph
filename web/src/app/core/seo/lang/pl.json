@@ -49,7 +49,7 @@
    "description": "Konwertuj między PNG, JPEG i WebP, prosto w przeglądarce."
   },
   "pdf": {
-   "name": "Łączenie i dzielenie PDF",
+   "name": "Narzędzia PDF",
    "description": "Łącz, dziel i porządkuj PDF-y albo wyodrębniaj tekst i zapisuj strony jako obrazy PNG lub JPEG, wszystko w przeglądarce."
   },
   "svg": {

@@ -49,7 +49,7 @@
       "description": "Convertissez entre PNG, JPEG et WebP directement dans votre navigateur."
     },
     "pdf": {
-      "name": "Fusion et découpage de PDF",
+      "name": "Outils PDF",
       "description": "Fusionnez, divisez et réorganisez des PDF, ou extrayez le texte et enregistrez les pages en images PNG ou JPEG, dans votre navigateur."
     },
     "svg": {

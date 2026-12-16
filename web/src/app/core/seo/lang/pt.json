@@ -49,7 +49,7 @@
       "description": "Converta entre PNG, JPEG e WebP direto no navegador."
     },
     "pdf": {
-      "name": "Unir e dividir PDF",
+      "name": "Ferramentas PDF",
       "description": "Una, divida e reordene PDFs, ou extraia o texto e guarde as páginas como imagens PNG ou JPEG, tudo no navegador."
     },
     "svg": {

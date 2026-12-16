@@ -125,7 +125,7 @@ export const shell: Dict = {
   'Each page may add more shortcuts for its own fields. They are listed here.': 'Her sayfa kendi alanları için başka kısayollar ekleyebilir. Bunlar burada listelenir.',
   'JSON formatter': 'JSON biçimlendirici',
   'Image converter': 'Görsel dönüştürücü',
-  'PDF merge & split': 'PDF birleştirme ve bölme',
+  'PDF tools': 'PDF araçları',
   'SVG optimizer': 'SVG optimize edici',
   'Batch image converter': 'Toplu görsel dönüştürücü',
   'Text to PDF': 'Metinden PDF’e',

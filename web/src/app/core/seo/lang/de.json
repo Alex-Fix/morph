@@ -49,7 +49,7 @@
    "description": "Zwischen PNG, JPEG und WebP umwandeln, direkt im Browser."
   },
   "pdf": {
-   "name": "PDF zusammenfügen und teilen",
+   "name": "PDF-Werkzeuge",
    "description": "PDFs zusammenfügen, teilen und umsortieren oder Text extrahieren und Seiten als PNG- oder JPEG-Bilder speichern, alles im Browser."
   },
   "svg": {
