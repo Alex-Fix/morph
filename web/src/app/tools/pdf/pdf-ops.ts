@@ -1,4 +1,4 @@
-import { EncryptedPDFError, PDFDocument, degrees } from 'pdf-lib';
+import { EncryptedPDFError, PDFDocument, PDFName, degrees } from 'pdf-lib';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { indicesOf } from './page-ranges';
 import { PdfJob, PdfOutput } from './pdf-job';
@@ -70,6 +70,38 @@ export async function runPdf(job: PdfJob, progress: (f: number) => void = () => 
         }
         out.addPage(page);
       });
+      return { files: [await save(out)] };
+    }
+    case 'redact': {
+      if (job.pages.length === 0) throw new ToolError('Draw a black box on a page first.', 'pdf_input');
+      const src = await open(job.file);
+      const count = src.getPageCount();
+      const byIndex = new Map(job.pages.map((p) => [p.index, p]));
+      if (byIndex.size !== job.pages.length || job.pages.some((p) => !Number.isInteger(p.index) || p.index < 0 || p.index >= count || !(p.widthPt > 0) || !(p.heightPt > 0))) {
+        throw new ToolError('The page list does not match this PDF.', 'pdf_input');
+      }
+      // A fresh document: redacted pages are only a picture, the others are copied, and nothing else of the original (hidden text, old versions, properties) comes along.
+      // A link, destination or article thread on a kept page may point at a redacted page, and copying that reference would bring the
+      // whole original page (and its text) along. So annotations and the other cross-page entries are removed from the source first.
+      for (const page of src.getPages()) {
+        for (const key of ['Annots', 'B', 'Thread', 'StructParents', 'PieceInfo', 'Metadata', 'AA']) page.node.delete(PDFName.of(key));
+      }
+      const out = await PDFDocument.create();
+      for (let i = 0; i < count; i++) {
+        const r = byIndex.get(i);
+        if (r) {
+          let img;
+          try { img = await out.embedJpg(r.jpeg); } catch { throw new ToolError('Could not read this PDF.', 'pdf_canvas'); }
+          const page = out.addPage([r.widthPt, r.heightPt]);
+          page.drawImage(img, { x: 0, y: 0, width: r.widthPt, height: r.heightPt });
+        } else {
+          const [copy] = await out.copyPages(src, [i]);
+          out.addPage(copy);
+        }
+        progress((i + 1) / count);
+      }
+      out.setTitle('');
+      out.setProducer('Morph');
       return { files: [await save(out)] };
     }
     case 'sign': {

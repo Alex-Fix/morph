@@ -10,6 +10,7 @@ export type PdfJob =
   | { op: 'organize'; file: Blob; ranges: PageRange[] | null; rotate: Rotation; reverse: boolean }
   | { op: 'arrange'; file: Blob; pages: { index: number; rotate: Rotation }[] }
   | { op: 'compress'; file: Blob; level: CompressLevel }
+  | { op: 'redact'; file: Blob; pages: { index: number; jpeg: Uint8Array<ArrayBuffer>; widthPt: number; heightPt: number }[] }
   | { op: 'sign'; file: Blob; png: Uint8Array<ArrayBuffer>; placements: Placement[] }
   | { op: 'split'; file: Blob; ranges: PageRange[]; mode: 'separate' | 'single' };
 
@@ -27,11 +28,12 @@ export function formatBytes(n: number): string {
 }
 
 /** Download name for an output. Never derived from user file names in stats. */
-export function outputName(op: 'merge' | 'split' | 'organize' | 'arrange' | 'compress' | 'sign', index: number, total: number): string {
+export function outputName(op: 'merge' | 'split' | 'organize' | 'arrange' | 'compress' | 'sign' | 'redact', index: number, total: number): string {
   if (op === 'merge') return 'merged.pdf';
   if (op === 'organize') return 'organized.pdf';
   if (op === 'arrange') return 'arranged.pdf';
   if (op === 'compress') return 'compressed.pdf';
   if (op === 'sign') return 'signed.pdf';
+  if (op === 'redact') return 'redacted.pdf';
   return total === 1 ? 'extract.pdf' : `part-${index + 1}.pdf`;
 }
