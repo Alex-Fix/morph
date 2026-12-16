@@ -147,7 +147,7 @@ Do not run `npm ci` while `ng serve` is running: it deletes `node_modules` under
 | `RateLimit:PermitsPerMinute` | 30 per IP (per /64 for IPv6) | |
 | `Retention:Months` | 13 | stats older than this (by the time the server received them) are deleted; `0` keeps everything |
 | `Retention:IntervalHours` | 24 | how often the cleanup runs; it also runs about a minute after start-up. If you change the retention period, update the sentence on the Privacy page (`web/src/app/pages/privacy/privacy-page.html`) too |
-| `ForwardedHeaders:Enabled` + `KnownProxies` | off | behind a reverse proxy both are required, or the API refuses to start |
+| `ForwardedHeaders:Enabled` + `KnownProxies` and/or `KnownNetworks` | off | behind a reverse proxy, enable it and list the proxy's addresses (`KnownProxies`, single IPs) or CIDR ranges (`KnownNetworks`, for proxies whose address changes, e.g. `10.42.0.0/16` for Kubernetes pods; env `ForwardedHeaders__KnownNetworks__0`). At least one list is required or the API refuses to start. Only `X-Forwarded-For` from those peers is trusted; any other peer cannot choose its address |
 | `RateLimit:FeedbackPerHour` | 5 | feedback messages per hour per IPv4 address (or IPv6 /64). Needs `ForwardedHeaders` behind a proxy, or everyone shares one bucket |
 | `Database:AutoMigrate` | on in Development only | creates tables (`stats_events`, `feedback`) and indexes at start-up. In production run it once after deploying a version that adds a table, or `POST /api/feedback` fails with 500. On a large existing table, create `ix_stats_events_received_at` yourself first with `CREATE INDEX CONCURRENTLY` |
 
