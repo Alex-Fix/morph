@@ -5,12 +5,18 @@ import { Router } from '@angular/router';
 import { I18n } from '../i18n/i18n.service';
 import { ThemeService } from '../theme/theme.service';
 import { TourService } from '../tour/tour.service';
+import { Shortcuts } from '../shortcuts/shortcuts.service';
 import { ToolPrefs } from '../tools/tool-prefs';
 import { PaletteItem, allItems, search } from './palette-items';
 
 /** Whether this looks like a Mac, to show the right shortcut name. */
 export function shortcutLabel(platform: string): string {
   return /mac|iphone|ipad/i.test(platform) ? '⌘K' : 'Ctrl+K';
+}
+
+/** True on a Mac, where the shortcut keys are shown with ⌘. */
+export function isMac(): boolean {
+  return shortcutLabel(typeof navigator === 'undefined' ? '' : navigator.platform) === '⌘K';
 }
 
 /**
@@ -47,6 +53,7 @@ export class Palette {
   private readonly router = inject(Router);
   private readonly doc = inject(DOCUMENT);
   private readonly prefs = inject(ToolPrefs);
+  private readonly keys = inject(Shortcuts);
   private readonly theme = inject(ThemeService);
   private readonly tour = inject(TourService);
   private readonly dlg = viewChild.required<ElementRef<HTMLDialogElement>>('dlg');
@@ -70,7 +77,7 @@ export class Palette {
 
   @HostListener('document:keydown', ['$event'])
   protected onGlobalKey(e: KeyboardEvent) {
-    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key.toLowerCase() === 'k' || e.code === 'KeyK')) {
+    if (this.keys.matches(e, 'quick-open')) {
       e.preventDefault();
       if (!e.repeat) this.toggle();
     }

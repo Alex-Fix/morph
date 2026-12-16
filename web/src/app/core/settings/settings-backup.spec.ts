@@ -49,6 +49,11 @@ describe('settings values', () => {
     expect(parse({ 'morph.favorites': '[1,2]' }).ok).toBe(false);
     expect(parse({ 'morph.favorites': '["json"]', 'morph.guide': '{"a":1}' }).ok).toBe(true);
   });
+  it('keeps chosen shortcuts and drops bad ones', () => {
+    expect(parse({ 'morph.shortcuts': '{"quick-open":"Ctrl+Shift+K"}' })).toEqual({ ok: true, settings: { 'morph.shortcuts': '{"quick-open":"Ctrl+Shift+K"}' } });
+    expect(parse({ 'morph.shortcuts': '{"quick-open":"Ctrl+C"}' }).ok).toBe(false);
+    expect(parse({ 'morph.shortcuts': 'nope' }).ok).toBe(false);
+  });
   it('requires version 1', () => {
     expect(parseBackup(JSON.stringify({ app: 'morph-settings', version: 99, settings: { 'morph.theme': 'dark' } })).ok).toBe(false);
   });

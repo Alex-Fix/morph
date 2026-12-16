@@ -19,7 +19,9 @@ import { OfflineService } from './core/offline/offline.service';
 import { SeoService } from './core/seo/seo.service';
 import { I18n } from './core/i18n/i18n.service';
 import { LanguagePicker } from './core/i18n/language-picker';
-import { Palette, shortcutLabel } from './core/palette/palette';
+import { Palette, isMac } from './core/palette/palette';
+import { Shortcuts } from './core/shortcuts/shortcuts.service';
+import { showKeys } from './core/shortcuts/shortcut-keys';
 import { HelpButton } from './core/help/help';
 
 @Component({
@@ -62,7 +64,8 @@ export class App implements OnInit {
   private readonly doc = inject(DOCUMENT);
   /** Every page is translated, so screen readers read the page in the language shown. */
   protected readonly contentLang = computed(() => this.i18n.shown());
-  protected readonly shortcut = shortcutLabel(typeof navigator === 'undefined' ? '' : navigator.platform);
+  private readonly keys = inject(Shortcuts);
+  protected readonly shortcut = computed(() => showKeys(this.keys.keys('quick-open')[0], isMac()));
 
   constructor() {
     // Files opened from the installed app ("Open with Morph") go to the Open with page.

@@ -34,8 +34,6 @@ export const dict: Dict = {
   'Heading 1': 'Título 1',
   'Heading 2': 'Título 2',
   'Heading 3': 'Título 3',
-  'Bold (Ctrl+B)': 'Negrito (Ctrl+B)',
-  'Italic (Ctrl+I)': 'Itálico (Ctrl+I)',
   'H1 heading level 1': 'Título H1, nível 1',
   'H2 heading level 2': 'Título H2, nível 2',
   'H3 heading level 3': 'Título H3, nível 3',
