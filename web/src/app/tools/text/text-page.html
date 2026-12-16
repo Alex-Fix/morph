@@ -12,9 +12,9 @@
 @switch (mode()) {
   @case ('diff') {
     <div class="panes">
-      <section [attr.aria-label]="i18n.t('Original')"><div class="pane-head"><span>{{ i18n.t('Original') }}</span></div>
+      <section [attr.aria-label]="i18n.t('Original')"><div class="pane-head"><span>{{ i18n.t('Original') }}</span><app-fullscreen /></div>
         <textarea [attr.aria-label]="i18n.t('Original text')" spellcheck="false" [ngModel]="left()" (ngModelChange)="left.set($event)"></textarea></section>
-      <section [attr.aria-label]="i18n.t('Changed')"><div class="pane-head"><span>{{ i18n.t('Changed') }}</span></div>
+      <section [attr.aria-label]="i18n.t('Changed')"><div class="pane-head"><span>{{ i18n.t('Changed') }}</span><app-fullscreen /></div>
         <textarea [attr.aria-label]="i18n.t('Changed text')" spellcheck="false" [ngModel]="right()" (ngModelChange)="right.set($event)"></textarea></section>
     </div>
     <section [attr.aria-label]="i18n.t('Differences')">
@@ -84,7 +84,7 @@
         </details>
       }
     </section>
-    <section [attr.aria-label]="i18n.t('Test text')"><div class="pane-head"><span>{{ i18n.t('Test text') }}</span></div>
+    <section [attr.aria-label]="i18n.t('Test text')"><div class="pane-head"><span>{{ i18n.t('Test text') }}</span><app-fullscreen /></div>
       <textarea [attr.aria-label]="i18n.t('Test text')" spellcheck="false" [ngModel]="sample()" (ngModelChange)="sample.set($event)"></textarea></section>
     <section [attr.aria-label]="i18n.t('Matches')">
       @if (regex().error; as e) {
@@ -106,10 +106,10 @@
   }
   @case ('glob') {
     <div class="panes">
-      <section [attr.aria-label]="i18n.t('Patterns')"><div class="pane-head"><span>{{ i18n.t('Patterns (one per line)') }}</span></div>
+      <section [attr.aria-label]="i18n.t('Patterns')"><div class="pane-head"><span>{{ i18n.t('Patterns (one per line)') }}</span><app-fullscreen /></div>
         <textarea [attr.aria-label]="i18n.t('Glob patterns')" spellcheck="false" autocapitalize="off" [ngModel]="globPatterns()" (ngModelChange)="globPatterns.set($event)"></textarea>
         <p class="hint">{{ i18n.t('* any name part, ** any folders, ? one character, [a-z] a range, {a,b} choices. Start a line with ! to exclude, # for a comment. Later lines win.') }}</p></section>
-      <section [attr.aria-label]="i18n.t('Paths')"><div class="pane-head"><span>{{ i18n.t('Paths to test (one per line, up to {n})', { n: maxPaths }) }}</span></div>
+      <section [attr.aria-label]="i18n.t('Paths')"><div class="pane-head"><span>{{ i18n.t('Paths to test (one per line, up to {n})', { n: maxPaths }) }}</span><app-fullscreen /></div>
         <textarea [attr.aria-label]="i18n.t('Paths')" spellcheck="false" autocapitalize="off" [ngModel]="globPaths()" (ngModelChange)="globPaths.set($event)"></textarea></section>
     </div>
     <div class="flags">
@@ -134,14 +134,14 @@
     </section>
   }
   @case ('case') {
-    <section [attr.aria-label]="i18n.t('Input')"><div class="pane-head"><span>{{ i18n.t('Text') }}</span></div>
+    <section [attr.aria-label]="i18n.t('Input')"><div class="pane-head"><span>{{ i18n.t('Text') }}</span><app-fullscreen /></div>
       <textarea [attr.aria-label]="i18n.t('Text to convert')" spellcheck="false" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea></section>
     <div class="pills" role="group" [attr.aria-label]="i18n.t('Case')">
       @for (c of cases; track c.id) {
         <button type="button" class="btn" [attr.aria-pressed]="kind() === c.id" (click)="kind.set(c.id)">{{ i18n.t(c.label) }}</button>
       }
     </div>
-    <section [attr.aria-label]="i18n.t('Result')"><div class="pane-head"><span>{{ i18n.t('Result') }}</span>
+    <section [attr.aria-label]="i18n.t('Result')"><div class="pane-head"><span>{{ i18n.t('Result') }}</span><app-fullscreen />
       <button type="button" class="btn" (click)="copy(converted())">{{ i18n.t(copied() ? 'Copied' : 'Copy') }}</button></div>
       <pre>{{ converted() }}</pre></section>
   }
@@ -164,9 +164,9 @@
       </label>
     </div>
     <div class="panes">
-      <section [attr.aria-label]="i18n.t('Input')"><div class="pane-head"><span>{{ i18n.t('Spreadsheet cells, CSV or TSV') }}</span></div>
+      <section [attr.aria-label]="i18n.t('Input')"><div class="pane-head"><span>{{ i18n.t('Spreadsheet cells, CSV or TSV') }}</span><app-fullscreen /></div>
         <textarea [attr.aria-label]="i18n.t('Table data')" spellcheck="false" [ngModel]="tableInput()" (ngModelChange)="tableInput.set($event)"></textarea></section>
-      <section [attr.aria-label]="i18n.t('Result')"><div class="pane-head"><span>{{ i18n.t('{rows} rows, {cols} columns', { rows: table().rows, cols: table().cols }) }}</span>
+      <section [attr.aria-label]="i18n.t('Result')"><div class="pane-head"><span>{{ i18n.t('{rows} rows, {cols} columns', { rows: table().rows, cols: table().cols }) }}</span><app-fullscreen />
         <button type="button" class="btn" (click)="copy(table().text)" [disabled]="!table().text">{{ i18n.t(copied() ? 'Copied' : 'Copy') }}</button></div>
         <textarea [attr.aria-label]="i18n.t('Table result')" readonly spellcheck="false" [value]="table().text"></textarea></section>
     </div>
@@ -174,7 +174,7 @@
     @else if (!tableInput().trim()) { <p class="hint">{{ i18n.t('Paste cells from a spreadsheet, or type CSV, to make a table.') }}</p> }
   }
   @case ('count') {
-    <section [attr.aria-label]="i18n.t('Input')"><div class="pane-head"><span>{{ i18n.t('Text') }}</span></div>
+    <section [attr.aria-label]="i18n.t('Input')"><div class="pane-head"><span>{{ i18n.t('Text') }}</span><app-fullscreen /></div>
       <textarea [attr.aria-label]="i18n.t('Text to count')" spellcheck="false" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea></section>
     <section class="count" [attr.aria-label]="i18n.t('Counts')">
       <div class="stat"><b>{{ counts().words }}</b><span>{{ i18n.t('Words') }}</span></div>

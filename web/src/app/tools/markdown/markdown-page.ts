@@ -1,3 +1,4 @@
+import { FullscreenToggle } from '../../shared/fullscreen';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { copyText } from '../../core/platform/clipboard';
@@ -34,7 +35,7 @@ Write on the left and see the result on the right. Nothing is uploaded.
 
 @Component({
   selector: 'app-markdown-page',
-  imports: [FormsModule],
+  imports: [FullscreenToggle, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './markdown-page.html',
   styleUrl: './markdown-page.scss',

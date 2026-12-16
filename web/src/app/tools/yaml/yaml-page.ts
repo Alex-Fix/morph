@@ -1,3 +1,4 @@
+import { FullscreenToggle } from '../../shared/fullscreen';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SendTo } from '../../shared/send-to';
@@ -12,7 +13,7 @@ const SAMPLE_JSON = '{\n  "name": "Morph",\n  "private": true,\n  "tools": ["jso
 
 @Component({
   selector: 'app-yaml-page',
-  imports: [FormsModule, SendTo],
+  imports: [FullscreenToggle, FormsModule, SendTo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './yaml-page.html',
   styleUrl: './yaml-page.scss',

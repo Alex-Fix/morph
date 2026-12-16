@@ -17,13 +17,13 @@
 
 <div class="panes">
   <section [attr.aria-label]="i18n.t('Input')">
-    <div class="pane-head"><span>{{ i18n.t('Input') }}</span>
+    <div class="pane-head"><span>{{ i18n.t('Input') }}</span><app-fullscreen />
       <label class="link">{{ i18n.t('Choose a file') }}<input type="file" accept=".json,application/json" (change)="openFile($event)" hidden /></label>
     </div>
     <textarea [attr.aria-label]="i18n.t('JSON input')" spellcheck="false" [ngModel]="input()" (ngModelChange)="input.set($event)"></textarea>
   </section>
   <section [attr.aria-label]="i18n.t('Output')">
-    <div class="pane-head"><span>{{ i18n.t('Output') }}</span>
+    <div class="pane-head"><span>{{ i18n.t('Output') }}</span><app-fullscreen />
       <span class="actions">
         <span class="segmented small" role="group" [attr.aria-label]="i18n.t('Output view')">
           <button type="button" [attr.aria-pressed]="view() === 'text'" (click)="setView('text')">{{ i18n.t('Text') }}</button>

@@ -15,7 +15,7 @@
 
 @if (mode() === 'curl') {
   <section [attr.aria-label]="i18n.t('Input')">
-    <div class="pane-head"><span>{{ i18n.t('curl command') }}</span></div>
+    <div class="pane-head"><span>{{ i18n.t('curl command') }}</span><app-fullscreen /></div>
     <textarea [attr.aria-label]="i18n.t('curl command')" spellcheck="false" autocapitalize="off" autocomplete="off" [ngModel]="input()" (ngModelChange)="input.set($event)"></textarea>
   </section>
 } @else {
@@ -46,7 +46,7 @@
 }
 
 <section [attr.aria-label]="i18n.t('Result')">
-  <div class="pane-head"><span>{{ targetName(target()) }}</span>
+  <div class="pane-head"><span>{{ targetName(target()) }}</span><app-fullscreen />
     <span class="actions"><button type="button" class="btn" [disabled]="!result().code" (click)="copy()">{{ i18n.t(copied() ? 'Copied' : 'Copy') }}</button></span>
   </div>
   @if (result().error; as e) {

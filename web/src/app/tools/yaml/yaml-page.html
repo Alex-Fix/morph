@@ -9,12 +9,12 @@
 </header>
 
 <section [attr.aria-label]="i18n.t('Input')">
-  <div class="pane-head"><span>{{ direction() === 'yaml-to-json' ? 'YAML' : 'JSON' }}</span></div>
+  <div class="pane-head"><span>{{ direction() === 'yaml-to-json' ? 'YAML' : 'JSON' }}</span><app-fullscreen /></div>
   <textarea [attr.aria-label]="i18n.t(direction() === 'yaml-to-json' ? 'YAML input' : 'JSON input')" spellcheck="false" autocapitalize="off" [ngModel]="input()" (ngModelChange)="input.set($event)"></textarea>
 </section>
 
 <section [attr.aria-label]="i18n.t('Result')">
-  <div class="pane-head"><span>{{ direction() === 'yaml-to-json' ? 'JSON' : 'YAML' }}</span>
+  <div class="pane-head"><span>{{ direction() === 'yaml-to-json' ? 'JSON' : 'YAML' }}</span><app-fullscreen />
     <span class="actions">
       @if (direction() === 'yaml-to-json') { <app-send-to from="yaml" [text]="result().text" /> }
       <button type="button" class="btn" [disabled]="!result().text" (click)="copy()">{{ i18n.t(copied() ? 'Copied' : 'Copy') }}</button>

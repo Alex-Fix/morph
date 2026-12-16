@@ -1,3 +1,4 @@
+import { FullscreenToggle } from '../../shared/fullscreen';
 import { copyText } from '../../core/platform/clipboard';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -16,7 +17,7 @@ const SAMPLE = '{"project":"morph","version":"0.1.0","tools":["json","csv"],"off
 
 @Component({
   selector: 'app-json-page',
-  imports: [FormsModule, SendTo],
+  imports: [FullscreenToggle, FormsModule, SendTo],
   providers: [JsonToolService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './json-page.html',

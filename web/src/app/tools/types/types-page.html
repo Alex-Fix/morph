@@ -52,12 +52,12 @@
 </section>
 
 <section [attr.aria-label]="i18n.t('Input')">
-  <div class="pane-head"><span>{{ i18n.t('JSON sample') }}</span></div>
+  <div class="pane-head"><span>{{ i18n.t('JSON sample') }}</span><app-fullscreen /></div>
   <textarea [attr.aria-label]="i18n.t('JSON input')" spellcheck="false" autocapitalize="off" [ngModel]="input()" (ngModelChange)="input.set($event)" name="input"></textarea>
 </section>
 
 <section [attr.aria-label]="i18n.t('Result')">
-  <div class="pane-head"><span>{{ info().label }}</span>
+  <div class="pane-head"><span>{{ info().label }}</span><app-fullscreen />
     <span class="acts">
       <button type="button" class="btn" [disabled]="!result().text" (click)="download()">{{ i18n.t('Download {name}', { name: fileName() }) }}</button>
       <app-send-to from="types" [text]="result().text" />

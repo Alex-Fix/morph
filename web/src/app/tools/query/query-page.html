@@ -31,12 +31,12 @@
 </section>
 
 <section [attr.aria-label]="i18n.t('Input')">
-  <div class="pane-head"><span>{{ i18n.t('Input') }} (JSON)</span></div>
+  <div class="pane-head"><span>{{ i18n.t('Input') }} (JSON)</span><app-fullscreen /></div>
   <textarea [attr.aria-label]="i18n.t('JSON input')" spellcheck="false" autocapitalize="off" [ngModel]="input()" (ngModelChange)="input.set($event)"></textarea>
 </section>
 
 <section [attr.aria-label]="i18n.t('Result')">
-  <div class="pane-head"><span>{{ i18n.t('Result') }}@if (outcome().count !== null && !outcome().error && mode() === 'jsonpath') { <span class="count num"> · {{ i18n.t(outcome().count === 1 ? '1 match' : '{n} matches', { n: outcome().count ?? 0 }) }}</span> }</span>
+  <div class="pane-head"><span>{{ i18n.t('Result') }}@if (outcome().count !== null && !outcome().error && mode() === 'jsonpath') { <span class="count num"> · {{ i18n.t(outcome().count === 1 ? '1 match' : '{n} matches', { n: outcome().count ?? 0 }) }}</span><app-fullscreen /> }</span>
     <span class="actions">
       @if (mode() === 'jsonpath' && !outcome().error) { <app-send-to from="query" [text]="outcome().text" /> }
       <button type="button" class="btn" [disabled]="!outcome().text" (click)="copy()">{{ i18n.t(copied() ? 'Copied' : 'Copy') }}</button>

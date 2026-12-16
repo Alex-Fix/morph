@@ -4,7 +4,7 @@
 </header>
 
 <section [attr.aria-label]="i18n.t('Input')">
-  <div class="pane-head"><span>{{ i18n.t('OpenAPI or Swagger document (JSON or YAML)') }}</span></div>
+  <div class="pane-head"><span>{{ i18n.t('OpenAPI or Swagger document (JSON or YAML)') }}</span><app-fullscreen /></div>
   <textarea class="src" [attr.aria-label]="i18n.t('OpenAPI or Swagger document (JSON or YAML)')" spellcheck="false" autocapitalize="off" autocomplete="off" [ngModel]="input()" (ngModelChange)="input.set($event); fileError.set(null)"></textarea>
 </section>
 

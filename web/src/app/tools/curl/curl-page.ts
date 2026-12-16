@@ -1,3 +1,4 @@
+import { FullscreenToggle } from '../../shared/fullscreen';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { I18n } from '../../core/i18n/i18n.service';
@@ -15,7 +16,7 @@ const TARGET_NAMES: Record<Target, string> = { fetch: 'JavaScript (fetch)', axio
  */
 @Component({
   selector: 'app-curl-page',
-  imports: [FormsModule],
+  imports: [FullscreenToggle, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './curl-page.html',
   styleUrl: './curl-page.scss',

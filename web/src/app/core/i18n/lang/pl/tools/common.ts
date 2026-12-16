@@ -50,4 +50,7 @@ export const dict: Dict = {
   'Pick Light, Dark or another look here (on a phone, open the Menu first). It is remembered on this device only.': 'Wybierz tu motyw jasny, ciemny lub inny (na telefonie najpierw otwórz Menu). Wybór jest zapamiętany tylko na tym urządzeniu.',
   'Tell us what is missing': 'Powiedz, czego brakuje',
   'Found a bug or want a new tool? The feedback page sends it straight to us (on a phone, it is in the Menu).': 'Znalazłeś błąd lub chcesz nowe narzędzie? Strona opinii wysyła to prosto do nas (na telefonie jest w Menu).',
+  'Full screen': 'Pełny ekran',
+  'Exit full screen': 'Zamknij pełny ekran',
+  'Exit full screen (Esc)': 'Zamknij pełny ekran (Esc)',
 };

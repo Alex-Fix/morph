@@ -1,3 +1,4 @@
+import { FullscreenToggle } from '../../shared/fullscreen';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { I18n } from '../../core/i18n/i18n.service';
@@ -24,7 +25,7 @@ type Mode = 'diff' | 'regex' | 'glob' | 'case' | 'count' | 'unicode' | 'data' | 
 
 @Component({
   selector: 'app-text-page',
-  imports: [FormsModule, UnicodeTool, TestDataTool],
+  imports: [FullscreenToggle, FormsModule, UnicodeTool, TestDataTool],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './text-page.html',
   styleUrl: './text-page.scss',

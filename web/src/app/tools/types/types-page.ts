@@ -1,3 +1,4 @@
+import { FullscreenToggle } from '../../shared/fullscreen';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { I18n } from '../../core/i18n/i18n.service';
@@ -10,7 +11,7 @@ import { generate, Lang, LANGS, TypeOptions, TypesError, DEFAULT_OPTIONS } from 
 
 @Component({
   selector: 'app-types-page',
-  imports: [FormsModule, SendTo],
+  imports: [FullscreenToggle, FormsModule, SendTo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './types-page.html',
   styleUrl: './types-page.scss',
