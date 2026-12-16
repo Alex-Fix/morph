@@ -67,7 +67,7 @@ export const dict: Dict = {
   'Choose the GIF in the Video converter.': 'Scegli la GIF nel Convertitore video.',
   'Pick MP4 or WebM. A short video is often many times smaller than the same GIF.': 'Scegli MP4 o WebM. Un video breve spesso è molte volte più piccolo della stessa GIF.',
   'Convert it, watch the preview and download it.': 'Convertilo, guarda l’anteprima e scaricalo.',
-  'Open PDF merge & split': 'Apri Unisci e dividi PDF',
+  'Open PDF tools': 'Apri Strumenti PDF',
   'Open the Video converter': 'Apri il Convertitore video',
   'Chrome on a computer': 'Chrome su computer',
   'Open Morph in Chrome.': 'Apri Morph in Chrome.',

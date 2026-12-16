@@ -13,7 +13,7 @@ export const TOOLS: readonly ToolInfo[] = [
   { id: 'json', name: 'JSON formatter', group: 'Inspect', glyph: '{ }', color: '#0064d2', ready: true, description: 'Pretty-print or minify JSON and catch syntax errors as you type.' },
   { id: 'csv', name: 'CSV viewer and editor', group: 'Edit', glyph: 'CSV', color: '#1e7f3e', ready: true, description: 'Open a large CSV as a sortable, searchable table, then edit cells, rows and columns and download it.' },
   { id: 'image', name: 'Image converter', group: 'Convert', glyph: 'IMG', color: '#7a3fc9', ready: true, description: 'Convert between PNG, JPEG and WebP, right in your browser.' },
-  { id: 'pdf', name: 'PDF merge & split', group: 'Edit', glyph: 'PDF', color: '#c62d3b', ready: true, description: 'Merge, split and reorder PDFs, or extract the text and save pages as PNG or JPEG images. All in your browser.' },
+  { id: 'pdf', name: 'PDF tools', group: 'Edit', glyph: 'PDF', color: '#c62d3b', ready: true, description: 'Merge, split and reorder PDFs, or extract the text and save pages as PNG or JPEG images. All in your browser.' },
   { id: 'svg', name: 'SVG optimizer', group: 'Edit', glyph: 'SVG', color: '#ff7a1a', ready: true, description: 'Make an SVG file smaller by removing editor data, comments and extra digits, and compare it with the original.' },
   { id: 'batch', name: 'Batch image converter', group: 'Convert', glyph: 'ZIP', color: '#7d5ba6', ready: true, description: 'Convert and shrink many images at once, then download them together as one ZIP file.' },
   { id: 'markdown', name: 'Markdown editor', group: 'Edit', glyph: 'MD', color: '#4b5563', ready: true, description: 'Write Markdown with a live preview and a toolbar, copy or download it as .md or HTML, and turn HTML back into Markdown.' },

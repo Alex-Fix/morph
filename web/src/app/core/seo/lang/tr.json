@@ -49,7 +49,7 @@
       "description": "PNG, JPEG ve WebP arasında doğrudan tarayıcınızda dönüştürün."
     },
     "pdf": {
-      "name": "PDF birleştirme ve bölme",
+      "name": "PDF araçları",
       "description": "PDF’leri birleştirin, bölün ve yeniden sıralayın ya da metni çıkarıp sayfaları PNG veya JPEG görsel olarak kaydedin, hepsi tarayıcıda."
     },
     "svg": {

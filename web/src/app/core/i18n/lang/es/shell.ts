@@ -125,7 +125,7 @@ export const shell: Dict = {
   'Each page may add more shortcuts for its own fields. They are listed here.': 'Cada página puede añadir más atajos para sus propios campos. Aparecen aquí.',
   'JSON formatter': 'Formateador de JSON',
   'Image converter': 'Conversor de imágenes',
-  'PDF merge & split': 'Unir y dividir PDF',
+  'PDF tools': 'Herramientas PDF',
   'SVG optimizer': 'Optimizador de SVG',
   'Batch image converter': 'Conversor de imágenes por lotes',
   'Text to PDF': 'Texto a PDF',

@@ -88,7 +88,7 @@ describe('static pages', () => {
     const html = lib.renderPage(template, { kind: 'tool', tool: t, tools, site: SITE });
     expect(html).toContain(`<title>${lib.esc(lib.seoTitle(t.name))}</title>`);
     expect(html).toContain('<link rel="canonical" href="https://morph.example/pdf" />');
-    expect(html).toContain('<h1>PDF merge &amp; split</h1>');
+    expect(html).toContain('<h1>PDF tools</h1>');
     expect(html).toContain('<a href="/">All Morph tools</a>');
     expect(html).toContain('property="og:image" content="https://morph.example/og-image.png"');
   });
@@ -216,7 +216,7 @@ describe('SeoService', () => {
       await seo.apply('/pdf?x=1#top');
       const meta = (sel: string) => document.querySelector<HTMLMetaElement>(sel)?.content;
       expect(meta('meta[name="description"]')).toContain('Merge, split and reorder PDFs');
-      expect(meta('meta[property="og:title"]')).toBe(seoTitle('PDF merge & split'));
+      expect(meta('meta[property="og:title"]')).toBe(seoTitle('PDF tools'));
       expect(meta('meta[property="og:url"]')).toBe('https://morph.example/pdf');
       expect(document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!.href).toBe('https://morph.example/pdf');
       expect(document.querySelectorAll('link[rel="alternate"][hreflang]').length).toBe(LANGS.length + 1);
