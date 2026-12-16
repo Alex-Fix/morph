@@ -200,3 +200,7 @@ Read feedback in the Grafana dashboard's last panel, or `SELECT * FROM feedback 
 - The speech engine runtime is served from `/ort/<version>/` (copied from `node_modules/onnxruntime-web` by `angular.json`, lazy in `ngsw-config.json`, immutable in nginx). After upgrading `@huggingface/transformers` (which pins `onnxruntime-web`), update `ORT_VERSION` in `tools/audio/stt-assets.ts` and the `angular.json` output folder; `npm run check:assets` fails when they drift. The models are in [Speech models](#speech-models); `npm run build` fails if `dist/` contains `models/`.
 - The app version is `web/package.json`'s `version` (shown in the sidebar and sent with stats).
 - The ffmpeg.wasm build here crashes with VP9 and Opus; WebM uses VP8 and Vorbis.
+
+## License
+
+Copyright (c) 2026 Oleksandr Papish. All rights reserved (see [LICENSE](LICENSE)). The source is public to read; it is not open source, and reuse needs written permission. Third-party components keep their own licenses.
