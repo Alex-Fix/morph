@@ -1,8 +1,8 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, isDevMode, signal } from '@angular/core';
 import { SPEECH_CACHE } from '../speech/speech-models';
 import { SpeechModelService } from '../speech/speech-model.service';
-import { Blocker, Connection, HeavyList, blocker, isEngineCache, isSwCache, parseHeavyList } from './offline';
+import { Blocker, Connection, HeavyList, OfflineBlock, blocker, offlineBlock, isEngineCache, isSwCache, parseHeavyList } from './offline';
 
 export type OfflineState = 'idle' | 'working' | 'done' | 'error';
 
@@ -15,6 +15,8 @@ export class OfflineService {
   readonly online = signal(this.win.navigator.onLine);
   /** Whether a service worker controls this page, which is what makes the downloaded files available offline. */
   readonly supported = signal('serviceWorker' in this.win.navigator && 'caches' in this.win);
+  /** Why offline use and installing cannot work on this page, or null when they can. */
+  readonly block: OfflineBlock = offlineBlock(this.win, isDevMode());
   readonly controlled = signal(!!this.win.navigator.serviceWorker?.controller);
   readonly state = signal<OfflineState>('idle');
   readonly message = signal<string | null>(null);

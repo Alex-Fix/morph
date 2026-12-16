@@ -1,7 +1,8 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, isDevMode, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { OFFLINE_BLOCK_TEXT, offlineBlock } from '../../core/offline/offline';
 import { InstallPrompt } from '../../core/pwa/install-prompt';
 import { I18n } from '../../core/i18n/i18n.service';
 import { ToolError } from '../../core/tool-runner/tool-runner';
@@ -35,6 +36,8 @@ export class GuidePage {
   private readonly done = signal<string[]>(this.load());
   private readonly offlineReady = signal(!!this.win?.navigator.serviceWorker?.controller);
   private readonly pwa = inject(InstallPrompt);
+  /** Why offline use and installing do not work on this page, if they do not; shown instead of a step that cannot be finished. */
+  protected readonly blockText = (() => { const b = this.win ? offlineBlock(this.win, isDevMode()) : null; return b ? OFFLINE_BLOCK_TEXT[b] : null; })();
   protected readonly canInstall = this.pwa.available;
   protected readonly guides = INSTALL_GUIDES;
   protected readonly extras = INSTALL_EXTRAS;

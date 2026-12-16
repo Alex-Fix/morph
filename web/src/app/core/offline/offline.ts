@@ -27,6 +27,26 @@ export function blocker(needed: number, est: Estimate, conn?: Connection): Block
   return null;
 }
 
+/** Why offline use and installing cannot work here, if they cannot. */
+export type OfflineBlock = 'insecure' | 'browser' | 'dev' | null;
+
+/**
+ * Browsers only offer service workers (offline use) and installing on a secure address: https with a trusted certificate, or http://localhost.
+ * A development copy never registers the service worker. Checked in this order, because the first reason is the one the visitor can act on.
+ */
+export function offlineBlock(win: { isSecureContext?: boolean; navigator: { serviceWorker?: unknown }; caches?: unknown }, dev: boolean): OfflineBlock {
+  if (win.isSecureContext === false) return 'insecure';
+  if (!('serviceWorker' in win.navigator) || !win.navigator.serviceWorker || !win.caches) return 'browser';
+  return dev ? 'dev' : null;
+}
+
+/** The sentence that explains a block. English; the pages translate it. */
+export const OFFLINE_BLOCK_TEXT: Record<Exclude<OfflineBlock, null>, string> = {
+  insecure: 'Offline use and installing as an app need a secure address: https with a certificate your browser trusts, or http://localhost. This address is not secure, so your browser switches them off.',
+  browser: 'This browser cannot save Morph for offline use.',
+  dev: 'This is a development copy of Morph. It does not save itself for offline use or offer installing; the production version does.',
+};
+
 /** Only the service worker's own caches are touched, never other data. */
 export const isSwCache = (name: string): boolean => name.startsWith('ngsw:');
 

@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18n } from '../../core/i18n/i18n.service';
-import { formatBytes } from '../../core/offline/offline';
+import { OFFLINE_BLOCK_TEXT, formatBytes } from '../../core/offline/offline';
 import { OfflineService } from '../../core/offline/offline.service';
 import { SpeechModelService } from '../../core/speech/speech-model.service';
 import { TOOLS } from '../../core/tools/tool-registry';
@@ -23,6 +23,7 @@ export class OfflinePage {
   protected readonly speech = inject(SpeechModelService);
   protected readonly confirmClear = signal<'engine' | 'all' | null>(null);
   protected readonly size = formatBytes;
+  protected readonly blockText = OFFLINE_BLOCK_TEXT;
 
   protected readonly tools = computed(() =>
     TOOLS.filter((t) => t.ready).map((t) => ({

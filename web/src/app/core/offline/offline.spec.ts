@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blocker, formatBytes, isEngineCache, isSwCache, parseHeavyList } from './offline';
+import { blocker, formatBytes, isEngineCache, isSwCache, offlineBlock, parseHeavyList } from './offline';
 
 describe('offline helpers', () => {
   it('formats sizes', () => {
@@ -33,5 +33,17 @@ describe('offline helpers', () => {
     expect(isEngineCache('ngsw:/:abc:assets:ort-wasm:cache')).toBe(true);
     expect(isEngineCache('ngsw:/:abc:assets:jq-wasm:cache')).toBe(false);
     expect(isEngineCache('morph-speech-models-v1')).toBe(false);
+  });
+});
+
+describe('offlineBlock', () => {
+  const nav = { serviceWorker: {} };
+  it('names the first reason that stops offline use and installing', () => {
+    expect(offlineBlock({ isSecureContext: false, navigator: nav, caches: {} }, false)).toBe('insecure');
+    expect(offlineBlock({ isSecureContext: false, navigator: {}, caches: undefined }, true)).toBe('insecure');
+    expect(offlineBlock({ isSecureContext: true, navigator: {}, caches: {} }, false)).toBe('browser');
+    expect(offlineBlock({ isSecureContext: true, navigator: nav }, false)).toBe('browser');
+    expect(offlineBlock({ isSecureContext: true, navigator: nav, caches: {} }, true)).toBe('dev');
+    expect(offlineBlock({ isSecureContext: true, navigator: nav, caches: {} }, false)).toBeNull();
   });
 });
