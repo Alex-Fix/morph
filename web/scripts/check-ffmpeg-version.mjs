@@ -15,6 +15,10 @@ const jqVersion = version('jq-wasm');
 if (!angularJson.includes(`"output": "jq/${jqVersion}"`)) errors.push(`angular.json: missing "output": "jq/${jqVersion}"`);
 if (!readFileSync('src/app/tools/query/jq-assets.ts', 'utf8').includes(`JQ_VERSION = '${jqVersion}'`)) errors.push(`jq-assets.ts: JQ_VERSION must be '${jqVersion}'`);
 
+const pdfjsVersion = version('pdfjs-dist');
+if (!angularJson.includes(`"output": "pdf-fonts/${pdfjsVersion}"`)) errors.push(`angular.json: missing "output": "pdf-fonts/${pdfjsVersion}"`);
+if (!readFileSync('src/app/tools/pdf/pdf-assets.ts', 'utf8').includes(`PDFJS_VERSION = '${pdfjsVersion}'`)) errors.push(`pdf-assets.ts: PDFJS_VERSION must be '${pdfjsVersion}'`);
+
 const ortVersion = version('onnxruntime-web');
 if (!angularJson.includes(`"output": "ort/${ortVersion}"`)) errors.push(`angular.json: missing "output": "ort/${ortVersion}"`);
 if (!readFileSync('src/app/tools/audio/stt-assets.ts', 'utf8').includes(`ORT_VERSION = '${ortVersion}'`)) errors.push(`stt-assets.ts: ORT_VERSION must be '${ortVersion}'`);

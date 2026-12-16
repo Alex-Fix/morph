@@ -1,5 +1,6 @@
 import type * as Pdfjs from 'pdfjs-dist';
 import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
+import { pdfFontsUrl } from './pdf-assets';
 import { ImageFormat, JPEG_QUALITY, PageText, assemblePageText, imageMime, renderScale } from './pdf-text';
 
 /** The pdf.js module. Only ever imported dynamically, so it stays out of the first download. */
@@ -20,7 +21,7 @@ export function readerError(e: unknown): ToolError {
 }
 
 export async function openPdf(pdfjs: PdfjsModule, data: Uint8Array): Promise<OpenPdf> {
-  const task = pdfjs.getDocument({ data, useWasm: false, useSystemFonts: false, enableXfa: false });
+  const task = pdfjs.getDocument({ data, useWasm: false, useSystemFonts: false, enableXfa: false, standardFontDataUrl: pdfFontsUrl() });
   try {
     const doc = await task.promise;
     return { doc, close: () => task.destroy() };

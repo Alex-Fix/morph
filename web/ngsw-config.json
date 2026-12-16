@@ -29,6 +29,14 @@
       }
     },
     {
+      "name": "pdf-fonts",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": ["/pdf-fonts/**"]
+      }
+    },
+    {
       "name": "jq-wasm",
       "installMode": "lazy",
       "updateMode": "lazy",
