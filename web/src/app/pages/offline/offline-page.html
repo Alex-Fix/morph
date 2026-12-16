@@ -6,10 +6,11 @@
 <section class="card" aria-labelledby="st">
   <h2 id="st" tabindex="-1">{{ i18n.t('Status') }}</h2>
   <p role="status">
-    @if (!offline.supported()) { {{ i18n.t('This browser cannot save Morph for offline use.') }} }
+    @if (offline.block; as why) { {{ i18n.t(blockText[why]) }} }
+    @else if (!offline.supported()) { {{ i18n.t('This browser cannot save Morph for offline use.') }} }
     @else if (!offline.online()) { {{ i18n.t('You are offline now.') }} }
     @else { {{ i18n.t('You are online.') }} }
-    @if (offline.supported() && !offline.controlled()) { {{ i18n.t('Offline support turns on after the page has finished loading once and been reloaded.') }} }
+    @if (offline.supported() && !offline.block && !offline.controlled()) { {{ i18n.t('Offline support turns on after the page has finished loading once and been reloaded.') }} }
   </p>
   @if (offline.usage(); as u) {
     <p class="num">{{ i18n.t('Storage used by Morph and this site: {used} of about {quota} available.', { used: size(u.used), quota: size(u.quota) }) }}</p>
@@ -38,7 +39,7 @@
     </div>
   } @else if (!offline.heavyCached()) {
     <div class="actions">
-      <button type="button" class="btn primary" [disabled]="offline.state() === 'working' || !offline.supported()" (click)="download()">
+      <button type="button" class="btn primary" [disabled]="offline.state() === 'working' || !offline.supported() || !!offline.block" (click)="download()">
         {{ i18n.t(offline.state() === 'working' ? 'Downloading…' : 'Make available offline') }}
       </button>
     </div>
