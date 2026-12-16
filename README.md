@@ -95,9 +95,10 @@ Morph is developed with [Claude Code](https://claude.com/claude-code). The proje
 | --- | --- |
 | `team-lead` | breaks a feature into small tasks, hands them to the other agents and checks the result against `docs/design` |
 | `developer` | implements one task in the Angular app (`web/`) or the .NET API (`server/`), following clean architecture with vertical slices |
+| `code-reviewer` | reviews the diff for correctness bugs, security issues and missing tests before a pull request; read-only |
 | `tester` | writes and runs tests (unit, component, API integration, offline and stats-privacy checks) and drives the app in a real browser with Playwright |
 
-Two more agents come from the developer's own Claude Code setup rather than this repo and are used on every non-trivial change: `code-reviewer` (reads the diff for correctness and security bugs before a pull request) and general-purpose subagents (for example the machine-assisted translations into the eight other languages, which still need a native speaker's review).
+Also used on every non-trivial change: `code-reviewer` (in `.claude/agents/`; reads the diff for correctness and security bugs before a pull request, never edits) and Claude Code's built-in general-purpose subagents (for example the machine-assisted translations into the eight other languages, which still need a native speaker's review).
 
 **Skills** (`.claude/skills/`), loaded when the work touches that area:
 
@@ -109,6 +110,8 @@ Two more agents come from the developer's own Claude Code setup rather than this
 | `seo-discoverability` | metadata, sitemap, llms.txt, structured data and per-tool pages |
 | `security-privacy-review` | checklist for stats, API, file handling, service worker, dependencies and deploy config |
 | `icon-design` | the logo, app icon, favicon and social image |
+
+The security audit of the API and the web app was run with the open-source [`security-audit` skill](https://github.com/cloudflare/security-audit-skill) (MIT, Cloudflare; version 3073158). It is not copied into this repository: install it into your own `~/.claude/skills/` to repeat the audit.
 
 ## Repository layout
 
