@@ -203,4 +203,4 @@ Read feedback in the Grafana dashboard's last panel, or `SELECT * FROM feedback 
 
 ## License
 
-Copyright (c) 2026 Alex-Fix. All rights reserved (see [LICENSE](LICENSE)). The source is public to read; it is not open source, and reuse needs written permission. Third-party components keep their own licenses.
+Copyright (c) 2026 Oleksandr Papish. All rights reserved (see [LICENSE](LICENSE)). The source is public to read; it is not open source, and reuse needs written permission. Third-party components keep their own licenses.
