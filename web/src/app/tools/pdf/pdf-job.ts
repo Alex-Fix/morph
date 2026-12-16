@@ -6,6 +6,7 @@ export type PdfJob =
   | { op: 'inspect'; file: Blob }
   | { op: 'merge'; files: Blob[] }
   | { op: 'organize'; file: Blob; ranges: PageRange[] | null; rotate: Rotation; reverse: boolean }
+  | { op: 'arrange'; file: Blob; pages: { index: number; rotate: Rotation }[] }
   | { op: 'split'; file: Blob; ranges: PageRange[]; mode: 'separate' | 'single' };
 
 export interface PdfOutput {
@@ -20,8 +21,9 @@ export function formatBytes(n: number): string {
 }
 
 /** Download name for an output. Never derived from user file names in stats. */
-export function outputName(op: 'merge' | 'split' | 'organize', index: number, total: number): string {
+export function outputName(op: 'merge' | 'split' | 'organize' | 'arrange', index: number, total: number): string {
   if (op === 'merge') return 'merged.pdf';
   if (op === 'organize') return 'organized.pdf';
+  if (op === 'arrange') return 'arranged.pdf';
   return total === 1 ? 'extract.pdf' : `part-${index + 1}.pdf`;
 }

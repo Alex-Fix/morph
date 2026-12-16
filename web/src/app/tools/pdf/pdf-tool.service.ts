@@ -2,11 +2,15 @@ import { Injectable, inject } from '@angular/core';
 import { StatsService } from '../../core/stats/stats.service';
 import { RunOptions, ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { PageRange } from './page-ranges';
+import { MAX_PAGES_PER_RUN } from './pdf-text';
 import { PdfOutput, Rotation } from './pdf-job';
 import { PDF_RUNNER } from './pdf-runner';
-import { PageImage, Progress, extractText, openPdf, renderPages } from './pdf-reader';
+import { PageImage, Progress, extractText, openPdf, renderPage, renderPages } from './pdf-reader';
 import { ImageFormat, PageText, selectPages } from './pdf-text';
 import { loadPdfjs } from './pdfjs-loader';
+
+/** Preview size: a 612 pt wide page comes out about 200 px wide. */
+const THUMB_SCALE = 0.33;
 
 export interface ReadOptions {
   signal?: AbortSignal;
@@ -45,6 +49,26 @@ export class PdfToolService {
 
   async organize(file: Blob, ranges: PageRange[] | null, rotate: Rotation, reverse: boolean, options?: RunOptions): Promise<PdfOutput> {
     return this.report('organize', file.size, () => this.runner.run({ op: 'organize', file, ranges, rotate, reverse }, options));
+  }
+
+  /** Saves the kept pages in the chosen order with their extra rotation. */
+  async arrange(file: Blob, pages: { index: number; rotate: Rotation }[], options?: RunOptions): Promise<PdfOutput> {
+    return this.report('arrange', file.size, () => this.runner.run({ op: 'arrange', file, pages }, options));
+  }
+
+  /** Small previews of the first pages, for the Arrange view. `onThumb` fires as each one is done. Not reported as usage. */
+  async thumbnails(file: Blob, onThumb: (page: number, blob: Blob) => void, signal?: AbortSignal): Promise<void> {
+    await this.withDocument(file, async (doc) => {
+      const last = Math.min(doc.numPages, MAX_PAGES_PER_RUN);
+      for (let n = 1; n <= last; n++) {
+        if (signal?.aborted) throw new ToolAbortedError();
+        try {
+          onThumb(n, await renderPage(doc, n, 'jpeg', THUMB_SCALE, signal));
+        } catch (e) {
+          if (e instanceof ToolAbortedError || signal?.aborted) throw e; // one page that cannot be drawn leaves a blank card, the rest still show
+        }
+      }
+    }, signal);
   }
 
   /** Text of the chosen pages (null ranges = all). Runs pdf.js in its own worker; the file never leaves the device. */
@@ -91,7 +115,7 @@ export class PdfToolService {
   }
 
   /** Only tool, converter, extensions and total byte size are reported. */
-  private async report<T>(converter: 'merge' | 'split' | 'organize' | 'text' | 'images', sizeBytes: number, run: () => Promise<T>, outputExt = 'pdf'): Promise<T> {
+  private async report<T>(converter: 'merge' | 'split' | 'organize' | 'arrange' | 'text' | 'images', sizeBytes: number, run: () => Promise<T>, outputExt = 'pdf'): Promise<T> {
     const base = { tool: 'pdf', converter, inputExt: 'pdf', outputExt, sizeBytes };
     try {
       const out = await run();

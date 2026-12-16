@@ -7,6 +7,7 @@
     <button type="button" role="radio" [attr.aria-checked]="mode() === 'merge'" [class.on]="mode() === 'merge'" (click)="setMode('merge')">{{ i18n.t('Merge') }}</button>
     <button type="button" role="radio" [attr.aria-checked]="mode() === 'split'" [class.on]="mode() === 'split'" (click)="setMode('split')">{{ i18n.t('Split') }}</button>
     <button type="button" role="radio" [attr.aria-checked]="mode() === 'organize'" [class.on]="mode() === 'organize'" (click)="setMode('organize')">{{ i18n.t('Pages') }}</button>
+    <button type="button" role="radio" [attr.aria-checked]="mode() === 'arrange'" [class.on]="mode() === 'arrange'" (click)="setMode('arrange')">{{ i18n.t('Arrange') }}</button>
     <button type="button" role="radio" [attr.aria-checked]="mode() === 'text'" [class.on]="mode() === 'text'" (click)="setMode('text')">{{ i18n.t('Text & images') }}</button>
   </div>
 </header>
@@ -46,6 +47,41 @@
       <span class="meta num">{{ pagesLabel(s.pages) }} · {{ bytes(s.file.size) }}</span>
       <button type="button" class="btn" [disabled]="busy()" (click)="clearSplit()">{{ i18n.t('Choose another') }}</button>
     </section>
+    @if (mode() === 'arrange') {
+      @if (plan().length) {
+      <section class="arrange" [attr.aria-label]="i18n.t('Pages')">
+        <p class="hint">{{ i18n.t('Drag a page to move it, or use the buttons. Rotate or delete pages, then save. Deleted pages can be brought back until you save.') }}</p>
+        @if (arrangeNote()) { <p class="hint" role="status">{{ arrangeNote() }}</p> }
+        <ol class="cards" [attr.aria-label]="i18n.t('Pages in the new order')">
+          @for (item of plan(); track item.index; let i = $index; let first = $first; let last = $last) {
+            <li class="card" [class.gone]="item.removed" [class.dragging]="dragFrom() === i" draggable="true"
+              (dragstart)="onCardDragStart(i, $event)" (dragend)="dragFrom.set(null)" (dragover)="onCardDragOver($event)" (drop)="onCardDrop(i, $event)">
+              <div class="shot" [class.side]="item.rotate === 90 || item.rotate === 270" [style.--rot.deg]="item.rotate">
+                @if (thumbs()[item.index]; as u) {
+                  <img [src]="u" alt="" draggable="false" />
+                } @else {
+                  <span class="ph" aria-hidden="true"></span>
+                }
+              </div>
+              <span class="cap num">{{ pageLabel(item) }}@if (item.removed) { · {{ i18n.t('Deleted') }} }</span>
+              <div class="cbar">
+                <button type="button" class="icon mv-l" [id]="'pg-' + item.index + '-l'" [disabled]="first" (click)="movePage(i, i - 1, 'l')" [attr.aria-label]="i18n.t('Move {name} earlier', { name: pageLabel(item) })">←</button>
+                <button type="button" class="icon" [disabled]="item.removed" (click)="rotatePage(i, -90)" [attr.aria-label]="i18n.t('Rotate {name} counter-clockwise', { name: pageLabel(item) })">↺</button>
+                <button type="button" class="icon" [disabled]="item.removed" (click)="rotatePage(i, 90)" [attr.aria-label]="i18n.t('Rotate {name} clockwise', { name: pageLabel(item) })">↻</button>
+                <button type="button" class="icon" (click)="toggleRemove(i)" [attr.aria-label]="i18n.t(item.removed ? 'Bring back {name}' : 'Delete {name}', { name: pageLabel(item) })">{{ item.removed ? '↩' : '✕' }}</button>
+                <button type="button" class="icon mv-r" [id]="'pg-' + item.index + '-r'" [disabled]="last" (click)="movePage(i, i + 1, 'r')" [attr.aria-label]="i18n.t('Move {name} later', { name: pageLabel(item) })">→</button>
+              </div>
+            </li>
+          }
+        </ol>
+        <p class="vh" role="status">{{ moveNote() }}</p>
+      </section>
+      }
+      <footer class="status">
+        <span class="num">{{ i18n.t('{n} of {total} pages kept', { n: kept(), total: plan().length }) }}</span>
+        <button type="button" class="btn primary" [disabled]="!canArrange()" (click)="arrange()">{{ busy() ? i18n.t('Working…') : i18n.t('Save PDF') }}</button>
+      </footer>
+    } @else {
     <section class="controls" [attr.aria-label]="mode() === 'split' ? i18n.t('Split settings') : mode() === 'text' ? i18n.t('Text and image settings') : i18n.t('Page settings')">
       <label class="field">
         <span>{{ mode() === 'split' ? i18n.t('Pages to extract') : mode() === 'text' ? i18n.t('Pages to read') : i18n.t('Pages to keep, in order') }}</span>
@@ -100,6 +136,7 @@
         <button type="button" class="btn primary" [disabled]="!canOrganize()" (click)="organize()">{{ busy() ? i18n.t('Working…') : i18n.t('Apply changes') }}</button>
       }
     </footer>
+    }
   } @else {
     <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose or drop a PDF')">
       <p class="big">{{ i18n.t('Choose or drop a PDF') }}</p>

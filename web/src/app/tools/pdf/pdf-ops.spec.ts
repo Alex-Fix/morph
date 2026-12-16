@@ -37,3 +37,23 @@ describe('organize', () => {
     expect(res.getPages().map((p) => p.getRotation().angle)).toEqual([270, 0, 0]);
   });
 });
+
+describe('arrange', () => {
+  it('keeps the given pages in the given order with extra rotation', async () => {
+    const out = await runPdf({ op: 'arrange', file: await sample(4), pages: [{ index: 3, rotate: 90 }, { index: 0, rotate: 0 }, { index: 3, rotate: 270 }] });
+    const doc = await PDFDocument.load(out.files[0].bytes);
+    expect(doc.getPages().map((p) => p.getWidth())).toEqual([103, 100, 103]);
+    expect(doc.getPages().map((p) => p.getRotation().angle)).toEqual([90, 0, 270]);
+  });
+  it('adds to the rotation a page already has', async () => {
+    const d = await PDFDocument.create();
+    d.addPage([100, 200]).setRotation(degrees(90));
+    const out = await runPdf({ op: 'arrange', file: new Blob([(await d.save()) as BlobPart]), pages: [{ index: 0, rotate: 270 }] });
+    expect((await PDFDocument.load(out.files[0].bytes)).getPage(0).getRotation().angle).toBe(0);
+  });
+  it('refuses an empty list and page numbers that do not exist', async () => {
+    await expect(runPdf({ op: 'arrange', file: await sample(2), pages: [] })).rejects.toThrow();
+    await expect(runPdf({ op: 'arrange', file: await sample(2), pages: [{ index: 2, rotate: 0 }] })).rejects.toThrow();
+    await expect(runPdf({ op: 'arrange', file: await sample(2), pages: [{ index: -1, rotate: 0 }] })).rejects.toThrow();
+  });
+});

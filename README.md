@@ -14,7 +14,7 @@ Tools are grouped by what you want to do: **Convert**, **Edit**, **Inspect**, **
 | JSON formatter (`/json`) | Pretty-print or minify JSON and catch syntax errors as you type. The output can be shown as text or as a tree whose objects and arrays fold and unfold (Expand all / Collapse all, which keeps the top level open; up to 2 million characters, 1000 rows at a time, 200 levels deep; the model is `tools/json/json-tree.ts`). |
 | CSV viewer and editor (`/csv`) | Open a large CSV as a sortable, searchable table, then edit cells, rows and columns and download it. |
 | Image converter (`/image`) | Convert between PNG, JPEG and WebP, right in your browser. |
-| PDF merge & split (`/pdf`) | Merge, split and reorder PDFs, or extract the text and save pages as PNG or JPEG images. All in your browser. |
+| PDF merge & split (`/pdf`) | Merge, split and reorder PDFs, arrange pages visually (page previews you can drag, rotate and delete, up to 200 pages; plan in `tools/pdf/page-plan.ts`), or extract the text and save pages as PNG or JPEG images. All in your browser. |
 | SVG optimizer (`/svg`) | Make an SVG file smaller by removing editor data, comments and extra digits, and compare it with the original. |
 | Batch image converter (`/batch`) | Convert and shrink many images at once, then download them together as one ZIP file. |
 | Markdown editor (`/markdown`) | Write Markdown with a live preview and a toolbar (bold, lists, tasks, tables, code), copy or download as .md or sanitized HTML, and convert HTML (or a pasted web page) back to Markdown. |
