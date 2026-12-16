@@ -98,7 +98,7 @@ Morph is developed with [Claude Code](https://claude.com/claude-code). The proje
 | `code-reviewer` | reviews the diff for correctness bugs, security issues and missing tests before a pull request; read-only |
 | `tester` | writes and runs tests (unit, component, API integration, offline and stats-privacy checks) and drives the app in a real browser with Playwright |
 
-Also used on every non-trivial change: `code-reviewer` (in `.claude/agents/`; reads the diff for correctness and security bugs before a pull request, never edits) and Claude Code's built-in general-purpose subagents (for example the machine-assisted translations into the eight other languages, which still need a native speaker's review).
+`code-reviewer` and `tester` run on every non-trivial change. Claude Code's built-in general-purpose subagents are used too (for example the machine-assisted translations into the eight other languages, which still need a native speaker's review).
 
 **Skills** (`.claude/skills/`), loaded when the work touches that area:
 
