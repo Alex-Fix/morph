@@ -75,6 +75,9 @@ export class PdfPage {
   protected readonly maxPages = MAX_PAGES_PER_RUN;
   protected readonly ocrLanguages = OCR_LANGUAGES;
   protected readonly ocrLang = signal(this.defaultOcrLang());
+  protected readonly makeSearchable = signal(false);
+  protected readonly searchableHref = signal<string | null>(null);
+  private searchableUrl: string | null = null;
   protected readonly ocrSize = computed(() => formatBytes(ocrLanguage(this.ocrLang())?.bytes ?? 0));
   protected readonly progress = signal<{ n: number; total: number } | null>(null);
   protected readonly textPages = signal<PageText[] | null>(null);
@@ -89,6 +92,7 @@ export class PdfPage {
   private textUrl: string | null = null;
   protected readonly textHref = signal<string | null>(null);
   protected readonly textFileName = TEXT_FILE_NAME;
+  protected readonly searchableName = 'searchable.pdf';
   protected readonly canRead = computed(() => !!this.splitSource() && !this.busy() && (this.rangeText().trim() === '' || this.parsed()?.ok === true));
 
   protected pagesLabel(n: number): string {
@@ -460,6 +464,9 @@ export class PdfPage {
     if (this.textUrl) URL.revokeObjectURL(this.textUrl);
     this.textUrl = null;
     this.textHref.set(null);
+    if (this.searchableUrl) URL.revokeObjectURL(this.searchableUrl);
+    this.searchableUrl = null;
+    this.searchableHref.set(null);
     this.textPages.set(null);
     this.truncated.set(false);
     this.progress.set(null);
@@ -504,8 +511,12 @@ export class PdfPage {
     const src = this.splitSource();
     if (!src || !this.canRead()) return;
     await this.read(async (ctrl) => {
-      const out = await this.tool.ocr(src.file, this.ranges(), this.ocrLang(), { signal: ctrl.signal, onProgress: (done, total) => this.progress.set({ n: Math.min(done + 1, total), total }) });
+      const out = await this.tool.ocr(src.file, this.ranges(), this.ocrLang(), { signal: ctrl.signal, searchable: this.makeSearchable(), onProgress: (done, total) => this.progress.set({ n: Math.min(done + 1, total), total }) });
       if (this.abort !== ctrl) return;
+      if (out.searchable) {
+        this.searchableUrl = URL.createObjectURL(new Blob([out.searchable], { type: 'application/pdf' }));
+        this.searchableHref.set(this.searchableUrl);
+      }
       this.textPages.set(out.pages);
       this.truncated.set(out.truncated);
       const url = URL.createObjectURL(new Blob([formatDocumentText(out.pages)], { type: 'text/plain;charset=utf-8' }));
@@ -519,6 +530,8 @@ export class PdfPage {
     const code = ({ pl: 'pol', uk: 'ukr', de: 'deu', es: 'spa', fr: 'fra', pt: 'por', it: 'ita', tr: 'tur' } as Record<string, string>)[this.i18n.lang()];
     return code ?? 'eng';
   }
+
+  protected setSearchable(on: boolean) { this.makeSearchable.set(on); }
 
   protected setOcrLang(code: string) {
     if (ocrLanguage(code)) this.ocrLang.set(code);
