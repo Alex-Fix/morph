@@ -142,6 +142,9 @@ describe('sitemap, robots and llms.txt', () => {
       expect(full).toContain(`URL: ${SITE}/${t.id}`);
     }
     expect(sitemap).toContain(`<loc>${SITE}/</loc>`);
+    for (const p of ['guide', 'offline', 'shortcuts', 'privacy']) expect(sitemap).toContain(`<loc>${SITE}/${p}</loc>`);
+    expect(sitemap).not.toContain('/feedback');
+    expect(llms).toContain(`(${SITE}/guide)`);
     expect(llms.startsWith('# Morph\n\n> ')).toBe(true);
   });
   it('every route has a static page, because the host answers 404 for anything else', () => {

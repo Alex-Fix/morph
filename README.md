@@ -93,7 +93,7 @@ docs/     design notes
 
 ## Search and AI-agent discoverability
 
-Morph is client-rendered, so `npm run build` (in `web/`) also runs `scripts/seo.mjs`. It writes a static HTML page for every tool (`/json/index.html` and so on) with its own title, description, canonical URL, Open Graph and Twitter tags, JSON-LD and readable fallback text, plus `sitemap.xml`, `robots.txt`, `llms.txt` and `llms-full.txt`. The tool list comes from `web/src/app/core/tools/tool-registry.ts`, so a new tool is picked up automatically (unit tests fail if it is not).
+Morph is client-rendered, so `npm run build` (in `web/`) also runs `scripts/seo.mjs`. It writes a static HTML page for every tool (`/json/index.html` and so on) with its own title, description, canonical URL, Open Graph and Twitter tags, JSON-LD and readable fallback text, plus `sitemap.xml` (tools, Guide, Offline, Shortcuts and Privacy in every language; Feedback is left out), `robots.txt`, `llms.txt` and `llms-full.txt`. The tool list comes from `web/src/app/core/tools/tool-registry.ts`, so a new tool is picked up automatically (unit tests fail if it is not).
 
 - Set `SITE_URL` to the public origin for the deploy build, for example `SITE_URL=https://morph.example npm run build`. Without it the build works but skips canonical URLs, the sitemap and absolute Open Graph URLs.
 - Host the output with `/<tool>` served from `/<tool>/index.html`, and unknown addresses answered with the build's `404.html` and a real 404 status (nginx: `try_files $uri $uri/index.html =404;` and `error_page 404 /404.html;`, see `deploy/nginx`). Hosts that can only fall back to `index.html` still work, but unknown addresses then look like the home page to search engines.
