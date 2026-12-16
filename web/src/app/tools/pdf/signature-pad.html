@@ -1,0 +1,51 @@
+<div class="seg" role="radiogroup" [attr.aria-label]="i18n.t('How to make the signature')">
+  <button type="button" role="radio" [attr.aria-checked]="way() === 'draw'" [class.on]="way() === 'draw'" (click)="setWay('draw')">{{ i18n.t('Draw') }}</button>
+  <button type="button" role="radio" [attr.aria-checked]="way() === 'type'" [class.on]="way() === 'type'" (click)="setWay('type')">{{ i18n.t('Type name') }}</button>
+  <button type="button" role="radio" [attr.aria-checked]="way() === 'image'" [class.on]="way() === 'image'" (click)="setWay('image')">{{ i18n.t('Picture') }}</button>
+</div>
+
+@if (way() !== 'image') {
+  <div class="row">
+    <span class="lbl">{{ i18n.t('Ink:') }}</span>
+    <div class="seg" role="radiogroup" [attr.aria-label]="i18n.t('Ink colour')">
+      @for (k of inks; track k.id) {
+        <button type="button" role="radio" [attr.aria-checked]="ink() === k.id" [class.on]="ink() === k.id" (click)="setInk(k.id)"><i class="sw" [style.background]="k.css"></i>{{ i18n.t(k.label) }}</button>
+      }
+    </div>
+  </div>
+}
+
+<div class="draw" [hidden]="way() !== 'draw'">
+  <canvas #pad class="pad" [width]="padW" [height]="padH" role="img" [attr.aria-label]="i18n.t('Drawing area for the signature')"
+    (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up()" (pointercancel)="up()"></canvas>
+  <p class="hint">{{ i18n.t('Draw your signature with the mouse or your finger.') }}</p>
+  <div class="row"><button type="button" class="btn" (click)="clear()">{{ i18n.t('Clear') }}</button></div>
+</div>
+
+@if (way() === 'type') {
+  <label class="field">
+    <span>{{ i18n.t('Your name') }}</span>
+    <input type="text" maxlength="40" autocomplete="off" spellcheck="false" [value]="text()" (input)="setText($any($event.target).value)" />
+  </label>
+  <div class="seg" role="radiogroup" [attr.aria-label]="i18n.t('Handwriting style')">
+    @for (f of fonts; track f.id) {
+      <button type="button" role="radio" [attr.aria-checked]="font() === f.id" [class.on]="font() === f.id" [style.font-family]="f.css" (click)="setFont(f.id)">{{ i18n.t(f.label) }}</button>
+    }
+  </div>
+  <p class="hint">{{ i18n.t('The handwriting fonts come from your device, so they look a little different on each system.') }}</p>
+} @else if (way() === 'image') {
+  <label class="btn">{{ i18n.t('Choose a picture') }}<input type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="onFile($event)" /></label>
+  <label class="check"><input type="checkbox" [checked]="cutWhite()" (change)="setCutWhite($any($event.target).checked)" /> {{ i18n.t('Make the white background transparent') }}</label>
+  <p class="hint">{{ i18n.t('A photo or scan of your signature on white paper works best.') }}</p>
+}
+
+@if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
+
+<div class="prev" aria-live="polite">
+  @if (preview(); as u) {
+    <span class="lbl">{{ i18n.t('Your signature:') }}</span>
+    <img [src]="u" alt="" />
+  } @else {
+    <span class="hint">{{ i18n.t('No signature yet.') }}</span>
+  }
+</div>

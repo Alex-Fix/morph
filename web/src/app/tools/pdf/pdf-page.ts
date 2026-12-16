@@ -5,13 +5,14 @@ import { PdfToolService } from './pdf-tool.service';
 import { parseRanges } from './page-ranges';
 import { Rotation, formatBytes, outputName } from './pdf-job';
 import { CompressLevel } from './pdf-compress';
+import { SignPanel, SignRequest } from './sign-panel';
 import { PageItem, initialPlan, isChanged, keptPages, moveItem, rotateItem, toggleRemoved } from './page-plan';
 import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
 import { buildZip, ZipError } from '../batch/zip';
 import { ImageFormat, MAX_PAGES_PER_RUN, PageText, TEXT_FILE_NAME, ZIP_FILE_NAME, formatDocumentText, hasAnyText, imageName } from './pdf-text';
 
-type Mode = 'merge' | 'split' | 'organize' | 'arrange' | 'compress' | 'text';
+type Mode = 'merge' | 'split' | 'organize' | 'arrange' | 'compress' | 'sign' | 'text';
 
 interface Entry {
   key: number;
@@ -36,6 +37,7 @@ interface PageImageView {
 @Component({
   selector: 'app-pdf-page',
   providers: [PdfToolService],
+  imports: [SignPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pdf-page.html',
   styleUrl: './pdf-page.scss',
@@ -361,6 +363,15 @@ export class PdfPage {
       const info = out.compress;
       if (info) this.compressInfo.set({ images: info.images, recoded: info.recoded, before: info.inputBytes, after: out.files[0].bytes.byteLength });
       return out.files.map((f, i, a) => ({ f, name: outputName('compress', i, a.length) }));
+    });
+  }
+
+  protected async sign(req: SignRequest) {
+    const src = this.splitSource();
+    if (!src || this.busy()) return;
+    await this.run(async (signal) => {
+      const out = await this.tool.sign(src.file, req.png, req.placements, { signal });
+      return out.files.map((f, i, a) => ({ f, name: outputName('sign', i, a.length) }));
     });
   }
 

@@ -1,4 +1,4 @@
-import { PDFDocument, degrees } from 'pdf-lib';
+import { PDFDocument, PDFName, degrees } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { runPdf } from './pdf-ops';
 
@@ -55,5 +55,23 @@ describe('arrange', () => {
     await expect(runPdf({ op: 'arrange', file: await sample(2), pages: [] })).rejects.toThrow();
     await expect(runPdf({ op: 'arrange', file: await sample(2), pages: [{ index: 2, rotate: 0 }] })).rejects.toThrow();
     await expect(runPdf({ op: 'arrange', file: await sample(2), pages: [{ index: -1, rotate: 0 }] })).rejects.toThrow();
+  });
+});
+
+describe('sign', () => {
+  const PNG = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0));
+  it('draws the picture on the chosen pages and keeps everything else', async () => {
+    const out = await runPdf({ op: 'sign', file: await sample(3), png: PNG, placements: [{ page: 2, x: 0.1, y: 0.1, w: 0.2 }, { page: 0, x: 0.5, y: 0.5, w: 0.2 }] });
+    const doc = await PDFDocument.load(out.files[0].bytes);
+    expect(doc.getPageCount()).toBe(3);
+    expect(doc.getPages().map((p) => p.getWidth())).toEqual([100, 101, 102]);
+    // pages 0 and 2 now carry an image, page 1 does not
+    const xobj = (i: number) => doc.getPage(i).node.Resources()?.lookup(PDFName.of('XObject')) !== undefined;
+    expect([xobj(0), xobj(1), xobj(2)]).toEqual([true, false, true]);
+  });
+  it('refuses nothing to place, bad pages and a broken picture', async () => {
+    await expect(runPdf({ op: 'sign', file: await sample(1), png: PNG, placements: [] })).rejects.toThrow();
+    await expect(runPdf({ op: 'sign', file: await sample(1), png: PNG, placements: [{ page: 3, x: 0, y: 0, w: 0.1 }] })).rejects.toThrow();
+    await expect(runPdf({ op: 'sign', file: await sample(1), png: new Uint8Array([1, 2, 3]), placements: [{ page: 0, x: 0, y: 0, w: 0.1 }] })).rejects.toThrow(/picture/);
   });
 });
