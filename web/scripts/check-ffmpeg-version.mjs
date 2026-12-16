@@ -24,6 +24,12 @@ if (!angularJson.includes(`"output": "ort/${ortVersion}"`)) errors.push(`angular
 if (!readFileSync('src/app/tools/audio/stt-assets.ts', 'utf8').includes(`ORT_VERSION = '${ortVersion}'`)) errors.push(`stt-assets.ts: ORT_VERSION must be '${ortVersion}'`);
 if (!angularJson.includes('"models/**"')) errors.push('angular.json: the public assets must ignore models/** (the speech models are served by nginx, not built into the app)');
 
+const ocrVersion = version('tesseract.js');
+if (version('tesseract.js-core') !== ocrVersion) errors.push(`tesseract.js-core must have the same version as tesseract.js (${ocrVersion}); the OCR folder is versioned by it`);
+if (!angularJson.includes(`"output": "ocr/${ocrVersion}"`)) errors.push(`angular.json: missing "output": "ocr/${ocrVersion}"`);
+if (!readFileSync('src/app/tools/pdf/ocr-assets.ts', 'utf8').includes(`OCR_VERSION = '${ocrVersion}'`)) errors.push(`ocr-assets.ts: OCR_VERSION must be '${ocrVersion}'`);
+if (!angularJson.includes('"ocr-lang/**"')) errors.push('angular.json: the public assets must ignore ocr-lang/** (the OCR language data is served by the host, not built into the app)');
+
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);

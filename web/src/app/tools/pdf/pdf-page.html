@@ -135,6 +135,15 @@
           </div>
         </div>
         <p class="hint">{{ i18n.t('Larger sizes make sharper images and bigger files. Very large pages are scaled down automatically.') }}</p>
+        <label class="field">
+          <span>{{ i18n.t('Language of scanned pages') }}</span>
+          <select aria-describedby="ocr-help" [value]="ocrLang()" [disabled]="busy()" (change)="setOcrLang($any($event.target).value)">
+            @for (l of ocrLanguages; track l.code) {
+              <option [value]="l.code" [selected]="l.code === ocrLang()">{{ i18n.t(l.name) }}</option>
+            }
+          </select>
+        </label>
+        <p id="ocr-help" class="hint">{{ i18n.t('Scanned pages are read on this device. The language file ({size}) is downloaded once from this site and then kept.', { size: ocrSize() }) }}</p>
       } @else {
       <div class="seg" role="radiogroup" [attr.aria-label]="i18n.t('Output')">
         <button type="button" role="radio" [attr.aria-checked]="splitMode() === 'separate'" [class.on]="splitMode() === 'separate'" (click)="setSplitMode('separate')">{{ i18n.t('One PDF per range') }}</button>
@@ -151,6 +160,7 @@
           <span class="acts">
             <button type="button" class="btn primary" [disabled]="!canRead()" (click)="extractText()">{{ i18n.t('Extract text') }}</button>
             <button type="button" class="btn primary" [disabled]="!canRead()" (click)="saveImages()">{{ i18n.t('Save pages as images') }}</button>
+            <button type="button" class="btn primary" [disabled]="!canRead()" (click)="scanText()">{{ i18n.t('Scan pages (OCR)') }}</button>
           </span>
         }
       } @else if (mode() === 'split') {
@@ -179,7 +189,7 @@
     <section class="results" [attr.aria-label]="i18n.t('Extracted text')">
       <h2>{{ i18n.t('Extracted text') }}</h2>
       @if (noText()) {
-        <p class="hint" role="status">{{ i18n.t('No text found. This looks like a scanned PDF; reading text from images (OCR) is not available yet.') }}</p>
+        <p class="hint" role="status">{{ i18n.t('No text found. This looks like a scanned PDF. Try Scan pages (OCR).') }}</p>
       } @else {
         <label class="field wide">
           <span class="vh">{{ i18n.t('Text of the PDF') }}</span>

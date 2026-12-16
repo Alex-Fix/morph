@@ -10,6 +10,7 @@ import { PDF_RUNNER } from './pdf-runner';
 import { BlackBox, PageImage, Progress, RedactedPage, extractText, openPdf, renderPage, renderPages, renderRedacted } from './pdf-reader';
 import { ImageFormat, PageText, selectPages } from './pdf-text';
 import { loadPdfjs } from './pdfjs-loader';
+import { createOcrEngine } from './ocr';
 
 /** Preview size: a 612 pt wide page comes out about 200 px wide. */
 const THUMB_SCALE = 0.33;
@@ -29,6 +30,9 @@ export interface ImagesResult {
   truncated: boolean;
 }
 
+/** Pages are drawn at three times their size in points (about 216 dpi) for text recognition. */
+const OCR_SCALE = 3;
+
 /** Redacted pages are drawn at twice their size in points (about 144 dpi), enough to read the text that is left. */
 const REDACT_SCALE = 2;
 
@@ -36,6 +40,8 @@ const REDACT_SCALE = 2;
 export class PdfToolService {
   private readonly runner = inject(PDF_RUNNER);
   private readonly stats = inject(StatsService);
+  /** The OCR engine maker; a field so a test can replace it. */
+  engineFactory: typeof createOcrEngine = createOcrEngine;
 
   /** Page count of a PDF. Not reported as usage. */
   async pageCount(file: Blob, options?: RunOptions): Promise<number> {
@@ -119,6 +125,43 @@ export class PdfToolService {
       }, options.signal), 'txt');
   }
 
+  /**
+   * Reads the text of the chosen pages from their pictures (OCR), for scanned PDFs. Each page is drawn, then recognised by the
+   * engine in its own worker; the file never leaves the device and only the language data is downloaded (from our own server).
+   */
+  async ocr(file: Blob, ranges: PageRange[] | null, language: string, options: ReadOptions = {}): Promise<TextResult> {
+    return this.report('ocr', file.size, async () => {
+      const engine = await this.engineFactory(language, options.signal);
+      // Cancel stops the engine at once, so a slow page cannot keep running.
+      const stop = () => void engine.terminate();
+      options.signal?.addEventListener('abort', stop, { once: true });
+      try {
+        return await this.withDocument(file, async (doc) => {
+          const sel = selectPages(ranges, doc.numPages);
+          const pages: PageText[] = [];
+          for (const [i, n] of sel.pages.entries()) {
+            if (options.signal?.aborted) throw new ToolAbortedError();
+            options.onProgress?.(i, sel.pages.length, n);
+            const image = await renderPage(doc, n, 'png', OCR_SCALE, options.signal);
+            let text: string;
+            try {
+              text = await engine.recognize(image, options.signal);
+            } catch (e) {
+              if (options.signal?.aborted) throw new ToolAbortedError();
+              throw e;
+            }
+            pages.push({ page: n, text: text.trim() });
+          }
+          options.onProgress?.(sel.pages.length, sel.pages.length, sel.pages[sel.pages.length - 1] ?? 0);
+          return { pages, truncated: sel.truncated };
+        }, options.signal);
+      } finally {
+        options.signal?.removeEventListener('abort', stop);
+        await engine.terminate();
+      }
+    }, 'txt');
+  }
+
   /** Each chosen page as an image. `onImage` fires as soon as a page is done. */
   async images(file: Blob, ranges: PageRange[] | null, format: ImageFormat, scale: number, options: ReadOptions & { onImage?: (img: PageImage) => void } = {}): Promise<ImagesResult> {
     return this.report('images', file.size, () =>
@@ -142,7 +185,9 @@ export class PdfToolService {
       try {
         return await work(open.doc);
       } finally {
-        await open.close().catch(() => undefined);
+        // After a cancel the pdf.js worker is already stopped and would never answer, so do not wait for it.
+        if (signal?.aborted) void open.close().catch(() => undefined);
+        else await open.close().catch(() => undefined);
       }
     } catch (e) {
       if (signal?.aborted) throw new ToolAbortedError();
@@ -154,7 +199,7 @@ export class PdfToolService {
   }
 
   /** Only tool, converter, extensions and total byte size are reported. */
-  private async report<T>(converter: 'merge' | 'split' | 'organize' | 'arrange' | 'compress' | 'sign' | 'redact' | 'text' | 'images', sizeBytes: number, run: () => Promise<T>, outputExt = 'pdf'): Promise<T> {
+  private async report<T>(converter: 'merge' | 'split' | 'organize' | 'arrange' | 'compress' | 'sign' | 'redact' | 'text' | 'ocr' | 'images', sizeBytes: number, run: () => Promise<T>, outputExt = 'pdf'): Promise<T> {
     const base = { tool: 'pdf', converter, inputExt: 'pdf', outputExt, sizeBytes };
     try {
       const out = await run();
