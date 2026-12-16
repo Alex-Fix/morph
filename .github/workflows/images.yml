@@ -1,0 +1,70 @@
+name: Images
+on:
+  pull_request:
+    paths: ['server/**', 'web/**', '.github/workflows/images.yml']
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: morph-api
+            context: server
+            file: server/Dockerfile
+          - name: morph-web
+            context: .  # repository root: the web image copies deploy/ scripts
+            file: web/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require SITE_URL for a release
+        if: github.event_name == 'push' && matrix.name == 'morph-web'
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          test -n "$SITE_URL" || { echo "Set the repository variable SITE_URL (the public address) before tagging a release."; exit 1; }
+      # Pull requests only prove that the image builds; only a v* tag pushes.
+      - uses: docker/setup-qemu-action@v3
+        if: ${{ vars.IMAGE_PLATFORMS != '' }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: github.event_name == 'push'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          # amd64 unless the repository variable IMAGE_PLATFORMS says otherwise (for example linux/amd64,linux/arm64).
+          platforms: ${{ vars.IMAGE_PLATFORMS || 'linux/amd64' }}
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            SITE_URL=${{ github.event_name == 'push' && vars.SITE_URL || 'https://morph.example' }}
+            VERSION=${{ github.ref_name }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
