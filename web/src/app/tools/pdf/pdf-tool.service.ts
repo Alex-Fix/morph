@@ -4,6 +4,7 @@ import { RunOptions, ToolAbortedError } from '../../core/tool-runner/tool-runner
 import { PageRange } from './page-ranges';
 import { MAX_PAGES_PER_RUN } from './pdf-text';
 import { PdfOutput, Rotation } from './pdf-job';
+import { CompressLevel } from './pdf-compress';
 import { PDF_RUNNER } from './pdf-runner';
 import { PageImage, Progress, extractText, openPdf, renderPage, renderPages } from './pdf-reader';
 import { ImageFormat, PageText, selectPages } from './pdf-text';
@@ -54,6 +55,11 @@ export class PdfToolService {
   /** Saves the kept pages in the chosen order with their extra rotation. */
   async arrange(file: Blob, pages: { index: number; rotate: Rotation }[], options?: RunOptions): Promise<PdfOutput> {
     return this.report('arrange', file.size, () => this.runner.run({ op: 'arrange', file, pages }, options));
+  }
+
+  /** Makes the pictures in a PDF smaller. Text and vector drawings are kept as they are. */
+  async compress(file: Blob, level: CompressLevel, options?: RunOptions): Promise<PdfOutput> {
+    return this.report('compress', file.size, () => this.runner.run({ op: 'compress', file, level }, options));
   }
 
   /** Small previews of the first pages, for the Arrange view. `onThumb` fires as each one is done. Not reported as usage. */
@@ -115,7 +121,7 @@ export class PdfToolService {
   }
 
   /** Only tool, converter, extensions and total byte size are reported. */
-  private async report<T>(converter: 'merge' | 'split' | 'organize' | 'arrange' | 'text' | 'images', sizeBytes: number, run: () => Promise<T>, outputExt = 'pdf'): Promise<T> {
+  private async report<T>(converter: 'merge' | 'split' | 'organize' | 'arrange' | 'compress' | 'text' | 'images', sizeBytes: number, run: () => Promise<T>, outputExt = 'pdf'): Promise<T> {
     const base = { tool: 'pdf', converter, inputExt: 'pdf', outputExt, sizeBytes };
     try {
       const out = await run();

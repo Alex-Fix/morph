@@ -8,6 +8,7 @@
     <button type="button" role="radio" [attr.aria-checked]="mode() === 'split'" [class.on]="mode() === 'split'" (click)="setMode('split')">{{ i18n.t('Split') }}</button>
     <button type="button" role="radio" [attr.aria-checked]="mode() === 'organize'" [class.on]="mode() === 'organize'" (click)="setMode('organize')">{{ i18n.t('Pages') }}</button>
     <button type="button" role="radio" [attr.aria-checked]="mode() === 'arrange'" [class.on]="mode() === 'arrange'" (click)="setMode('arrange')">{{ i18n.t('Arrange') }}</button>
+    <button type="button" role="radio" [attr.aria-checked]="mode() === 'compress'" [class.on]="mode() === 'compress'" (click)="setMode('compress')">{{ i18n.t('Compress') }}</button>
     <button type="button" role="radio" [attr.aria-checked]="mode() === 'text'" [class.on]="mode() === 'text'" (click)="setMode('text')">{{ i18n.t('Text & images') }}</button>
   </div>
 </header>
@@ -47,7 +48,23 @@
       <span class="meta num">{{ pagesLabel(s.pages) }} · {{ bytes(s.file.size) }}</span>
       <button type="button" class="btn" [disabled]="busy()" (click)="clearSplit()">{{ i18n.t('Choose another') }}</button>
     </section>
-    @if (mode() === 'arrange') {
+    @if (mode() === 'compress') {
+      <section class="controls" [attr.aria-label]="i18n.t('Compression settings')">
+        <span class="hint">{{ i18n.t('How much to shrink the pictures:') }}</span>
+        <div class="seg" role="radiogroup" [attr.aria-label]="i18n.t('Compression level')">
+          @for (l of levels; track l.id) {
+            <button type="button" role="radio" [attr.aria-checked]="level() === l.id" [class.on]="level() === l.id" [disabled]="busy()" (click)="setLevel(l.id)">{{ i18n.t(l.label) }}</button>
+          }
+        </div>
+        <p class="hint">{{ i18n.t(levels[level() === 'light' ? 0 : level() === 'balanced' ? 1 : 2].hint) }}</p>
+        <p class="hint">{{ i18n.t('Only photos (JPEG pictures) are made smaller. Text, fonts and drawings stay exactly as they are, so a PDF without large photos will hardly change.') }}</p>
+      </section>
+      <footer class="status">
+        <span class="num">{{ pagesLabel(s.pages) }} · {{ bytes(s.file.size) }}</span>
+        <button type="button" class="btn primary" [disabled]="busy()" (click)="compress()">{{ busy() ? i18n.t('Working…') : i18n.t('Compress PDF') }}</button>
+      </footer>
+      <p class="hint num" role="status">@if (compressInfo(); as c) { {{ c.recoded === 0 ? i18n.t('No picture could be made smaller, so the file is about the same size.') : i18n.t('{recoded} of {images} pictures made smaller. {before} to {after} ({percent}% saved).', { recoded: c.recoded, images: c.images, before: bytes(c.before), after: bytes(c.after), percent: saved() }) }} }</p>
+    } @else if (mode() === 'arrange') {
       @if (plan().length) {
       <section class="arrange" [attr.aria-label]="i18n.t('Pages')">
         <p class="hint">{{ i18n.t('Drag a page to move it, or use the buttons. Rotate or delete pages, then save. Deleted pages can be brought back until you save.') }}</p>
