@@ -10,6 +10,7 @@ import { SignPanel, SignRequest } from './sign-panel';
 import { PageItem, initialPlan, isChanged, keptPages, moveItem, rotateItem, toggleRemoved } from './page-plan';
 import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
+import { OCR_LANGUAGES, ocrLanguage } from './ocr-assets';
 import { buildZip, ZipError } from '../batch/zip';
 import { ImageFormat, MAX_PAGES_PER_RUN, PageText, TEXT_FILE_NAME, ZIP_FILE_NAME, formatDocumentText, hasAnyText, imageName } from './pdf-text';
 
@@ -72,6 +73,9 @@ export class PdfPage {
   protected readonly scale = signal(2);
   protected readonly scales: readonly number[] = [1, 2, 3];
   protected readonly maxPages = MAX_PAGES_PER_RUN;
+  protected readonly ocrLanguages = OCR_LANGUAGES;
+  protected readonly ocrLang = signal(this.defaultOcrLang());
+  protected readonly ocrSize = computed(() => formatBytes(ocrLanguage(this.ocrLang())?.bytes ?? 0));
   protected readonly progress = signal<{ n: number; total: number } | null>(null);
   protected readonly textPages = signal<PageText[] | null>(null);
   protected readonly images = signal<PageImageView[]>([]);
@@ -494,6 +498,30 @@ export class PdfPage {
       this.textUrl = url;
       this.textHref.set(url);
     });
+  }
+
+  protected async scanText() {
+    const src = this.splitSource();
+    if (!src || !this.canRead()) return;
+    await this.read(async (ctrl) => {
+      const out = await this.tool.ocr(src.file, this.ranges(), this.ocrLang(), { signal: ctrl.signal, onProgress: (done, total) => this.progress.set({ n: Math.min(done + 1, total), total }) });
+      if (this.abort !== ctrl) return;
+      this.textPages.set(out.pages);
+      this.truncated.set(out.truncated);
+      const url = URL.createObjectURL(new Blob([formatDocumentText(out.pages)], { type: 'text/plain;charset=utf-8' }));
+      this.textUrl = url;
+      this.textHref.set(url);
+    });
+  }
+
+  /** The OCR language that matches the interface language, or English. */
+  private defaultOcrLang(): string {
+    const code = ({ pl: 'pol', uk: 'ukr', de: 'deu', es: 'spa', fr: 'fra', pt: 'por', it: 'ita', tr: 'tur' } as Record<string, string>)[this.i18n.lang()];
+    return code ?? 'eng';
+  }
+
+  protected setOcrLang(code: string) {
+    if (ocrLanguage(code)) this.ocrLang.set(code);
   }
 
   protected async saveImages() {

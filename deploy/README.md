@@ -6,12 +6,14 @@ deployment configuration (web server, service units, secrets, backups, monitorin
 | Path | Use |
 | --- | --- |
 | `compose.yml`, `grafana/` | Postgres and Grafana for local development (copy `.env.example` to `.env` and set your own values; never commit `.env`). |
+| `fetch-ocr-data.sh`, `ocr-data.sha256` | Downloads the OCR language data (tessdata_fast) and checks it. In development use `deploy/fetch-ocr-data.sh web/public/ocr-lang`. The host serves the folder at `/ocr-lang/` (immutable cache). |
 | `fetch-models.sh`, `models.sha256` | Downloads the speech-to-text models and checks them. In development use `deploy/fetch-models.sh web/public/models`. The production repo can call the same script with its own target folder (`models.sha256` is the contract between the script and `web/src/app/core/speech/speech-models.ts`). |
 
 What the other repository has to provide, taken from this one:
 
 - the web build (`cd web && SITE_URL=https://<site> npm run build`, output in `web/dist/web/browser`, plus `web/dist/web/security-headers.conf`);
 - the API (`dotnet publish server/src/Morph.Api -c Release`) with its settings from the table in the main README;
+- the OCR language files, if reading scanned PDFs is wanted (`/ocr-lang/`: the folder written by `fetch-ocr-data.sh`, immutable cache; the files are already gzipped, so serve them as they are and do not add `Content-Encoding`);
 - the model files, if speech-to-text is wanted (`/models/`: serve the folder with `fetch-models.sh`, no gzip, immutable cache).
 
 Do not put production secrets, host names or tokens in this folder.

@@ -28,7 +28,8 @@
                 "glob": "**/*",
                 "input": "public",
                 "ignore": [
-                  "models/**"
+                  "models/**",
+                  "ocr-lang/**"
                 ]
               },
               {
@@ -50,6 +51,16 @@
                 "glob": "ort-wasm-simd-threaded.{mjs,wasm}",
                 "input": "node_modules/onnxruntime-web/dist",
                 "output": "ort/1.31.0-dev.20260914-8d85527a0"
+              },
+              {
+                "glob": "{tesseract-core-lstm,tesseract-core-simd-lstm,tesseract-core-relaxedsimd-lstm}.wasm.js",
+                "input": "node_modules/tesseract.js-core",
+                "output": "ocr/7.0.0"
+              },
+              {
+                "glob": "worker.min.js",
+                "input": "node_modules/tesseract.js/dist",
+                "output": "ocr/7.0.0"
               },
               {
                 "glob": "{worker,const,errors}.js",
@@ -98,6 +109,16 @@
                   "glob": "ort-wasm-simd-threaded.{mjs,wasm}",
                   "input": "node_modules/onnxruntime-web/dist",
                   "output": "ort/1.31.0-dev.20260914-8d85527a0"
+                },
+                {
+                  "glob": "{tesseract-core-lstm,tesseract-core-simd-lstm,tesseract-core-relaxedsimd-lstm}.wasm.js",
+                  "input": "node_modules/tesseract.js-core",
+                  "output": "ocr/7.0.0"
+                },
+                {
+                  "glob": "worker.min.js",
+                  "input": "node_modules/tesseract.js/dist",
+                  "output": "ocr/7.0.0"
                 },
                 {
                   "glob": "{worker,const,errors}.js",

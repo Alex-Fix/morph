@@ -45,6 +45,14 @@
       }
     },
     {
+      "name": "ocr",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": ["/ocr/**"]
+      }
+    },
+    {
       "name": "ort-wasm",
       "installMode": "lazy",
       "updateMode": "lazy",
