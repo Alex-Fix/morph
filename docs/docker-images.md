@@ -19,7 +19,7 @@ Settings are environment variables (double underscore for nested keys; the full 
 
 ## morph-web (`web/Dockerfile`)
 
-Builds the Angular app (`npm run build`, which also writes the per-tool pages, sitemap, CSP and offline manifest) and serves it with `nginxinc/nginx-unprivileged` on `8080`. Security headers, cache rules (immutable for hashed files and versioned engine folders, `no-cache` for the service worker, pages and manifest), real 404s and the `/api/` proxy are in `web/docker/default.conf.template`.
+Builds the Angular app (`npm run build`, which also writes the per-tool pages, sitemap, CSP and offline manifest) and serves it with `nginx-unprivileged` on `8080`. Security headers, cache rules (immutable for hashed files and versioned engine folders, `no-cache` for the service worker, pages and manifest), real 404s and the `/api/` proxy are in `web/docker/default.conf.template`.
 
 ```
 docker build -t morph-web --build-arg SITE_URL=https://morph.example --build-arg VERSION=1.0.0 -f web/Dockerfile .
@@ -54,3 +54,7 @@ docker run -d --name api --network morph -e "ConnectionStrings__Morph=Host=pg;Da
 docker run -d --name web --network morph -p 8080:8080 morph-web
 curl -i localhost:8080/api/health ; curl localhost:8080/version.txt
 ```
+
+## Base images and Docker Hub
+
+Shared GitHub runners hit Docker Hub's anonymous pull limit (HTTP 429), so no build step pulls from Docker Hub: the web image's node, alpine and nginx-unprivileged bases come from `public.ecr.aws`, the .NET images from `mcr.microsoft.com`, and the workflow's BuildKit from `mirror.gcr.io`. Keep new base images on those registries.

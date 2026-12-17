@@ -5,7 +5,7 @@
 #
 # The build context is the repository root (the model and language-data scripts live in deploy/). SITE_URL is the public address (it ends up in canonical links, the sitemap and
 # the social cards), so build one image per site. Runtime settings are environment variables, see web/docker/README.md.
-FROM node:22-alpine AS build
+FROM public.ecr.aws/docker/library/node:22-alpine AS build
 ARG SITE_URL
 WORKDIR /app
 COPY web/package.json web/package-lock.json ./
@@ -16,12 +16,12 @@ RUN test -n "$SITE_URL" && SITE_URL="$SITE_URL" npm run build
 
 # The speech models and the OCR language data are downloaded here, once per build, from the pinned revisions and checked
 # against deploy/models.sha256 and deploy/ocr-data.sha256. The result is part of the image: nothing is fetched at runtime.
-FROM alpine:3.22 AS data
+FROM public.ecr.aws/docker/library/alpine:3.22 AS data
 RUN apk add --no-cache bash curl coreutils gzip
 COPY deploy/fetch-models.sh deploy/fetch-ocr-data.sh deploy/models.sha256 deploy/ocr-data.sha256 /deploy/
 RUN /deploy/fetch-models.sh /data/models && /deploy/fetch-ocr-data.sh /data/ocr-lang
 
-FROM nginxinc/nginx-unprivileged:1.29-alpine AS final
+FROM public.ecr.aws/nginx/nginx-unprivileged:1.29-alpine AS final
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="morph-web" \
       org.opencontainers.image.description="Morph web app behind nginx" \
