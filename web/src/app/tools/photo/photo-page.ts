@@ -8,8 +8,12 @@ import { decode, reencode } from './canvas';
 import { imagesToPdf } from './images-to-pdf';
 import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
+import { OCR_LANGUAGES, ocrLanguage } from '../../core/ocr/ocr-assets';
+import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
+import { MAX_OCR_BYTES, OCR_PROBLEM_TEXT, checkOcrImage, defaultOcrLanguage, ocrImageType, ocrTextName } from './ocr-image';
+import { recognizeImage } from './ocr-image-run';
 
-type Mode = 'resize' | 'strip' | 'pdf';
+type Mode = 'resize' | 'strip' | 'pdf' | 'ocr';
 
 interface Result {
   url: string;
@@ -28,6 +32,7 @@ const MAX_FILES = 50;
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './photo-page.html',
   styleUrl: './photo-page.scss',
+  host: { '(window:paste)': 'onPaste($event)' },
 })
 export class PhotoPage {
   private readonly stats = inject(StatsService);
@@ -37,6 +42,7 @@ export class PhotoPage {
     { id: 'resize', label: 'Resize & compress' },
     { id: 'strip', label: 'Remove metadata' },
     { id: 'pdf', label: 'Images to PDF' },
+    { id: 'ocr', label: 'Image to text (OCR)' },
   ];
   protected readonly formats: readonly { id: OutFormat; label: string }[] = [
     { id: 'jpeg', label: 'JPEG' },
@@ -49,6 +55,7 @@ export class PhotoPage {
     { id: 'letter', label: 'US Letter' },
   ];
   protected readonly bytes = formatBytes;
+  protected readonly ocrMax = formatBytes(MAX_OCR_BYTES);
 
   protected readonly mode = signal<Mode>('resize');
   protected readonly files = signal<File[]>([]);
@@ -63,6 +70,17 @@ export class PhotoPage {
   protected readonly results = signal<Result[]>([]);
   protected readonly note = signal<string | null>(null);
   protected readonly progress = signal<string | null>(null);
+
+  protected readonly ocrLanguages = OCR_LANGUAGES;
+  protected readonly ocrLang = signal(defaultOcrLanguage(this.i18n.lang()));
+  protected readonly ocrSize = computed(() => formatBytes(ocrLanguage(this.ocrLang())?.bytes ?? 0));
+  /** The recognised text (null: nothing read yet) and the file name used to save it. */
+  protected readonly ocrText = signal<string | null>(null);
+  protected readonly ocrHref = signal<string | null>(null);
+  protected readonly ocrName = signal('image-text.txt');
+  protected readonly copied = signal(false);
+  private ocrAbort: AbortController | null = null;
+  private copyTimer: ReturnType<typeof setTimeout> | undefined;
   private runId = 0;
   private readonly settingsKey = computed(() =>
     JSON.stringify([this.mode(), this.files().map((f) => [f.name, f.size, f.lastModified]), this.width(), this.height(), this.keepRatio(), this.format(), this.quality(), this.pageSize()]),
@@ -79,7 +97,11 @@ export class PhotoPage {
   constructor() {
     const held = inject(FileHandoff).take('photo');
     if (held) this.add(held);
-    inject(DestroyRef).onDestroy(() => this.clearResults());
+    inject(DestroyRef).onDestroy(() => {
+      this.ocrAbort?.abort();
+      clearTimeout(this.copyTimer);
+      this.clearResults();
+    });
     effect(() => {
       const file = this.mode() === 'strip' ? this.files()[0] : undefined;
       void this.readHidden(file);
@@ -101,6 +123,7 @@ export class PhotoPage {
   }
 
   protected setMode(m: Mode) {
+    this.cancelOcr();
     this.mode.set(m);
     this.clearResults();
     this.error.set(null);
@@ -125,7 +148,18 @@ export class PhotoPage {
     this.dragging.set(true);
   }
 
+  protected onPaste(ev: ClipboardEvent) {
+    if (this.mode() !== 'ocr') return;
+    const target = ev.target;
+    if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+    const items = Array.from(ev.clipboardData?.files ?? []);
+    if (items.length === 0 || this.busy()) return;
+    ev.preventDefault();
+    this.add(items);
+  }
+
   private add(list: File[]) {
+    if (this.mode() === 'ocr') { this.addForOcr(list); return; }
     const images = list.filter((f) => f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif|heic|heif)$/i.test(f.name));
     this.note.set(
       images.length < list.length
@@ -140,6 +174,76 @@ export class PhotoPage {
     const all = this.multiple() ? [...this.files(), ...images] : [images[0]];
     if (all.length > MAX_FILES) this.note.set(this.i18n.t('Only the first {max} images are used.', { max: MAX_FILES }));
     this.files.set(all.slice(0, MAX_FILES));
+  }
+
+  /** Text reading takes one PNG, JPEG or WebP image of a sensible size; anything else gets a clear message. */
+  private addForOcr(list: File[]) {
+    if (list.length === 0 || this.busy()) return;
+    const file = list.find((f) => ocrImageType(f)) ?? list[0];
+    const problem = checkOcrImage(file);
+    this.note.set(list.length > 1 ? this.i18n.t('Only the first image is used.') : null);
+    this.clearResults();
+    if (problem) {
+      this.error.set(this.i18n.t(OCR_PROBLEM_TEXT[problem], { max: formatBytes(MAX_OCR_BYTES) }));
+      return;
+    }
+    this.error.set(null);
+    this.files.set([file]);
+  }
+
+  protected setOcrLang(code: string) {
+    if (!ocrLanguage(code) || this.busy()) return;
+    this.ocrLang.set(code);
+    this.clearResults();
+  }
+
+  protected cancelOcr() {
+    this.ocrAbort?.abort();
+  }
+
+  protected async readText() {
+    const file = this.files()[0];
+    if (!file || this.busy()) return;
+    const problem = checkOcrImage(file);
+    if (problem) {
+      this.error.set(this.i18n.t(OCR_PROBLEM_TEXT[problem], { max: formatBytes(MAX_OCR_BYTES) }));
+      return;
+    }
+    const ctrl = new AbortController();
+    this.ocrAbort = ctrl;
+    this.busy.set(true);
+    this.error.set(null);
+    this.clearResults();
+    const ext = (file.name.split('.').pop() ?? '').toLowerCase();
+    const base = { tool: 'photo', converter: 'ocr', inputExt: /^(png|jpe?g|webp)$/.test(ext) ? ext : 'img', outputExt: 'txt', sizeBytes: file.size };
+    try {
+      const text = await recognizeImage(file, this.ocrLang(), ctrl.signal);
+      if (ctrl.signal.aborted) return;
+      void this.stats.record(base);
+      this.ocrText.set(text ?? '');
+      if (text) {
+        this.ocrName.set(ocrTextName(file.name));
+        this.ocrHref.set(URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })));
+      }
+    } catch (e) {
+      if (e instanceof ToolAbortedError || ctrl.signal.aborted) return;
+      void this.stats.record({ ...base, error: e });
+      this.error.set(e instanceof ToolError ? e.message : 'Something went wrong.');
+    } finally {
+      if (this.ocrAbort === ctrl) this.ocrAbort = null;
+      this.busy.set(false);
+    }
+  }
+
+  protected async copyText() {
+    try {
+      await navigator.clipboard.writeText(this.ocrText() ?? '');
+      this.copied.set(true);
+      clearTimeout(this.copyTimer);
+      this.copyTimer = setTimeout(() => this.copied.set(false), 2000);
+    } catch {
+      this.error.set(this.i18n.t('Could not copy. Select the text and copy it by hand.'));
+    }
   }
 
   protected remove(i: number) {
@@ -161,6 +265,11 @@ export class PhotoPage {
   }
 
   private clearResults() {
+    const href = this.ocrHref();
+    if (href) URL.revokeObjectURL(href);
+    this.ocrHref.set(null);
+    this.ocrText.set(null);
+    this.copied.set(false);
     for (const r of this.results()) URL.revokeObjectURL(r.url);
     this.results.set([]);
   }

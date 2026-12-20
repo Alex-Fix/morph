@@ -1,4 +1,4 @@
-import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
+import { ToolAbortedError, ToolError } from '../tool-runner/tool-runner';
 import { OCR_PATH, ocrLangUrl } from './ocr-assets';
 
 export interface OcrPage { text: string; pdf: Uint8Array<ArrayBuffer> | null }

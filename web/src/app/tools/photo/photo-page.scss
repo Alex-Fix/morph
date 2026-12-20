@@ -23,3 +23,7 @@ label.btn { display: inline-flex; align-items: center; }
 .exif dd { margin: 0; font-size: 14px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .exif .tag { margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--bad-text); background: var(--bad-bg); white-space: nowrap; }
 .exif .tag.src { color: var(--text-2); background: var(--fill); }
+
+.text-out { display: flex; flex-direction: column; gap: 12px; }
+.text-out .wide { width: 100%; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
