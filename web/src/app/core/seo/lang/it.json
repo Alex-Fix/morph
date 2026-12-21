@@ -60,6 +60,10 @@
       "name": "Convertitore di immagini in blocco",
       "description": "Converti e comprimi molte immagini in una volta, poi scaricale tutte insieme in un unico file ZIP."
     },
+    "archive": {
+      "name": "Archivi",
+      "description": "Apri archivi ZIP, TAR, TAR.GZ e GZ, guarda il contenuto ed estrai i file, oppure comprimi i tuoi in ZIP o TAR.GZ. Non viene caricato nulla."
+    },
     "markdown": {
       "name": "Editor Markdown",
       "description": "Scrivi in Markdown con anteprima dal vivo e barra degli strumenti, copia o scarica come .md o HTML e riconverti l'HTML in Markdown."

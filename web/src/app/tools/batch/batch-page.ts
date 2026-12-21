@@ -4,7 +4,7 @@ import { I18n } from '../../core/i18n/i18n.service';
 import { StatsService } from '../../core/stats/stats.service';
 import { EXT, OutFormat, baseName, formatBytes, limitPixels } from '../photo/photo';
 import { decode, reencode } from '../photo/canvas';
-import { buildZip, uniqueNames, ZipError } from './zip';
+import { buildZip, uniqueNames, ZipError } from '../../core/files/zip';
 
 interface Entry { file: File; status: 'waiting' | 'working' | 'done' | 'failed'; outSize?: number; error?: string }
 

@@ -1,0 +1,117 @@
+<div class="page-drop" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)">
+<header class="head">
+  <h1>{{ i18n.t('Archives') }}</h1>
+  <div class="segmented" role="group" [attr.aria-label]="i18n.t('What do you want to do?')">
+    <button type="button" [attr.aria-pressed]="mode() === 'open'" [disabled]="busy() !== null" (click)="setMode('open')">{{ i18n.t('Open an archive') }}</button>
+    <button type="button" [attr.aria-pressed]="mode() === 'create'" [disabled]="busy() !== null" (click)="setMode('create')">{{ i18n.t('Create an archive') }}</button>
+  </div>
+</header>
+
+@if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
+@if (note(); as n) { <p class="hint" role="status">{{ n }}</p> }
+@if (busy(); as b) {
+  <div class="controls" role="status">
+    <span>{{ i18n.t(b === 'list' ? 'Reading the archive…' : b === 'create' ? 'Packing…' : 'Unpacking…') }}</span>
+    <button type="button" class="btn" (click)="cancel()">{{ i18n.t('Cancel') }}</button>
+  </div>
+}
+
+@if (mode() === 'open') {
+  @if (!source() || !listing()) {
+    @if (busy() === null) {
+      <section class="drop" [class.over]="dragging()" [attr.aria-label]="i18n.t('Choose or drop an archive')">
+        <p class="big">{{ i18n.t('Choose or drop an archive') }}</p>
+        <p class="hint">{{ i18n.t('Open a ZIP, TAR, TAR.GZ or GZ file, see what is inside and unpack single files, or everything as one ZIP. Up to 256 MB. Everything happens on this device.') }}</p>
+        <label class="btn primary">{{ i18n.t('Choose an archive') }}
+          <input type="file" (change)="onPick($event)" />
+        </label>
+      </section>
+    }
+  } @else {
+    @let l = listing()!;
+    <section [attr.aria-label]="i18n.t('Archive')">
+      <div class="summary">
+        <span class="value num">{{ source()!.name }}</span>
+        <span class="hint num">{{ kindLabel(l.kind) }} · {{ i18n.t(l.entries.length === 1 ? '{n} entry' : '{n} entries', { n: l.entries.length }) }} · {{ bytes(l.totalSize) }}</span>
+      </div>
+      <div class="controls">
+        @if (fileCount() > 0) {
+          <button type="button" class="btn primary" [disabled]="busy() !== null" (click)="extractAll()">{{ i18n.t('Extract all as ZIP') }}</button>
+        }
+        <label class="btn">{{ i18n.t('Choose another archive') }}
+          <input type="file" [disabled]="busy() !== null" (change)="onPick($event)" />
+        </label>
+      </div>
+      @if (cleanedCount() > 0) {
+        <p class="hint">{{ i18n.t('Some names were changed for safety (for example "..", absolute paths or hidden characters were removed).') }}</p>
+      }
+      <p class="hint">{{ i18n.t('Folders and links are listed but not unpacked. Sizes are checked again while unpacking.') }}</p>
+    </section>
+
+    @if (result(); as r) {
+      <div class="row" role="status">
+        <span class="value num">{{ r.name }} · {{ i18n.t(r.files === 1 ? '{n} file' : '{n} files', { n: r.files }) }} · {{ bytes(r.size) }}@if (r.skipped > 0) { · {{ i18n.t('{n} skipped', { n: r.skipped }) }}}</span>
+        <a class="btn primary" [href]="r.url" [download]="r.name">{{ i18n.t('Download ZIP') }}</a>
+      </div>
+    }
+
+    <ul class="list" [attr.aria-label]="i18n.t('Entries')">
+      @for (e of l.entries; track e.id) {
+        <li [class.dim]="!canExtract(e)">
+          <span class="name">{{ e.path }}@if (e.cleaned) { <span class="tag"> · {{ i18n.t('name changed') }}</span> }@if (e.blocked && e.type === 'file') { <span class="tag"> · {{ i18n.t(e.blocked) }}</span> }</span>
+          <span class="type">{{ i18n.t(typeLabel(e.type)) }}</span>
+          <span class="size num">{{ e.type === 'file' ? bytes(e.size) : '' }}</span>
+          @if (canExtract(e)) {
+            <button type="button" class="btn" [disabled]="busy() !== null" [attr.aria-label]="i18n.t('Download {name}', { name: e.path })" (click)="extract(e)">{{ i18n.t('Download') }}</button>
+          }
+        </li>
+      }
+    </ul>
+  }
+} @else {
+  @if (files().length === 0) {
+    <section class="drop" [class.over]="dragging()" [attr.aria-label]="i18n.t('Choose or drop files')">
+      <p class="big">{{ i18n.t('Choose or drop files') }}</p>
+      <p class="hint">{{ i18n.t('Put up to 1000 files into a ZIP or a TAR.GZ. Everything happens on this device.') }}</p>
+      <label class="btn primary">{{ i18n.t('Choose files') }}
+        <input type="file" multiple (change)="onPick($event)" />
+      </label>
+    </section>
+  } @else {
+    <section [attr.aria-label]="i18n.t('Settings')">
+      <div class="controls">
+        <div class="segmented" role="group" [attr.aria-label]="i18n.t('Archive format')">
+          @for (f of formats; track f.id) {
+            <button type="button" [attr.aria-pressed]="format() === f.id" [disabled]="busy() !== null" (click)="setFormat(f.id)">{{ f.label }}</button>
+          }
+        </div>
+        <label class="btn">{{ i18n.t('Add more files') }}
+          <input type="file" multiple [disabled]="busy() !== null" (change)="onPick($event)" />
+        </label>
+      </div>
+      <div class="controls">
+        <button type="button" class="btn primary" [disabled]="busy() !== null" (click)="create()">{{ i18n.t('Create archive') }}</button>
+        <button type="button" class="btn" [disabled]="busy() !== null" (click)="clear()">{{ i18n.t('Clear list') }}</button>
+        <span class="hint num">{{ i18n.t(files().length === 1 ? '{n} file' : '{n} files', { n: files().length }) }} · {{ bytes(createTotal()) }}</span>
+      </div>
+    </section>
+
+    @if (result(); as r) {
+      <div class="row" role="status">
+        <span class="value num">{{ r.name }} · {{ bytes(r.size) }}</span>
+        <a class="btn primary" [href]="r.url" [download]="r.name">{{ i18n.t('Download archive') }}</a>
+      </div>
+    }
+
+    <ul class="list" [attr.aria-label]="i18n.t('Files')">
+      @for (f of files(); track $index) {
+        <li>
+          <span class="name">{{ f.name }}</span>
+          <span class="size num">{{ bytes(f.size) }}</span>
+          <button type="button" class="btn" [disabled]="busy() !== null" [attr.aria-label]="i18n.t('Remove {name}', { name: f.name })" (click)="remove($index)">{{ i18n.t('Remove') }}</button>
+        </li>
+      }
+    </ul>
+  }
+}
+</div>

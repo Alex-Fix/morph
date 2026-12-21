@@ -1,4 +1,4 @@
-/** A minimal ZIP writer (no compression: images are already compressed). */
+/** A minimal ZIP writer. Entries are stored as they are, or written as pre-deflated data when the caller compressed them. */
 
 export class ZipError extends Error {}
 
@@ -46,7 +46,8 @@ export function uniqueNames(names: readonly string[]): string[] {
   });
 }
 
-export interface ZipFile { name: string; data: Uint8Array }
+/** `data` is stored as is, unless `deflated` is set: then `data` is a raw deflate stream of `size` bytes with checksum `crc`. */
+export interface ZipFile { name: string; data: Uint8Array; deflated?: { size: number; crc: number } }
 
 export function buildZip(files: readonly ZipFile[], now = new Date()): Blob {
   if (files.length === 0) throw new ZipError('There is nothing to put in the ZIP.');
@@ -59,16 +60,20 @@ export function buildZip(files: readonly ZipFile[], now = new Date()): Blob {
   let offset = 0;
   for (const f of files) {
     const name = enc.encode(f.name);
-    const crc = crc32(f.data);
+    if (name.length > 0xffff) throw new ZipError('A file name is too long for a ZIP.');
+    const crc = f.deflated ? f.deflated.crc : crc32(f.data);
+    const usize = f.deflated ? f.deflated.size : f.data.length;
+    const method = f.deflated ? 8 : 0;
     const local = new DataView(new ArrayBuffer(30));
     local.setUint32(0, 0x04034b50, true);
     local.setUint16(4, 20, true);
     local.setUint16(6, 0x0800, true); // UTF-8 names
+    local.setUint16(8, method, true);
     local.setUint16(10, time, true);
     local.setUint16(12, date, true);
     local.setUint32(14, crc, true);
     local.setUint32(18, f.data.length, true);
-    local.setUint32(22, f.data.length, true);
+    local.setUint32(22, usize, true);
     local.setUint16(26, name.length, true);
     parts.push(new Uint8Array(local.buffer), name, f.data);
 
@@ -77,11 +82,12 @@ export function buildZip(files: readonly ZipFile[], now = new Date()): Blob {
     cd.setUint16(4, 20, true);
     cd.setUint16(6, 20, true);
     cd.setUint16(8, 0x0800, true);
+    cd.setUint16(10, method, true);
     cd.setUint16(12, time, true);
     cd.setUint16(14, date, true);
     cd.setUint32(16, crc, true);
     cd.setUint32(20, f.data.length, true);
-    cd.setUint32(24, f.data.length, true);
+    cd.setUint32(24, usize, true);
     cd.setUint16(28, name.length, true);
     cd.setUint32(42, offset, true);
     central.push(new Uint8Array(cd.buffer), name);
