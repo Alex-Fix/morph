@@ -6,7 +6,7 @@
 #
 # Every file is checked against deploy/ocr-data.sha256 (sha256 of the raw .traineddata), then written as <lang>.traineddata.gz,
 # the form tesseract.js asks for, into a folder named after the first 7 characters of the pinned commit. The host caches the
-# folder as immutable, so a new commit means a new folder name here and in web/src/app/tools/pdf/ocr-assets.ts.
+# folder as immutable, so a new commit means a new folder name here and in web/src/app/core/ocr/ocr-assets.ts.
 # Existing correct files are skipped, and nothing half-written is left in the target.
 set -euo pipefail
 

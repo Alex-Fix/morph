@@ -43,7 +43,7 @@ export const ALIASES: Record<string, string> = {
   ids: 'uuid ulid guid',
   qr: 'barcode',
   image: 'png jpg jpeg webp heic convert',
-  photo: 'resize compress exif',
+  photo: 'resize compress exif ocr text recognition image to text',
   video: 'mp4 webm mov ffmpeg',
   audio: 'mp3 wav ogg ffmpeg transcribe transcription speech to text subtitles srt vtt whisper stt dictation',
   markdown: 'md editor html',

@@ -10,7 +10,7 @@ import { PDF_RUNNER } from './pdf-runner';
 import { BlackBox, PageImage, Progress, RedactedPage, extractText, openPdf, renderPage, renderPages, renderRedacted } from './pdf-reader';
 import { ImageFormat, PageText, selectPages } from './pdf-text';
 import { loadPdfjs } from './pdfjs-loader';
-import { OcrPage, createOcrEngine } from './ocr';
+import { OcrPage, createOcrEngine } from '../../core/ocr/ocr';
 
 /** Preview size: a 612 pt wide page comes out about 200 px wide. */
 const THUMB_SCALE = 0.33;

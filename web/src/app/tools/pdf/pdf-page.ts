@@ -10,7 +10,7 @@ import { SignPanel, SignRequest } from './sign-panel';
 import { PageItem, initialPlan, isChanged, keptPages, moveItem, rotateItem, toggleRemoved } from './page-plan';
 import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
-import { OCR_LANGUAGES, ocrLanguage } from './ocr-assets';
+import { OCR_LANGUAGES, ocrLanguage } from '../../core/ocr/ocr-assets';
 import { buildZip, ZipError } from '../batch/zip';
 import { ImageFormat, MAX_PAGES_PER_RUN, PageText, TEXT_FILE_NAME, ZIP_FILE_NAME, formatDocumentText, hasAnyText, imageName } from './pdf-text';
 

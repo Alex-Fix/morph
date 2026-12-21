@@ -13,11 +13,15 @@
 @if (note(); as n) { <p class="hint" role="status">{{ n }}</p> }
 
 <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose images')">
-  <p class="big">{{ multiple() ? i18n.t('Choose or drop images, in the order you want the pages') : i18n.t('Choose or drop an image') }}</p>
+  <p class="big">{{ mode() === 'ocr' ? i18n.t('Choose, drop or paste an image with text') : multiple() ? i18n.t('Choose or drop images, in the order you want the pages') : i18n.t('Choose or drop an image') }}</p>
   <label class="btn primary">{{ files().length ? (multiple() ? i18n.t('Add more images') : i18n.t('Choose another image')) : (multiple() ? i18n.t('Choose images') : i18n.t('Choose an image')) }}
-    <input type="file" accept="image/*" [multiple]="multiple()" (change)="onPick($event)" hidden />
+    <input type="file" [accept]="mode() === 'ocr' ? 'image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp' : 'image/*'" [disabled]="busy()" [multiple]="multiple()" (change)="onPick($event)" hidden />
   </label>
+  @if (mode() === 'ocr') {
+    <p class="hint">{{ i18n.t('PNG, JPEG or WebP, up to {max}. You can also paste an image with Ctrl+V or Cmd+V. Nothing is uploaded; it all happens on this device.', { max: ocrMax }) }}</p>
+  } @else {
   <p class="hint">{{ i18n.t('PNG, JPEG, WebP and other formats your browser can open (on iPhone that includes HEIC). Nothing is uploaded; it all happens on this device.') }}</p>
+  }
 </section>
 
 @if (files().length) {
@@ -29,7 +33,7 @@
           <button type="button" class="btn" [disabled]="$index === 0" [attr.aria-label]="i18n.t('Move {name} up', { name: f.name })" (click)="move($index, -1)">{{ i18n.t('Up') }}</button>
           <button type="button" class="btn" [disabled]="$index === files().length - 1" [attr.aria-label]="i18n.t('Move {name} down', { name: f.name })" (click)="move($index, 1)">{{ i18n.t('Down') }}</button>
         }
-        <button type="button" class="btn" [attr.aria-label]="i18n.t('Remove {name}', { name: f.name })" (click)="remove($index)">{{ i18n.t('Remove') }}</button>
+        <button type="button" class="btn" [disabled]="busy()" [attr.aria-label]="i18n.t('Remove {name}', { name: f.name })" (click)="remove($index)">{{ i18n.t('Remove') }}</button>
       </li>
     }
   </ul>
@@ -77,6 +81,19 @@
       </section>
       <p class="hint">{{ i18n.t('Saves a clean copy with only the picture: location, camera, date and other hidden details are left out. The picture is saved again at high quality, so the file size may change slightly. Formats other than PNG and WebP are saved as JPEG (animated GIFs become a still image), and very large photos are scaled down to fit the browser.') }}</p>
     }
+    @case ('ocr') {
+      <section [attr.aria-label]="i18n.t('Text reading settings')">
+        <label class="field">
+          <span>{{ i18n.t('Language of the text in the image') }}</span>
+          <select aria-describedby="ocr-help" [value]="ocrLang()" [disabled]="busy()" (change)="setOcrLang($any($event.target).value)">
+            @for (l of ocrLanguages; track l.code) {
+              <option [value]="l.code" [selected]="l.code === ocrLang()">{{ i18n.t(l.name) }}</option>
+            }
+          </select>
+        </label>
+        <p id="ocr-help" class="hint">{{ i18n.t('The text is read on this device. The language file ({size}) is downloaded once from this site and then kept.', { size: ocrSize() }) }}</p>
+      </section>
+    }
     @case ('pdf') {
       <section [attr.aria-label]="i18n.t('PDF settings')">
         <div class="controls">
@@ -91,8 +108,37 @@
   }
 
   <div class="controls">
+    @if (mode() === 'ocr') {
+      @if (busy()) {
+        <button type="button" class="btn" (click)="cancelOcr()">{{ i18n.t('Cancel') }}</button>
+        <span class="hint" role="status">{{ i18n.t('Reading the text…') }}</span>
+      } @else {
+        <button type="button" class="btn primary" (click)="readText()">{{ i18n.t('Read text') }}</button>
+      }
+    } @else {
     <button type="button" class="btn primary" [disabled]="busy()" (click)="run()">{{ busy() ? i18n.t('Working…') + (progress() ? ' ' + progress() : '') : mode() === 'pdf' ? i18n.t('Create PDF') : mode() === 'strip' ? i18n.t('Remove metadata') : i18n.t('Resize') }}</button>
+    }
   </div>
+}
+
+@if (mode() === 'ocr' && ocrText() !== null) {
+  <section class="text-out" role="region" [attr.aria-label]="i18n.t('Text from the image')">
+    @if (ocrText() === '') {
+      <p class="hint" role="status">{{ i18n.t('No text was found in this image. Try a sharper picture or another language.') }}</p>
+    } @else {
+      <label class="field wide">
+        <span class="vh">{{ i18n.t('Text from the image') }}</span>
+        <textarea readonly rows="12" spellcheck="false" [value]="ocrText()"></textarea>
+      </label>
+      <div class="controls">
+        <button type="button" class="btn" (click)="copyText()">{{ copied() ? i18n.t('Copied') : i18n.t('Copy') }}</button>
+        <span class="vh" role="status">{{ copied() ? i18n.t('Copied') : '' }}</span>
+        @if (ocrHref(); as href) {
+          <a class="btn primary" [href]="href" [download]="ocrName()">{{ i18n.t('Download .txt') }}</a>
+        }
+      </div>
+    }
+  </section>
 }
 
 <div aria-live="polite">

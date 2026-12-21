@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
+import { ToolAbortedError, ToolError } from '../tool-runner/tool-runner';
 import { abortable, checkLanguageData } from './ocr';
 import { ocrLangUrl } from './ocr-assets';
 
