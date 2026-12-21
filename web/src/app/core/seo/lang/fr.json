@@ -68,6 +68,10 @@
       "name": "Archives",
       "description": "Ouvrez des archives ZIP, TAR, TAR.GZ et GZ, voyez leur contenu et extrayez des fichiers, ou compressez les vôtres en ZIP ou TAR.GZ. Rien n'est envoyé."
     },
+  "sheet": {
+   "name": "Tableur",
+   "description": "Ouvrez des fichiers .xlsx et .ods, choisissez une feuille et enregistrez-la en CSV ou JSON, ou transformez du CSV en fichier .xlsx. Rien n'est envoyé."
+  },
     "markdown": {
       "name": "Éditeur Markdown",
       "description": "Écrivez en Markdown avec aperçu en direct et barre d’outils, copiez ou téléchargez en .md ou HTML, et reconvertissez du HTML en Markdown."

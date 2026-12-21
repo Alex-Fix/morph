@@ -68,6 +68,10 @@
    "name": "Archiwa",
    "description": "Otwieraj archiwa ZIP, TAR, TAR.GZ i GZ, zobacz ich zawartość i rozpakuj pliki albo spakuj własne pliki do ZIP lub TAR.GZ. Nic nie jest wysyłane."
   },
+  "sheet": {
+   "name": "Arkusz kalkulacyjny",
+   "description": "Otwieraj pliki .xlsx i .ods, wybierz arkusz i zapisz go jako CSV lub JSON albo zamień CSV na plik .xlsx. Nic nie jest wysyłane."
+  },
   "markdown": {
    "name": "Edytor Markdown",
    "description": "Pisz w Markdown z podglądem na żywo i paskiem narzędzi, kopiuj lub pobieraj jako .md albo HTML i zamieniaj HTML z powrotem na Markdown."

@@ -1,0 +1,194 @@
+<div class="page-drop" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)">
+<header class="head">
+  <h1>{{ i18n.t('Spreadsheet') }}</h1>
+  <div class="segmented" role="group" [attr.aria-label]="i18n.t('What do you want to do?')">
+    <button type="button" [attr.aria-pressed]="mode() === 'open'" [disabled]="busy() !== null" (click)="setMode('open')">{{ i18n.t('Open a spreadsheet') }}</button>
+    <button type="button" [attr.aria-pressed]="mode() === 'create'" [disabled]="busy() !== null" (click)="setMode('create')">{{ i18n.t('CSV to .xlsx') }}</button>
+  </div>
+</header>
+
+@if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
+@if (note(); as n) { <p class="hint" role="status">{{ n }}</p> }
+@if (busy(); as b) {
+  <div class="controls" role="status">
+    <span>{{ i18n.t(b === 'create' ? 'Making the spreadsheet…' : b === 'export' ? 'Converting…' : 'Reading the spreadsheet…') }}</span>
+    <button type="button" class="btn" (click)="cancel()">{{ i18n.t('Cancel') }}</button>
+  </div>
+}
+
+@if (mode() === 'open') {
+  @if (!source() || !preview()) {
+    @if (busy() === null) {
+      <section class="drop" [class.over]="dragging()" [attr.aria-label]="i18n.t('Choose or drop a spreadsheet')">
+        <p class="big">{{ i18n.t('Choose or drop a spreadsheet') }}</p>
+        <p class="hint">{{ i18n.t('Open an .xlsx, .xlsm or .ods file, look at a sheet and save it as CSV or JSON. Up to 100 MB. Formulas show their saved result and nothing is run. Everything happens on this device.') }}</p>
+        <label class="btn primary">{{ i18n.t('Choose a spreadsheet') }}
+          <input type="file" accept=".xlsx,.xlsm,.ods" (change)="onPick($event)" />
+        </label>
+      </section>
+    }
+  } @else {
+    @let p = preview()!;
+    <section [attr.aria-label]="i18n.t('Spreadsheet')">
+      <div class="summary">
+        <span class="value num">{{ source()!.name }}</span>
+        <span class="hint num">{{ kind() === 'ods' ? 'ODS' : 'XLSX' }} · {{ i18n.t(sheets().length === 1 ? '{n} sheet' : '{n} sheets', { n: sheets().length }) }} · {{ bytes(source()!.file.size) }}</span>
+      </div>
+      <div class="controls">
+        @if (sheets().length > 1) {
+          <label class="field inline">{{ i18n.t('Sheet') }}
+            <select [disabled]="busy() !== null" (change)="pickSheet($event)">
+              @for (s of sheets(); track s.index) {
+                <option [value]="s.index" [selected]="s.index === active()">{{ sheetLabel(s) }}</option>
+              }
+            </select>
+          </label>
+        }
+        <label class="btn">{{ i18n.t('Choose another spreadsheet') }}
+          <input type="file" accept=".xlsx,.xlsm,.ods" [disabled]="busy() !== null" (change)="onPick($event)" />
+        </label>
+      </div>
+      @if (truncatedText(); as t) { <p class="err" role="alert">{{ i18n.t(t) }}</p> }
+      <p class="hint num">{{ i18n.t('{rows} rows and {cols} columns', { rows: p.totalRows, cols: p.totalCols }) }}@if (p.shownRows < p.totalRows || p.shownCols < p.totalCols) { · {{ i18n.t('Showing the first {rows} rows and {cols} columns', { rows: p.shownRows, cols: p.shownCols }) }}}</p>
+    </section>
+
+    @if (p.totalRows === 0) {
+      <p class="hint">{{ i18n.t('This sheet is empty.') }}</p>
+    } @else {
+      <div class="grid" role="region" tabindex="0" [attr.aria-label]="i18n.t('Preview of the sheet')">
+        <table>
+          <caption class="sr-only">{{ i18n.t('The first rows of the sheet') }}</caption>
+          <thead>
+            <tr>
+              <th scope="col"><span class="sr-only">{{ i18n.t('Row') }}</span></th>
+              @for (c of p.columns; track $index) { <th scope="col">{{ c }}</th> }
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of p.rows; track $index) {
+              <tr>
+                <th scope="row">{{ $index + 1 }}</th>
+                @for (c of r; track $index) { <td>{{ c }}</td> }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <section [attr.aria-label]="i18n.t('Save as')">
+      <div class="controls">
+        <div class="segmented" role="group" [attr.aria-label]="i18n.t('Save as')">
+          @for (f of formats; track f.id) {
+            <button type="button" [attr.aria-pressed]="format() === f.id" [disabled]="busy() !== null" (click)="setFormat(f.id)">{{ f.label }}</button>
+          }
+        </div>
+      </div>
+      @if (format() === 'csv') {
+        <div class="options">
+          <label class="field">{{ i18n.t('Separator') }}
+            <select (change)="setCsv('delimiter', $any(val($event)))">
+              @for (d of delimiters; track d.id) { <option [value]="d.id" [selected]="csv().delimiter === d.id">{{ i18n.t(d.label) }}</option> }
+            </select>
+          </label>
+          <label class="field">{{ i18n.t('Quotes') }}
+            <select (change)="setCsv('quote', $any(val($event)))">
+              <option value="needed" [selected]="csv().quote === 'needed'">{{ i18n.t('Only where needed') }}</option>
+              <option value="all" [selected]="csv().quote === 'all'">{{ i18n.t('Around every cell') }}</option>
+            </select>
+          </label>
+          <label class="field">{{ i18n.t('Line endings') }}
+            <select (change)="setCsv('eol', $any(val($event)))">
+              <option value="lf" [selected]="csv().eol === 'lf'">{{ i18n.t('LF (Mac, Linux)') }}</option>
+              <option value="crlf" [selected]="csv().eol === 'crlf'">{{ i18n.t('CRLF (Windows)') }}</option>
+            </select>
+          </label>
+        </div>
+        <label class="check"><input type="checkbox" [checked]="csv().bom" (change)="setCsv('bom', on($event))" /> {{ i18n.t('Add a byte order mark (helps Excel read UTF-8)') }}</label>
+        <label class="check"><input type="checkbox" [checked]="csv().protect" (change)="setCsv('protect', on($event))" /> {{ i18n.t('Protect against spreadsheet formula injection') }}</label>
+        @if (csv().protect) {
+          <p class="hint">{{ i18n.t('Text cells that start with = + - @ get a single quote in front, so a spreadsheet will not run them as formulas. The text changes.') }}</p>
+        }
+      } @else {
+        <div class="options">
+          <label class="field">{{ i18n.t('Shape') }}
+            <select (change)="setJson('shape', $any(val($event)))">
+              <option value="objects" [selected]="json().shape === 'objects'">{{ i18n.t('List of objects (first row names the keys)') }}</option>
+              <option value="arrays" [selected]="json().shape === 'arrays'">{{ i18n.t('List of lists') }}</option>
+            </select>
+          </label>
+        </div>
+        <label class="check"><input type="checkbox" [checked]="json().pretty" (change)="setJson('pretty', on($event))" /> {{ i18n.t('One row per line') }}</label>
+      }
+      <p class="hint">{{ i18n.t('Values are saved as stored in the file, without cell formatting: 50% becomes 0.5.') }}</p>
+      <div class="controls">
+        <button type="button" class="btn primary" [disabled]="busy() !== null" (click)="exportSheet()">{{ i18n.t('Convert') }}</button>
+      </div>
+    </section>
+
+    @if (exported(); as x) {
+      <section [attr.aria-label]="i18n.t('Result')">
+        <div class="row" role="status">
+          <span class="value num">{{ x.name }} · {{ bytes(x.size) }}</span>
+          @if (x.text !== null) {
+            <button type="button" class="btn" (click)="copy()">{{ i18n.t('Copy') }}</button>
+          }
+          <a class="btn primary" [href]="x.url" [download]="x.name">{{ i18n.t('Download') }}</a>
+        </div>
+        @if (x.text === null) { <p class="hint">{{ i18n.t('The result is too large to copy. Download it instead.') }}</p> }
+        <pre class="out" tabindex="0" [attr.aria-label]="i18n.t('Result')">{{ x.head }}</pre>
+        @if (x.text !== null && x.head.length < x.text.length) { <p class="hint">{{ i18n.t('Only the start is shown here. Copy or download for everything.') }}</p> }
+      </section>
+    }
+  }
+} @else {
+  <section class="drop" [class.over]="dragging()" [attr.aria-label]="i18n.t('Turn CSV into a spreadsheet')">
+    @if (!csvFile()) {
+      <p class="big">{{ i18n.t('Turn CSV into a spreadsheet') }}</p>
+      <p class="hint">{{ i18n.t('Paste CSV text or choose a CSV file. You get an .xlsx file with one sheet. Text always stays text, so =1+1 is never a formula. Everything happens on this device.') }}</p>
+      <label class="field wide">{{ i18n.t('CSV text') }}
+        <textarea class="src" spellcheck="false" [value]="csvText()" (input)="setCsvText($event)"></textarea>
+      </label>
+      <label class="btn">{{ i18n.t('Choose a CSV file') }}
+        <input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" (change)="onPick($event)" />
+      </label>
+    } @else {
+      <p class="big num">{{ csvFile()!.name }}</p>
+      <p class="hint num">{{ bytes(csvFile()!.size) }}</p>
+      <label class="field">{{ i18n.t('Encoding') }}
+        <select [disabled]="busy() !== null" (change)="setEncoding($event)">
+          @for (e of encodings; track e.id) { <option [value]="e.id" [selected]="csvFile()!.encoding === e.id">{{ e.label }}</option> }
+        </select>
+      </label>
+      @if (csvFile()!.guessed) { <p class="hint" role="status">{{ i18n.t('This file is not valid UTF-8, so it was read as Windows-1252. If letters look wrong, choose the encoding it was saved in.') }}</p> }
+      @if (csvFile()!.lossy) { <p class="err" role="alert">{{ i18n.t('Some characters could not be read (they show as �). Choose a different encoding.') }}</p> }
+      <button type="button" class="btn" [disabled]="busy() !== null" (click)="removeCsvFile()">{{ i18n.t('Remove') }}</button>
+    }
+  </section>
+
+  <section [attr.aria-label]="i18n.t('Settings')">
+    <div class="options">
+      <label class="field">{{ i18n.t('Separator') }}
+        <select (change)="delimiter.set($any(val($event))); touchCreate()">
+          @for (d of createDelimiters; track d.id) { <option [value]="d.id" [selected]="delimiter() === d.id">{{ i18n.t(d.label) }}</option> }
+        </select>
+      </label>
+      <label class="field">{{ i18n.t('Sheet name') }}
+        <input type="text" maxlength="31" [value]="sheetName()" (input)="sheetName.set(val($event)); touchCreate()" />
+      </label>
+    </div>
+    <label class="check"><input type="checkbox" [checked]="detectNumbers()" (change)="detectNumbers.set(on($event)); touchCreate()" /> {{ i18n.t('Store plain numbers as numbers') }}</label>
+    <label class="check"><input type="checkbox" [checked]="boldHeader()" (change)="boldHeader.set(on($event)); touchCreate()" /> {{ i18n.t('Make the first row bold') }}</label>
+    <div class="controls">
+      <button type="button" class="btn primary" [disabled]="busy() !== null || !canCreate()" (click)="create()">{{ i18n.t('Make .xlsx') }}</button>
+    </div>
+  </section>
+
+  @if (created(); as c) {
+    <div class="row" role="status">
+      <span class="value num">{{ c.name }} · {{ i18n.t('{rows} rows and {cols} columns', { rows: c.rows, cols: c.cols }) }} · {{ bytes(c.size) }}</span>
+      <a class="btn primary" [href]="c.url" [download]="c.name">{{ i18n.t('Download') }}</a>
+    </div>
+  }
+}
+</div>
