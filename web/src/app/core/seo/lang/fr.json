@@ -90,7 +90,7 @@
     },
     "crypto": {
       "name": "Aides cryptographiques",
-      "description": "Vérifiez un téléchargement avec une somme de contrôle, chiffrez du texte avec un mot de passe et lisez un certificat ou une clé publique."
+      "description": "Vérifiez un téléchargement avec une somme de contrôle, chiffrez du texte avec un mot de passe et lisez un certificat ou une clé publique. Génère aussi des codes à usage unique 2FA (TOTP)."
     },
     "hash": {
       "name": "Hash, Base64 et JWT",

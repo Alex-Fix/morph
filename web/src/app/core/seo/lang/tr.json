@@ -90,7 +90,7 @@
     },
     "crypto": {
       "name": "Kriptografi yardımcıları",
-      "description": "Bir indirmeyi sağlama toplamıyla doğrulayın, metni parolayla şifreleyin, sertifikayı veya açık anahtarı okuyun."
+      "description": "Bir indirmeyi sağlama toplamıyla doğrulayın, metni parolayla şifreleyin, sertifikayı veya açık anahtarı okuyun. Ayrıca tek kullanımlık 2FA kodları (TOTP) üretir."
     },
     "hash": {
       "name": "Hash, Base64 ve JWT",
