@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en" data-view="both">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Settings page - Morph extension mockup</title>
+<style>
+*{box-sizing:border-box}
+:root{--font:-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--d-bg:#ececf0;--d-text:#1d1d1f;--d-muted:#5f5f64;--d-card:#fff;--d-line:#d1d1d6;--d-link:#0066cc}
+@media (prefers-color-scheme:dark){:root{--d-bg:#0b0b0d;--d-text:#f5f5f7;--d-muted:#98989d;--d-card:#1c1c1e;--d-line:#3a3a3c;--d-link:#4da3ff}}
+html{background:var(--d-bg);color:var(--d-text);font-family:var(--font);-webkit-font-smoothing:antialiased}
+body{margin:0;padding:28px 32px 60px;max-width:1900px}
+.doc a{color:var(--d-link)}
+.doc h1{margin:4px 0 6px;font-size:30px;letter-spacing:-.5px}
+.doc .lead{margin:0 0 16px;color:var(--d-muted);max-width:820px;font-size:15px;line-height:1.5}
+.doc h2{font-size:19px;margin:34px 0 4px;letter-spacing:-.2px}
+.doc .crumbs{font-size:13px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.doc .crumbs .sp{flex:1}
+.seg{display:inline-flex;padding:2px;border-radius:9px;background:var(--d-card);box-shadow:inset 0 0 0 1px var(--d-line)}
+.seg button{height:28px;padding:0 14px;border:0;border-radius:7px;font:600 13px var(--font);color:var(--d-text);background:transparent;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--d-text);color:var(--d-bg)}
+.seg button:focus-visible{outline:3px solid var(--d-link);outline-offset:1px}
+figure{margin:0 0 8px}
+figcaption.cap{font-size:14px;color:var(--d-muted);margin:2px 0 12px;max-width:900px;line-height:1.5}
+ol.notes,ul.notes{margin:10px 0 0;padding-left:20px;font-size:13.5px;line-height:1.55;color:var(--d-text);max-width:980px}
+ol.notes li,ul.notes li{margin:3px 0}
+.flag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600;background:#fff0c9;color:#6b4400;margin-left:6px}
+@media (prefers-color-scheme:dark){.flag{background:#3a2b0a;color:#ffd27a}}
+.variant{border-radius:18px;padding:18px 20px 22px;margin:10px 0;width:fit-content;max-width:100%}
+.variant>.lab{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;margin:0 0 12px;opacity:.7}
+.variant>.row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+html[data-view=light] .variant[data-s=dark],html[data-view=dark] .variant[data-s=light]{display:none}
+.card-doc{background:var(--d-card);border-radius:14px;box-shadow:0 0 0 1px var(--d-line);padding:16px 20px;margin:12px 0;max-width:980px}
+.card-doc h3{margin:0 0 6px;font-size:15px}
+.card-doc pre{margin:0;white-space:pre-wrap;font:13px/1.55 var(--font);}
+.card-doc .meta{font-size:12px;color:var(--d-muted);margin-top:8px}
+table.doc-t{border-collapse:collapse;font-size:13.5px;max-width:980px;width:100%;background:var(--d-card);border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--d-line)}
+.doc-t th,.doc-t td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--d-line);vertical-align:top}
+.doc-t th{font-size:12px;color:var(--d-muted)}
+.doc-t tr:last-child td{border-bottom:0}
+code{font:12.5px var(--mono)}
+
+/* ---------- Morph tokens (web/src/styles.scss) plus Chromium UI tokens ---------- */
+.s-light{--text:#1d1d1f;--text-2:#3a3a3c;--muted:#5f5f64;--star:#8f5f00;--link:#0066cc;--on-link:#fff;--focus:#0066cc;--control-border:#86868b;--fill:#e3e3e8;--border:#d1d1d6;--ok:#1e8e3e;--bad:#c62d3b;--bg:#f5f5f7;--surface:#fff;--surface-2:#f7f7f9;--sidebar:#ebebf0;--sidebar-border:#d8d8de;--hover:#e3e3e8;--active:#d6d6dc;--hairline:rgba(0,0,0,.04);--hairline-2:#e0e0e5;--pill-bg:#ececf0;--pill-text:#5c5c61;--ok-bg:#e8f3ec;--ok-text:#1e6b35;--bad-bg:#fdeaea;--bad-text:#a3262f;--accent-bg:#f0f6ff;--warn-bg:#fff7e6;--warn-text:#7a4b00;--switch-off:#d1d1d6;
+ --cr-frame:#dee1e6;--cr-toolbar:#fff;--cr-text:#202124;--cr-dim:#5f6368;--cr-menu:#fff;--cr-hover:#f1f3f4;--cr-sep:#e3e3e3;--cr-line:#dadce0;--cr-omni:#f1f3f4;--cr-sel:#b3d4fc;--pg-bg:#fff;--pg-text:#202124;--pg-dim:#5f6368;--pg-code:#f6f8fa;--scrim:rgba(0,0,0,.28);color-scheme:light;background:#e6e6ec;color:var(--text)}
+.s-dark{--text:#f5f5f7;--text-2:#d1d1d6;--muted:#98989d;--star:#f2b632;--link:#4da3ff;--on-link:#04182e;--focus:#4da3ff;--control-border:#8e8e93;--fill:#2c2c2e;--border:#3a3a3c;--ok:#30d158;--bad:#ff6961;--bg:#000;--surface:#1c1c1e;--surface-2:#2c2c2e;--sidebar:#1c1c1e;--sidebar-border:#38383a;--hover:#2c2c2e;--active:#3a3a3c;--hairline:rgba(255,255,255,.08);--hairline-2:#3a3a3c;--pill-bg:#2c2c2e;--pill-text:#aeaeb2;--ok-bg:#12331c;--ok-text:#6ee08b;--bad-bg:#3a1517;--bad-text:#ff8a85;--accent-bg:#0b2540;--warn-bg:#3a2b0a;--warn-text:#ffd27a;--switch-off:#48484a;
+ --cr-frame:#202124;--cr-toolbar:#35363a;--cr-text:#e8eaed;--cr-dim:#9aa0a6;--cr-menu:#292a2d;--cr-hover:#3c4043;--cr-sep:#4a4c50;--cr-line:#4a4c50;--cr-omni:#202124;--cr-sel:#264f78;--pg-bg:#1b1b1f;--pg-text:#e3e3e8;--pg-dim:#a0a0a8;--pg-code:#26262b;--scrim:rgba(0,0,0,.5);color-scheme:dark;background:#08080a;color:var(--text)}
+.s-light,.s-dark{font-family:var(--font)}
+.ic{flex:none;display:block}
+.logo{flex:none;border-radius:7px}
+.gl{display:inline-grid;place-items:center;flex:none;color:#fff;font-weight:700;letter-spacing:-.2px}
+
+/* ---------- Chromium window ---------- */
+.win{position:relative;overflow:hidden;border-radius:12px;background:var(--cr-frame);color:var(--cr-text);box-shadow:0 0 0 1px var(--cr-line),0 12px 32px rgba(0,0,0,.2);display:flex;flex-direction:column;flex:none}
+.tabs{height:38px;display:flex;align-items:flex-end;gap:2px;padding:0 10px 0 12px;flex:none}
+.tab{height:30px;width:210px;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12px;border-radius:8px 8px 0 0;color:var(--cr-dim)}
+.tab.on{background:var(--cr-toolbar);color:var(--cr-text)}
+.tab .tt{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab .fav{width:14px;height:14px;border-radius:50%;background:#e8a33d;flex:none}.tab .fav.f2{background:#5b8def}
+.plus{padding:0 10px;color:var(--cr-dim);font-size:16px;align-self:center}
+.tbar{height:42px;display:flex;align-items:center;gap:12px;padding:0 12px;background:var(--cr-toolbar);color:var(--cr-dim);flex:none}
+.omni{flex:1;height:30px;border-radius:15px;background:var(--cr-omni);display:flex;align-items:center;gap:8px;padding:0 14px;font-size:13px;color:var(--cr-text);min-width:0}
+.omni span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbicons{display:flex;align-items:center;gap:12px}
+.av{width:22px;height:22px;border-radius:50%;background:#6b5ce7;color:#fff;font-size:11px;display:grid;place-items:center;font-weight:600}
+.pin{display:grid;place-items:center;width:28px;height:28px;border-radius:50%}
+.pin.on{background:var(--cr-hover)}
+.bd{flex:1;display:flex;min-height:0;background:var(--cr-toolbar)}
+.pg{flex:1;min-width:0;background:var(--pg-bg);color:var(--pg-text);padding:28px 40px;overflow:hidden;position:relative}
+.pg h1{margin:0 0 6px;font:700 26px/1.2 Georgia,'Times New Roman',serif}
+.pg .by{font-size:12px;color:var(--pg-dim);margin-bottom:14px}
+.pg p{font:15px/1.6 Georgia,'Times New Roman',serif;margin:0 0 12px;color:var(--pg-text);max-width:640px}
+.pg .code{margin:10px 0;padding:12px 16px;border-radius:8px;background:var(--pg-code);font:13px/1.6 var(--mono);max-width:640px;white-space:pre-wrap;word-break:break-all}
+.pg mark{background:var(--cr-sel);color:inherit;border-radius:2px}
+.pg svg.photo{border-radius:6px;display:block}
+.curs{position:absolute;z-index:6;width:16px;height:22px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+
+/* Chromium context menu */
+.cm{position:absolute;z-index:5;min-width:250px;padding:6px 0;border-radius:8px;background:var(--cr-menu);color:var(--cr-text);font:13px/1 var(--font);box-shadow:0 0 0 1px rgba(0,0,0,.1),0 6px 22px rgba(0,0,0,.32)}
+.cm .it{position:relative;height:30px;display:flex;align-items:center;gap:10px;padding:0 14px 0 32px;white-space:nowrap}
+.cm .it.dis{color:var(--cr-dim)}
+.cm .it .k{margin-left:auto;padding-left:28px;color:var(--cr-dim);font-size:12px}
+.cm .it .arr{margin-left:auto;color:var(--cr-dim)}
+.cm .it.hl{background:var(--cr-hover)}
+.cm .it .lead-ic{position:absolute;left:10px;top:7px}
+.cm .sep{height:1px;margin:6px 0;background:var(--cr-sep)}
+.cm .sub{position:absolute;left:calc(100% - 2px);top:-6px;min-width:250px;padding:6px 0;border-radius:8px;background:var(--cr-menu);box-shadow:0 0 0 1px rgba(0,0,0,.1),0 6px 22px rgba(0,0,0,.32)}
+.cm .sub .it{padding-left:16px}
+.cm .it.note{height:auto;padding:8px 16px;color:var(--cr-dim);font-size:11.5px;line-height:1.35;white-space:normal;max-width:250px}
+
+/* ---------- Side panel and Morph inside ---------- */
+.panel{width:400px;height:640px;display:flex;flex-direction:column;border-radius:10px;overflow:hidden;background:var(--bg);color:var(--text);box-shadow:0 0 0 1px var(--cr-line),0 8px 24px rgba(0,0,0,.18);position:relative;flex:none}
+.panel.short{height:560px}
+.panel.in{height:100%;border-radius:0;box-shadow:none;border-left:1px solid var(--cr-line)}
+.ph{height:40px;flex:none;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;background:var(--cr-toolbar);color:var(--cr-text);font-size:13px;font-weight:500;border-bottom:1px solid var(--cr-line)}
+.ph .sp{flex:1}.ph .ib{width:28px;height:28px;display:grid;place-items:center;border-radius:50%;color:var(--cr-dim)}
+.xbar{height:36px;flex:none;display:flex;align-items:center;gap:8px;padding:0 8px 0 14px;background:var(--cr-toolbar);color:var(--cr-dim);font-size:12px;border-bottom:1px solid var(--cr-line)}
+.xbar .sp{flex:1}
+.xbar .lnk{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:8px;border:0;background:transparent;font:600 12.5px var(--font);color:var(--link)}
+.app{flex:1;min-height:0;overflow:hidden;position:relative}
+.topbar{display:flex;align-items:center;min-height:56px;padding:0 12px 0 16px;background:var(--sidebar);border-bottom:1px solid var(--sidebar-border)}
+.brand{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:600;letter-spacing:-.2px;color:var(--text)}
+.guide{display:inline-flex;align-items:center;gap:6px;margin-left:auto;margin-right:2px;padding:0 8px;min-height:36px;font-size:15px;font-weight:600;color:var(--link)}
+.guide .q{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--link);color:var(--on-link);font-size:12px;font-weight:700}
+.mbtn{font:600 15px var(--font);color:var(--link);padding:8px 4px;border:0;background:none}
+main{padding:20px 16px;display:flex;flex-direction:column;gap:18px}
+h1.t{margin:0;font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.5px}
+h1.t.big{font-size:34px;letter-spacing:-.6px}
+h2.s{margin:0;font-size:17px;font-weight:600}
+.lead{margin:0;font-size:15px;line-height:1.45;color:var(--muted)}
+.search{width:100%;height:40px;padding:0 14px;border:1px solid var(--control-border);border-radius:10px;background:var(--surface);color:var(--text);font:16px var(--font);display:flex;align-items:center;gap:8px}
+.search span.ph-t{color:var(--muted)}
+.search .caret{width:1.5px;height:20px;background:var(--link);margin-left:-6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:4px 12px 4px 6px;border-radius:99px;background:var(--surface);box-shadow:0 0 0 1px var(--hairline);font-size:14px;font-weight:500;color:var(--text)}
+.chip .gl{border-radius:50%!important}
+.quick-h{display:flex;align-items:baseline;justify-content:space-between}
+.quick-h .lk{font-size:14px;color:var(--link)}
+.card{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.06),0 0 0 1px var(--hairline);color:var(--text)}
+.card .nm{font-size:16px;font-weight:600;letter-spacing:-.2px}
+.card .ds{font-size:13px;line-height:1.35;color:var(--muted);margin-top:1px}
+.card.col{flex-direction:column;align-items:stretch;gap:6px;padding:16px 18px}
+.grid{display:flex;flex-direction:column;gap:10px}
+.segmented{display:inline-flex;padding:2px;border-radius:9px;background:var(--fill);box-shadow:inset 0 0 0 1px var(--control-border)}
+.segmented span{display:grid;place-items:center;height:28px;padding:0 14px;border-radius:7px;font:600 13px var(--font);color:var(--text)}
+.segmented span.on{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.segmented.sm span{height:24px;padding:0 10px;font-size:12px}
+.sel{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 10px 0 12px;border:1px solid var(--control-border);border-radius:10px;background:var(--surface);font:14px var(--font);color:var(--text)}
+.sel .ic{color:var(--muted)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}
+.pane-h{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;color:var(--muted);min-height:30px}
+.pane-h .r{display:flex;align-items:center;gap:10px}
+.pane-h a,.pane-h .lk{color:var(--link);font-weight:500}
+.sect{display:flex;flex-direction:column;gap:8px}
+.ta{margin:0;padding:14px 16px;border-radius:14px;border:1px solid var(--control-border);background:var(--surface);color:var(--text);font:13px/1.6 var(--mono);word-break:break-all;white-space:pre-wrap;overflow:hidden}
+.ta.out{border:0;box-shadow:inset 0 0 0 1px var(--hairline-2)}
+.ta .k{color:var(--link)}.ta .n{color:var(--ok-text)}.ta .p{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:8px;border:1px solid var(--control-border);background:var(--surface);font:13px var(--font);color:var(--text);white-space:nowrap}
+.btn.primary{background:var(--link);border-color:var(--link);color:var(--on-link);font-weight:600}
+.btn.lg{height:40px;padding:0 18px;font-size:14px;border-radius:10px}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--link);font-weight:600}
+.fr{outline:3px solid var(--focus);outline-offset:2px}
+.status{display:flex;gap:8px 20px;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:12px;background:var(--surface);box-shadow:0 0 0 1px var(--hairline);font-size:13px}
+.status .dot{display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--ok)}
+.status.bad{color:var(--bad)}.status.bad .dot{background:var(--bad)}
+.offline-pill{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;white-space:nowrap;padding:8px 14px;border-radius:999px;background:var(--surface);color:var(--text);font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.18),0 0 0 1px var(--hairline)}
+.offline-pill a{color:var(--link)}
+.inc{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:14px;background:var(--accent-bg);box-shadow:0 0 0 1px var(--hairline-2)}
+.inc .top{display:flex;gap:10px;align-items:flex-start}
+.inc .ico{color:var(--link);margin-top:1px}
+.inc .tx{text-wrap:balance;flex:1;font-size:13.5px;line-height:1.4;color:var(--text)}
+.inc .tx b{font-weight:600}.inc .tx small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.inc .xb{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;color:var(--muted);margin:-4px -6px 0 0}
+.inc .acts{display:flex;gap:8px;flex-wrap:wrap}
+.sheet-scrim{position:absolute;inset:0;background:var(--scrim)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:76%;display:flex;flex-direction:column;gap:6px;padding:10px 12px 14px;border-radius:18px 18px 0 0;background:var(--surface);box-shadow:0 -8px 28px rgba(0,0,0,.28);overflow:hidden}
+.sheet .grab{width:36px;height:4px;border-radius:2px;background:var(--control-border);opacity:.5;margin:0 auto 4px}
+.sheet h2{margin:2px 4px 2px;font-size:17px}
+.sheet .grp{margin:8px 6px 2px;font-size:12px;font-weight:600;color:var(--muted)}
+.sheet .opt{display:flex;align-items:center;gap:12px;min-height:50px;padding:6px 10px;border-radius:12px;font-size:15px;font-weight:600}
+.sheet .opt small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:1px}
+.sheet .opt.cur{background:var(--accent-bg)}
+.sheet .opt .ic.ck{margin-left:auto;color:var(--link)}
+.navlist{display:flex;flex-direction:column;gap:2px;padding:12px;background:var(--sidebar);position:absolute;inset:56px 0 0 0}
+.navlist .item{padding:11px 10px;border-radius:8px;font-size:14px;color:var(--text)}
+.navlist .item.act{background:var(--active);font-weight:600}
+.navlist .lab{padding:10px 10px 4px;font-size:12px;font-weight:600;color:var(--muted)}
+.picture{border-radius:14px;overflow:hidden;background:repeating-conic-gradient(var(--checker-a,#f2f2f5) 0 25%,var(--checker-b,#fff) 0 50%) 0 0/16px 16px;box-shadow:inset 0 0 0 1px var(--hairline-2)}
+.picture svg.photo{width:100%;height:160px;border-radius:0}
+.s-dark .picture{--checker-a:#2c2c2e;--checker-b:#1c1c1e}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:22px 16px;text-align:center;border-radius:16px;border:2px dashed var(--control-border);background:var(--surface);color:var(--text)}
+.drop .big{font-size:16px;font-weight:600}.drop .sm{font-size:12.5px;color:var(--muted);line-height:1.4}
+.msg{display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:16px;background:var(--surface);box-shadow:0 0 0 1px var(--hairline-2)}
+.msg .hd{display:flex;gap:10px;align-items:center;font-size:17px;font-weight:600}
+.msg p{margin:0;font-size:14px;line-height:1.5;color:var(--text-2)}
+.msg .ac{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.msg.warn .hd .ic{color:var(--warn-text)}.msg.bad .hd .ic{color:var(--bad)}
+.msg .badge{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--warn-bg);color:var(--warn-text);font-size:12px;font-weight:600}
+.ext-owned{position:absolute;top:6px;right:8px;z-index:2;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--cr-hover);color:var(--cr-dim)}
+
+/* ---------- Omnibox ---------- */
+.omni-x{margin:0 12px;border-radius:22px;background:var(--cr-menu);box-shadow:0 0 0 1px var(--cr-line),0 6px 20px rgba(0,0,0,.22);overflow:hidden;color:var(--cr-text)}
+.omni-in{height:40px;display:flex;align-items:center;gap:8px;padding:0 16px;font-size:14px}
+.kw{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 6px;border-radius:13px;background:var(--cr-hover);font-size:13px;font-weight:500}
+.omni-in .typed b{font-weight:400}.omni-in .caret{width:1px;height:18px;background:var(--cr-text);margin-left:1px}
+.omni-sep{height:1px;background:var(--cr-sep);margin:0 16px}
+.sg{display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;font-size:14px}
+.sg.hl{background:var(--cr-hover)}
+.sg .ix{width:20px;display:grid;place-items:center;flex:none}
+.sg .d{color:var(--cr-dim)}.sg b{font-weight:700}
+.sg .act{margin-left:auto;font-size:12px;color:var(--cr-dim)}
+.omni-bot{height:8px}
+
+/* ---------- Popup ---------- */
+.popwrap{position:relative;width:410px;flex:none}
+.pop{width:360px;margin-left:auto;margin-top:2px;border-radius:12px;overflow:hidden;background:var(--bg);color:var(--text);box-shadow:0 0 0 1px var(--cr-line),0 10px 30px rgba(0,0,0,.28);display:flex;flex-direction:column}
+.pop .ph2{display:flex;align-items:center;gap:10px;padding:12px 12px 8px 14px;background:var(--sidebar);border-bottom:1px solid var(--sidebar-border)}
+.pop .ph2 .brand{font-size:16px}.pop .ph2 .sp{flex:1}
+.pop .body{padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+.pop .row-i{display:flex;align-items:center;gap:12px;min-height:44px;padding:4px 10px;border-radius:10px;font-size:14px;font-weight:600}
+.pop .row-i small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.pop .row-i.hl{background:var(--hover)}
+.pop .row-i .kbd{margin-left:auto;font:11px var(--mono);color:var(--muted);padding:1px 6px;border-radius:6px;box-shadow:0 0 0 1px var(--hairline-2)}
+.pop .foot{display:flex;gap:8px;padding:10px 14px 14px;border-top:1px solid var(--hairline-2)}
+.pop .fine{padding:0 14px 12px;font-size:11.5px;color:var(--muted)}
+.lab-s{font-size:12px;font-weight:600;color:var(--muted);padding:0 4px}
+
+/* ---------- Options / first run ---------- */
+.page{width:980px;min-height:720px;background:var(--bg);color:var(--text);border-radius:12px;box-shadow:0 0 0 1px var(--cr-line),0 8px 24px rgba(0,0,0,.14);overflow:hidden;flex:none;display:flex;flex-direction:column}
+.page .hdr{display:flex;align-items:center;gap:12px;padding:16px 32px;background:var(--sidebar);border-bottom:1px solid var(--sidebar-border)}
+.page .hdr .sp{flex:1}
+.page .cont{padding:24px 32px 30px;display:flex;flex-direction:column;gap:18px}
+.setcard{padding:16px 20px;border-radius:16px;background:var(--surface);box-shadow:0 0 0 1px var(--hairline)}
+.setcard h3{display:flex;align-items:center;gap:8px;margin:0 0 2px;font-size:17px;font-weight:600}
+.setcard .hint{margin:0 0 12px;font-size:13px;color:var(--muted);line-height:1.45}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.optc{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:12px;border:1px solid var(--control-border);background:var(--surface);font-size:14px;font-weight:600}
+.optc small{font-weight:400;font-size:12.5px;color:var(--muted);line-height:1.4}
+.optc.on{border-color:var(--link);box-shadow:inset 0 0 0 1px var(--link);background:var(--accent-bg)}
+.optc .rd{display:flex;align-items:center;gap:8px}
+.rdo{width:16px;height:16px;border-radius:50%;border:2px solid var(--control-border);flex:none;display:grid;place-items:center}
+.optc.on .rdo{border-color:var(--link)}.optc.on .rdo::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--link)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.cb{display:flex;align-items:center;gap:10px;min-height:34px;font-size:14px}
+.box{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--control-border);flex:none;display:grid;place-items:center;background:var(--surface)}
+.box.on{background:var(--link);border-color:var(--link);color:var(--on-link)}
+.box.lock{opacity:.55}
+.cb small{color:var(--muted);font-size:12px}
+.cols h4{margin:0 0 6px;font-size:13px;color:var(--muted);font-weight:600}
+.kv{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;font-size:14px}
+.kv + .kv{border-top:1px solid var(--hairline-2)}
+.kv small{display:block;color:var(--muted);font-size:12.5px}
+.step{display:flex;gap:12px;padding:14px 16px;border-radius:14px;background:var(--surface);box-shadow:0 0 0 1px var(--hairline)}
+.step .n{width:26px;height:26px;border-radius:50%;background:var(--link);color:var(--on-link);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.step b{display:block;font-size:15px;margin-bottom:2px}.step span{font-size:13.5px;color:var(--muted);line-height:1.45}
+.ptab{width:100%;border-collapse:collapse;font-size:13.5px}
+.ptab th{text-align:left;font-size:12px;color:var(--muted);padding:6px 10px;font-weight:600}
+.ptab td{padding:10px;border-top:1px solid var(--hairline-2);vertical-align:top;line-height:1.4}
+.ptab td:first-child{font:600 13px var(--mono);white-space:nowrap}
+.no{color:var(--bad-text)}.yes{color:var(--ok-text)}
+</style>
+</head>
+<body class="doc">
+<div class="crumbs"><a href="index.html">All screens</a><span class="sp"></span>
+<span id="viewlab">Show</span>
+<div class="seg" role="group" aria-labelledby="viewlab"><button type="button" data-v="both" aria-pressed="true">Both</button><button type="button" data-v="light" aria-pressed="false">Light</button><button type="button" data-v="dark" aria-pressed="false">Dark</button></div></div>
+<h1>Settings page</h1>
+<p class="lead">Menu entries, where to open, language, theme.</p>
+<h2>Settings page</h2>
+<figure><figcaption class="cap">Opened from the popup gear, the extension's details page and the toolbar button's menu ("Options"). It is an extension page in a full tab. Every control saves at once; the "Saved" line is a polite live region instead of a Save button.</figcaption>
+<div class="variant s-light" data-s="light"><div class="lab">Light</div><div class="row"><div class="page" role="img" aria-label="Settings page mockup"><div class="hdr"><svg class="logo" width="28" height="28" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#0E4F4A"/><path d="M112 246V112H168L256 170L344 112H400V246H344V188L256 246L168 188V246Z" fill="#F4F5F2"/><path d="M112 246V112H168L256 170L344 112H400V246H344V188L256 246L168 188V246Z" fill="#6FD9AE" transform="matrix(1 0 0 -1 0 512)"/></svg><div class="brand">Morph settings</div><span class="sp"></span><span style="font-size:13px;color:var(--ok-text);display:flex;gap:6px;align-items:center" role="status"><svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Saved</span></div>
+<div class="cont">
+<div class="setcard"><h3>Open Morph in</h3><p class="hint">Where a menu entry, the toolbar button and the address-bar keyword open a tool.</p><div class="opts"><div class="optc on"><span class="rd"><span class="rdo"></span>Side panel</span><small>Beside the page you are reading. Best for quick jobs.</small></div><div class="optc"><span class="rd"><span class="rdo"></span>New tab</span><small>A full tab with the whole Morph layout. Best for large files.</small></div><div class="optc"><span class="rd"><span class="rdo"></span>Installed app</span><small>The Morph app window, if you installed it. Falls back to a tab if it cannot be reached.</small></div></div></div>
+<div class="setcard"><h3>Right-click menu</h3><p class="hint">Choose which entries appear under Morph. “Open in Morph…” is always there.</p><div class="cols"><div><h4>On an image</h4><div class="cb"><span class="box on"><svg class="ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></span><span>Remove background</span></div><div class="cb"><span class="box on"><svg class="ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></span><span>Extract text (OCR)</span></div><div class="cb"><span class="box on"><svg class="ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></span><span>Compress or convert…</span></div><div class="cb"><span class="box on lock"><svg class="ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></span><span>Open in Morph…</span></div></div><div><h4>On selected text</h4><div class="cb"><span class="box on"><svg class="ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></span><span>Format JSON</span></div><div class="cb"><span class="box on"><svg class="ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></span><span>Decode Base64</span></div><div class="cb"><span class="box on"><svg class="ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></span><span>Decode JWT</span></div><div class="cb"><span class="box on"><svg class="ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></span><span>URL encode or decode</span></div><div class="cb"><span class="box"></span><span>Hash (SHA-256)</span></div><div class="cb"><span class="box on"><svg class="ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></span><span>Compare with…</span></div><div class="cb"><span class="box on lock"><svg class="ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></span><span>Open in Morph…</span></div></div></div></div>
+<div class="cols"><div class="setcard"><h3>Toolbar button</h3><p class="hint">What a click on the Morph icon does.</p><div class="opts" style="grid-template-columns:1fr"><div class="optc on"><span class="rd"><span class="rdo"></span>Open the side panel</span><small>One click.</small></div><div class="optc"><span class="rd"><span class="rdo"></span>Show a small popup</span><small>Search tools first, then open.</small></div></div></div>
+<div class="setcard"><h3>Language and theme</h3><p class="hint">For this extension's menu and pages. Morph keeps its own language and theme setting inside.</p><div class="kv"><span>Language</span><span class="sel">Same as the browser <svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6"/></svg></span></div><div class="kv"><span>Theme</span><span class="segmented"><span class="on">System</span><span>Light</span><span>Dark</span></span></div><div class="kv"><span>Address-bar keyword<small>Change it in chrome://settings/searchEngines</small></span><span class="btn" style="font-family:var(--mono)">m</span></div></div></div>
+<div class="setcard" style="background:var(--accent-bg)"><h3><svg class="ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8l5 2v4c0 3.2-2.4 5-5 6.2C5.4 12.8 3 11 3 7.8v-4z"/></svg> What this extension stores</h3><p class="hint" style="margin:0">Only these settings, on this device. It never keeps the text or images you send to Morph (they are held in memory for a few seconds, then deleted), it cannot read the pages you visit, and it has no analytics. <a style="color:var(--link)">Privacy statement</a> · <a style="color:var(--link)">Reset to defaults</a></p></div>
+</div></div></div></div>
+<div class="variant s-dark" data-s="dark"><div class="lab">Dark</div><div class="row"><div class="page" role="img" aria-label="Settings page mockup"><div class="hdr"><svg class="logo" width="28" height="28" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#0E4F4A"/><path d="M112 246V112H168L256 170L344 112H400V246H344V188L256 246L168 188V246Z" fill="#F4F5F2"/><path d="M112 246V112H168L256 170L344 112H400V246H344V188L256 246L168 188V246Z" fill="#6FD9AE" transform="matrix(1 0 0 -1 0 512)"/></svg><div class="brand">Morph settings</div><span class="sp"></span><span style="font-size:13px;color:var(--ok-text);display:flex;gap:6px;align-items:center" role="status"><svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Saved</span></div>
+<div class="cont">
+<div class="setcard"><h3>Open Morph in</h3><p class="hint">Where a menu entry, the toolbar button and the address-bar keyword open a tool.</p><div class="opts"><div class="optc on"><span class="rd"><span class="rdo"></span>Side panel</span><small>Beside the page you are reading. Best for quick jobs.</small></div><div class="optc"><span class="rd"><span class="rdo"></span>New tab</span><small>A full tab with the whole Morph layout. Best for large files.</small></div><div class="optc"><span class="rd"><span class="rdo"></span>Installed app</span><small>The Morph app window, if you installed it. Falls back to a tab if it cannot be reached.</small></div></div></div>
+<div class="setcard"><h3>Right-click menu</h3><p class="hint">Choose which entries appear under Morph. “Open in Morph…” is always there.</p><div class="cols"><div><h4>On an image</h4><div class="cb"><span class="box on"><svg class="ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></span><span>Remove background</span></div><div class="cb"><span class="box on"><svg class="ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></span><span>Extract text (OCR)</span></div><div class="cb"><span class="box on"><svg class="ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></span><span>Compress or convert…</span></div><div class="cb"><span class="box on lock"><svg class="ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></span><span>Open in Morph…</span></div></div><div><h4>On selected text</h4><div class="cb"><span class="box on"><svg class="ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></span><span>Format JSON</span></div><div class="cb"><span class="box on"><svg class="ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></span><span>Decode Base64</span></div><div class="cb"><span class="box on"><svg class="ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></span><span>Decode JWT</span></div><div class="cb"><span class="box on"><svg class="ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></span><span>URL encode or decode</span></div><div class="cb"><span class="box"></span><span>Hash (SHA-256)</span></div><div class="cb"><span class="box on"><svg class="ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></span><span>Compare with…</span></div><div class="cb"><span class="box on lock"><svg class="ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></span><span>Open in Morph…</span></div></div></div></div>
+<div class="cols"><div class="setcard"><h3>Toolbar button</h3><p class="hint">What a click on the Morph icon does.</p><div class="opts" style="grid-template-columns:1fr"><div class="optc on"><span class="rd"><span class="rdo"></span>Open the side panel</span><small>One click.</small></div><div class="optc"><span class="rd"><span class="rdo"></span>Show a small popup</span><small>Search tools first, then open.</small></div></div></div>
+<div class="setcard"><h3>Language and theme</h3><p class="hint">For this extension's menu and pages. Morph keeps its own language and theme setting inside.</p><div class="kv"><span>Language</span><span class="sel">Same as the browser <svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6"/></svg></span></div><div class="kv"><span>Theme</span><span class="segmented"><span class="on">System</span><span>Light</span><span>Dark</span></span></div><div class="kv"><span>Address-bar keyword<small>Change it in chrome://settings/searchEngines</small></span><span class="btn" style="font-family:var(--mono)">m</span></div></div></div>
+<div class="setcard" style="background:var(--accent-bg)"><h3><svg class="ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8l5 2v4c0 3.2-2.4 5-5 6.2C5.4 12.8 3 11 3 7.8v-4z"/></svg> What this extension stores</h3><p class="hint" style="margin:0">Only these settings, on this device. It never keeps the text or images you send to Morph (they are held in memory for a few seconds, then deleted), it cannot read the pages you visit, and it has no analytics. <a style="color:var(--link)">Privacy statement</a> · <a style="color:var(--link)">Reset to defaults</a></p></div>
+</div></div></div></div>
+<ol class="notes"><li><b>Open in</b> is three cards that behave as a radio group (arrow keys move, space selects). "Installed app" is best effort: an extension cannot launch an installed web app directly; it can only open the address, and whether the browser routes that to the app window depends on the browser's link-capturing setting. If this cannot be made reliable the card is dropped (open question).</li><li><b>Right-click menu</b> changes rebuild the menu through <code>contextMenus.removeAll</code> and <code>create</code> in the service worker. "Open in Morph…" cannot be turned off, so there is always a way in.</li><li><b>Language.</b> By default the extension follows the browser's UI language through <code>chrome.i18n</code>. Overriding it per extension is not built in: the extension would load its own message files and re-create the menu titles. The mockup shows the override, but it is optional work (open question).</li><li><b>Theme</b> applies to the extension's own pages (popup, bar, this page). Morph inside has its own theme (Light, Dark, Midnight, Forest, Paper, Auto) kept by Morph.</li><li>Controls are native elements (radio, checkbox, select), each with a visible label; the focus ring is the 3 px Morph ring. Settings are in <code>storage.local</code>, not <code>storage.sync</code>, so nothing is sent to the browser account.</li></ol></figure>
+<script>
+document.querySelectorAll('.seg button').forEach(function(b){b.addEventListener('click',function(){
+document.documentElement.setAttribute('data-view',b.getAttribute('data-v'));
+document.querySelectorAll('.seg button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});});});
+</script>
+</body>
+</html>
