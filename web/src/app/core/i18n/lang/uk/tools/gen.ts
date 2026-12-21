@@ -18,7 +18,7 @@ export const dict: Dict = {
   'Token': 'Токен',
   'Enter a secret to sign the token.': 'Введіть секрет, щоб підписати токен.',
   'Signed on this device with HMAC. The payload is saved as compact JSON before signing. Only HS256, HS384 and HS512 are offered. Use a test secret, not a production one.': 'Підписано на цьому пристрої за допомогою HMAC. Перед підписанням корисне навантаження зберігається як компактний JSON. Доступні лише HS256, HS384 і HS512. Використовуйте тестовий секрет, а не робочий.',
-  'Run': 'Запускати',
+  'Run': 'Запустити',
   'Every few minutes': 'Кожні кілька хвилин',
   'Every hour': 'Щогодини',
   'Every day': 'Щодня',

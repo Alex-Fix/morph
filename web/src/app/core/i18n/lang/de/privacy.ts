@@ -54,4 +54,5 @@ export const privacy: Dict = {
   'The Background remover’s model (4.4 MB), when you use that tool. It comes from this site, is stored in this browser only, and can be removed on the [offline use] page. Your pictures are never uploaded.': 'Das Modell des Hintergrund-Entferners (4,4 MB), wenn du dieses Werkzeug nutzt. Es kommt von dieser Website, wird nur in diesem Browser gespeichert und kann auf der Seite [Offline-Nutzung] entfernt werden. Deine Bilder werden nie hochgeladen.',
   'Shortcut choice': 'Kürzel-Auswahl',
   'If you change a keyboard shortcut, the new key is kept in this browser only (key morph.shortcuts). It is never sent to us.': 'Wenn Sie ein Tastenkürzel ändern, wird die neue Taste nur in diesem Browser gespeichert (Schlüssel morph.shortcuts). Sie wird nie an uns gesendet.',
+  'Nothing you write in the Python sandbox is saved. The code, the input and the output stay in that tab and are gone when you close it or leave the page.': 'Nichts, was du in der Python-Sandbox schreibst, wird gespeichert. Code, Eingabe und Ausgabe bleiben in diesem Tab und sind weg, wenn du ihn schließt oder die Seite verlässt.',
 };

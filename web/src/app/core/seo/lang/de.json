@@ -63,7 +63,7 @@
   "subtitles": {
    "name": "Untertitel",
    "description": "Untertitel zwischen SRT, WebVTT und ASS umwandeln, Zeiten korrigieren (Verschiebung, Bildrate, Zwei-Punkt-Anpassung), die Textkodierung ändern und Zeilen bearbeiten. Nichts wird hochgeladen."
-    },
+  },
   "archive": {
    "name": "Archive",
    "description": "ZIP-, TAR-, TAR.GZ- und GZ-Archive öffnen, den Inhalt ansehen und Dateien entpacken oder eigene Dateien zu ZIP oder TAR.GZ packen. Nichts wird hochgeladen."
@@ -71,6 +71,10 @@
   "sqlite": {
    "name": "SQLite",
    "description": "SQLite-Datenbankdateien öffnen, Tabellen durchsuchen, SQL ausführen, Zeilen bearbeiten und Daten als CSV, JSON oder neue .db-Datei exportieren. Alles im Browser, nichts wird hochgeladen."
+  },
+  "python": {
+   "name": "Python-Sandbox",
+   "description": "Python-Code im Browser ausführen, mit Zeitlimit und Stopp-Taste, ohne Netzwerkzugriff. Läuft mit Pyodide auf deinem Gerät; nichts wird hochgeladen oder gespeichert."
   },
   "bgremove": {
    "name": "Hintergrund entfernen",

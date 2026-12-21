@@ -54,4 +54,5 @@ export const privacy: Dict = {
   'The Background remover’s model (4.4 MB), when you use that tool. It comes from this site, is stored in this browser only, and can be removed on the [offline use] page. Your pictures are never uploaded.': 'O modelo da ferramenta Remover fundo (4,4 MB), se usar essa ferramenta. Vem deste site, fica guardado apenas neste navegador e pode ser removido na página de [uso offline]. As suas imagens nunca são enviadas.',
   'Shortcut choice': 'Escolha de atalhos',
   'If you change a keyboard shortcut, the new key is kept in this browser only (key morph.shortcuts). It is never sent to us.': 'Se alterar um atalho de teclado, a nova tecla é guardada apenas neste navegador (chave morph.shortcuts). Nunca nos é enviada.',
+  'Nothing you write in the Python sandbox is saved. The code, the input and the output stay in that tab and are gone when you close it or leave the page.': 'Nada do que você escreve na sandbox de Python é salvo. O código, a entrada e a saída ficam nessa aba e somem quando você a fecha ou sai da página.',
 };

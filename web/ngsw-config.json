@@ -45,6 +45,14 @@
       }
     },
     {
+      "name": "pyodide",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": ["/pyodide/**"]
+      }
+    },
+    {
       "name": "sqlite-wasm",
       "installMode": "lazy",
       "updateMode": "lazy",

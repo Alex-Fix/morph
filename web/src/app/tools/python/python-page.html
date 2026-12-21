@@ -1,0 +1,110 @@
+<header class="head">
+  <h1>{{ i18n.t('Python sandbox') }}</h1>
+  <div class="controls">
+    <label class="field inline">
+      <span>{{ i18n.t('Example') }}</span>
+      <select [ngModel]="exampleId()" (ngModelChange)="onExample($event)" [disabled]="phase() !== 'idle'">
+        <option value="">{{ i18n.t('Choose an example…') }}</option>
+        @for (e of examples; track e.id) { <option [value]="e.id">{{ i18n.t(e.title) }}</option> }
+      </select>
+    </label>
+  </div>
+</header>
+
+<p class="note" id="sandbox-note">{{ i18n.t('Your code runs in this browser tab, on this device, with Python (CPython 3.14 through Pyodide). It has no network access and cannot reach your files unless you add them here. This is the browser\'s own sandbox, not a hardened jail: code can use the processor until the time limit or Stop ends it. Nothing you write is saved or uploaded.') }}</p>
+
+@if (!loaded() && phase() === 'idle') {
+  <p class="hint">{{ i18n.t('The first run loads the Python runtime (about {size}). It is kept for offline use afterwards. Only the standard library is included: other packages, such as numpy, are not available.', { size: runtimeSize }) }}</p>
+}
+
+@if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
+@if (note(); as n) { <p class="hint" role="status">{{ n }}</p> }
+
+<section [attr.aria-label]="i18n.t('Code')">
+  <div class="pane-head">
+    <label for="code">{{ i18n.t('Python code') }}</label>
+    <span class="num" [class.bad]="tooBig()">{{ sourceBytes() }} / {{ limits.maxSourceBytes }} B</span>
+  </div>
+  <textarea id="code" class="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="sandbox-note code-help"
+    [ngModel]="code()" (ngModelChange)="code.set($event)" (keydown)="onKey($event)"></textarea>
+  <p class="hint" id="code-help">{{ i18n.t('Press Ctrl+Enter (Cmd+Enter on a Mac) to run. Tab moves to the next control; it does not insert a tab.') }}</p>
+  @if (tooBig()) { <p class="err" role="alert">{{ i18n.t('This code is longer than 200 KB, which is the most the sandbox runs.') }}</p> }
+</section>
+
+<div class="controls">
+  <button #runButton type="button" class="btn primary" [disabled]="!canRun()" (click)="run()">{{ i18n.t('Run') }}</button>
+  <button #stopButton type="button" class="btn" [disabled]="phase() === 'idle'" (click)="stop()">{{ i18n.t('Stop') }}</button>
+  <label class="field inline">
+    <span>{{ i18n.t('Time limit') }}</span>
+    <select [ngModel]="limit()" (ngModelChange)="limit.set($event)" [disabled]="phase() !== 'idle'">
+      @for (l of timeLimits; track l.id) { <option [value]="l.id">{{ i18n.t(l.label) }}</option> }
+    </select>
+  </label>
+  <p class="status" role="status" aria-live="polite" aria-atomic="true">{{ status() }}</p>
+</div>
+@if (phase() === 'loading') {
+  <progress [value]="progress()" max="1" [attr.aria-label]="i18n.t('Loading the Python runtime')"></progress>
+}
+
+<details class="more" [open]="more()" (toggle)="more.set($any($event.target).open)">
+  <summary>{{ i18n.t('Input (stdin) and files') }}</summary>
+  <div class="more-body">
+    <label class="field">
+      <span>{{ i18n.t('Input (stdin)') }}</span>
+      <textarea class="small" spellcheck="false" [ngModel]="stdin()" (ngModelChange)="stdin.set($event)" (keydown)="onKey($event)" aria-describedby="stdin-help"></textarea>
+    </label>
+    @if (stdinTooBig()) { <p class="err" role="alert">{{ i18n.t('The input text is longer than 100,000 characters.') }}</p> }
+    <p class="hint" id="stdin-help">{{ i18n.t('Each line answers one call of input(). After the last line, input() raises EOFError.') }}</p>
+
+    <div class="controls">
+      <label class="btn">{{ i18n.t('Add files') }}
+        <input type="file" multiple [disabled]="phase() !== 'idle'" (change)="onPick($event)" />
+      </label>
+      <span class="hint">{{ i18n.t('They appear in the folder /data. Files your code writes to /out can be downloaded.') }}</span>
+    </div>
+    @if (attached().length > 0) {
+      <ul class="list" [attr.aria-label]="i18n.t('Files in /data')">
+        @for (a of attached(); track a) {
+          <li>
+            <span class="name">/data/{{ a.name }}</span>
+            <span class="size num">{{ bytes(a.file.size) }}</span>
+            <button type="button" class="btn" [disabled]="phase() !== 'idle'" [attr.aria-label]="i18n.t('Remove {name}', { name: a.name })" (click)="removeFile(a)">{{ i18n.t('Remove') }}</button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</details>
+
+<section [attr.aria-label]="i18n.t('Output')">
+  <div class="pane-head">
+    <span id="out-label">{{ i18n.t('Output') }}</span>
+    <span class="controls">
+      <button type="button" class="btn" [disabled]="!hasAnyOutput()" (click)="clearOutput()">{{ i18n.t('Clear output') }}</button>
+      <button type="button" class="btn" [disabled]="!hasAnyOutput()" (click)="copy()">{{ copied() ? i18n.t('Copied') : i18n.t('Copy output') }}</button>
+      <button type="button" class="btn" [disabled]="!hasAnyOutput()" (click)="downloadOutput()">{{ i18n.t('Download .txt') }}</button>
+    </span>
+  </div>
+  <pre #outBox class="out" role="log" aria-live="off" aria-labelledby="out-label" tabindex="0" (scroll)="onScroll($event)">@for (s of segments(); track $index) {<span [class.errtext]="s.stream === 'err'">{{ s.text }}</span>}@if (traceback(); as tb) {<span class="errtext">{{ tb }}</span>}</pre>
+  @if (truncated()) { <p class="hint" role="status">{{ i18n.t('The output was cut at 1,000,000 characters.') }}</p> }
+  @if (value(); as v) {
+    <div class="result"><span class="key">{{ i18n.t('Value of the last line') }}</span><code class="value">{{ v }}</code></div>
+  }
+  @if (missing(); as m) {
+    <p class="hint" role="status">{{ i18n.t('The module "{name}" is not available in this sandbox. Only the Python standard library is included, and nothing is installed from the internet.', { name: m }) }}</p>
+  }
+  @if (downloads().length > 0) {
+    <ul class="list" [attr.aria-label]="i18n.t('Files written to /out')">
+      @for (d of downloads(); track d.url) {
+        <li>
+          <span class="name">/out/{{ d.name }}</span>
+          <span class="size num">{{ bytes(d.size) }}</span>
+          <a class="btn" [href]="d.url" [download]="d.name" [attr.aria-label]="i18n.t('Download {name}', { name: d.name })">{{ i18n.t('Download') }}</a>
+        </li>
+      }
+    </ul>
+  }
+  @if (skipped() > 0) { <p class="hint">{{ i18n.t('{n} files in /out were not handed back (size limits, or a name that cannot be read).', { n: skipped() }) }}</p> }
+</section>
+
+<p class="hint">{{ i18n.t('Python runs with Pyodide (MPL-2.0) and CPython (PSF licence). The files come from this site.') }} <a [href]="noticeUrl" target="_blank" rel="noopener">{{ i18n.t('Licences and source') }}</a></p>
