@@ -1,0 +1,43 @@
+<div class="wrap" tabindex="0" role="region" [attr.aria-label]="label()">
+  <table>
+    <thead>
+      <tr>
+        <th class="idx" scope="col"><span class="sr-only">{{ i18n.t('Row') }}</span>#</th>
+        @for (c of columns(); track $index) {
+          <th scope="col" [attr.aria-sort]="sortable() ? ariaSort(c) : null">
+            @if (sortable()) {
+              <button type="button" class="head" (click)="sortChange.emit(c)">{{ c }}{{ arrow(c) }}</button>
+            } @else {
+              {{ c }}
+            }
+          </th>
+        }
+        @if (editable()) { <th scope="col"><span class="sr-only">{{ i18n.t('Actions') }}</span></th> }
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of indexes(); track r) {
+        <tr>
+          <th scope="row" class="idx num">{{ firstRow() + r }}</th>
+          @for (cell of rows()[r]; track $index; let c = $index) {
+            @let v = view(cell, r, c);
+            <td [class.null]="v.kind === 'null'" [class.blob]="v.kind === 'blob'" [class.numeric]="v.kind === 'num'">
+              @if (canEdit(cell)) {
+                <button type="button" class="cell" [attr.data-r]="r" [attr.data-c]="c" [attr.aria-label]="i18n.t('Edit {column}, row {n}', { column: columns()[c], n: firstRow() + r })" (click)="edit.emit({ row: r, col: c })">{{ v.text }}</button>
+              } @else {
+                <span class="val" [class.open]="v.open">{{ v.text }}</span>
+              }
+              @if (v.more) {
+                <button type="button" class="more" [attr.aria-expanded]="v.open" (click)="toggle(r, c)">{{ i18n.t(v.open ? 'Show less' : 'Show more') }}</button>
+              }
+              @if (v.note) { <span class="note">{{ v.note }}</span> }
+            </td>
+          }
+          @if (editable()) {
+            <td><button type="button" class="more del" [attr.aria-label]="i18n.t('Delete row {n}', { n: firstRow() + r })" (click)="remove.emit(r)">{{ i18n.t('Delete') }}</button></td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

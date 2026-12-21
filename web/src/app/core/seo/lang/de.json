@@ -68,6 +68,10 @@
    "name": "Archive",
    "description": "ZIP-, TAR-, TAR.GZ- und GZ-Archive öffnen, den Inhalt ansehen und Dateien entpacken oder eigene Dateien zu ZIP oder TAR.GZ packen. Nichts wird hochgeladen."
   },
+  "sqlite": {
+   "name": "SQLite",
+   "description": "SQLite-Datenbankdateien öffnen, Tabellen durchsuchen, SQL ausführen, Zeilen bearbeiten und Daten als CSV, JSON oder neue .db-Datei exportieren. Alles im Browser, nichts wird hochgeladen."
+  },
   "sheet": {
    "name": "Tabellenkalkulation",
    "description": ".xlsx- und .ods-Dateien öffnen, ein Blatt wählen und als CSV oder JSON speichern oder CSV in eine .xlsx-Datei umwandeln. Nichts wird hochgeladen."

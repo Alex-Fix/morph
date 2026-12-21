@@ -26,6 +26,7 @@
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@ffmpeg/util": "^0.12.2",
     "@huggingface/transformers": "4.3.2",
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
     "dompurify": "^3.5.1",
     "fast-xml-parser": "^5.12.1",
     "jq-wasm": "^3.0.0-jq-1.8.2",

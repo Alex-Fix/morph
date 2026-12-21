@@ -68,6 +68,10 @@
       "name": "Arşivler",
       "description": "ZIP, TAR, TAR.GZ ve GZ arşivlerini açın, içeriğini görün ve dosyaları çıkarın ya da kendi dosyalarınızı ZIP veya TAR.GZ olarak paketleyin. Hiçbir şey yüklenmez."
     },
+  "sqlite": {
+   "name": "SQLite",
+   "description": "SQLite veritabanı dosyalarını açın, tablolara göz atın, SQL çalıştırın, satırları düzenleyin ve verileri CSV, JSON veya yeni bir .db dosyası olarak dışa aktarın. Hepsi tarayıcıda, hiçbir şey yüklenmez."
+  },
   "sheet": {
    "name": "Elektronik tablo",
    "description": ".xlsx ve .ods dosyalarını açın, bir sayfa seçip CSV ya da JSON olarak kaydedin veya CSV'yi .xlsx dosyasına çevirin. Hiçbir şey yüklenmez."

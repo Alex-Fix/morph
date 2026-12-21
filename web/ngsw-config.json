@@ -45,6 +45,14 @@
       }
     },
     {
+      "name": "sqlite-wasm",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": ["/sqlite/**"]
+      }
+    },
+    {
       "name": "ocr",
       "installMode": "lazy",
       "updateMode": "lazy",

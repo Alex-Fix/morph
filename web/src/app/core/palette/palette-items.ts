@@ -66,6 +66,7 @@ export const ALIASES: Record<string, string> = {
   batch: 'zip many bulk images',
   sheet: 'excel xlsx ods xls openoffice libreoffice calc workbook worksheet csv json convert table',
   subtitles: 'srt vtt ass ssa captions subs subtitle convert sync shift timing webvtt',
+  sqlite: 'sqlite3 db database sql editor query tables rows schema db3 browse csv import export',
   archive: 'zip tar gz tgz gzip unzip extract compress decompress pack unpack',
 };
 

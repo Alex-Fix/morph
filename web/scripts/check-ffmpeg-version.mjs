@@ -15,6 +15,10 @@ const jqVersion = version('jq-wasm');
 if (!angularJson.includes(`"output": "jq/${jqVersion}"`)) errors.push(`angular.json: missing "output": "jq/${jqVersion}"`);
 if (!readFileSync('src/app/tools/query/jq-assets.ts', 'utf8').includes(`JQ_VERSION = '${jqVersion}'`)) errors.push(`jq-assets.ts: JQ_VERSION must be '${jqVersion}'`);
 
+const sqliteVersion = version('@sqlite.org/sqlite-wasm');
+if (!angularJson.includes(`"output": "sqlite/${sqliteVersion}"`)) errors.push(`angular.json: missing "output": "sqlite/${sqliteVersion}"`);
+if (!readFileSync('src/app/tools/sqlite/sqlite-assets.ts', 'utf8').includes(`SQLITE_VERSION = '${sqliteVersion}'`)) errors.push(`sqlite-assets.ts: SQLITE_VERSION must be '${sqliteVersion}'`);
+
 const pdfjsVersion = version('pdfjs-dist');
 if (!angularJson.includes(`"output": "pdf-fonts/${pdfjsVersion}"`)) errors.push(`angular.json: missing "output": "pdf-fonts/${pdfjsVersion}"`);
 if (!readFileSync('src/app/tools/pdf/pdf-assets.ts', 'utf8').includes(`PDFJS_VERSION = '${pdfjsVersion}'`)) errors.push(`pdf-assets.ts: PDFJS_VERSION must be '${pdfjsVersion}'`);

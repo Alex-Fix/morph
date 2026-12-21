@@ -1,0 +1,206 @@
+<div class="page-drop" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)">
+<header class="head">
+  <h1>{{ i18n.t('SQLite') }}</h1>
+  @if (open()) {
+    <div class="controls">
+      @if (dirty()) { <span class="badge warn" role="status">{{ i18n.t('Unsaved changes') }}</span> }
+      <button type="button" class="btn primary" [disabled]="busy() !== null" (click)="downloadDb()">{{ i18n.t('Download database') }}</button>
+      <label class="btn">{{ i18n.t('Open another file') }}
+        <input type="file" accept=".db,.sqlite,.sqlite3,.db3,application/vnd.sqlite3,application/x-sqlite3" [disabled]="busy() !== null" (change)="onPick($event)" />
+      </label>
+      <button type="button" class="btn" [disabled]="busy() !== null" (click)="closeDb()">{{ i18n.t('Close') }}</button>
+    </div>
+  }
+</header>
+
+@if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
+@if (note(); as n) { <p class="hint" role="status">{{ n }}</p> }
+@if (busy(); as b) {
+  <div class="controls" role="status">
+    <span>{{ i18n.t('Working…') }}</span>
+    <button type="button" class="btn" (click)="cancel()">{{ i18n.t('Stop') }}</button>
+    <span class="hint">{{ i18n.t('Stopping ends the engine and opens the last saved copy again. Changes made since then are lost.') }}</span>
+  </div>
+}
+
+@if (!open()) {
+  @if (busy() === null) {
+    <section class="drop" [class.over]="dragging()" [attr.aria-label]="i18n.t('Choose or drop a database')">
+      <p class="big">{{ i18n.t('Choose or drop a database') }}</p>
+      <p class="hint">{{ i18n.t('Open a .db, .sqlite or .sqlite3 file up to 256 MB, or start an empty database. It is opened in memory on this device; nothing is uploaded or stored.') }}</p>
+      <div class="controls center">
+        <label class="btn primary">{{ i18n.t('Choose a database') }}
+          <input type="file" accept=".db,.sqlite,.sqlite3,.db3,application/vnd.sqlite3,application/x-sqlite3" (change)="onPick($event)" />
+        </label>
+        <button type="button" class="btn" (click)="newDatabase()">{{ i18n.t('Create an empty database') }}</button>
+      </div>
+    </section>
+  }
+} @else {
+  <p class="hint num">{{ name() }}@if (size() > 0) { · {{ bytes(size()) }} }</p>
+
+  <div class="layout">
+    <aside class="schema" [attr.aria-label]="i18n.t('Schema')">
+      <h2>{{ i18n.t('Schema') }}</h2>
+      @if (schema(); as s) {
+        @if (s.objects.length === 0) { <p class="hint">{{ i18n.t('This database has no tables yet.') }}</p> }
+        <ul class="objs">
+          @for (o of s.objects; track o.name) {
+            <li>
+              <button type="button" class="obj" [attr.aria-pressed]="selected() === o.name && tab() === 'browse'" [disabled]="busy() !== null" (click)="selectTable(o.name)">
+                <span class="oname">{{ o.name }}</span>
+                <span class="meta num">{{ o.broken ? i18n.t('Cannot be read') : o.kind === 'view' ? i18n.t('View') : o.countSkipped ? '?' : o.rowCount === null ? '' : i18n.t(o.rowCount === 1 ? '{n} row' : '{n} rows', { n: o.rowCount }) }}</span>
+              </button>
+              <details>
+                <summary>{{ i18n.t(o.columns.length === 1 ? '{n} column' : '{n} columns', { n: o.columns.length }) }}</summary>
+                <ul class="cols">
+                  @for (c of o.columns; track c.name) {
+                    <li><span class="cname">{{ c.name }}</span> <span class="ctype">{{ c.type || '—' }}@if (c.pk > 0) { · {{ i18n.t('primary key') }} }@if (c.notNull) { · {{ i18n.t('not null') }} }</span></li>
+                  }
+                </ul>
+              </details>
+            </li>
+          }
+        </ul>
+        @if (s.indexes.length > 0) {
+          <h3>{{ i18n.t('Indexes') }}</h3>
+          <ul class="cols">
+            @for (ix of s.indexes; track ix.name) {
+              <li><span class="cname">{{ ix.name }}</span> <span class="ctype">{{ ix.table }} ({{ ix.columns.join(', ') }})@if (ix.unique) { · {{ i18n.t('unique') }} }</span></li>
+            }
+          </ul>
+        }
+        @if (s.triggers.length > 0) {
+          <h3>{{ i18n.t('Triggers') }}</h3>
+          <ul class="cols">
+            @for (t of s.triggers; track t.name) { <li><span class="cname">{{ t.name }}</span> <span class="ctype">{{ t.table }}</span></li> }
+          </ul>
+        }
+        @if (s.truncated) { <p class="hint">{{ i18n.t('Only the first {n} objects are listed.', { n: limits.maxSchemaObjects }) }}</p> }
+      }
+      <label class="btn import">{{ i18n.t('Import a CSV file') }}
+        <input type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values,text/plain" [disabled]="busy() !== null" (change)="onPickCsv($event)" />
+      </label>
+    </aside>
+
+    <div class="main">
+      @if (importing(); as imp) {
+        <section class="panel" [attr.aria-label]="i18n.t('Import a CSV file')">
+          <div class="controls">
+            <label class="field">{{ i18n.t('Name of the new table') }}
+              <input type="text" [(ngModel)]="importName" maxlength="120" autocomplete="off" spellcheck="false" />
+            </label>
+            <label class="check"><input type="checkbox" [(ngModel)]="importHeader" /> {{ i18n.t('The first row holds the column names') }}</label>
+          </div>
+          <div class="controls">
+            <button type="button" class="btn primary" [disabled]="busy() !== null" (click)="runImport()">{{ i18n.t('Import') }}</button>
+            <button type="button" class="btn" (click)="cancelImport()">{{ i18n.t('Cancel') }}</button>
+            <span class="hint">{{ i18n.t('Numbers become INTEGER or REAL columns when every value is one; everything else is TEXT. Whole numbers of more than 15 digits stay text so they are not rounded. A row with more cells than the header loses the extra cells.') }}</span>
+          </div>
+        </section>
+      }
+
+      <div class="segmented" role="group" [attr.aria-label]="i18n.t('View')">
+        <button type="button" [attr.aria-pressed]="tab() === 'browse'" (click)="tab.set('browse')">{{ i18n.t('Browse') }}</button>
+        <button type="button" [attr.aria-pressed]="tab() === 'sql'" (click)="tab.set('sql')">{{ i18n.t('SQL') }}</button>
+      </div>
+
+      @if (tab() === 'browse') {
+        @if (selected() && browse(); as b) {
+          <section [attr.aria-label]="i18n.t('Rows')">
+            <div class="controls">
+              <form class="controls" (ngSubmit)="applyFilter()">
+                <label class="field inline">{{ i18n.t('Filter') }}
+                  <input type="text" name="filter" [(ngModel)]="filterDraft" [maxlength]="limits.maxFilter" [placeholder]="i18n.t('Text to find in any column')" autocomplete="off" spellcheck="false" />
+                </label>
+                <button type="submit" class="btn" [disabled]="busy() !== null">{{ i18n.t('Apply') }}</button>
+                @if (filter()) { <button type="button" class="btn" [disabled]="busy() !== null" (click)="clearFilter()">{{ i18n.t('Clear') }}</button> }
+              </form>
+              @if (b.editable) { <button type="button" class="btn" [disabled]="busy() !== null" (click)="openInsert()">{{ i18n.t('Add a row') }}</button> }
+              <button type="button" class="btn" [disabled]="busy() !== null" (click)="exportTable('csv')">{{ i18n.t('Export table as CSV') }}</button>
+              <button type="button" class="btn" [disabled]="busy() !== null" (click)="exportTable('json')">{{ i18n.t('Export table as JSON') }}</button>
+              <label class="check"><input type="checkbox" name="csvProtect" [(ngModel)]="csvProtect" /> {{ i18n.t('Protect against spreadsheet formulas') }}</label>
+              <label class="check"><input type="checkbox" name="csvBom" [(ngModel)]="csvBom" /> {{ i18n.t('Add a byte order mark (BOM) for Excel') }}</label>
+            </div>
+            @if (!b.editable) { <p class="hint">{{ i18n.t('This is read-only: a view, a virtual table or a table without a rowid or primary key.') }}</p> }
+
+            @if (editing(); as e) {
+              <div class="panel" role="group" [attr.aria-label]="i18n.t('Edit a value')">
+                <label class="field">{{ i18n.t('New value for {column}', { column: e.column }) }}
+                  <textarea #editBox [ngModel]="editText" (ngModelChange)="onEditInput($event)" name="edit" rows="3" spellcheck="false" [placeholder]="editText === '' ? 'NULL' : ''"></textarea>
+                </label>
+                <div class="controls">
+                  <button type="button" class="btn primary" [disabled]="busy() !== null" (click)="saveEdit(false)">{{ i18n.t('Save') }}</button>
+                  <button type="button" class="btn" [disabled]="busy() !== null" (click)="saveEdit(true)">{{ i18n.t('Set to NULL') }}</button>
+                  <button type="button" class="btn" (click)="cancelEdit()">{{ i18n.t('Cancel') }}</button>
+                  <span class="hint">{{ i18n.t('The value is saved as text; the column type may convert it.') }}</span>
+                </div>
+              </div>
+            }
+            @if (inserting()) {
+              <div class="panel" role="group" [attr.aria-label]="i18n.t('Add a row')">
+                <p class="hint">{{ i18n.t('Leave a field empty to use the default of that column, or tick "Empty text" to store an empty string.') }}</p>
+                <div class="insert">
+                  @for (c of b.columns; track c.name) {
+                    @if (!c.generated) {
+                      <label class="field">{{ c.name }}@if (c.type) { <span class="ctype"> {{ c.type }}</span> }
+                        <input type="text" [name]="'ins-' + c.name" [ngModel]="insertValues[c.name] ?? ''" [disabled]="insertEmpty[c.name]" (ngModelChange)="setInsert(c.name, $event)" autocomplete="off" spellcheck="false" />
+                      </label>
+                      <label class="check"><input type="checkbox" [name]="'empty-' + c.name" [ngModel]="insertEmpty[c.name] ?? false" (ngModelChange)="setInsertEmpty(c.name, $event)" [attr.aria-label]="i18n.t('Empty text for {column}', { column: c.name })" /> {{ i18n.t('Empty text') }}</label>
+                    }
+                  }
+                </div>
+                <div class="controls">
+                  <button type="button" class="btn primary" [disabled]="busy() !== null" (click)="submitInsert()">{{ i18n.t('Add row') }}</button>
+                  <button type="button" class="btn" (click)="inserting.set(false)">{{ i18n.t('Cancel') }}</button>
+                </div>
+              </div>
+            }
+
+            <div class="pager" role="group" [attr.aria-label]="i18n.t('Pages')">
+              <button type="button" class="btn" [disabled]="busy() !== null || b.page === 0" (click)="goTo(-1)">{{ i18n.t('Previous') }}</button>
+              <span class="num" role="status">{{ i18n.t('Rows {from} to {to} of {total}', { from: range().from, to: range().to, total: b.total }) }} · {{ i18n.t('Page {n} of {pages}', { n: b.page + 1, pages: pages() }) }}</span>
+              <button type="button" class="btn" [disabled]="busy() !== null || b.page + 1 >= pages()" (click)="goTo(1)">{{ i18n.t('Next') }}</button>
+            </div>
+            @if (b.rows.length === 0) {
+              <p class="hint">{{ i18n.t(filter() ? 'No row matches the filter.' : 'This table has no rows.') }}</p>
+            } @else {
+              <app-sqlite-grid [label]="i18n.t('Rows')" [columns]="columnNames()" [rows]="b.rows" [firstRow]="b.page * limits.pageSize + 1" [sortable]="true" [sort]="sort()" [editable]="b.editable" (sortChange)="sortBy($event)" (edit)="startEdit($event)" (remove)="deleteRow($event)" />
+            }
+          </section>
+        } @else if (busy() === null) {
+          <p class="hint">{{ i18n.t('Choose a table or view on the left.') }}</p>
+        }
+      } @else {
+        <section [attr.aria-label]="i18n.t('SQL')">
+          <label class="field">{{ i18n.t('SQL') }}
+            <textarea class="editor" [(ngModel)]="sql" name="sql" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" (keydown)="onEditorKey($event)"></textarea>
+          </label>
+          <div class="controls">
+            <button type="button" class="btn primary" [disabled]="busy() !== null" (click)="runSql()">{{ i18n.t('Run') }}</button>
+            <span class="hint">{{ i18n.t('Ctrl or Cmd + Enter runs it. Several statements run one after another.') }}</span>
+          </div>
+          @if (resultMessage(); as m) { <p class="ok" role="status">{{ m }}</p> }
+          @if (result(); as r) {
+            @if (r.grid; as g) {
+              <div class="controls">
+                <button type="button" class="btn" [disabled]="busy() !== null" (click)="exportResult('csv')">{{ i18n.t('Export result as CSV') }}</button>
+                <button type="button" class="btn" [disabled]="busy() !== null" (click)="exportResult('json')">{{ i18n.t('Export result as JSON') }}</button>
+                <label class="check"><input type="checkbox" name="csvProtect2" [(ngModel)]="csvProtect" /> {{ i18n.t('Protect against spreadsheet formulas') }}</label>
+              <label class="check"><input type="checkbox" name="csvBom2" [(ngModel)]="csvBom" /> {{ i18n.t('Add a byte order mark (BOM) for Excel') }}</label>
+              </div>
+              @if (r.shownLimited) { <p class="hint">{{ i18n.t('Only the first {n} rows are shown.', { n: limits.maxDisplayRows }) }}</p> }
+              @if (r.exportLimited) { <p class="hint">{{ i18n.t('The export holds only the first rows of this result.') }}</p> }
+              @if (g.rows.length === 0) {
+                <p class="hint">{{ i18n.t('The query returned no rows.') }}</p>
+              } @else {
+                <app-sqlite-grid [label]="i18n.t('Result')" [columns]="g.columns" [rows]="g.rows" />
+              }
+            }
+          }
+        </section>
+      }
+    </div>
+  </div>
+}
+</div>
