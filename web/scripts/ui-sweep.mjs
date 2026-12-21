@@ -12,7 +12,7 @@ import { mkdirSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright-core');
 const [base = 'http://localhost:4200', out = 'ui-shots'] = process.argv.slice(2);
-const routes = ['', 'json', 'csv', 'image', 'photo', 'pdf', 'video', 'hash', 'svg', 'qr', 'ids', 'time', 'color', 'yaml', 'data', 'query', 'openapi', 'datauri', 'curl', 'encode', 'markdown', 'types', 'text', 'docs', 'utils', 'audio', 'imgedit', 'gen', 'format', 'crypto', 'batch', 'topdf', 'privacy', 'offline', 'shortcuts', 'guide', 'feedback', 'no-such-page'];
+const routes = ['', 'json', 'csv', 'image', 'photo', 'pdf', 'video', 'hash', 'svg', 'qr', 'ids', 'time', 'color', 'yaml', 'data', 'query', 'openapi', 'datauri', 'curl', 'encode', 'markdown', 'types', 'text', 'docs', 'utils', 'audio', 'imgedit', 'gen', 'format', 'crypto', 'batch', 'subtitles', 'topdf', 'privacy', 'offline', 'shortcuts', 'guide', 'feedback', 'no-such-page'];
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const problems = [];

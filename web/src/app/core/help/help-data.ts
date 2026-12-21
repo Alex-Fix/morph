@@ -14,6 +14,7 @@ export const HELP: Readonly<Record<string, ToolHelp>> = {
   pdf: { steps: ['Choose Merge, Split, Pages or Text & images, then choose your PDF.', 'Put the files or pages in the order you want.', 'Run it, then download the PDF, the text or the page images.'] },
   svg: { steps: ['Choose an SVG file or paste its code.', 'Pick what to remove and how many decimals to keep.', 'Compare before and after, then copy or save the smaller file.'] },
   batch: { steps: ['Choose or drop many images (up to 200).', 'Pick the format, quality and longest side.', 'Convert them all and download one ZIP.'] },
+  subtitles: { steps: ['Choose or drop an SRT, WebVTT or ASS file, or paste the text.', 'Pick the new format and fix the timing: shift, frame rate or two-point sync.', 'Check the preview, then copy or download the file.'] },
   markdown: { steps: ['Write Markdown on the left and watch the preview.', 'Use the toolbar for headings, lists, links and tables.', 'Copy or download it as .md or HTML. Switch mode to turn HTML into Markdown.'] },
   topdf: { steps: ['Paste text or Markdown, or choose a .md or .txt file.', 'Pick the page size, font and page numbers.', 'Make the PDF and download it.'] },
   imgedit: { steps: ['Choose an image, then pick a tool: crop, rotate, favicon or compare.', 'Adjust it and check the preview.', 'Save the result. Nothing leaves your device.'] },

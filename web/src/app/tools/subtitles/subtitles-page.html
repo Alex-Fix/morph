@@ -1,0 +1,158 @@
+<div class="page-drop" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)">
+<header class="head">
+  <h1>{{ i18n.t('Subtitles') }}</h1>
+  @if (hasSource()) { <button type="button" class="btn" (click)="clear()">{{ i18n.t('Start over') }}</button> }
+</header>
+
+@if (loadError(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
+
+<section class="drop" [class.over]="dragging()" [attr.aria-label]="i18n.t('Choose or drop a subtitle file')">
+  <p class="big">{{ i18n.t(fileName() ? 'Choose another file' : 'Choose or drop a subtitle file') }}</p>
+  <label class="btn primary">{{ i18n.t('Choose a file') }}
+    <input type="file" accept=".srt,.vtt,.ass,.ssa,.txt,text/vtt,text/plain" (change)="onPick($event)" />
+  </label>
+  <p class="hint">{{ i18n.t('SRT, WebVTT and ASS or SSA files up to 5 MB. You can also paste the text below. Nothing is uploaded.') }}</p>
+</section>
+
+<section [attr.aria-label]="i18n.t('Subtitle text')">
+  <div class="pane-head"><span>{{ i18n.t('Or paste the subtitle text') }}</span><app-fullscreen /></div>
+  <textarea class="paste" [attr.aria-label]="i18n.t('Subtitle text')" spellcheck="false" autocapitalize="off" autocomplete="off" [disabled]="bytes() !== null"
+    [ngModel]="bytes() ? '' : typed()" (ngModelChange)="setTyped($event)"></textarea>
+</section>
+
+@if (parsed().error; as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
+
+@if (parsed().doc; as doc) {
+  <section [attr.aria-label]="i18n.t('File')">
+    <dl>
+      @if (fileName(); as n) { <div><dt>{{ i18n.t('File') }}</dt><dd class="num">{{ n }}@if (bytes(); as b) { ({{ size(b.length) }}) }</dd></div> }
+      <div><dt>{{ i18n.t('Format found') }}</dt><dd class="num">{{ formatName(doc.format) }}</dd></div>
+      <div><dt>{{ i18n.t('Subtitles') }}</dt><dd class="num">{{ doc.cues.length.toLocaleString() }}</dd></div>
+    </dl>
+    @if (decoded(); as d) {
+      <label class="field inline">{{ i18n.t('Text encoding') }}
+        <select [ngModel]="encoding()" (ngModelChange)="setEncoding($event)">
+          <option value="auto">{{ i18n.t('Automatic') }} ({{ d.encoding }})</option>
+          @for (e of encodings; track e.label) { <option [value]="e.label">{{ e.name }}</option> }
+        </select>
+      </label>
+      @if (d.guessed && encoding() === 'auto') {
+        <p class="hint" role="status">{{ i18n.t('This file is not valid UTF-8, so the encoding was guessed. If letters look wrong, pick another one.') }}</p>
+      }
+      @if (d.badChars > 0) { <p class="hint" role="status">{{ i18n.t('{n} characters could not be read.', { n: d.badChars }) }}</p> }
+    }
+  </section>
+
+  <section [attr.aria-label]="i18n.t('Output')">
+    <div class="controls">
+      <div class="segmented" role="group" [attr.aria-label]="i18n.t('Convert to')">
+        <button type="button" [attr.aria-pressed]="target() === 'same'" (click)="target.set('same')">{{ i18n.t('Same format') }}</button>
+        @for (f of formats; track f) { <button type="button" [attr.aria-pressed]="target() === f" (click)="target.set(f)">{{ formatName(f) }}</button> }
+      </div>
+      <label class="check"><input type="checkbox" [ngModel]="crlf()" (ngModelChange)="crlf.set($event)" /> {{ i18n.t('Windows line endings (CRLF)') }}</label>
+    </div>
+  </section>
+
+  <section class="timing" [attr.aria-label]="i18n.t('Timing')">
+    <div class="pane-head"><span>{{ i18n.t('Timing') }}</span><button type="button" class="btn" (click)="resetTiming()">{{ i18n.t('Reset timing') }}</button></div>
+    <div class="controls">
+      <label class="field">{{ i18n.t('Shift (negative is earlier)') }}
+        <span class="pair">
+          <input type="text" inputmode="decimal" autocomplete="off" [ngModel]="shift()" (ngModelChange)="shift.set($event)" />
+          <select [attr.aria-label]="i18n.t('Unit')" [ngModel]="unit()" (ngModelChange)="unit.set($event)">
+            <option value="s">{{ i18n.t('seconds') }}</option>
+            <option value="ms">{{ i18n.t('milliseconds') }}</option>
+          </select>
+        </span>
+      </label>
+      <label class="field">{{ i18n.t('Stretch') }}
+        <select [ngModel]="stretchMode()" (ngModelChange)="stretchMode.set($event)">
+          <option value="none">{{ i18n.t('None') }}</option>
+          <option value="fps">{{ i18n.t('Frame rate conversion') }}</option>
+          <option value="factor">{{ i18n.t('Custom factor') }}</option>
+          <option value="sync">{{ i18n.t('Sync to two times') }}</option>
+        </select>
+      </label>
+    </div>
+    @switch (stretchMode()) {
+      @case ('fps') {
+        <div class="controls">
+          <label class="field">{{ i18n.t('Subtitles were made for (fps)') }}
+            <select [ngModel]="fpsFrom()" (ngModelChange)="fpsFrom.set(+$event)">@for (p of fpsPresets; track p) { <option [ngValue]="p">{{ p }}</option> }</select>
+          </label>
+          <label class="field">{{ i18n.t('Your video is (fps)') }}
+            <select [ngModel]="fpsTo()" (ngModelChange)="fpsTo.set(+$event)">@for (p of fpsPresets; track p) { <option [ngValue]="p">{{ p }}</option> }</select>
+          </label>
+        </div>
+      }
+      @case ('factor') {
+        <div class="controls">
+          <label class="field">{{ i18n.t('Factor ({range}, 1 keeps the timing)', { range: factorRange }) }}
+            <input type="text" inputmode="decimal" autocomplete="off" [ngModel]="factorText()" (ngModelChange)="factorText.set($event)" />
+          </label>
+        </div>
+      }
+      @case ('sync') {
+        <div class="controls">
+          <label class="field">{{ i18n.t('First subtitle should start at') }}
+            <input type="text" autocomplete="off" placeholder="0:00:01.500" [ngModel]="syncFirst()" (ngModelChange)="syncFirst.set($event)" />
+          </label>
+          <label class="field">{{ i18n.t('Last subtitle should start at') }}
+            <input type="text" autocomplete="off" placeholder="1:42:10.000" [ngModel]="syncLast()" (ngModelChange)="syncLast.set($event)" />
+          </label>
+          <button type="button" class="btn" (click)="useFirstLast()">{{ i18n.t('Fill in the current times') }}</button>
+        </div>
+      }
+    }
+    <div class="controls">
+      <label class="check"><input type="checkbox" [ngModel]="strip()" (ngModelChange)="strip.set($event)" /> {{ i18n.t('Remove formatting tags') }}</label>
+      <label class="check"><input type="checkbox" [ngModel]="dropEmpty()" (ngModelChange)="dropEmpty.set($event)" /> {{ i18n.t('Remove subtitles with no text') }}</label>
+    </div>
+  </section>
+
+  @if (notices().length) {
+    <ul class="plain notes" role="status" [attr.aria-label]="i18n.t('Warnings')">
+      @for (n of notices(); track $index) { <li>{{ i18n.t(n.text, n.params) }}</li> }
+    </ul>
+  }
+
+  <section [attr.aria-label]="i18n.t('Result')">
+    <div class="pane-head">
+      <span>{{ i18n.t('{n} subtitles, written as {format}', { n: result().cues.length, format: formatName(outFormat()) }) }}</span>
+      <span class="actions">
+        <button type="button" class="btn" [disabled]="!output()" (click)="copy()">{{ i18n.t(copied() ? 'Copied' : 'Copy') }}</button>
+        <button type="button" class="btn primary" [disabled]="!output()" (click)="download()">{{ i18n.t('Download') }}</button>
+      </span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">{{ i18n.t('Preview') }}</caption>
+        <thead><tr><th scope="col">#</th><th scope="col">{{ i18n.t('Start') }}</th><th scope="col">{{ i18n.t('End') }}</th><th scope="col">{{ i18n.t('Text') }}</th></tr></thead>
+        <tbody>
+          @for (c of rows(); track c.id; let i = $index) {
+            <tr>
+              <td class="num">{{ i + 1 }}</td>
+              <td class="num">{{ time(outFormat(), c.start) }}</td>
+              <td class="num">{{ time(outFormat(), c.end) }}</td>
+              <td>
+                @if (editing() === c.id) {
+                  <textarea class="cell-edit" [id]="editAreaId(c.id)" [attr.aria-label]="i18n.t('Edit the text of subtitle {n}', { n: i + 1 })" [ngModel]="c.text" (ngModelChange)="setEdit(c.id, $event)"></textarea>
+                  <button type="button" class="btn" (click)="stopEdit(c.id)">{{ i18n.t('Done') }}</button>
+                  <button type="button" class="btn" (click)="resetEdit(c.id)">{{ i18n.t('Undo edit') }}</button>
+                } @else {
+                  <span class="wrap">{{ c.text }}</span>
+                  <button type="button" class="btn small" [id]="editButtonId(c.id)" [attr.aria-label]="i18n.t('Edit the text of subtitle {n}', { n: i + 1 })" (click)="startEdit(c.id)">{{ i18n.t('Edit') }}</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (result().cues.length > maxRows) {
+      <p class="hint">{{ i18n.t('Showing the first {n} subtitles. The copied or downloaded file has all of them.', { n: maxRows }) }}</p>
+    }
+  </section>
+}
+<p class="hint">{{ i18n.t('Everything happens on this device. The file is saved as UTF-8; ASS output uses a plain default style.') }}</p>
+</div>

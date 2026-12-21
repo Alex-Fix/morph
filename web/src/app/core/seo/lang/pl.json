@@ -60,6 +60,10 @@
    "name": "Wsadowy konwerter obrazów",
    "description": "Konwertuj i zmniejszaj wiele obrazów naraz, a potem pobierz je razem jako jeden plik ZIP."
   },
+  "subtitles": {
+   "name": "Napisy",
+   "description": "Konwertuj napisy między SRT, WebVTT i ASS, popraw czas (przesunięcie, liczba klatek, synchronizacja dwupunktowa), zmień kodowanie tekstu i edytuj linie. Nic nie jest wysyłane."
+  },
   "markdown": {
    "name": "Edytor Markdown",
    "description": "Pisz w Markdown z podglądem na żywo i paskiem narzędzi, kopiuj lub pobieraj jako .md albo HTML i zamieniaj HTML z powrotem na Markdown."
