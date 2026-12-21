@@ -11,6 +11,7 @@
     <button type="button" role="radio" [attr.aria-checked]="mode() === 'compress'" [class.on]="mode() === 'compress'" (click)="setMode('compress')">{{ i18n.t('Compress') }}</button>
     <button type="button" role="radio" [attr.aria-checked]="mode() === 'sign'" [class.on]="mode() === 'sign'" (click)="setMode('sign')">{{ i18n.t('Sign') }}</button>
     <button type="button" role="radio" [attr.aria-checked]="mode() === 'redact'" [class.on]="mode() === 'redact'" (click)="setMode('redact')">{{ i18n.t('Redact') }}</button>
+    <button type="button" role="radio" [attr.aria-checked]="mode() === 'fill'" [class.on]="mode() === 'fill'" (click)="setMode('fill')">{{ i18n.t('Fill form') }}</button>
     <button type="button" role="radio" [attr.aria-checked]="mode() === 'text'" [class.on]="mode() === 'text'" (click)="setMode('text')">{{ i18n.t('Text & images') }}</button>
   </div>
 </header>
@@ -52,6 +53,8 @@
     </section>
     @if (mode() === 'redact') {
       <app-redact-panel [file]="s.file" [pageCount]="s.pages" [busy]="busy()" (apply)="redact($event)" />
+    } @else if (mode() === 'fill') {
+      <app-form-panel [file]="s.file" [busy]="busy()" (apply)="fill($event)" (cancel)="cancel()" />
     } @else if (mode() === 'sign') {
       <app-sign-panel [file]="s.file" [pageCount]="s.pages" [busy]="busy()" (apply)="sign($event)" />
     } @else if (mode() === 'compress') {

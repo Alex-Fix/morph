@@ -12,7 +12,8 @@ export function serveTool<TIn, TOut>(
       post({ id, type: 'result', output });
     } catch (e) {
       const kind = e instanceof Error && 'kind' in e ? String((e as { kind: unknown }).kind) : 'unexpected';
-      post({ id, type: 'error', kind, message: e instanceof Error ? e.message : 'Unexpected error' });
+      const detail = e instanceof Error && 'detail' in e && typeof (e as { detail: unknown }).detail === 'string' ? (e as { detail: string }).detail : undefined;
+      post({ id, type: 'error', kind, detail, message: e instanceof Error ? e.message : 'Unexpected error' });
     }
   });
 }

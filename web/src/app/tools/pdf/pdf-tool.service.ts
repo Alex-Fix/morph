@@ -3,6 +3,7 @@ import { StatsService } from '../../core/stats/stats.service';
 import { RunOptions, ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { PageRange } from './page-ranges';
 import { MAX_PAGES_PER_RUN } from './pdf-text';
+import { FormInfo, FormValue } from './pdf-form-model';
 import { PdfOutput, Rotation } from './pdf-job';
 import { CompressLevel } from './pdf-compress';
 import { Placement } from './sign-geometry';
@@ -90,6 +91,17 @@ export class PdfToolService {
       }, options?.signal);
       return this.runner.run({ op: 'redact', file, pages }, options);
     });
+  }
+
+  /** The fields of the PDF's form. Not reported as usage. */
+  async readForm(file: Blob, options?: RunOptions): Promise<FormInfo> {
+    const out = await this.runner.run({ op: 'form-read', file }, options);
+    return out.form!;
+  }
+
+  /** Writes the changed field values (by field position) and saves a new PDF; `flatten` makes the form plain page content. */
+  async fillForm(file: Blob, values: ReadonlyMap<number, FormValue>, flatten: boolean, options?: RunOptions): Promise<PdfOutput> {
+    return this.report('fill', file.size, () => this.runner.run({ op: 'form-fill', file, values: [...values], flatten }, options));
   }
 
   /** One page drawn about `widthPx` wide, with its shown size in points. Not reported as usage. */
@@ -212,7 +224,7 @@ export class PdfToolService {
   }
 
   /** Only tool, converter, extensions and total byte size are reported. */
-  private async report<T>(converter: 'merge' | 'split' | 'organize' | 'arrange' | 'compress' | 'sign' | 'redact' | 'text' | 'ocr' | 'images', sizeBytes: number, run: () => Promise<T>, outputExt = 'pdf'): Promise<T> {
+  private async report<T>(converter: 'merge' | 'split' | 'organize' | 'arrange' | 'compress' | 'sign' | 'redact' | 'fill' | 'text' | 'ocr' | 'images', sizeBytes: number, run: () => Promise<T>, outputExt = 'pdf'): Promise<T> {
     const base = { tool: 'pdf', converter, inputExt: 'pdf', outputExt, sizeBytes };
     try {
       const out = await run();

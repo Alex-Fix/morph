@@ -17,7 +17,7 @@ export const dict: Dict = {
   'Choose or drop an image (you can also paste one).': 'Виберіть або перетягніть зображення (його також можна вставити).',
   'Pick the format and quality you want.': 'Виберіть формат і якість.',
   'Check the result next to the original, then download it.': 'Порівняйте результат з оригіналом, а потім завантажте його.',
-  'Choose Merge, Split, Pages or Text & images, then choose your PDF.': 'Виберіть Об’єднати, Розділити, Сторінки або Текст і зображення, а потім виберіть файл PDF.',
+  'Choose Merge, Split, Pages, Fill form or Text & images, then choose your PDF.': 'Виберіть Об’єднати, Розділити, Сторінки, Заповнити форму або Текст і зображення, а потім виберіть файл PDF.',
   'Put the files or pages in the order you want.': 'Розташуйте файли або сторінки в потрібному порядку.',
   'Run it, then download the PDF, the text or the page images.': 'Запустіть, а потім завантажте PDF, текст або зображення сторінок.',
   'Choose an SVG file or paste its code.': 'Виберіть файл SVG або вставте його код.',

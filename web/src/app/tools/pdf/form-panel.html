@@ -1,0 +1,115 @@
+@if (loading()) {
+  <p class="hint" role="status">{{ i18n.t('Reading the form…') }}</p>
+}
+@if (loadError(); as e) {
+  <p class="err" role="alert">{{ e }}</p>
+}
+
+@if (info(); as form) {
+  <p class="hint num" role="status">{{ i18n.t('{fillable} of {total} fields can be filled.', { fillable: fillable().length, total: form.fields.length }) }}</p>
+  @if (form.xfa) {
+    <p class="warn" role="note">{{ i18n.t('This form also uses XFA, which this tool cannot handle, so some fields may be missing. The XFA part is left out of the saved file, so viewers show the fields you filled.') }}</p>
+  }
+
+  @if (signatureWarning()) {
+    <p class="warn" role="note">{{ i18n.t('This PDF has signature fields. Filling or flattening it makes existing signatures invalid. The signature fields themselves are left as they are.') }}</p>
+  }
+  @if (passwordFilled()) {
+    <p class="warn" role="note">{{ i18n.t('A password field is being filled. Its text is saved in the PDF as plain text.') }}</p>
+  }
+
+  <section class="fields" [attr.aria-label]="i18n.t('Form fields')">
+    @for (f of fillable(); track f.id) {
+      <div class="row" [class.bad]="problems().has(f.id)">
+        @switch (f.kind) {
+          @case ('checkbox') {
+            <label class="check">
+              <input type="checkbox" [checked]="valueOf(f) === true" [disabled]="busy()" (change)="set(f, $any($event.target).checked)" [attr.aria-describedby]="hintId(f)" />
+              <span class="lbl">{{ label(f) }}</span>
+            </label>
+          }
+          @case ('radio') {
+            <fieldset [attr.aria-describedby]="hintId(f)" [disabled]="busy()">
+              <legend class="lbl">{{ label(f) }}</legend>
+              @for (o of f.options; track $index) {
+                <label class="check">
+                  <input type="radio" [name]="'ff-' + f.id" [value]="o" [checked]="valueOf(f) === o" (change)="set(f, o)" />
+                  <span>{{ o }}</span>
+                </label>
+              }
+              @if (valueOf(f) !== '') {
+                <button type="button" class="btn" (click)="set(f, '')">{{ i18n.t('Clear selection') }}</button>
+              }
+            </fieldset>
+          }
+          @case ('dropdown') {
+            @if (f.editable) {
+              <label class="fld" [for]="'ff-' + f.id"><span class="lbl">{{ label(f) }}</span></label>
+              <input type="text" [id]="'ff-' + f.id" [attr.list]="'ff-' + f.id + '-opts'" autocomplete="off" [value]="text(f)" [disabled]="busy()" (input)="set(f, [$any($event.target).value])"
+                [attr.aria-invalid]="problems().has(f.id) ? 'true' : null" [attr.aria-describedby]="hintId(f)" />
+              <datalist [id]="'ff-' + f.id + '-opts'">
+                @for (o of f.options; track $index) { <option [value]="o"></option> }
+              </datalist>
+            } @else {
+              <label class="fld" [for]="'ff-' + f.id"><span class="lbl">{{ label(f) }}</span></label>
+              <select [id]="'ff-' + f.id" [disabled]="busy()" (change)="setSelect(f, $any($event.target))" [attr.aria-describedby]="hintId(f)">
+                <option value="" [selected]="list(f).length === 0">{{ i18n.t('(none)') }}</option>
+                @for (o of f.options; track $index) { <option [value]="o" [selected]="list(f).includes(o)">{{ o }}</option> }
+              </select>
+            }
+          }
+          @case ('list') {
+            <label class="fld" [for]="'ff-' + f.id"><span class="lbl">{{ label(f) }}</span></label>
+            <select [id]="'ff-' + f.id" [multiple]="f.multiSelect" size="5" [disabled]="busy()" (change)="setSelect(f, $any($event.target))" [attr.aria-describedby]="hintId(f)">
+              @for (o of f.options; track $index) { <option [value]="o" [selected]="list(f).includes(o)">{{ o }}</option> }
+            </select>
+            @if (list(f).length > 0) {
+              <button type="button" class="btn" [disabled]="busy()" (click)="set(f, [])">{{ i18n.t('Clear selection') }}</button>
+            }
+          }
+          @default {
+            <label class="fld" [for]="'ff-' + f.id"><span class="lbl">{{ label(f) }}</span></label>
+            @if (f.multiline) {
+              <textarea [id]="'ff-' + f.id" rows="4" spellcheck="false" [attr.maxlength]="f.maxLength || null" [value]="text(f)" [disabled]="busy()" (input)="set(f, $any($event.target).value)"
+                [attr.aria-invalid]="problems().has(f.id) ? 'true' : null" [attr.aria-describedby]="hintId(f)"></textarea>
+            } @else {
+              <input [type]="f.password ? 'password' : 'text'" [id]="'ff-' + f.id" autocomplete="off" spellcheck="false" [attr.maxlength]="f.maxLength || null" [value]="text(f)" [disabled]="busy()" (input)="set(f, $any($event.target).value)"
+                [attr.aria-invalid]="problems().has(f.id) ? 'true' : null" [attr.aria-describedby]="hintId(f)" />
+            }
+          }
+        }
+        <span class="meta" [id]="hintId(f)">
+          @if (where(f); as w) { {{ w }} }
+          @if (tip(f); as t) { · {{ t }} }
+          @if (f.maxLength > 0) { · {{ i18n.t('Maximum {n} characters', { n: f.maxLength }) }} }
+          @if (problems().has(f.id)) { <span class="bad-text" role="alert">{{ problemText(f) }}</span> }
+        </span>
+      </div>
+    }
+  </section>
+
+  @if (readOnly().length || skipped().length) {
+    <section class="skipped" [attr.aria-label]="i18n.t('Fields that are not filled')">
+      <h2>{{ i18n.t('Fields that are not filled') }}</h2>
+      <ul>
+        @for (f of readOnly(); track f.id) {
+          <li><span class="lbl">{{ label(f) }}</span> <span class="meta">{{ i18n.t('Read-only field') }}@if (where(f)) { · {{ where(f) }} }</span></li>
+        }
+        @for (f of skipped(); track f.id) {
+          <li><span class="lbl">{{ label(f) }}</span> <span class="meta">{{ skipLabel(f) }}@if (where(f)) { · {{ where(f) }} }</span></li>
+        }
+      </ul>
+    </section>
+  }
+
+  <label class="check flatten"><input type="checkbox" [checked]="flatten()" [disabled]="busy()" (change)="flatten.set($any($event.target).checked)" aria-describedby="flatten-help" /> {{ i18n.t('Flatten (make the form non-editable)') }}</label>
+  <p id="flatten-help" class="hint">{{ i18n.t('A flattened form can no longer be edited: the values become part of the page. Without this, viewers show the values and the fields stay editable.') }}</p>
+
+  <footer class="status">
+    <span class="num">{{ i18n.t('{n} changed', { n: changed().length }) }}</span>
+    @if (busy()) {
+      <button type="button" class="btn" (click)="cancel.emit()">{{ i18n.t('Cancel') }}</button>
+    }
+    <button type="button" class="btn primary" [disabled]="!canApply()" (click)="submit()">{{ busy() ? i18n.t('Working…') : i18n.t('Fill and save PDF') }}</button>
+  </footer>
+}

@@ -1,11 +1,12 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
-import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
+import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
 import { PdfToolService } from './pdf-tool.service';
 import { parseRanges } from './page-ranges';
 import { Rotation, formatBytes, outputName } from './pdf-job';
 import { CompressLevel } from './pdf-compress';
 import { RedactPanel, RedactRequest } from './redact-panel';
+import { FormPanel, FormRequest } from './form-panel';
 import { SignPanel, SignRequest } from './sign-panel';
 import { PageItem, initialPlan, isChanged, keptPages, moveItem, rotateItem, toggleRemoved } from './page-plan';
 import { I18n } from '../../core/i18n/i18n.service';
@@ -14,7 +15,7 @@ import { OCR_LANGUAGES, ocrLanguage } from '../../core/ocr/ocr-assets';
 import { buildZip, ZipError } from '../../core/files/zip';
 import { ImageFormat, MAX_PAGES_PER_RUN, PageText, TEXT_FILE_NAME, ZIP_FILE_NAME, formatDocumentText, hasAnyText, imageName } from './pdf-text';
 
-type Mode = 'merge' | 'split' | 'organize' | 'arrange' | 'compress' | 'sign' | 'redact' | 'text';
+type Mode = 'merge' | 'split' | 'organize' | 'arrange' | 'compress' | 'sign' | 'redact' | 'fill' | 'text';
 
 interface Entry {
   key: number;
@@ -39,7 +40,7 @@ interface PageImageView {
 @Component({
   selector: 'app-pdf-page',
   providers: [PdfToolService],
-  imports: [SignPanel, RedactPanel],
+  imports: [SignPanel, RedactPanel, FormPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pdf-page.html',
   styleUrl: './pdf-page.scss',
@@ -393,6 +394,15 @@ export class PdfPage {
     });
   }
 
+  protected async fill(req: FormRequest) {
+    const src = this.splitSource();
+    if (!src || this.busy()) return;
+    await this.run(async (signal) => {
+      const out = await this.tool.fillForm(src.file, req.values, req.flatten, { signal });
+      return out.files.map((f, i, a) => ({ f, name: outputName('fill', i, a.length) }));
+    });
+  }
+
   protected async merge() {
     if (!this.canMerge()) return;
     await this.run(async (signal) => {
@@ -450,7 +460,9 @@ export class PdfPage {
       );
     } catch (e) {
       if (e instanceof ToolAbortedError) return;
-      this.error.set(this.i18n.t(e instanceof Error ? e.message : 'Could not process these PDFs.'));
+      const detail = e instanceof ToolError ? e.detail : undefined;
+      const text = this.i18n.t(e instanceof Error ? e.message : 'Could not process these PDFs.');
+      this.error.set(detail ? `${text} ${this.i18n.t('Field: {name}', { name: detail })}` : text);
     } finally {
       if (this.abort === ctrl) this.busy.set(false);
     }

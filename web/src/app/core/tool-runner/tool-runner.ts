@@ -27,6 +27,8 @@ export class ToolError extends Error {
   constructor(
     message: string,
     readonly kind: string = 'tool_error',
+    /** Optional extra text for the screen only (for example a field name from the file). It never goes to stats. */
+    readonly detail?: string,
   ) {
     super(message);
     this.name = 'ToolError';

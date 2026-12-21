@@ -17,7 +17,7 @@ export const dict: Dict = {
   'Choose or drop an image (you can also paste one).': 'Choisissez ou déposez une image (vous pouvez aussi en coller une).',
   'Pick the format and quality you want.': 'Choisissez le format et la qualité souhaités.',
   'Check the result next to the original, then download it.': 'Comparez le résultat avec l’original, puis téléchargez-le.',
-  'Choose Merge, Split, Pages or Text & images, then choose your PDF.': 'Choisissez Fusionner, Diviser, Pages ou Texte et images, puis choisissez votre PDF.',
+  'Choose Merge, Split, Pages, Fill form or Text & images, then choose your PDF.': 'Choisissez Fusionner, Diviser, Pages, Remplir un formulaire ou Texte et images, puis choisissez votre PDF.',
   'Put the files or pages in the order you want.': 'Mettez les fichiers ou les pages dans l’ordre voulu.',
   'Run it, then download the PDF, the text or the page images.': 'Lancez l’opération, puis téléchargez le PDF, le texte ou les images des pages.',
   'Choose an SVG file or paste its code.': 'Choisissez un fichier SVG ou collez son code.',
