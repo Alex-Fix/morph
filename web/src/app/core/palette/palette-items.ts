@@ -55,7 +55,7 @@ export const ALIASES: Record<string, string> = {
   yaml: 'yml convert config kubernetes',
   data: 'toml xml csv json yaml convert transform',
   color: 'hex rgb hsl oklch contrast wcag accessibility palette',
-  crypto: 'certificate csr x509 pem checksum encrypt password aes public key ssl tls',
+  crypto: 'certificate csr x509 pem checksum encrypt password aes public key ssl tls totp 2fa otp authenticator one-time code mfa hotp otpauth',
   csv: 'excel spreadsheet table sort',
   pdf: 'merge split pages combine extract pdf to text pdf to image pdf to png pdf to jpg extract text ocr convert images',
   svg: 'vector optimize compress icon',

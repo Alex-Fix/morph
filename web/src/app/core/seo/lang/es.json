@@ -102,7 +102,7 @@
     },
     "crypto": {
       "name": "Utilidades criptográficas",
-      "description": "Verifica una descarga con su suma de comprobación, cifra texto con una contraseña y lee un certificado o una clave pública."
+      "description": "Verifica una descarga con su suma de comprobación, cifra texto con una contraseña y lee un certificado o una clave pública. También genera códigos de un solo uso 2FA (TOTP)."
     },
     "hash": {
       "name": "Hash, Base64 y JWT",

@@ -62,4 +62,7 @@
     </section>
     <p class="hint">{{ i18n.t('Only the public part is read, here on this device. Never paste a private key into any web page; Morph refuses to read one.') }}</p>
   }
+  @case ('totp') {
+    <app-totp-panel />
+  }
 }

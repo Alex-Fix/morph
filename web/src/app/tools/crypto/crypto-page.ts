@@ -7,12 +7,13 @@ import { toHex } from '../hash/hash-format';
 import { CertError, CertInfo, fingerprint, parseCertificate } from './cert';
 import { ChecksumError, algorithmFor, cleanExpected, sameHex } from './checksum';
 import { SealError, decryptText, encryptText } from './seal';
+import { TotpPanel } from './totp-panel';
 
-type Mode = 'checksum' | 'encrypt' | 'cert';
+type Mode = 'checksum' | 'encrypt' | 'cert' | 'totp';
 
 @Component({
   selector: 'app-crypto-page',
-  imports: [FormsModule],
+  imports: [FormsModule, TotpPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './crypto-page.html',
   styleUrl: '../../shared/tool-page.scss',
@@ -27,6 +28,7 @@ export class CryptoPage {
     { id: 'checksum', label: 'Checksum check' },
     { id: 'encrypt', label: 'Encrypt text' },
     { id: 'cert', label: 'Certificate viewer' },
+    { id: 'totp', label: 'One-time codes (2FA)' },
   ];
   protected readonly mode = signal<Mode>('checksum');
   protected readonly copied = signal(false);

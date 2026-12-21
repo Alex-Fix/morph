@@ -102,7 +102,7 @@
     },
     "crypto": {
       "name": "Ajudantes de criptografia",
-      "description": "Verifique um download com a soma de verificação, criptografe texto com uma senha e leia um certificado ou uma chave pública."
+      "description": "Verifique um download com a soma de verificação, criptografe texto com uma senha e leia um certificado ou uma chave pública. Também gera códigos de uso único 2FA (TOTP)."
     },
     "hash": {
       "name": "Hash, Base64 e JWT",
