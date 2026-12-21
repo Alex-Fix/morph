@@ -28,7 +28,7 @@ export class WorkerToolRunner<TIn, TOut> implements ToolRunner<TIn, TOut> {
         if (msg.type === 'event') return onEvent?.(msg.data);
         cleanup();
         if (msg.type === 'result') resolve(msg.output);
-        else reject(new ToolError(msg.message, msg.kind));
+        else reject(new ToolError(msg.message, msg.kind, msg.detail));
       };
       const onError = () => {
         cleanup();

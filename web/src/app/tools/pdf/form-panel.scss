@@ -1,0 +1,26 @@
+:host { display: flex; flex-direction: column; gap: 16px; }
+h2 { margin: 0 0 8px; font-size: 17px; }
+.hint, .meta { margin: 0; font-size: 14px; color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; font-size: 14px; color: var(--text-2); }
+.err { margin: 0; padding: 12px 16px; border-radius: 12px; background: var(--bad-bg); color: var(--bad-text); font-size: 14px; }
+.warn { margin: 0; padding: 12px 16px; border-radius: 12px; background: var(--fill); font-size: 14px; }
+.fields { display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
+.row.bad { box-shadow: 0 0 0 2px var(--bad-text); }
+.lbl { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.row input[type='text'], .row input[type='password'], .row select, .row textarea { max-width: 520px; width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--control-border); background: var(--surface); color: var(--text); font: 16px var(--font); }
+.row textarea { padding: 10px 12px; resize: vertical; }
+.row select[size] { padding: 4px 8px; }
+.row [aria-invalid='true'] { border-color: var(--bad-text); }
+.check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; }
+.check input { width: 22px; height: 22px; flex: none; }
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+legend { padding: 0; }
+.bad-text { display: block; color: var(--bad-text); }
+.skipped ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.skipped li { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; box-sizing: border-box; padding: 0 16px; border-radius: 10px; border: 1px solid var(--control-border); background: var(--surface); font: 14px var(--font); color: var(--text); cursor: pointer; }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.btn.primary { background: var(--link); border-color: var(--link); color: var(--on-link); font-weight: 600; }
+.btn:focus-visible, .row input:focus-visible, .row select:focus-visible, .row textarea:focus-visible, .check input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }

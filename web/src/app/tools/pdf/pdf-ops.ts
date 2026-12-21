@@ -3,6 +3,8 @@ import { ToolError } from '../../core/tool-runner/tool-runner';
 import { indicesOf } from './page-ranges';
 import { PdfJob, PdfOutput } from './pdf-job';
 import { Recode, compressImages } from './pdf-compress';
+import { MAX_FORM_BYTES } from './pdf-form-model';
+import { fillForm, readForm } from './pdf-form';
 import { drawBox, rectFor, shownAspectOf, turnOf } from './sign-geometry';
 
 async function open(blob: Blob): Promise<PDFDocument> {
@@ -19,8 +21,8 @@ async function open(blob: Blob): Promise<PDFDocument> {
   }
 }
 
-async function save(doc: PDFDocument): Promise<PdfOutput['files'][number]> {
-  const saved = await doc.save();
+async function save(doc: PDFDocument, options?: { updateFieldAppearances: boolean }): Promise<PdfOutput['files'][number]> {
+  const saved = await doc.save(options);
   const bytes = new Uint8Array(saved.length);
   bytes.set(saved);
   return { bytes, pages: doc.getPageCount() };
@@ -149,6 +151,20 @@ export async function runPdf(job: PdfJob, progress: (f: number) => void = () => 
         return { files: [{ bytes, pages: src.getPageCount() }], compress: { images: stats.images, recoded: 0, inputBytes: job.file.size } };
       }
       return { files: [file], compress: { ...stats, inputBytes: job.file.size } };
+    }
+    case 'form-read': {
+      if (job.file.size > MAX_FORM_BYTES) throw new ToolError('This PDF is too large to fill (limit 100 MB).', 'pdf_too_big');
+      const doc = await open(job.file);
+      return { files: [{ bytes: new Uint8Array(0), pages: doc.getPageCount() }], form: readForm(doc) };
+    }
+    case 'form-fill': {
+      if (job.file.size > MAX_FORM_BYTES) throw new ToolError('This PDF is too large to fill (limit 100 MB).', 'pdf_too_big');
+      const doc = await open(job.file);
+      progress(0.3);
+      fillForm(doc, new Map(job.values), job.flatten);
+      progress(0.7);
+      doc.setProducer('Morph');
+      return { files: [await save(doc, { updateFieldAppearances: false })] };
     }
     case 'split': {
       const src = await open(job.file);

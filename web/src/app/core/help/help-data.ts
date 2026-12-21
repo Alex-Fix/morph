@@ -11,7 +11,7 @@ export const HELP: Readonly<Record<string, ToolHelp>> = {
   json: { steps: ['Paste JSON on the left, or choose a file.', 'Pick Pretty or Minify. Mistakes are shown with their place as you type.', 'Copy the result or save it as a file.'], sample: { text: JSON_SAMPLE } },
   csv: { steps: ['Choose a CSV file, or drop one on the page.', 'Click a column heading to sort, or search to find rows.', 'Edit cells, rows and columns, then download the table.'] },
   image: { steps: ['Choose or drop an image (you can also paste one).', 'Pick the format and quality you want.', 'Check the result next to the original, then download it.'] },
-  pdf: { steps: ['Choose Merge, Split, Pages or Text & images, then choose your PDF.', 'Put the files or pages in the order you want.', 'Run it, then download the PDF, the text or the page images.'] },
+  pdf: { steps: ['Choose Merge, Split, Pages, Fill form or Text & images, then choose your PDF.', 'Put the files or pages in the order you want.', 'Run it, then download the PDF, the text or the page images.'] },
   svg: { steps: ['Choose an SVG file or paste its code.', 'Pick what to remove and how many decimals to keep.', 'Compare before and after, then copy or save the smaller file.'] },
   batch: { steps: ['Choose or drop many images (up to 200).', 'Pick the format, quality and longest side.', 'Convert them all and download one ZIP.'] },
   subtitles: { steps: ['Choose or drop an SRT, WebVTT or ASS file, or paste the text.', 'Pick the new format and fix the timing: shift, frame rate or two-point sync.', 'Check the preview, then copy or download the file.'] },
