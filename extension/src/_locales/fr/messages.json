@@ -1,0 +1,213 @@
+{
+  "extName": {
+    "message": "Morph"
+  },
+  "extDescription": {
+    "message": "Clic droit sur une image ou un texte sélectionné pour l'ouvrir dans Morph. Des outils privés sur votre appareil : rien n'est envoyé."
+  },
+  "actionTitle": {
+    "message": "Morph"
+  },
+  "menuParent": {
+    "message": "Morph"
+  },
+  "menuRemoveBackground": {
+    "message": "Supprimer l'arrière-plan"
+  },
+  "menuExtractText": {
+    "message": "Extraire le texte (OCR)"
+  },
+  "menuCompressConvert": {
+    "message": "Compresser ou convertir…"
+  },
+  "menuOpenInMorph": {
+    "message": "Ouvrir dans Morph…"
+  },
+  "menuFormatJson": {
+    "message": "Formater le JSON"
+  },
+  "menuDecodeBase64": {
+    "message": "Décoder le Base64"
+  },
+  "menuDecodeJwt": {
+    "message": "Décoder le JWT"
+  },
+  "menuUrlCodec": {
+    "message": "Encoder ou décoder une URL"
+  },
+  "menuHash": {
+    "message": "Hachage (SHA-256)"
+  },
+  "menuCompareWith": {
+    "message": "Comparer avec…"
+  },
+  "omniboxHint": {
+    "message": "Saisissez un nom d'outil, par exemple json, pdf ou qr"
+  },
+  "omniboxSearch": {
+    "message": "Chercher un outil Morph : $QUERY$",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "omniboxRecent": {
+    "message": "récent"
+  },
+  "omniboxWithText": {
+    "message": "ouvrir avec le texte après le nom"
+  },
+  "popupSearch": {
+    "message": "Rechercher un outil"
+  },
+  "popupRecent": {
+    "message": "Récents"
+  },
+  "popupQuickStart": {
+    "message": "Démarrage rapide"
+  },
+  "popupNoResults": {
+    "message": "Aucun outil trouvé"
+  },
+  "popupResults": {
+    "message": "$COUNT$ outils",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupOpenPanel": {
+    "message": "Ouvrir le panneau latéral"
+  },
+  "popupOpenTab": {
+    "message": "Ouvrir dans un onglet"
+  },
+  "popupPrivacy": {
+    "message": "Rien ne quitte cet appareil. Ni compte, ni suivi."
+  },
+  "popupSettings": {
+    "message": "Réglages"
+  },
+  "optionsTitle": {
+    "message": "Réglages de Morph"
+  },
+  "optionsSaved": {
+    "message": "Enregistré"
+  },
+  "optionsOpenIn": {
+    "message": "Ouvrir Morph dans"
+  },
+  "optionsOpenInHelp": {
+    "message": "Où s'ouvre un outil depuis une entrée du menu, le bouton de la barre d'outils et le mot-clé de la barre d'adresse."
+  },
+  "optionsPanel": {
+    "message": "Panneau latéral"
+  },
+  "optionsPanelHelp": {
+    "message": "À côté de la page que vous lisez. Idéal pour les tâches rapides."
+  },
+  "optionsTab": {
+    "message": "Nouvel onglet"
+  },
+  "optionsTabHelp": {
+    "message": "Un onglet complet avec toute la mise en page de Morph. Idéal pour les gros fichiers."
+  },
+  "optionsApp": {
+    "message": "Application installée"
+  },
+  "optionsAppHelp": {
+    "message": "La fenêtre de l'application Morph, si vous l'avez installée. Un onglet sinon."
+  },
+  "optionsMenu": {
+    "message": "Menu contextuel"
+  },
+  "optionsMenuHelp": {
+    "message": "Choisissez les entrées sous Morph. « Ouvrir dans Morph… » est toujours là."
+  },
+  "optionsOnImage": {
+    "message": "Sur une image"
+  },
+  "optionsOnText": {
+    "message": "Sur du texte sélectionné"
+  },
+  "optionsToolbar": {
+    "message": "Bouton de la barre d'outils"
+  },
+  "optionsToolbarHelp": {
+    "message": "Ce que fait un clic sur l'icône Morph."
+  },
+  "optionsToolbarPanel": {
+    "message": "Ouvrir le panneau latéral"
+  },
+  "optionsToolbarPanelHelp": {
+    "message": "Un seul clic."
+  },
+  "optionsToolbarPopup": {
+    "message": "Afficher une petite fenêtre"
+  },
+  "optionsToolbarPopupHelp": {
+    "message": "Rechercher d'abord, puis ouvrir."
+  },
+  "optionsLanguageTheme": {
+    "message": "Langue et thème"
+  },
+  "optionsLanguageThemeHelp": {
+    "message": "Pour le menu et les pages de cette extension. Morph garde sa propre langue et son propre thème."
+  },
+  "optionsLanguage": {
+    "message": "Langue"
+  },
+  "optionsLanguageBrowser": {
+    "message": "Comme le navigateur"
+  },
+  "optionsTheme": {
+    "message": "Thème"
+  },
+  "optionsThemeSystem": {
+    "message": "Système"
+  },
+  "optionsThemeLight": {
+    "message": "Clair"
+  },
+  "optionsThemeDark": {
+    "message": "Sombre"
+  },
+  "optionsImages": {
+    "message": "Images d'autres sites"
+  },
+  "optionsImagesHelp": {
+    "message": "Par défaut, l'extension ne peut pas lire une image servie par un autre site et Morph affiche une zone de dépôt. Si vous l'autorisez, elle ne récupère que l'image sur laquelle vous faites un clic droit, depuis son site. Désactivé tant que vous ne l'autorisez pas."
+  },
+  "optionsAllowImages": {
+    "message": "Autoriser la lecture d'images d'autres sites"
+  },
+  "optionsStopImages": {
+    "message": "Ne plus autoriser"
+  },
+  "optionsImagesOn": {
+    "message": "La lecture d'images d'autres sites est autorisée."
+  },
+  "optionsImagesOff": {
+    "message": "Non autorisé."
+  },
+  "optionsKeyword": {
+    "message": "Mot-clé de la barre d'adresse"
+  },
+  "optionsKeywordHelp": {
+    "message": "Modifiez-le dans chrome://settings/searchEngines. Ne collez pas de secrets dans la barre d'adresse : sélectionnez le texte sur la page et faites un clic droit."
+  },
+  "optionsStores": {
+    "message": "Ce que cette extension enregistre"
+  },
+  "optionsStoresText": {
+    "message": "Uniquement ces réglages, sur cet appareil. Elle ne garde jamais le texte ni les images envoyés à Morph (deux minutes au plus, puis supprimés), ne peut pas lire les pages visitées et n'a aucune mesure d'audience."
+  },
+  "optionsPrivacy": {
+    "message": "Déclaration de confidentialité"
+  },
+  "optionsReset": {
+    "message": "Rétablir les valeurs par défaut"
+  }
+}

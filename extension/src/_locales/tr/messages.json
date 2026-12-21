@@ -1,0 +1,213 @@
+{
+  "extName": {
+    "message": "Morph"
+  },
+  "extDescription": {
+    "message": "Bir görsele veya seçili metne sağ tıklayıp Morph'ta açın. Cihazınızda çalışan gizli araçlar: hiçbir şey yüklenmez."
+  },
+  "actionTitle": {
+    "message": "Morph"
+  },
+  "menuParent": {
+    "message": "Morph"
+  },
+  "menuRemoveBackground": {
+    "message": "Arka planı kaldır"
+  },
+  "menuExtractText": {
+    "message": "Metni çıkar (OCR)"
+  },
+  "menuCompressConvert": {
+    "message": "Sıkıştır veya dönüştür…"
+  },
+  "menuOpenInMorph": {
+    "message": "Morph'ta aç…"
+  },
+  "menuFormatJson": {
+    "message": "JSON'u biçimlendir"
+  },
+  "menuDecodeBase64": {
+    "message": "Base64 çöz"
+  },
+  "menuDecodeJwt": {
+    "message": "JWT çöz"
+  },
+  "menuUrlCodec": {
+    "message": "URL kodla veya çöz"
+  },
+  "menuHash": {
+    "message": "Karma (SHA-256)"
+  },
+  "menuCompareWith": {
+    "message": "Şununla karşılaştır…"
+  },
+  "omniboxHint": {
+    "message": "Bir araç adı yazın, örneğin json, pdf veya qr"
+  },
+  "omniboxSearch": {
+    "message": "Morph araçlarında ara: $QUERY$",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "omniboxRecent": {
+    "message": "son"
+  },
+  "omniboxWithText": {
+    "message": "araç adından sonraki metinle aç"
+  },
+  "popupSearch": {
+    "message": "Araç ara"
+  },
+  "popupRecent": {
+    "message": "Son kullanılanlar"
+  },
+  "popupQuickStart": {
+    "message": "Hızlı başlangıç"
+  },
+  "popupNoResults": {
+    "message": "Eşleşen araç yok"
+  },
+  "popupResults": {
+    "message": "$COUNT$ araç",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupOpenPanel": {
+    "message": "Yan paneli aç"
+  },
+  "popupOpenTab": {
+    "message": "Sekmede aç"
+  },
+  "popupPrivacy": {
+    "message": "Hiçbir şey bu cihazdan çıkmaz. Hesap yok, izleme yok."
+  },
+  "popupSettings": {
+    "message": "Ayarlar"
+  },
+  "optionsTitle": {
+    "message": "Morph ayarları"
+  },
+  "optionsSaved": {
+    "message": "Kaydedildi"
+  },
+  "optionsOpenIn": {
+    "message": "Morph şurada açılsın"
+  },
+  "optionsOpenInHelp": {
+    "message": "Bir menü öğesi, araç çubuğu düğmesi ve adres çubuğu anahtar sözcüğü bir aracı nerede açar."
+  },
+  "optionsPanel": {
+    "message": "Yan panel"
+  },
+  "optionsPanelHelp": {
+    "message": "Okuduğunuz sayfanın yanında. Hızlı işler için en iyisi."
+  },
+  "optionsTab": {
+    "message": "Yeni sekme"
+  },
+  "optionsTabHelp": {
+    "message": "Morph'un tüm düzeniyle tam bir sekme. Büyük dosyalar için en iyisi."
+  },
+  "optionsApp": {
+    "message": "Yüklü uygulama"
+  },
+  "optionsAppHelp": {
+    "message": "Yüklediyseniz Morph uygulama penceresi. Ulaşılamazsa sekmeye döner."
+  },
+  "optionsMenu": {
+    "message": "Sağ tık menüsü"
+  },
+  "optionsMenuHelp": {
+    "message": "Morph altında hangi öğelerin görüneceğini seçin. “Morph'ta aç…” her zaman vardır."
+  },
+  "optionsOnImage": {
+    "message": "Görselde"
+  },
+  "optionsOnText": {
+    "message": "Seçili metinde"
+  },
+  "optionsToolbar": {
+    "message": "Araç çubuğu düğmesi"
+  },
+  "optionsToolbarHelp": {
+    "message": "Morph simgesine tıklamanın ne yaptığı."
+  },
+  "optionsToolbarPanel": {
+    "message": "Yan paneli aç"
+  },
+  "optionsToolbarPanelHelp": {
+    "message": "Tek tıklama."
+  },
+  "optionsToolbarPopup": {
+    "message": "Küçük bir açılır pencere göster"
+  },
+  "optionsToolbarPopupHelp": {
+    "message": "Önce araç arayın, sonra açın."
+  },
+  "optionsLanguageTheme": {
+    "message": "Dil ve tema"
+  },
+  "optionsLanguageThemeHelp": {
+    "message": "Bu uzantının menüsü ve sayfaları için. Morph kendi dil ve tema ayarını kendisi tutar."
+  },
+  "optionsLanguage": {
+    "message": "Dil"
+  },
+  "optionsLanguageBrowser": {
+    "message": "Tarayıcıyla aynı"
+  },
+  "optionsTheme": {
+    "message": "Tema"
+  },
+  "optionsThemeSystem": {
+    "message": "Sistem"
+  },
+  "optionsThemeLight": {
+    "message": "Açık"
+  },
+  "optionsThemeDark": {
+    "message": "Koyu"
+  },
+  "optionsImages": {
+    "message": "Diğer sitelerden görseller"
+  },
+  "optionsImagesHelp": {
+    "message": "Varsayılan olarak uzantı başka bir sitenin görselini okuyamaz ve Morph bir bırakma alanı gösterir. İzin verirseniz yalnızca sağ tıkladığınız görseli, kendi sitesinden alır. İzin verene kadar kapalıdır."
+  },
+  "optionsAllowImages": {
+    "message": "Diğer sitelerin görsellerini okumaya izin ver"
+  },
+  "optionsStopImages": {
+    "message": "İzni kaldır"
+  },
+  "optionsImagesOn": {
+    "message": "Diğer sitelerin görsellerini okumaya izin verildi."
+  },
+  "optionsImagesOff": {
+    "message": "İzin verilmedi."
+  },
+  "optionsKeyword": {
+    "message": "Adres çubuğu anahtar sözcüğü"
+  },
+  "optionsKeywordHelp": {
+    "message": "chrome://settings/searchEngines adresinden değiştirin. Adres çubuğuna gizli bilgi yapıştırmayın: sayfada metni seçip sağ tıklayın."
+  },
+  "optionsStores": {
+    "message": "Bu uzantının sakladıkları"
+  },
+  "optionsStoresText": {
+    "message": "Yalnızca bu ayarlar, bu cihazda. Morph'a gönderdiğiniz metin ve görselleri asla saklamaz (en çok iki dakika tutulur, sonra silinir), ziyaret ettiğiniz sayfaları okuyamaz ve analiz içermez."
+  },
+  "optionsPrivacy": {
+    "message": "Gizlilik bildirimi"
+  },
+  "optionsReset": {
+    "message": "Varsayılanlara sıfırla"
+  }
+}

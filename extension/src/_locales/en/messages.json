@@ -1,0 +1,213 @@
+{
+  "extName": {
+    "message": "Morph"
+  },
+  "extDescription": {
+    "message": "Right-click an image or selected text to open it in Morph. Private, on-device tools: nothing is uploaded."
+  },
+  "actionTitle": {
+    "message": "Morph"
+  },
+  "menuParent": {
+    "message": "Morph"
+  },
+  "menuRemoveBackground": {
+    "message": "Remove background"
+  },
+  "menuExtractText": {
+    "message": "Extract text (OCR)"
+  },
+  "menuCompressConvert": {
+    "message": "Compress or convert…"
+  },
+  "menuOpenInMorph": {
+    "message": "Open in Morph…"
+  },
+  "menuFormatJson": {
+    "message": "Format JSON"
+  },
+  "menuDecodeBase64": {
+    "message": "Decode Base64"
+  },
+  "menuDecodeJwt": {
+    "message": "Decode JWT"
+  },
+  "menuUrlCodec": {
+    "message": "URL encode or decode"
+  },
+  "menuHash": {
+    "message": "Hash (SHA-256)"
+  },
+  "menuCompareWith": {
+    "message": "Compare with…"
+  },
+  "omniboxHint": {
+    "message": "Type a tool name, for example json, pdf or qr"
+  },
+  "omniboxSearch": {
+    "message": "Search Morph tools for $QUERY$",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "omniboxRecent": {
+    "message": "recent"
+  },
+  "omniboxWithText": {
+    "message": "open with the text after the tool name"
+  },
+  "popupSearch": {
+    "message": "Search tools"
+  },
+  "popupRecent": {
+    "message": "Recent"
+  },
+  "popupQuickStart": {
+    "message": "Quick start"
+  },
+  "popupNoResults": {
+    "message": "No tool matches"
+  },
+  "popupResults": {
+    "message": "$COUNT$ tools",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupOpenPanel": {
+    "message": "Open side panel"
+  },
+  "popupOpenTab": {
+    "message": "Open in a tab"
+  },
+  "popupPrivacy": {
+    "message": "Nothing leaves this device. No account, no tracking."
+  },
+  "popupSettings": {
+    "message": "Settings"
+  },
+  "optionsTitle": {
+    "message": "Morph settings"
+  },
+  "optionsSaved": {
+    "message": "Saved"
+  },
+  "optionsOpenIn": {
+    "message": "Open Morph in"
+  },
+  "optionsOpenInHelp": {
+    "message": "Where a menu entry, the toolbar button and the address-bar keyword open a tool."
+  },
+  "optionsPanel": {
+    "message": "Side panel"
+  },
+  "optionsPanelHelp": {
+    "message": "Beside the page you are reading. Best for quick jobs."
+  },
+  "optionsTab": {
+    "message": "New tab"
+  },
+  "optionsTabHelp": {
+    "message": "A full tab with the whole Morph layout. Best for large files."
+  },
+  "optionsApp": {
+    "message": "Installed app"
+  },
+  "optionsAppHelp": {
+    "message": "The Morph app window, if you installed it. Falls back to a tab if it cannot be reached."
+  },
+  "optionsMenu": {
+    "message": "Right-click menu"
+  },
+  "optionsMenuHelp": {
+    "message": "Choose which entries appear under Morph. “Open in Morph…” is always there."
+  },
+  "optionsOnImage": {
+    "message": "On an image"
+  },
+  "optionsOnText": {
+    "message": "On selected text"
+  },
+  "optionsToolbar": {
+    "message": "Toolbar button"
+  },
+  "optionsToolbarHelp": {
+    "message": "What a click on the Morph icon does."
+  },
+  "optionsToolbarPanel": {
+    "message": "Open the side panel"
+  },
+  "optionsToolbarPanelHelp": {
+    "message": "One click."
+  },
+  "optionsToolbarPopup": {
+    "message": "Show a small popup"
+  },
+  "optionsToolbarPopupHelp": {
+    "message": "Search tools first, then open."
+  },
+  "optionsLanguageTheme": {
+    "message": "Language and theme"
+  },
+  "optionsLanguageThemeHelp": {
+    "message": "For this extension's menu and pages. Morph keeps its own language and theme setting inside."
+  },
+  "optionsLanguage": {
+    "message": "Language"
+  },
+  "optionsLanguageBrowser": {
+    "message": "Same as the browser"
+  },
+  "optionsTheme": {
+    "message": "Theme"
+  },
+  "optionsThemeSystem": {
+    "message": "System"
+  },
+  "optionsThemeLight": {
+    "message": "Light"
+  },
+  "optionsThemeDark": {
+    "message": "Dark"
+  },
+  "optionsImages": {
+    "message": "Images from other sites"
+  },
+  "optionsImagesHelp": {
+    "message": "By default the extension cannot read an image that another site serves, and Morph then shows a drop zone. If you allow it, the extension fetches only the image you right-click, from its site. It is off until you allow it."
+  },
+  "optionsAllowImages": {
+    "message": "Allow reading images from other sites"
+  },
+  "optionsStopImages": {
+    "message": "Stop allowing"
+  },
+  "optionsImagesOn": {
+    "message": "Reading images from other sites is allowed."
+  },
+  "optionsImagesOff": {
+    "message": "Not allowed."
+  },
+  "optionsKeyword": {
+    "message": "Address-bar keyword"
+  },
+  "optionsKeywordHelp": {
+    "message": "Change it in chrome://settings/searchEngines. Do not paste secrets into the address bar: select the text on the page and right-click instead."
+  },
+  "optionsStores": {
+    "message": "What this extension stores"
+  },
+  "optionsStoresText": {
+    "message": "Only these settings, on this device. It never keeps the text or images you send to Morph (they are held for two minutes at most, then deleted), it cannot read the pages you visit, and it has no analytics."
+  },
+  "optionsPrivacy": {
+    "message": "Privacy statement"
+  },
+  "optionsReset": {
+    "message": "Reset to defaults"
+  }
+}

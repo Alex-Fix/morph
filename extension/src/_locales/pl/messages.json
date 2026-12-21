@@ -1,0 +1,213 @@
+{
+  "extName": {
+    "message": "Morph"
+  },
+  "extDescription": {
+    "message": "Kliknij prawym obraz lub zaznaczony tekst, by otworzyć go w Morph. Prywatne narzędzia na urządzeniu: nic nie jest wysyłane."
+  },
+  "actionTitle": {
+    "message": "Morph"
+  },
+  "menuParent": {
+    "message": "Morph"
+  },
+  "menuRemoveBackground": {
+    "message": "Usuń tło"
+  },
+  "menuExtractText": {
+    "message": "Wyodrębnij tekst (OCR)"
+  },
+  "menuCompressConvert": {
+    "message": "Skompresuj lub przekonwertuj…"
+  },
+  "menuOpenInMorph": {
+    "message": "Otwórz w Morph…"
+  },
+  "menuFormatJson": {
+    "message": "Formatuj JSON"
+  },
+  "menuDecodeBase64": {
+    "message": "Zdekoduj Base64"
+  },
+  "menuDecodeJwt": {
+    "message": "Zdekoduj JWT"
+  },
+  "menuUrlCodec": {
+    "message": "Koduj lub dekoduj URL"
+  },
+  "menuHash": {
+    "message": "Skrót (SHA-256)"
+  },
+  "menuCompareWith": {
+    "message": "Porównaj z…"
+  },
+  "omniboxHint": {
+    "message": "Wpisz nazwę narzędzia, na przykład json, pdf lub qr"
+  },
+  "omniboxSearch": {
+    "message": "Szukaj narzędzi Morph: $QUERY$",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "omniboxRecent": {
+    "message": "ostatnio"
+  },
+  "omniboxWithText": {
+    "message": "otwórz z tekstem po nazwie"
+  },
+  "popupSearch": {
+    "message": "Szukaj narzędzi"
+  },
+  "popupRecent": {
+    "message": "Ostatnie"
+  },
+  "popupQuickStart": {
+    "message": "Szybki start"
+  },
+  "popupNoResults": {
+    "message": "Brak pasujących narzędzi"
+  },
+  "popupResults": {
+    "message": "Narzędzi: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupOpenPanel": {
+    "message": "Otwórz panel boczny"
+  },
+  "popupOpenTab": {
+    "message": "Otwórz w karcie"
+  },
+  "popupPrivacy": {
+    "message": "Nic nie opuszcza tego urządzenia. Bez konta i śledzenia."
+  },
+  "popupSettings": {
+    "message": "Ustawienia"
+  },
+  "optionsTitle": {
+    "message": "Ustawienia Morph"
+  },
+  "optionsSaved": {
+    "message": "Zapisano"
+  },
+  "optionsOpenIn": {
+    "message": "Otwieraj Morph w"
+  },
+  "optionsOpenInHelp": {
+    "message": "Gdzie otwiera się narzędzie z pozycji menu, przycisku na pasku i słowa kluczowego w pasku adresu."
+  },
+  "optionsPanel": {
+    "message": "Panel boczny"
+  },
+  "optionsPanelHelp": {
+    "message": "Obok czytanej strony. Najlepsze do szybkich zadań."
+  },
+  "optionsTab": {
+    "message": "Nowa karta"
+  },
+  "optionsTabHelp": {
+    "message": "Pełna karta z całym układem Morph. Najlepsza dla dużych plików."
+  },
+  "optionsApp": {
+    "message": "Zainstalowana aplikacja"
+  },
+  "optionsAppHelp": {
+    "message": "Okno aplikacji Morph, jeśli ją zainstalowano. W razie problemu otwiera kartę."
+  },
+  "optionsMenu": {
+    "message": "Menu kontekstowe"
+  },
+  "optionsMenuHelp": {
+    "message": "Wybierz, które pozycje pojawią się w Morph. „Otwórz w Morph…” jest zawsze."
+  },
+  "optionsOnImage": {
+    "message": "Na obrazie"
+  },
+  "optionsOnText": {
+    "message": "Na zaznaczonym tekście"
+  },
+  "optionsToolbar": {
+    "message": "Przycisk na pasku"
+  },
+  "optionsToolbarHelp": {
+    "message": "Co robi kliknięcie ikony Morph."
+  },
+  "optionsToolbarPanel": {
+    "message": "Otwórz panel boczny"
+  },
+  "optionsToolbarPanelHelp": {
+    "message": "Jedno kliknięcie."
+  },
+  "optionsToolbarPopup": {
+    "message": "Pokaż małe okno"
+  },
+  "optionsToolbarPopupHelp": {
+    "message": "Najpierw wyszukaj, potem otwórz."
+  },
+  "optionsLanguageTheme": {
+    "message": "Język i motyw"
+  },
+  "optionsLanguageThemeHelp": {
+    "message": "Dla menu i stron tego rozszerzenia. Morph ma własny język i motyw."
+  },
+  "optionsLanguage": {
+    "message": "Język"
+  },
+  "optionsLanguageBrowser": {
+    "message": "Jak w przeglądarce"
+  },
+  "optionsTheme": {
+    "message": "Motyw"
+  },
+  "optionsThemeSystem": {
+    "message": "Systemowy"
+  },
+  "optionsThemeLight": {
+    "message": "Jasny"
+  },
+  "optionsThemeDark": {
+    "message": "Ciemny"
+  },
+  "optionsImages": {
+    "message": "Obrazy z innych witryn"
+  },
+  "optionsImagesHelp": {
+    "message": "Domyślnie rozszerzenie nie może odczytać obrazu z innej witryny, a Morph pokazuje pole do upuszczenia. Jeśli na to pozwolisz, pobierze tylko obraz, który klikniesz prawym przyciskiem, z jego witryny. Wyłączone, dopóki nie zezwolisz."
+  },
+  "optionsAllowImages": {
+    "message": "Zezwól na odczyt obrazów z innych witryn"
+  },
+  "optionsStopImages": {
+    "message": "Cofnij zezwolenie"
+  },
+  "optionsImagesOn": {
+    "message": "Odczyt obrazów z innych witryn jest dozwolony."
+  },
+  "optionsImagesOff": {
+    "message": "Niedozwolone."
+  },
+  "optionsKeyword": {
+    "message": "Słowo kluczowe w pasku adresu"
+  },
+  "optionsKeywordHelp": {
+    "message": "Zmienisz je w chrome://settings/searchEngines. Nie wklejaj sekretów do paska adresu: zaznacz tekst na stronie i użyj prawego przycisku."
+  },
+  "optionsStores": {
+    "message": "Co zapisuje to rozszerzenie"
+  },
+  "optionsStoresText": {
+    "message": "Tylko te ustawienia, na tym urządzeniu. Nigdy nie zachowuje tekstu ani obrazów wysłanych do Morph (najwyżej dwie minuty, potem są usuwane), nie czyta odwiedzanych stron i nie ma analityki."
+  },
+  "optionsPrivacy": {
+    "message": "Oświadczenie o prywatności"
+  },
+  "optionsReset": {
+    "message": "Przywróć domyślne"
+  }
+}

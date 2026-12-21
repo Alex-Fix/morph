@@ -1,6 +1,6 @@
 # Browser extension (mockups)
 
-Date: 2026-12-21 · Status: proposal, mockups only (issue #187). Implementation is #188 and is blocked until this direction is agreed.
+Date: 2026-12-21 · Status: direction approved (issue #187); implementation is #188. The Morph side (the `/open#x=` handoff, banner, picker, error states) is built in `web/` (see README, "Browser extension handoff"); the extension itself is built in `extension/`.
 
 Mockups: `docs/design/extension/index.html` (open it in a browser; every screen in light and dark, with a switch). `docs/design/extension/overview.png` is a montage of the main screens.
 
@@ -260,3 +260,64 @@ All of this comes from reading the repository and from knowledge of Manifest V3,
 10. **Edge Add-ons and Brave** (Chrome Web Store only is enough for Brave): publish to Edge at launch or later?
 11. **Name and listing title:** "Morph", or "Morph: on-device file and developer tools"?
 12. **The extension's tool list:** generated from `tool-registry.ts` at build time, or a hand-kept list?
+
+## Prototype findings (2026-12-21)
+
+A minimal MV3 extension (permissions `contextMenus`, `sidePanel`, `storage`, `activeTab`, `scripting`; `omnibox` keyword; `externally_connectable`; fixed id through a manifest `key`) was loaded into the installed **Google Chrome 159.0.8154.58** (Linux, headless) and driven over the DevTools protocol. Two local servers stood in for Morph (`http://127.0.0.1`) and for another site (`http://localhost`). The prototype files were thrown away; nothing here is in the repository.
+
+How it was run: Chrome 159 branded builds ignore `--load-extension`, and Playwright adds `--disable-extensions`. What worked: `--headless=new --enable-unsafe-extension-debugging` plus the DevTools command `Extensions.loadUnpacked`. The id from the `key` was stable and matched the id computed from the public key. `xvfb-run` is not installed, and the one X display on this machine is the owner's desktop, so no headed window was opened. A real side panel did open in headless mode and could be inspected through DevTools (see 1).
+
+### Verified (real Chrome)
+
+1. **Side panel and web pages.**
+   - A script inside the panel page cannot navigate it to a web address. `location.href`, `location.replace`, `location.assign`, `<meta refresh>`, `window.open(url,'_self')`, an `<a>` click and a button click (real mouse events) all ask for the navigation (`Page.frameRequestedNavigation` fires) and the panel silently stays on the extension page. The same script in an ordinary tab navigates fine. **Way B as written (panel page then `location.replace(morph)`) does not work.**
+   - **`chrome.sidePanel.setOptions({ path: 'http://127.0.0.1:4310/...' })` with an absolute web address is accepted, and the panel then loads that page as its top-level document** (360x445 panel, query and fragment kept: `...?q=1#x=abc`). The page is first-party: it read the `localStorage` (and IndexedDB and Cache API) written by a normal tab of the same origin. It has no `chrome.*` of its own (`chrome.runtime.id` undefined) but `chrome.runtime.sendMessage(EXT_ID, ...)` worked from it (see 3). The documentation says `path` is relative to the extension; the absolute form is not documented, so it may change or be rejected at store review (not tested). Rendering was checked through the DOM and DevTools, not by looking at pixels.
+   - A normal tab navigated from an extension page to the web page shares the origin's storage with other tabs (checked: `localStorage`, IndexedDB, Cache API all visible).
+   - History keeps the fragment of such a navigation (`...#x=secret`), so option 2 of the handoff (fragment id) leaves the id in history; harmless only because the id is single-use.
+2. **iframe of a remote page in an extension page.**
+   - `X-Frame-Options: DENY` and `frame-ancestors 'none'`: blocked (error page; console message names the header).
+   - `frame-ancestors 'self' chrome-extension://<id>`: **loads**. So Chrome accepts a `chrome-extension://` source. `chrome-extension:` (scheme only) and `chrome-extension://*` also loaded. A different id (`chrome-extension://aaaa...`) was blocked.
+   - `X-Frame-Options: DENY` together with `frame-ancestors chrome-extension://<id>`: **loads**, so the CSP overrides `X-Frame-Options` as documented.
+   - **Storage inside the iframe is partitioned**: the iframe saw `localStorage` null, IndexedDB empty, Cache empty, while a tab and the navigated page saw the values. This confirms the concern in way A.
+   - `externally_connectable` messaging worked from inside the iframe (frame id other than 0; the sender url is the framed page).
+3. **`externally_connectable`.**
+   - A page at a matched origin calls `chrome.runtime.sendMessage(EXT_ID, msg, cb)` and the worker's `onMessageExternal` receives it with `sender.url`, `sender.origin` (e.g. `http://127.0.0.1:4310`), `sender.tab.id`, `frameId`. The sender url includes the fragment.
+   - **The extension id is required** (omitting it throws "must specify an Extension ID"); a wrong id gives "Receiving end does not exist". The id is known by putting a `key` in the manifest; the same key gives the same id for unpacked, and the Chrome Web Store keeps the id of the uploaded item (use the store's "public key" for dev builds). Edge and other stores assign other ids, so Morph needs a list of ids.
+   - A page on a non-matching host (`127.0.0.2`) has no `chrome.runtime` at all, so Morph can feature-detect with `chrome.runtime?.sendMessage`.
+   - Match patterns ignore the port. For production use `https://morph.alexfix.dev/*`; the prototype used `http://127.0.0.1/*` and `http://localhost/*` (patterns need a real host, a bare `localhost:4200` is not valid). An invalid host list is the only part that changes.
+   - **Install warnings**: `chrome.management.getPermissionWarningsByManifest` returned an empty list for `contextMenus`, `sidePanel`, `storage`, `activeTab`, `scripting`, `omnibox`, and for `externally_connectable` with a single https host. `optional_host_permissions` also empty. `host_permissions: ["https://*/*"]` returns "Read and change all your data on all websites" (control).
+4. **Context menus, images.** The menu click itself could not be automated (native menu, no display), so the `selectionText` and `srcUrl` questions were **not** tested directly. What was measured in isolation, with the same rules the worker or an `activeTab` injection obeys:
+   - Service worker `fetch()` of a cross-origin image, no host permission: **fails** (`Failed to fetch`) for an image without CORS headers, for a cookie-protected image, and for an image with `Access-Control-Allow-Origin: *` when requested with `credentials:'include'` (a CORS image fetched without credentials was not tried). `data:` URLs work (the bytes are in `srcUrl`). `blob:` URLs of the page cannot be fetched by the worker (`URL.createObjectURL` does not even exist in the worker).
+   - Page context (what `scripting.executeScript` in the page would see): cross-origin `fetch()` fails without CORS; drawing the image on a canvas taints it (`SecurityError` on `getImageData`) unless the image is loaded with `crossOrigin="anonymous"` and the server sends CORS headers; same-origin `fetch` with cookies works (200), and a `blob:` URL from the same page fetches fine. Note a wildcard `Access-Control-Allow-Origin: *` is rejected for credentialed requests.
+   - So with only `contextMenus` + `activeTab` (+ `scripting`): `data:` images, same-origin images (read in the page context) and `blob:` images work; ordinary cross-origin images without CORS headers do not. The optional-host-permission route (option 5) stays the only way to cover those; not tested.
+5. **Sizes.**
+   - `chrome.storage.session.QUOTA_BYTES` = 10,485,760. A 9 MB string stored; 10 MB and larger failed with "Session storage quota bytes exceeded". **A 25 MB image does not fit** (and base64 adds a third). Values must be JSON, so no binary.
+   - IndexedDB in the service worker took a 25 MB `Blob` (quota is gigabytes).
+   - `runtime.sendMessage(EXT_ID, ...)` from a page: 25 MB passed, 64 MB failed with "Message exceeded maximum allowed size of 64MiB" (limit is 64 MiB; 25 MB is fine for the message but costs memory twice).
+6. **Omnibox.** The manifest key `omnibox: {keyword}` loads with no permission and no warning (see 3). `onInputChanged` / `onInputEntered` and the suggestion limit were **not** exercised (no omnibox UI in headless).
+7. **`sidePanel.open`.** Without a gesture it fails with "`sidePanel.open()` may only be called in response to a user gesture". Called from an extension page after a real mouse click it succeeded and a panel target appeared. **From `contextMenus.onClicked` and from the omnibox Enter: not tested** (cannot click a native menu here); documented as allowed for context menus.
+8. **Edge / Brave.** Neither is installed (`which microsoft-edge brave-browser` empty). Documentation only: Edge supports `sidePanel` in recent versions, Brave is Chromium but may have its own side panel behaviours; both need testing.
+
+### What this changes
+
+- **Use `setOptions({ path: 'https://morph.alexfix.dev/open#x=<id>' })` then `sidePanel.open`, not a navigating panel page.** Morph is then first-party in the panel (shared favourites, caches, model downloads, offline), needs no framing header change, and can call the extension through `externally_connectable`. Risks: the absolute path is undocumented, so the store review and future Chrome versions may refuse it; keep way A (iframe) as the fallback and ship the panel page with a "Open Morph in a tab" button. Also unverified: `setOptions` is awaited before `open`, which must still be inside the gesture; a per-tab `tabId` option for the path needs the same test in a real context-menu click.
+- **Way A is possible but worse.** The header change is accepted by Chrome (`frame-ancestors 'self' chrome-extension://<id>`, with `X-Frame-Options` overridden), but storage is partitioned.
+- **The recommended handoff works as designed**: one-time id in the fragment, `externally_connectable` with the key-fixed id, no install warning. Keep the id list for Chrome and Edge and the origin check on `sender.origin`.
+- **Image handoff.** Store images in IndexedDB (the worker) or pass them in one message; do not use `storage.session` for anything over about 9 MB. Cross-origin images without CORS need the optional host permission (or a "drop it here" fallback).
+
+### Not tested
+
+Real context-menu click (`selectionText` newlines, length cap, `srcUrl` on real pages, `sidePanel.open` inside `onClicked` or the omnibox), omnibox suggestions and the suggestion count limit, `activeTab` grants, how the panel looks (no pixels checked), the Angular service worker inside a panel or frame, Edge and Brave, and the Web Store review of an absolute `setOptions` path.
+
+## Implementation (#188)
+
+The extension is in `extension/` (TypeScript, esbuild, vitest; see `extension/README.md`). It follows `docs/design/extension/protocol.md` exactly. Where it differs from the proposal above:
+
+- **No `storage` permission.** Settings, the recent-tools list and the one-time payloads are in the extension's own IndexedDB, which needs no permission and works in the worker and the extension pages. Permissions are `activeTab`, `contextMenus`, `scripting`, `sidePanel`. `scripting` is included because blob: and same-site images behind a login can only be read inside the clicked page (prototype finding 4); it is used only after a click on an image. Settings changes reach the worker through `runtime.sendMessage`.
+- **Optional host permission** (open question 1, answered yes by the owner's brief): `optional_host_permissions` `https://*/*` and `http://*/*`, requested only from the "Allow reading images from other sites" button on the settings page (not per click), and used for the credentialed retry of the worker's fetch. Store text in `extension/store/listing.en.txt` is changed accordingly (no `storage`, `scripting` added).
+- **Side panel**: way B as found by the prototype: `sidePanel.setOptions({ tabId, path: <absolute Morph address> })` then `open({ tabId })`, per tab so the one-time id is not reused by other tabs, with a tab as the fallback. No iframe and no header change.
+- **No alarms**: expired payloads are swept when the worker starts and on every take; a take checks the age as well.
+- **Open before reading**: the side panel is opened immediately and a slow image is read in parallel (a take that arrives early waits), so `sidePanel.open` stays inside the click's gesture.
+- **Not built**: the welcome page after install and the offline page of mockups 08 and 09, and a language override (the language follows the browser). The toolbar button opens Morph's home (side panel or tab) unless the popup is switched on.
+- **Mode is carried by the tool name.** Entries that differ only by mode have their own `tool` name (`ocr`, `photo`; `base64`, `jwt`, `hash`), which Morph's tool-map turns into tool and mode (`base64` opens Base64 decode). The table is in protocol.md; a test in `extension/test/tool-ids.test.ts` checks the names against `web/.../tool-map.ts`.
+- **Integrated and run in Chrome 159 (headless, real dev id)**: text to JSON, Base64 decode, JWT, Hash, Compare (text on the left), URL, no tool (picker), image to Background remover and Image toolkit (OCR and default), unreadable image (drop zone), second use ("already used or expired"), and the side panel path (`sidePanel.setOptions` + `open` inside a gesture): the panel page loaded Morph, the handoff completed there. No fragment in the address or history, no content in localStorage or any network request.

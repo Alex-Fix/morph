@@ -1,0 +1,128 @@
+/** Pure parts of the extension handoff (docs/design/extension/protocol.md): no Angular, no DOM. */
+
+export const PROTOCOL_VERSION = 1;
+export const MAX_TEXT_BYTES = 5_000_000;
+export const MAX_IMAGE_BYTES = 25_000_000;
+export const IMAGE_MIMES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif', 'image/bmp'] as const;
+export type ImageMime = (typeof IMAGE_MIMES)[number];
+export type ExtensionError = 'gone' | 'too_large' | 'unreadable' | 'unsupported';
+
+const MIME_EXT: Record<ImageMime, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif', 'image/bmp': 'bmp' };
+
+/** What came over, validated. Images are raw bytes; the page turns them into a File. */
+export type Arrival =
+  | { kind: 'text'; text: string; tool?: string; host?: string }
+  | { kind: 'image'; mime: ImageMime; bytes: Uint8Array<ArrayBuffer>; name: string; tool?: string; host?: string };
+
+export type Parsed = { ok: true; arrival: Arrival } | { ok: false; error: ExtensionError };
+
+export interface Fragment { id: string; tool?: string }
+
+const ID = /^[A-Za-z0-9_-]{16,64}$/;
+const TOOL = /^[a-z0-9-]{1,32}$/;
+
+/** Reads `#x=<id>&tool=<toolId>`. Returns null when there is no usable one-time id. */
+export function parseFragment(hash: string): Fragment | null {
+  const p = new URLSearchParams(hash.replace(/^#/, ''));
+  const id = p.get('x');
+  if (!id || !ID.test(id)) return null;
+  const tool = p.get('tool');
+  return { id, tool: tool && TOOL.test(tool) ? tool : undefined };
+}
+
+/** The address without the fragment (the one-time id must not stay in the address bar or the history). */
+export function withoutFragment(loc: { pathname: string; search: string }): string {
+  return loc.pathname + loc.search;
+}
+
+export function requestFor(id: string): { v: 1; type: 'morph.take'; id: string } {
+  return { v: PROTOCOL_VERSION, type: 'morph.take', id };
+}
+
+/** Decodes standard base64 strictly, refusing anything whose decoded size would pass `maxBytes`. Null when it is not valid base64. */
+export function decodeBase64(b64: string, maxBytes: number): Uint8Array<ArrayBuffer> | 'too_large' | null {
+  if (b64.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(b64)) return null;
+  const pad = b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0;
+  const size = (b64.length / 4) * 3 - pad;
+  if (size > maxBytes) return 'too_large';
+  let bin: string;
+  try { bin = atob(b64); } catch { return null; }
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+const startsWith = (b: Uint8Array, sig: readonly number[], at = 0) => sig.every((v, i) => b[at + i] === v);
+
+/** Whether the first bytes fit the claimed type, so a mislabelled blob is not handed to an image tool. */
+export function sniffsAs(mime: ImageMime, b: Uint8Array): boolean {
+  switch (mime) {
+    case 'image/png': return startsWith(b, [0x89, 0x50, 0x4e, 0x47]);
+    case 'image/jpeg': return startsWith(b, [0xff, 0xd8, 0xff]);
+    case 'image/gif': return startsWith(b, [0x47, 0x49, 0x46, 0x38]);
+    case 'image/bmp': return startsWith(b, [0x42, 0x4d]);
+    case 'image/webp': return startsWith(b, [0x52, 0x49, 0x46, 0x46]) && startsWith(b, [0x57, 0x45, 0x42, 0x50], 8);
+    case 'image/avif': return startsWith(b, [0x66, 0x74, 0x79, 0x70], 4);
+  }
+}
+
+const HOST = /^[A-Za-z0-9.-]{1,253}$/;
+/** The host name is shown as plain text only; anything that is not a plain host name is dropped. */
+export function cleanHost(source: unknown): string | undefined {
+  const h = (source as { host?: unknown } | null)?.host;
+  return typeof h === 'string' && HOST.test(h) ? h : undefined;
+}
+
+/** A safe display and file name: no path, no control characters, a short length and an extension that fits the type. */
+export function imageName(name: unknown, mime: ImageMime): string {
+  const ext = MIME_EXT[mime];
+  const base = typeof name === 'string' ? name.replace(/[\u0000-\u001f\u007f<>:"/\\|?*]+/g, '').trim().slice(0, 80) : '';
+  if (!base || base.startsWith('.')) return `image.${ext}`;
+  const okExt = mime === 'image/jpeg' ? /\.jpe?g$/i : new RegExp(`\\.${ext}$`, 'i');
+  return okExt.test(base) ? base : `${base.replace(/\.[A-Za-z0-9]{1,5}$/, '')}.${ext}`;
+}
+
+const ERRORS: readonly string[] = ['gone', 'too_large', 'unreadable', 'unsupported'];
+
+/** Strict check of one response from the extension. Anything unexpected is `unsupported`; a damaged image is `unreadable`. */
+export function validateResponse(raw: unknown): Parsed {
+  if (typeof raw !== 'object' || raw === null) return { ok: false, error: 'unsupported' };
+  const r = raw as Record<string, unknown>;
+  if (r['v'] !== PROTOCOL_VERSION) return { ok: false, error: 'unsupported' };
+  if (r['ok'] === false) return { ok: false, error: typeof r['error'] === 'string' && ERRORS.includes(r['error']) ? (r['error'] as ExtensionError) : 'unsupported' };
+  if (r['ok'] !== true) return { ok: false, error: 'unsupported' };
+  const tool = typeof r['tool'] === 'string' && TOOL.test(r['tool']) ? r['tool'] : undefined;
+  const host = cleanHost(r['source']);
+  if (r['kind'] === 'text') {
+    const text = r['text'];
+    if (typeof text !== 'string' || text.length === 0) return { ok: false, error: 'unsupported' };
+    if (text.length > MAX_TEXT_BYTES || (text.length * 3 > MAX_TEXT_BYTES && new TextEncoder().encode(text).length > MAX_TEXT_BYTES)) return { ok: false, error: 'too_large' };
+    return { ok: true, arrival: { kind: 'text', text, tool, host } };
+  }
+  if (r['kind'] === 'image') {
+    const mime = r['mime'];
+    const b64 = r['base64'];
+    if (typeof mime !== 'string' || !(IMAGE_MIMES as readonly string[]).includes(mime) || typeof b64 !== 'string' || b64.length === 0) return { ok: false, error: 'unreadable' };
+    const bytes = decodeBase64(b64, MAX_IMAGE_BYTES);
+    if (bytes === 'too_large') return { ok: false, error: 'too_large' };
+    if (!bytes || bytes.length === 0 || !sniffsAs(mime as ImageMime, bytes)) return { ok: false, error: 'unreadable' };
+    return { ok: true, arrival: { kind: 'image', mime: mime as ImageMime, bytes, name: imageName(r['name'], mime as ImageMime), tool, host } };
+  }
+  return { ok: false, error: 'unsupported' };
+}
+
+/** Size bands for stats: never the exact size. */
+export function sizeBand(bytes: number): number {
+  if (bytes <= 0) return 0;
+  let band = 1024;
+  while (band * 4 <= bytes) band *= 4;
+  return bytes < 1024 ? 0 : band;
+}
+
+/** "Looks like" hint for the picker; cheap and local. */
+export function looksLike(text: string): 'json' | 'jwt' | null {
+  const t = text.trim();
+  if (/^[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*$/.test(t) && t.length < 8192) return 'jwt';
+  if (t.length > 1_000_000 || !/^[[{]/.test(t)) return null;
+  try { JSON.parse(t); return 'json'; } catch { return null; }
+}

@@ -60,7 +60,7 @@ export function matchTools(file: { name: string; type: string; size?: number }):
   return out;
 }
 
-interface Pending { tool: string; files: File[]; at: number }
+interface Pending { tool: string; files: File[]; at: number; mode?: string }
 
 /**
  * Holds files dropped on the home page or opened from the installed app while the person picks a tool,
@@ -84,23 +84,28 @@ export class FileHandoff {
   }
 
   /** Moves to the tool and offers it the held files. */
-  send(tool: string): boolean {
+  send(tool: string, mode?: string, replace = false): boolean {
     const files = this.held();
     if (files.length === 0) return false;
-    const mine = (this.pending = { tool, files: [...files], at: Date.now() });
+    const mine = (this.pending = { tool, files: [...files], at: Date.now(), mode });
     const drop = () => { if (this.pending === mine) this.pending = null; };
     // The clock starts once the tool's page has opened: its code may take a while to load the first time.
-    this.router.navigate(['/', tool]).then((ok) => { if (ok) mine.at = Date.now(); else drop(); }, drop);
+    this.router.navigate(['/', tool], { replaceUrl: replace }).then((ok) => { if (ok) mine.at = Date.now(); else drop(); }, drop);
     return true;
   }
 
   /** The files waiting for this tool, if any. Returns them once. */
   take(tool: string, now = Date.now()): File[] | null {
+    return this.takeWithMode(tool, now)?.files ?? null;
+  }
+
+  /** Like `take`, with the tool-specific setting the sender asked for (for example OCR in the image toolkit). */
+  takeWithMode(tool: string, now = Date.now()): { files: File[]; mode?: string } | null {
     const p = this.pending;
     if (!p || p.tool !== tool) return null;
     this.pending = null;
     this.held.set([]);
-    return now - p.at > MAX_AGE_MS ? null : p.files;
+    return now - p.at > MAX_AGE_MS ? null : { files: p.files, mode: p.mode };
   }
 }
 

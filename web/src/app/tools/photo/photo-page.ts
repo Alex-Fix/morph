@@ -95,8 +95,11 @@ export class PhotoPage {
   private hiddenRun = 0;
 
   constructor() {
-    const held = inject(FileHandoff).take('photo');
-    if (held) this.add(held);
+    const held = inject(FileHandoff).takeWithMode('photo');
+    if (held) {
+      if (held.mode === 'ocr') this.mode.set('ocr');
+      this.add(held.files);
+    }
     inject(DestroyRef).onDestroy(() => {
       this.ocrAbort?.abort();
       clearTimeout(this.copyTimer);

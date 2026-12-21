@@ -57,3 +57,17 @@ describe('matchToolsForAll', () => {
     expect(matchToolsForAll([a]).map((m) => m.tool)).toEqual(['pdf']);
   });
 });
+
+describe('FileHandoff mode', () => {
+  it('passes the mode along and hands the files over once', async () => {
+    const { TestBed } = await import('@angular/core/testing');
+    const { Router } = await import('@angular/router');
+    const { FileHandoff } = await import('./file-handoff');
+    TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: { navigate: () => Promise.resolve(true) } }] });
+    const h = TestBed.inject(FileHandoff);
+    h.hold([new File(['x'], 'a.png', { type: 'image/png' })]);
+    h.send('photo', 'ocr');
+    expect(h.takeWithMode('photo')?.mode).toBe('ocr');
+    expect(h.takeWithMode('photo')).toBeNull();
+  });
+});

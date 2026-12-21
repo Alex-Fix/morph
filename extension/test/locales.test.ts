@@ -1,0 +1,85 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+interface Message {
+  message: string;
+  placeholders?: Record<string, { content: string }>;
+}
+
+const dir = new URL("../src/_locales/", import.meta.url);
+const LANGUAGES = ["de", "en", "es", "fr", "it", "pl", "pt", "tr", "uk"];
+const load = (lang: string) =>
+  JSON.parse(readFileSync(new URL(`${lang}/messages.json`, dir), "utf8")) as Record<string, Message>;
+const en = load("en");
+const used = (text: string) => [...text.matchAll(/\$([A-Z_]+)\$/g)].map((m) => m[1] ?? "").sort();
+
+describe("locales", () => {
+  it("has the nine Morph languages", () => {
+    expect(readdirSync(dir).sort()).toEqual(LANGUAGES);
+  });
+
+  it.each(LANGUAGES)("%s has exactly the keys of en", (lang) => {
+    expect(Object.keys(load(lang)).sort()).toEqual(Object.keys(en).sort());
+  });
+
+  it.each(LANGUAGES)("%s has the same placeholders as en, each used in the text", (lang) => {
+    for (const [key, entry] of Object.entries(load(lang))) {
+      expect(Object.keys(entry.placeholders ?? {}).sort(), `${lang}.${key}`).toEqual(
+        Object.keys(en[key]?.placeholders ?? {}).sort(),
+      );
+      expect(used(entry.message), `${lang}.${key}`).toEqual(used(en[key]?.message ?? ""));
+      for (const placeholder of Object.values(entry.placeholders ?? {})) expect(placeholder.content).toBe("$1");
+    }
+  });
+
+  it.each(LANGUAGES)("%s has no empty message and no stray $ or markup", (lang) => {
+    for (const [key, entry] of Object.entries(load(lang))) {
+      expect(entry.message.trim(), `${lang}.${key}`).not.toBe("");
+      expect(entry.message.replace(/\$[A-Z_]+\$/g, ""), `${lang}.${key}`).not.toMatch(/[$<>]/);
+    }
+  });
+
+  it("keeps the store description within Chrome's 132 characters", () => {
+    for (const lang of LANGUAGES) expect(load(lang).extDescription?.message.length).toBeLessThanOrEqual(132);
+    expect(en.extDescription?.message).toBe(
+      "Right-click an image or selected text to open it in Morph. Private, on-device tools: nothing is uploaded.",
+    );
+  });
+
+  it("covers every key the code and the pages use", () => {
+    const sources = ["menus.ts", "omnibox.ts", "background/index.ts", "popup/popup.ts", "options/options.ts"]
+      .map((f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"))
+      .concat(
+        ["popup/popup.html", "options/options.html"].map((f) =>
+          readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"),
+        ),
+      )
+      .join("\n");
+    const keys = new Set<string>();
+    for (const m of sources.matchAll(/(?:data-i18n(?:-label|-placeholder)?="|\bt\(\s*"|title: ")([A-Za-z]+)"/g))
+      keys.add(m[1] ?? "");
+    for (const m of sources.matchAll(/"((?:menu|omnibox|popup|options)[A-Z][A-Za-z]*)"/g)) keys.add(m[1] ?? "");
+    expect(keys.size).toBeGreaterThan(40);
+    for (const key of keys) expect(en, key).toHaveProperty(key);
+    for (const key of ["extName", "extDescription", "actionTitle"]) expect(en).toHaveProperty(key);
+  });
+
+  it("has a translation for every English key that the code uses (no unused keys)", () => {
+    const sources = [
+      "menus.ts",
+      "omnibox.ts",
+      "background/index.ts",
+      "popup/popup.ts",
+      "popup/popup.html",
+      "options/options.ts",
+      "options/options.html",
+      "manifest.ts",
+    ]
+      .map((f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"))
+      .join("\n");
+    for (const key of Object.keys(en)) {
+      if (key === "optionsToolbarPanelHelp" || key === "optionsToolbarPopupHelp") continue;
+      expect(sources, key).toContain(key);
+    }
+  });
+});

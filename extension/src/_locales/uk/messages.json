@@ -1,0 +1,213 @@
+{
+  "extName": {
+    "message": "Morph"
+  },
+  "extDescription": {
+    "message": "Клацніть правою на зображенні чи тексті, щоб відкрити його в Morph. Приватні інструменти на пристрої: нічого не завантажується."
+  },
+  "actionTitle": {
+    "message": "Morph"
+  },
+  "menuParent": {
+    "message": "Morph"
+  },
+  "menuRemoveBackground": {
+    "message": "Видалити тло"
+  },
+  "menuExtractText": {
+    "message": "Витягти текст (OCR)"
+  },
+  "menuCompressConvert": {
+    "message": "Стиснути чи конвертувати…"
+  },
+  "menuOpenInMorph": {
+    "message": "Відкрити в Morph…"
+  },
+  "menuFormatJson": {
+    "message": "Форматувати JSON"
+  },
+  "menuDecodeBase64": {
+    "message": "Декодувати Base64"
+  },
+  "menuDecodeJwt": {
+    "message": "Декодувати JWT"
+  },
+  "menuUrlCodec": {
+    "message": "Кодувати чи декодувати URL"
+  },
+  "menuHash": {
+    "message": "Хеш (SHA-256)"
+  },
+  "menuCompareWith": {
+    "message": "Порівняти з…"
+  },
+  "omniboxHint": {
+    "message": "Введіть назву інструмента, наприклад json, pdf або qr"
+  },
+  "omniboxSearch": {
+    "message": "Шукати інструменти Morph: $QUERY$",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "omniboxRecent": {
+    "message": "нещодавно"
+  },
+  "omniboxWithText": {
+    "message": "відкрити з текстом після назви"
+  },
+  "popupSearch": {
+    "message": "Пошук інструментів"
+  },
+  "popupRecent": {
+    "message": "Нещодавні"
+  },
+  "popupQuickStart": {
+    "message": "Швидкий початок"
+  },
+  "popupNoResults": {
+    "message": "Немає відповідних інструментів"
+  },
+  "popupResults": {
+    "message": "Інструментів: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupOpenPanel": {
+    "message": "Відкрити бічну панель"
+  },
+  "popupOpenTab": {
+    "message": "Відкрити у вкладці"
+  },
+  "popupPrivacy": {
+    "message": "Нічого не залишає цей пристрій. Без облікового запису й стеження."
+  },
+  "popupSettings": {
+    "message": "Налаштування"
+  },
+  "optionsTitle": {
+    "message": "Налаштування Morph"
+  },
+  "optionsSaved": {
+    "message": "Збережено"
+  },
+  "optionsOpenIn": {
+    "message": "Відкривати Morph у"
+  },
+  "optionsOpenInHelp": {
+    "message": "Де відкривається інструмент з пункту меню, кнопки на панелі та ключового слова в адресному рядку."
+  },
+  "optionsPanel": {
+    "message": "Бічна панель"
+  },
+  "optionsPanelHelp": {
+    "message": "Поруч зі сторінкою, яку ви читаєте. Найкраще для швидких справ."
+  },
+  "optionsTab": {
+    "message": "Нова вкладка"
+  },
+  "optionsTabHelp": {
+    "message": "Повна вкладка з усім макетом Morph. Найкраще для великих файлів."
+  },
+  "optionsApp": {
+    "message": "Встановлений застосунок"
+  },
+  "optionsAppHelp": {
+    "message": "Вікно застосунку Morph, якщо його встановлено. Якщо недоступне, відкриється вкладка."
+  },
+  "optionsMenu": {
+    "message": "Контекстне меню"
+  },
+  "optionsMenuHelp": {
+    "message": "Виберіть, які пункти з'являються в Morph. «Відкрити в Morph…» є завжди."
+  },
+  "optionsOnImage": {
+    "message": "На зображенні"
+  },
+  "optionsOnText": {
+    "message": "На виділеному тексті"
+  },
+  "optionsToolbar": {
+    "message": "Кнопка на панелі"
+  },
+  "optionsToolbarHelp": {
+    "message": "Що робить клацання значка Morph."
+  },
+  "optionsToolbarPanel": {
+    "message": "Відкрити бічну панель"
+  },
+  "optionsToolbarPanelHelp": {
+    "message": "Одне клацання."
+  },
+  "optionsToolbarPopup": {
+    "message": "Показати невелике вікно"
+  },
+  "optionsToolbarPopupHelp": {
+    "message": "Спершу пошук, потім відкриття."
+  },
+  "optionsLanguageTheme": {
+    "message": "Мова й тема"
+  },
+  "optionsLanguageThemeHelp": {
+    "message": "Для меню й сторінок цього розширення. Morph має власні мову й тему."
+  },
+  "optionsLanguage": {
+    "message": "Мова"
+  },
+  "optionsLanguageBrowser": {
+    "message": "Як у браузері"
+  },
+  "optionsTheme": {
+    "message": "Тема"
+  },
+  "optionsThemeSystem": {
+    "message": "Системна"
+  },
+  "optionsThemeLight": {
+    "message": "Світла"
+  },
+  "optionsThemeDark": {
+    "message": "Темна"
+  },
+  "optionsImages": {
+    "message": "Зображення з інших сайтів"
+  },
+  "optionsImagesHelp": {
+    "message": "Типово розширення не може прочитати зображення з іншого сайту, і Morph показує область для перетягування. Якщо дозволити, воно отримує лише те зображення, на якому ви клацнули, з його сайту. Вимкнено, доки не дозволите."
+  },
+  "optionsAllowImages": {
+    "message": "Дозволити читати зображення з інших сайтів"
+  },
+  "optionsStopImages": {
+    "message": "Скасувати дозвіл"
+  },
+  "optionsImagesOn": {
+    "message": "Читання зображень з інших сайтів дозволено."
+  },
+  "optionsImagesOff": {
+    "message": "Не дозволено."
+  },
+  "optionsKeyword": {
+    "message": "Ключове слово адресного рядка"
+  },
+  "optionsKeywordHelp": {
+    "message": "Змінити можна в chrome://settings/searchEngines. Не вставляйте секрети в адресний рядок: виділіть текст на сторінці й клацніть правою кнопкою."
+  },
+  "optionsStores": {
+    "message": "Що зберігає це розширення"
+  },
+  "optionsStoresText": {
+    "message": "Лише ці налаштування, на цьому пристрої. Воно ніколи не зберігає текст чи зображення, надіслані в Morph (щонайбільше дві хвилини, потім видаляються), не може читати сторінки, які ви відвідуєте, і не має аналітики."
+  },
+  "optionsPrivacy": {
+    "message": "Заява про конфіденційність"
+  },
+  "optionsReset": {
+    "message": "Скинути до типових"
+  }
+}

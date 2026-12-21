@@ -1,0 +1,73 @@
+# Extension to Morph handoff protocol (v1)
+
+Shared contract between the extension (`extension/`) and the Morph page (`/open` route in `web/`). Decisions behind it are in
+`docs/design/2026-12-21-browser-extension.md` (handoff and "Prototype findings").
+
+## Flow
+
+1. The user picks a Morph entry in the context menu (or the omnibox, popup). The service worker builds a **payload**, stores it
+   under a random one-time id (128-bit, base64url) in the worker's IndexedDB (never `storage.session` above 9 MB), and opens Morph:
+   `<morphOrigin>/open#x=<id>` (also with `&tool=<toolId>` when the entry names a tool, e.g. `&tool=json`). In the side panel it uses
+   `chrome.sidePanel.setOptions({ path: '<morphOrigin>/open#x=<id>' })` then `chrome.sidePanel.open({ tabId })`; if that is refused it opens a tab.
+2. `/open` reads the fragment, **immediately removes it** with `history.replaceState`, and asks the extension for the payload with
+   `chrome.runtime.sendMessage(EXTENSION_ID, { v: 1, type: 'morph.take', id })`.
+3. The service worker checks `sender.origin` against the Morph origins it allows, returns the payload **once** and deletes it.
+   Payloads expire after 2 minutes. An unknown, used or expired id returns `{ ok: false, error: 'gone' }`.
+4. Morph shows the landing state (mockups 04 and 09): a chip "From the page you were on. Nothing was uploaded", the content pre-filled
+   in the suggested tool, and "Choose another tool".
+
+## Messages (JSON only; external messaging cannot carry ArrayBuffers)
+
+Request: `{ v: 1, type: 'morph.take', id: string }`
+
+Response, one of:
+- `{ ok: true, v: 1, kind: 'text', text: string, tool?: string, source?: { host: string } }`
+- `{ ok: true, v: 1, kind: 'image', mime: 'image/png'|'image/jpeg'|'image/webp'|'image/gif'|'image/avif'|'image/bmp', base64: string, name?: string, tool?: string, source?: { host: string } }`
+- `{ ok: false, v: 1, error: 'gone' | 'too_large' | 'unreadable' | 'unsupported' }` (`unreadable`: the image could not be read without
+  host permission; Morph then shows the drop-zone state from mockup 09)
+
+Limits (decimal, the same numbers in the extension and in Morph): text 5 MB = 5,000,000 bytes, image 25 MB = 25,000,000 bytes decoded (about 33.4 MB as base64, under the 64 MiB message limit). `source.host` is only the page's host name (never the URL,
+the page title or the selection's surroundings) and is shown to the user, never stored or sent to stats.
+
+## Ids
+
+The extension id is stable through the manifest `key`. Morph keeps a list of accepted extension ids in one place
+(`web/src/app/core/extension/extension-ids.ts`): dev id (from the repo key), later the Chrome Web Store and Edge Add-ons ids.
+Morph feature-detects: `typeof chrome !== 'undefined' && chrome.runtime?.sendMessage` (on pages that are not in `externally_connectable`
+the `chrome.runtime` object is absent).
+
+## Privacy rules
+
+No content in URLs, logs, stats or storage on the Morph side after the handoff; the fragment id is removed at once; stats record
+`tool`, `extension-handoff`, kind and size band only (content-free).
+
+## Tool ids (`tool`)
+
+`tool` (in the fragment or in the response; the response wins) is a hint. Morph maps it in `web/src/app/core/extension/tool-map.ts` and shows its picker
+when the name is unknown or the tool cannot take the content, so a wrong or new name is never an error.
+
+| Menu entry (extension) | `tool` sent | Morph opens |
+| --- | --- | --- |
+| Format JSON | `json` | JSON formatter |
+| Decode Base64 | `base64` | Hash, Base64 & JWT, Base64 mode, decode direction |
+| Decode JWT | `jwt` | Hash, Base64 & JWT, JWT mode |
+| URL encode or decode | `url` | Encode & decode |
+| Hash | `hash` | Hash, Base64 & JWT, Hash mode |
+| Compare with... | `diff` | Formatters & JSON diff, the text on the left, the right side empty |
+| Remove background | `bgremove` | Background remover |
+| Extract text (OCR) | `ocr` | Image toolkit in OCR mode |
+| Compress or convert | `photo` | Image toolkit, default mode |
+| Open in Morph... (no tool) | none | the picker |
+
+- Text names: `json`, `hash`, `base64`, `jwt`, `url`, `diff`, plus any Morph tool id that takes text (`yaml`, `data`, `query`, `format`, `types`, `encode`, `qr`, `text`).
+- Image names: `image`, `photo`, `bgremove`, `ocr`, plus other ready Morph image tools (`datauri`).
+- One name means one tool and mode; entries that differ only by mode have their own name. The omnibox sends registry ids (`m jwt` finds the tool by name).
+- Failure responses carry no `tool`; Morph uses the `&tool=` of the fragment for the error states and for the drop zone after `unreadable`.
+- Tests: `extension/test/tool-ids.test.ts` reads `web/.../tool-map.ts` as text and fails if a name the extension sends is not accepted there.
+
+## Morph side notes
+
+- The fragment is removed before the app starts (`main.ts`), so the id never stays in the address bar; the id is single-use anyway.
+- Text over 5 MB and images over 25 MB are refused by Morph as `too_large` even if the extension sent them. An image whose bytes do not fit the claimed MIME type, or whose
+  base64 is damaged, is shown as `unreadable` (the drop zone).
+- `source.host` is shown as plain text only when it is a plain host name (letters, digits, dots, hyphens).

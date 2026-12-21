@@ -1,4 +1,4 @@
-// Visual smoke check: opens every page at desktop and phone width, in light and dark,
+// Visual smoke check: opens every page at desktop, phone and side-panel (400 px) width, in light and dark,
 // reports horizontal overflow and saves a screenshot of each.
 //
 //   node scripts/ui-sweep.mjs <base-url> <out-dir>
@@ -12,11 +12,12 @@ import { mkdirSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright-core');
 const [base = 'http://localhost:4200', out = 'ui-shots'] = process.argv.slice(2);
-const routes = ['', 'json', 'csv', 'image', 'photo', 'pdf', 'video', 'hash', 'svg', 'qr', 'ids', 'time', 'color', 'yaml', 'data', 'query', 'openapi', 'datauri', 'curl', 'encode', 'markdown', 'types', 'text', 'docs', 'utils', 'audio', 'imgedit', 'bgremove', 'gen', 'format', 'crypto', 'batch', 'subtitles', 'archive', 'sqlite', 'python', 'sheet', 'topdf', 'privacy', 'offline', 'shortcuts', 'guide', 'feedback', 'no-such-page'];
+const routes = ['', 'json', 'csv', 'image', 'photo', 'pdf', 'video', 'hash', 'svg', 'qr', 'ids', 'time', 'color', 'yaml', 'data', 'query', 'openapi', 'datauri', 'curl', 'encode', 'markdown', 'types', 'text', 'docs', 'utils', 'audio', 'imgedit', 'bgremove', 'gen', 'format', 'crypto', 'batch', 'subtitles', 'archive', 'sqlite', 'python', 'sheet', 'topdf', 'privacy', 'offline', 'open', 'shortcuts', 'guide', 'feedback', 'no-such-page'];
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const problems = [];
-for (const [width, scheme] of [[1280, 'light'], [390, 'light'], [1280, 'dark'], [390, 'dark']]) {
+// 400 px is the width of the browser side panel (extension), where the narrow layout has to hold too.
+for (const [width, scheme] of [[1280, 'light'], [390, 'light'], [400, 'light'], [1280, 'dark'], [390, 'dark']]) {
   const ctx = await browser.newContext({ viewport: { width, height: 800 }, colorScheme: scheme });
   await ctx.addInitScript(() => { try { localStorage.setItem('morph.tour-banner', 'dismissed'); } catch { /* ignore */ } });
   const page = await ctx.newPage();
