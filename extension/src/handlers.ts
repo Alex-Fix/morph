@@ -16,6 +16,8 @@ export const IMAGE_READ_TIMEOUT_MS = 20_000;
 export interface Deps {
   /** A development build also accepts a local Morph (origins.ts LOCAL_ORIGIN); the store build passes undefined. */
   localMorph: RegExp | undefined;
+  /** The exact MORPH_ORIGIN of a development build (a LAN dev site); undefined in the store build. */
+  devMorph?: string | undefined;
   /** Where Morph opens. */
   morphOrigin: string;
   store: PayloadStore;
@@ -175,7 +177,7 @@ export function createHandlers(deps: Deps) {
    * page learns nothing, not even that an id exists).
    */
   async function onExternalMessage(message: unknown, senderOrigin: unknown): Promise<TakeResponse | undefined> {
-    if (!isAllowedOrigin(senderOrigin, deps.localMorph)) return undefined;
+    if (!isAllowedOrigin(senderOrigin, deps.localMorph, deps.devMorph)) return undefined;
     const request = parseTakeRequest(message);
     if (isFailure(request)) return request;
     await pending.get(request.id);

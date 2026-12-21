@@ -1,7 +1,7 @@
 // Bundles each extension entry point with esbuild and copies the static files into dist/ ("Load unpacked" target).
 //   node build.mjs                  development build: fixed `key` (stable id), also accepts a local Morph, test hook
 //   node build.mjs --store          Chrome Web Store build: no `key` (the store assigns the id), production Morph only
-//   MORPH_ORIGIN=http://127.0.0.1:4200 node build.mjs   development build that opens a local Morph
+//   MORPH_ORIGIN=http://127.0.0.1:4200 node build.mjs   development build that opens (and trusts) that Morph
 import { context, build } from "esbuild";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import process from "node:process";
@@ -36,7 +36,7 @@ const options = {
 
 await rm("dist", { recursive: true, force: true });
 await mkdir("dist/icons", { recursive: true });
-await writeFile("dist/manifest.json", JSON.stringify(buildManifest(version, { store }), null, 2) + "\n");
+await writeFile("dist/manifest.json", JSON.stringify(buildManifest(version, { store, origin }), null, 2) + "\n");
 for (const file of ["popup/popup.html", "popup/popup.css", "options/options.html", "options/options.css", "ui.css"]) {
   await cp(`src/${file}`, `dist/${file.split("/").at(-1)}`);
 }

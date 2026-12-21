@@ -13,6 +13,7 @@
     "build": "node build.mjs",
     "build:store": "node build.mjs --store",
     "watch": "node build.mjs --watch",
+    "package": "node package.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --check .",

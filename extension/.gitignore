@@ -5,3 +5,4 @@ coverage/
 keys/
 *.pem
 *.zip
+dist-zips/
