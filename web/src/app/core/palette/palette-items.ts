@@ -64,6 +64,7 @@ export const ALIASES: Record<string, string> = {
   topdf: 'print markdown text document',
   docs: 'word docx html convert',
   batch: 'zip many bulk images',
+  archive: 'zip tar gz tgz gzip unzip extract compress decompress pack unpack',
 };
 
 /** Every ready tool, the pages, and the actions. */

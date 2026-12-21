@@ -60,6 +60,10 @@
    "name": "Stapel-Bildkonverter",
    "description": "Viele Bilder auf einmal umwandeln und verkleinern und dann gemeinsam als ZIP-Datei herunterladen."
   },
+  "archive": {
+   "name": "Archive",
+   "description": "ZIP-, TAR-, TAR.GZ- und GZ-Archive öffnen, den Inhalt ansehen und Dateien entpacken oder eigene Dateien zu ZIP oder TAR.GZ packen. Nichts wird hochgeladen."
+  },
   "markdown": {
    "name": "Markdown-Editor",
    "description": "Markdown mit Live-Vorschau und Werkzeugleiste schreiben, als .md oder HTML kopieren oder herunterladen und HTML zurück in Markdown umwandeln."

@@ -60,6 +60,10 @@
       "name": "Conversor de imagens em lote",
       "description": "Converta e comprima muitas imagens de uma vez e baixe todas juntas em um único arquivo ZIP."
     },
+    "archive": {
+      "name": "Arquivos compactados",
+      "description": "Abra arquivos ZIP, TAR, TAR.GZ e GZ, veja o conteúdo e extraia arquivos, ou compacte os seus em ZIP ou TAR.GZ. Nada é enviado."
+    },
     "markdown": {
       "name": "Editor de Markdown",
       "description": "Escreva em Markdown com visualização ao vivo e barra de ferramentas, copie ou baixe como .md ou HTML e converta HTML de volta para Markdown."

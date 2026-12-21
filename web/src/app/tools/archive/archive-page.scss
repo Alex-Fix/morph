@@ -1,0 +1,5 @@
+@use '../../shared/tool-page.scss';
+.list .type { color: var(--text-2); min-width: 56px; }
+.list .tag { color: var(--text-2); font-size: 12px; }
+.list li.dim .name { color: var(--text-2); }
+.summary { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
