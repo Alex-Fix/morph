@@ -468,8 +468,11 @@ export class SqlitePage {
       this.resultMessage.set(this.i18n.t('Done in {ms} ms. Rows affected: {n}.', { ms, n: run.changes }));
     }
     if (run.changed) {
+      // Reloading the open table clears the error line, so keep the one this run produced.
+      const kept = this.error();
       await this.refreshSchema();
       if (this.selected()) await this.loadBrowse();
+      if (kept) this.error.set(kept);
     }
   }
 
