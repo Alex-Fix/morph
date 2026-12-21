@@ -60,6 +60,10 @@
    "name": "Wsadowy konwerter obrazów",
    "description": "Konwertuj i zmniejszaj wiele obrazów naraz, a potem pobierz je razem jako jeden plik ZIP."
   },
+  "archive": {
+   "name": "Archiwa",
+   "description": "Otwieraj archiwa ZIP, TAR, TAR.GZ i GZ, zobacz ich zawartość i rozpakuj pliki albo spakuj własne pliki do ZIP lub TAR.GZ. Nic nie jest wysyłane."
+  },
   "markdown": {
    "name": "Edytor Markdown",
    "description": "Pisz w Markdown z podglądem na żywo i paskiem narzędzi, kopiuj lub pobieraj jako .md albo HTML i zamieniaj HTML z powrotem na Markdown."
