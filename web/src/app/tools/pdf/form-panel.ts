@@ -42,7 +42,9 @@ export class FormPanel {
     this.rev();
     const v = this.vals;
     for (const f of this.fillable()) {
-      const p = checkValue(f, v[f.id] ?? f.value);
+      // Only what the person changed is checked: an old value already in the file is left alone and is never rewritten.
+      if (!(f.id in v) || sameValue(v[f.id], f.value)) continue;
+      const p = checkValue(f, v[f.id]);
       if (p) out.set(f.id, p);
     }
     return out;
