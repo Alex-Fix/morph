@@ -5,6 +5,7 @@ import { privacy } from './privacy';
 import { shell } from './shell';
 import { dict as t_common } from './tools/common';
 import { dict as t_archive } from './tools/archive';
+import { dict as t_sqlite } from './tools/sqlite';
 import { dict as t_audio } from './tools/audio';
 import { dict as t_batch } from './tools/batch';
 import { dict as t_color } from './tools/color';
@@ -47,6 +48,7 @@ export const dict: Readonly<Record<string, string>> = {
   ...t_common,
   ...t_audio,
   ...t_archive,
+  ...t_sqlite,
   ...t_batch,
   ...t_color,
   ...t_crypto,

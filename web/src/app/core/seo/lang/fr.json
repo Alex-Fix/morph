@@ -68,6 +68,10 @@
       "name": "Archives",
       "description": "Ouvrez des archives ZIP, TAR, TAR.GZ et GZ, voyez leur contenu et extrayez des fichiers, ou compressez les vôtres en ZIP ou TAR.GZ. Rien n'est envoyé."
     },
+  "sqlite": {
+   "name": "SQLite",
+   "description": "Ouvrez des bases SQLite, parcourez les tables, exécutez du SQL, modifiez des lignes et exportez les données en CSV, JSON ou en nouveau fichier .db. Tout dans le navigateur, rien n’est envoyé."
+  },
   "sheet": {
    "name": "Tableur",
    "description": "Ouvrez des fichiers .xlsx et .ods, choisissez une feuille et enregistrez-la en CSV ou JSON, ou transformez du CSV en fichier .xlsx. Rien n'est envoyé."

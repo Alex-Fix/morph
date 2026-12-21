@@ -68,6 +68,10 @@
    "name": "Archiwa",
    "description": "Otwieraj archiwa ZIP, TAR, TAR.GZ i GZ, zobacz ich zawartość i rozpakuj pliki albo spakuj własne pliki do ZIP lub TAR.GZ. Nic nie jest wysyłane."
   },
+  "sqlite": {
+   "name": "SQLite",
+   "description": "Otwieraj pliki baz SQLite, przeglądaj tabele, uruchamiaj SQL, edytuj wiersze i eksportuj dane jako CSV, JSON lub nowy plik .db. Wszystko w przeglądarce, nic nie jest wysyłane."
+  },
   "sheet": {
    "name": "Arkusz kalkulacyjny",
    "description": "Otwieraj pliki .xlsx i .ods, wybierz arkusz i zapisz go jako CSV lub JSON albo zamień CSV na plik .xlsx. Nic nie jest wysyłane."

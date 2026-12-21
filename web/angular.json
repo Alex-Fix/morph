@@ -43,6 +43,11 @@
                 "output": "pdf-fonts/6.5.438"
               },
               {
+                "glob": "sqlite3.wasm",
+                "input": "node_modules/@sqlite.org/sqlite-wasm/dist",
+                "output": "sqlite/3.55.0-build1"
+              },
+              {
                 "glob": "jq.wasm",
                 "input": "node_modules/jq-wasm/dist/build",
                 "output": "jq/3.0.0-jq-1.8.2"
@@ -99,6 +104,11 @@
                   "glob": "ffmpeg-core.*",
                   "input": "node_modules/@ffmpeg/core/dist/esm",
                   "output": "ffmpeg/0.12.10-0.12.15"
+                },
+                {
+                  "glob": "sqlite3.wasm",
+                  "input": "node_modules/@sqlite.org/sqlite-wasm/dist",
+                  "output": "sqlite/3.55.0-build1"
                 },
                 {
                   "glob": "jq.wasm",

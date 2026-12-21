@@ -1,7 +1,7 @@
 // Offline support checks.
 //   node scripts/offline.mjs           writes dist/offline.json: the heavy files that are not cached on first load, with sizes
 //   node scripts/offline.mjs --verify  reads dist/ngsw.json and fails when a page could not open offline
-// The heavy files are everything the service worker caches lazily: the ffmpeg core, the speech engine's WebAssembly runtime (ort) and the PDF font files and the OCR engine (worker and WebAssembly, /ocr/). The OCR language data is not part of the build (the host serves /ocr-lang/) and the engine keeps each language in the browser after its first use.
+// The heavy files are everything the service worker caches lazily: the ffmpeg core, the speech engine's WebAssembly runtime (ort) and the PDF font files the OCR engine (worker and WebAssembly, /ocr/) and the SQLite engine (WebAssembly, /sqlite/). The OCR language data is not part of the build (the host serves /ocr-lang/) and the engine keeps each language in the browser after its first use.
 // The speech models themselves are not part of the build (nginx serves /models/) and are saved by the page when the visitor asks.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -32,7 +32,9 @@ if (!verify) {
   const ocr = list('ocr');
   if (!ocr.some((f) => f.url.endsWith('worker.min.js')) || !ocr.some((f) => f.url.endsWith('.wasm.js'))) throw new Error('No engine files under dist/ocr: scanned PDFs could not be read offline.');
   if (existsSync(join(dist, 'ocr-lang'))) throw new Error('dist/ocr-lang exists: the language data must be served by the host from /ocr-lang/, not built into the app.');
-  const files = [...ffmpeg, ...ort, ...fonts, ...ocr];
+  const sqlite = list('sqlite');
+  if (!sqlite.some((f) => f.url.endsWith('sqlite3.wasm'))) throw new Error('No engine under dist/sqlite: the SQLite tool would not work offline.');
+  const files = [...ffmpeg, ...ort, ...fonts, ...ocr, ...sqlite];
   const bytes = files.reduce((n, f) => n + f.size, 0);
   writeFileSync(join(dist, 'offline.json'), JSON.stringify({ files, bytes }));
   console.log(`Offline: ${files.length} heavy files, ${(bytes / 1048576).toFixed(1)} MB listed in offline.json`);
@@ -45,6 +47,7 @@ if (!verify) {
   const ortGroup = group('ort-wasm');
   const fontsGroup = group('pdf-fonts');
   const ocrGroup = group('ocr');
+  const sqliteGroup = group('sqlite-wasm');
   const problems = [];
   if (!app || app.installMode !== 'prefetch') problems.push('the "app" asset group must prefetch');
   if (!lazy || lazy.installMode !== 'lazy') problems.push('the "ffmpeg-core" asset group must exist and be lazy');
@@ -53,10 +56,12 @@ if (!verify) {
   if (!ortGroup || ortGroup.installMode !== 'lazy') problems.push('the "ort-wasm" asset group must exist and be lazy');
   if (!fontsGroup || fontsGroup.installMode !== 'lazy') problems.push('the "pdf-fonts" asset group must exist and be lazy');
   if (!ocrGroup || ocrGroup.installMode !== 'lazy') problems.push('the "ocr" asset group must exist and be lazy');
+  if (!sqliteGroup || sqliteGroup.installMode !== 'lazy') problems.push('the "sqlite-wasm" asset group must exist and be lazy');
+  const sqliteUrls = new Set(sqliteGroup?.urls ?? []);
   const ocrUrls = new Set(ocrGroup?.urls ?? []);
   const fontUrls = new Set(fontsGroup?.urls ?? []);
   const ortUrls = new Set(ortGroup?.urls ?? []);
-  const lazyUrls = new Set([...(lazy?.urls ?? []), ...ortUrls, ...fontUrls, ...ocrUrls]);
+  const lazyUrls = new Set([...(lazy?.urls ?? []), ...ortUrls, ...fontUrls, ...ocrUrls, ...sqliteUrls]);
   const jqUrls = new Set(jq?.urls ?? []);
   // Every script, style, wasm and the page shell must be installed up front, or a tool page would fail offline.
   for (const f of walk(dist)) {
@@ -67,6 +72,7 @@ if (!verify) {
     if (/^\/ocr\//.test(u)) { if (!ocrUrls.has(u)) problems.push(`${u} is not in the lazy ocr group`); continue; }
     if (/^\/pdf-fonts\//.test(u)) { if (!fontUrls.has(u)) problems.push(`${u} is not in the lazy pdf-fonts group`); continue; }
     if (/^\/jq\//.test(u)) { if (!jqUrls.has(u)) problems.push(`${u} is not in the lazy jq group`); continue; }
+    if (/^\/sqlite\//.test(u)) { if (!sqliteUrls.has(u)) problems.push(`${u} is not in the lazy sqlite group`); continue; }
     if (/^\/ffmpeg\//.test(u)) { if (!lazyUrls.has(u)) problems.push(`${u} is not in the lazy ffmpeg group`); continue; }
     if (/\.(js|css|wasm)$/.test(u) && !prefetched.has(u)) problems.push(`${u} is not prefetched`);
   }
@@ -74,7 +80,7 @@ if (!verify) {
   if (ngsw.index !== '/index.html') problems.push('the navigation fallback must be /index.html');
   const listed = JSON.parse(readFileSync(join(dist, 'offline.json'), 'utf8')).files.map((f) => f.url);
   for (const u of listed) if (!lazyUrls.has(u)) problems.push(`${u} is listed in offline.json but not cached by the service worker`);
-  for (const g of ['ffmpeg-core', 'jq-wasm', 'ort-wasm', 'pdf-fonts', 'ocr']) for (const u of group(g)?.urls ?? []) if (prefetched.has(u)) problems.push(`${u} is in the lazy group ${g} but also prefetched`);
+  for (const g of ['ffmpeg-core', 'jq-wasm', 'ort-wasm', 'pdf-fonts', 'ocr', 'sqlite-wasm']) for (const u of group(g)?.urls ?? []) if (prefetched.has(u)) problems.push(`${u} is in the lazy group ${g} but also prefetched`);
   if (problems.length) {
     console.error('Offline check failed:\n - ' + problems.join('\n - '));
     process.exit(1);

@@ -68,6 +68,10 @@
       "name": "Arquivos compactados",
       "description": "Abra arquivos ZIP, TAR, TAR.GZ e GZ, veja o conteúdo e extraia arquivos, ou compacte os seus em ZIP ou TAR.GZ. Nada é enviado."
     },
+  "sqlite": {
+   "name": "SQLite",
+   "description": "Abra arquivos de banco de dados SQLite, navegue pelas tabelas, execute SQL, edite linhas e exporte os dados como CSV, JSON ou um novo arquivo .db. Tudo no navegador, nada é enviado."
+  },
   "sheet": {
    "name": "Folha de cálculo",
    "description": "Abra ficheiros .xlsx e .ods, escolha uma folha e guarde-a como CSV ou JSON, ou transforme CSV num ficheiro .xlsx. Nada é enviado."

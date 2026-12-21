@@ -68,6 +68,10 @@
       "name": "Archivi",
       "description": "Apri archivi ZIP, TAR, TAR.GZ e GZ, guarda il contenuto ed estrai i file, oppure comprimi i tuoi in ZIP o TAR.GZ. Non viene caricato nulla."
     },
+  "sqlite": {
+   "name": "SQLite",
+   "description": "Apri file di database SQLite, sfoglia le tabelle, esegui SQL, modifica le righe ed esporta i dati come CSV, JSON o nuovo file .db. Tutto nel browser, nulla viene caricato."
+  },
   "sheet": {
    "name": "Foglio di calcolo",
    "description": "Apri file .xlsx e .ods, scegli un foglio e salvalo come CSV o JSON, oppure trasforma il CSV in un file .xlsx. Non viene caricato nulla."
