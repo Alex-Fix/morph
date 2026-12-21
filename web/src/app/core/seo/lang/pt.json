@@ -64,6 +64,10 @@
       "name": "Arquivos compactados",
       "description": "Abra arquivos ZIP, TAR, TAR.GZ e GZ, veja o conteúdo e extraia arquivos, ou compacte os seus em ZIP ou TAR.GZ. Nada é enviado."
     },
+  "sheet": {
+   "name": "Folha de cálculo",
+   "description": "Abra ficheiros .xlsx e .ods, escolha uma folha e guarde-a como CSV ou JSON, ou transforme CSV num ficheiro .xlsx. Nada é enviado."
+  },
     "markdown": {
       "name": "Editor de Markdown",
       "description": "Escreva em Markdown com visualização ao vivo e barra de ferramentas, copie ou baixe como .md ou HTML e converta HTML de volta para Markdown."

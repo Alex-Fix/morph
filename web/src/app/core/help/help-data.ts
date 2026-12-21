@@ -15,6 +15,7 @@ export const HELP: Readonly<Record<string, ToolHelp>> = {
   svg: { steps: ['Choose an SVG file or paste its code.', 'Pick what to remove and how many decimals to keep.', 'Compare before and after, then copy or save the smaller file.'] },
   batch: { steps: ['Choose or drop many images (up to 200).', 'Pick the format, quality and longest side.', 'Convert them all and download one ZIP.'] },
   archive: { steps: ['Choose or drop a ZIP, TAR, TAR.GZ or GZ file, or switch to Create an archive.', 'See the files inside, or add your own files and pick ZIP or TAR.GZ.', 'Download one file, everything as a ZIP, or the new archive.'] },
+  sheet: { steps: ['Choose or drop an .xlsx, .xlsm or .ods file, or switch to CSV to .xlsx.', 'Pick a sheet and check the first rows in the table.', 'Choose CSV or JSON and its options, convert, then copy or download.'] },
   markdown: { steps: ['Write Markdown on the left and watch the preview.', 'Use the toolbar for headings, lists, links and tables.', 'Copy or download it as .md or HTML. Switch mode to turn HTML into Markdown.'] },
   topdf: { steps: ['Paste text or Markdown, or choose a .md or .txt file.', 'Pick the page size, font and page numbers.', 'Make the PDF and download it.'] },
   imgedit: { steps: ['Choose an image, then pick a tool: crop, rotate, favicon or compare.', 'Adjust it and check the preview.', 'Save the result. Nothing leaves your device.'] },

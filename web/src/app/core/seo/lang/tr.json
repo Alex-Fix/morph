@@ -64,6 +64,10 @@
       "name": "Arşivler",
       "description": "ZIP, TAR, TAR.GZ ve GZ arşivlerini açın, içeriğini görün ve dosyaları çıkarın ya da kendi dosyalarınızı ZIP veya TAR.GZ olarak paketleyin. Hiçbir şey yüklenmez."
     },
+  "sheet": {
+   "name": "Elektronik tablo",
+   "description": ".xlsx ve .ods dosyalarını açın, bir sayfa seçip CSV ya da JSON olarak kaydedin veya CSV'yi .xlsx dosyasına çevirin. Hiçbir şey yüklenmez."
+  },
     "markdown": {
       "name": "Markdown düzenleyici",
       "description": "Canlı önizleme ve araç çubuğuyla Markdown yazın, .md veya HTML olarak kopyalayın ya da indirin, HTML'yi tekrar Markdown'a çevirin."

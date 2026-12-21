@@ -20,6 +20,7 @@ const RULES: readonly Rule[] = [
   { tool: 'photo', exts: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif', 'heic', 'heif'], mime: /^image\// },
   { tool: 'datauri', exts: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'ico', 'avif', 'svg'], mime: /^image\/(png|jpeg|webp|gif|bmp|x-icon|vnd\.microsoft\.icon|avif|svg\+xml)$/ },
   { tool: 'archive', exts: ['zip', 'tar', 'tgz', 'gz'], mime: /^application\/(zip|x-zip-compressed|x-tar|gzip|x-gzip)$/ },
+  { tool: 'sheet', exts: ['xlsx', 'xlsm', 'ods'], mime: /^application\/(vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet|vnd\.ms-excel\.sheet\.macroenabled\.12|vnd\.oasis\.opendocument\.spreadsheet)$/ },
   { tool: 'svg', exts: ['svg'], mime: /^image\/svg\+xml$/ },
   { tool: 'video', exts: ['mp4', 'webm', 'mkv', 'mov', 'avi', 'gif'], mime: /^video\// },
   { tool: 'audio', exts: ['mp3', 'm4a', 'ogg', 'opus', 'flac', 'wav', 'mp4', 'webm', 'mkv', 'mov'], mime: /^(audio|video)\// },
