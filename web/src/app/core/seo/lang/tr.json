@@ -60,10 +60,18 @@
       "name": "Toplu görsel dönüştürücü",
       "description": "Birçok görseli bir seferde dönüştürüp sıkıştırın, ardından hepsini tek bir ZIP dosyası olarak indirin."
     },
+    "subtitles": {
+     "name": "Altyazılar",
+     "description": "Altyazıları SRT, WebVTT ve ASS arasında dönüştürün, zamanlamayı düzeltin (kaydırma, kare hızı, iki noktalı eşitleme), metin kodlamasını değiştirin ve satırları düzenleyin. Hiçbir şey yüklenmez."
+    },
     "archive": {
       "name": "Arşivler",
       "description": "ZIP, TAR, TAR.GZ ve GZ arşivlerini açın, içeriğini görün ve dosyaları çıkarın ya da kendi dosyalarınızı ZIP veya TAR.GZ olarak paketleyin. Hiçbir şey yüklenmez."
     },
+  "sheet": {
+   "name": "Elektronik tablo",
+   "description": ".xlsx ve .ods dosyalarını açın, bir sayfa seçip CSV ya da JSON olarak kaydedin veya CSV'yi .xlsx dosyasına çevirin. Hiçbir şey yüklenmez."
+  },
     "markdown": {
       "name": "Markdown düzenleyici",
       "description": "Canlı önizleme ve araç çubuğuyla Markdown yazın, .md veya HTML olarak kopyalayın ya da indirin, HTML'yi tekrar Markdown'a çevirin."
@@ -94,7 +102,7 @@
     },
     "crypto": {
       "name": "Kriptografi yardımcıları",
-      "description": "Bir indirmeyi sağlama toplamıyla doğrulayın, metni parolayla şifreleyin, sertifikayı veya açık anahtarı okuyun."
+      "description": "Bir indirmeyi sağlama toplamıyla doğrulayın, metni parolayla şifreleyin, sertifikayı veya açık anahtarı okuyun. Ayrıca tek kullanımlık 2FA kodları (TOTP) üretir."
     },
     "hash": {
       "name": "Hash, Base64 ve JWT",

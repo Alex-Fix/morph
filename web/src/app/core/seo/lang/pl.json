@@ -60,9 +60,17 @@
    "name": "Wsadowy konwerter obrazów",
    "description": "Konwertuj i zmniejszaj wiele obrazów naraz, a potem pobierz je razem jako jeden plik ZIP."
   },
+  "subtitles": {
+   "name": "Napisy",
+   "description": "Konwertuj napisy między SRT, WebVTT i ASS, popraw czas (przesunięcie, liczba klatek, synchronizacja dwupunktowa), zmień kodowanie tekstu i edytuj linie. Nic nie jest wysyłane."
+    },
   "archive": {
    "name": "Archiwa",
    "description": "Otwieraj archiwa ZIP, TAR, TAR.GZ i GZ, zobacz ich zawartość i rozpakuj pliki albo spakuj własne pliki do ZIP lub TAR.GZ. Nic nie jest wysyłane."
+  },
+  "sheet": {
+   "name": "Arkusz kalkulacyjny",
+   "description": "Otwieraj pliki .xlsx i .ods, wybierz arkusz i zapisz go jako CSV lub JSON albo zamień CSV na plik .xlsx. Nic nie jest wysyłane."
   },
   "markdown": {
    "name": "Edytor Markdown",
@@ -94,7 +102,7 @@
   },
   "crypto": {
    "name": "Narzędzia kryptograficzne",
-   "description": "Sprawdź pobrany plik z sumą kontrolną, zaszyfruj tekst hasłem i odczytaj certyfikat lub klucz publiczny."
+   "description": "Sprawdź pobrany plik z sumą kontrolną, zaszyfruj tekst hasłem i odczytaj certyfikat lub klucz publiczny. Generuje też jednorazowe kody 2FA (TOTP)."
   },
   "hash": {
    "name": "Hash, Base64 i JWT",

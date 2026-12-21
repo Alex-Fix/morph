@@ -45,7 +45,7 @@ export const dict: Dict = {
   'Pick MP4, WebM or GIF and a size.': 'Виберіть MP4, WebM або GIF і розмір.',
   'Convert it, watch the preview and download it. Large files take a while.': 'Перетворіть, перегляньте результат і завантажте його. Великі файли обробляються довго.',
   'Choose an audio or video file.': 'Виберіть аудіо- або відеофайл.',
-  'Pick a tool: checksum, encrypt text or read a certificate.': 'Виберіть інструмент: контрольна сума, шифрування тексту або читання сертифіката.',
+  'Pick a tool: checksum, encrypt text, read a certificate or make 2FA codes.': 'Виберіть інструмент: контрольна сума, шифрування тексту, читання сертифіката або коди 2FA.',
   'Choose a file, or paste text, a checksum or a certificate.': 'Виберіть файл або вставте текст, контрольну суму чи сертифікат.',
   'The result appears at once. Nothing is uploaded.': 'Результат з’являється одразу. Нічого не завантажується на сервер.',
   'Pick Hash, Base64 or JWT.': 'Виберіть Хеш, Base64 або JWT.',

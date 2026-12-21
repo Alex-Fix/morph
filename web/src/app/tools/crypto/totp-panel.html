@@ -1,0 +1,68 @@
+<section [attr.aria-label]="i18n.t('Secret')">
+  <div class="pane-head"><span>{{ i18n.t('Secret key or otpauth:// link') }}</span>
+    <span class="controls">
+      <button type="button" class="btn" (click)="generate()">{{ i18n.t('Generate a new secret') }}</button>
+      <button type="button" class="btn" [disabled]="!secret()" (click)="clear()">{{ i18n.t('Clear') }}</button>
+    </span></div>
+  <div class="secret-row">
+    <input [attr.type]="show() ? 'text' : 'password'" name="totp-secret" [attr.aria-label]="i18n.t('Secret key or otpauth:// link')" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" [attr.placeholder]="i18n.t('Base32 secret, e.g. JBSW Y3DP EHPK 3PXP')" [ngModel]="secret()" (ngModelChange)="setSecret($event)" [ngModelOptions]="{ standalone: true }" />
+    <button type="button" class="btn" [attr.aria-pressed]="show()" (click)="show.set(!show())">{{ show() ? i18n.t('Hide') : i18n.t('Show') }}</button>
+  </div>
+  @if (key().error; as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
+</section>
+
+<section [attr.aria-label]="i18n.t('Options')">
+  <div class="controls opts">
+    <label class="field">{{ i18n.t('Algorithm') }}
+      <select [ngModel]="algorithm()" (ngModelChange)="algorithm.set($event)" [ngModelOptions]="{ standalone: true }">
+        @for (a of algorithms; track a) { <option [value]="a">{{ a }}</option> }
+      </select></label>
+    <label class="field">{{ i18n.t('Digits') }}
+      <select [ngModel]="digits()" (ngModelChange)="digits.set(+$event)" [ngModelOptions]="{ standalone: true }">
+        @for (d of digitChoices; track d) { <option [ngValue]="d">{{ d }}</option> }
+      </select></label>
+    <label class="field">{{ i18n.t('Period (seconds)') }}
+      <input type="number" inputmode="numeric" [min]="minPeriod" [max]="maxPeriod" step="1" [ngModel]="period()" (ngModelChange)="setPeriod($event)" [ngModelOptions]="{ standalone: true }" /></label>
+    <label class="field">{{ i18n.t('Time offset (seconds)') }}
+      <input type="number" inputmode="numeric" [min]="-maxOffset" [max]="maxOffset" step="1" [ngModel]="offset()" (ngModelChange)="setOffset($event)" [ngModelOptions]="{ standalone: true }" /></label>
+  </div>
+  @if (optionError(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
+</section>
+
+<span class="sr-only" role="status" aria-live="polite">{{ copied() ? i18n.t('Copied') : '' }}</span>
+@if (copyFailed()) { <p class="err" role="alert">{{ i18n.t('Could not copy. Select the text and copy it by hand.') }}</p> }
+
+<section [attr.aria-label]="i18n.t('Result')">
+  @if (ready()) {
+    <div class="code-card">
+      <svg class="ring" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="28" class="track" />
+        <circle cx="32" cy="32" r="28" class="bar" [class.urgent]="urgent()" [attr.stroke-dasharray]="ring" [attr.stroke-dashoffset]="dash()" transform="rotate(-90 32 32)" />
+      </svg>
+      <div class="code-main">
+        @if (label()) { <span class="who">{{ label() }}</span> }
+        <span class="code num" role="group" [attr.aria-label]="i18n.t('Current code')">{{ shown(current()) }}</span>
+        <span class="left num">{{ i18n.t('New code in {n} s', { n: secondsLeft() }) }}</span>
+      </div>
+      <button type="button" class="btn primary" [disabled]="!current()" (click)="copy('code')">{{ copied() === 'code' ? i18n.t('Copied') : i18n.t('Copy code') }}</button>
+    </div>
+    <div class="row"><span class="key">{{ i18n.t('Next code') }}</span><span class="value num">{{ shown(next()) }}</span></div>
+  } @else if (!key().error && !optionError()) {
+    <p class="hint">{{ i18n.t('Paste a secret or an otpauth:// link, or generate a new secret, to see the current code.') }}</p>
+  }
+</section>
+
+@if (link()) {
+  <section [attr.aria-label]="i18n.t('Link for an authenticator app')">
+    <div class="pane-head"><span>{{ i18n.t('Link for an authenticator app') }}</span>
+      <button type="button" class="btn" (click)="copy('link')">{{ copied() === 'link' ? i18n.t('Copied') : i18n.t('Copy link') }}</button></div>
+    <label class="field">{{ i18n.t('Issuer (optional)') }}
+      <input type="text" autocomplete="off" spellcheck="false" [ngModel]="issuer()" (ngModelChange)="issuer.set($event)" [ngModelOptions]="{ standalone: true }" /></label>
+    <label class="field">{{ i18n.t('Account name') }}
+      <input type="text" autocomplete="off" spellcheck="false" [ngModel]="account()" (ngModelChange)="account.set($event)" [ngModelOptions]="{ standalone: true }" /></label>
+    <pre class="wrap">{{ linkShown() }}</pre>
+    @if (!show()) { <p class="hint">{{ i18n.t('The secret in this link is hidden. Choose Show to see it. Copy link still copies the whole link.') }}</p> }
+  </section>
+}
+
+<p class="hint">{{ i18n.t('Everything happens on this device: the secret is never sent, saved or put in the address, and it is wiped when you press Clear or leave this tab. Anyone who has the secret can make your codes, so keep the secrets of real accounts in an authenticator app, not on a web page. Use this for testing and for checking clock drift.') }}</p>

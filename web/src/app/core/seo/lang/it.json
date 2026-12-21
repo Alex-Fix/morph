@@ -60,10 +60,18 @@
       "name": "Convertitore di immagini in blocco",
       "description": "Converti e comprimi molte immagini in una volta, poi scaricale tutte insieme in un unico file ZIP."
     },
+    "subtitles": {
+     "name": "Sottotitoli",
+     "description": "Converti i sottotitoli tra SRT, WebVTT e ASS, correggi i tempi (spostamento, frame rate, sincronizzazione a due punti), cambia la codifica del testo e modifica le righe. Non viene caricato nulla."
+    },
     "archive": {
       "name": "Archivi",
       "description": "Apri archivi ZIP, TAR, TAR.GZ e GZ, guarda il contenuto ed estrai i file, oppure comprimi i tuoi in ZIP o TAR.GZ. Non viene caricato nulla."
     },
+  "sheet": {
+   "name": "Foglio di calcolo",
+   "description": "Apri file .xlsx e .ods, scegli un foglio e salvalo come CSV o JSON, oppure trasforma il CSV in un file .xlsx. Non viene caricato nulla."
+  },
     "markdown": {
       "name": "Editor Markdown",
       "description": "Scrivi in Markdown con anteprima dal vivo e barra degli strumenti, copia o scarica come .md o HTML e riconverti l'HTML in Markdown."
@@ -94,7 +102,7 @@
     },
     "crypto": {
       "name": "Strumenti crittografici",
-      "description": "Verifica un download con il checksum, cifra un testo con una password e leggi un certificato o una chiave pubblica."
+      "description": "Verifica un download con il checksum, cifra un testo con una password e leggi un certificato o una chiave pubblica. Genera anche codici monouso 2FA (TOTP)."
     },
     "hash": {
       "name": "Hash, Base64 e JWT",

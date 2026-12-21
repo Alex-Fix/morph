@@ -45,7 +45,7 @@ export const dict: Dict = {
   'Pick MP4, WebM or GIF and a size.': 'Choisissez MP4, WebM ou GIF et une taille.',
   'Convert it, watch the preview and download it. Large files take a while.': 'Convertissez, regardez l’aperçu et téléchargez. Les gros fichiers prennent du temps.',
   'Choose an audio or video file.': 'Choisissez un fichier audio ou vidéo.',
-  'Pick a tool: checksum, encrypt text or read a certificate.': 'Choisissez un outil : somme de contrôle, chiffrer du texte ou lire un certificat.',
+  'Pick a tool: checksum, encrypt text, read a certificate or make 2FA codes.': 'Choisissez un outil : somme de contrôle, chiffrer du texte, lire un certificat ou créer des codes 2FA.',
   'Choose a file, or paste text, a checksum or a certificate.': 'Choisissez un fichier, ou collez du texte, une somme de contrôle ou un certificat.',
   'The result appears at once. Nothing is uploaded.': 'Le résultat apparaît aussitôt. Rien n’est envoyé.',
   'Pick Hash, Base64 or JWT.': 'Choisissez Hash, Base64 ou JWT.',

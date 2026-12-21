@@ -55,7 +55,7 @@ export const ALIASES: Record<string, string> = {
   yaml: 'yml convert config kubernetes',
   data: 'toml xml csv json yaml convert transform',
   color: 'hex rgb hsl oklch contrast wcag accessibility palette',
-  crypto: 'certificate csr x509 pem checksum encrypt password aes public key ssl tls',
+  crypto: 'certificate csr x509 pem checksum encrypt password aes public key ssl tls totp 2fa otp authenticator one-time code mfa hotp otpauth',
   csv: 'excel spreadsheet table sort',
   pdf: 'fill form form acroform fill pdf form flatten merge split pages combine extract pdf to text pdf to image pdf to png pdf to jpg extract text ocr convert images',
   svg: 'vector optimize compress icon',
@@ -64,6 +64,8 @@ export const ALIASES: Record<string, string> = {
   topdf: 'print markdown text document',
   docs: 'word docx html convert',
   batch: 'zip many bulk images',
+  sheet: 'excel xlsx ods xls openoffice libreoffice calc workbook worksheet csv json convert table',
+  subtitles: 'srt vtt ass ssa captions subs subtitle convert sync shift timing webvtt',
   archive: 'zip tar gz tgz gzip unzip extract compress decompress pack unpack',
 };
 
