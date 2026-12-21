@@ -60,6 +60,10 @@
       "name": "Convertitore di immagini in blocco",
       "description": "Converti e comprimi molte immagini in una volta, poi scaricale tutte insieme in un unico file ZIP."
     },
+    "subtitles": {
+     "name": "Sottotitoli",
+     "description": "Converti i sottotitoli tra SRT, WebVTT e ASS, correggi i tempi (spostamento, frame rate, sincronizzazione a due punti), cambia la codifica del testo e modifica le righe. Non viene caricato nulla."
+    },
     "archive": {
       "name": "Archivi",
       "description": "Apri archivi ZIP, TAR, TAR.GZ e GZ, guarda il contenuto ed estrai i file, oppure comprimi i tuoi in ZIP o TAR.GZ. Non viene caricato nulla."

@@ -60,6 +60,10 @@
       "name": "Convertisseur d’images par lot",
       "description": "Convertissez et compressez de nombreuses images à la fois, puis téléchargez-les ensemble dans un seul fichier ZIP."
     },
+    "subtitles": {
+     "name": "Sous-titres",
+     "description": "Convertissez des sous-titres entre SRT, WebVTT et ASS, corrigez le minutage (décalage, cadence d’images, synchronisation en deux points), changez l’encodage du texte et modifiez les lignes. Rien n’est envoyé."
+    },
     "archive": {
       "name": "Archives",
       "description": "Ouvrez des archives ZIP, TAR, TAR.GZ et GZ, voyez leur contenu et extrayez des fichiers, ou compressez les vôtres en ZIP ou TAR.GZ. Rien n'est envoyé."

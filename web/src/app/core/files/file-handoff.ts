@@ -19,6 +19,7 @@ const RULES: readonly Rule[] = [
   { tool: 'image', exts: ['png', 'jpg', 'jpeg', 'webp'], mime: /^image\/(png|jpeg|webp)$/ },
   { tool: 'photo', exts: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif', 'heic', 'heif'], mime: /^image\// },
   { tool: 'datauri', exts: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'ico', 'avif', 'svg'], mime: /^image\/(png|jpeg|webp|gif|bmp|x-icon|vnd\.microsoft\.icon|avif|svg\+xml)$/ },
+  { tool: 'subtitles', exts: ['srt', 'vtt', 'ass', 'ssa'], mime: /^text\/vtt$/ },
   { tool: 'archive', exts: ['zip', 'tar', 'tgz', 'gz'], mime: /^application\/(zip|x-zip-compressed|x-tar|gzip|x-gzip)$/ },
   { tool: 'svg', exts: ['svg'], mime: /^image\/svg\+xml$/ },
   { tool: 'video', exts: ['mp4', 'webm', 'mkv', 'mov', 'avi', 'gif'], mime: /^video\// },

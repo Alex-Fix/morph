@@ -32,6 +32,7 @@ export const routes: Routes = [
   { path: 'format', loadComponent: () => import('./tools/format/format-page').then((m) => m.FormatPage) },
   { path: 'crypto', loadComponent: () => import('./tools/crypto/crypto-page').then((m) => m.CryptoPage) },
   { path: 'batch', loadComponent: () => import('./tools/batch/batch-page').then((m) => m.BatchPage) },
+  { path: 'subtitles', loadComponent: () => import('./tools/subtitles/subtitles-page').then((m) => m.SubtitlesPage) },
   { path: 'archive', loadComponent: () => import('./tools/archive/archive-page').then((m) => m.ArchivePage) },
   { path: 'topdf', loadComponent: () => import('./tools/topdf/topdf-page').then((m) => m.ToPdfPage) },
   { path: 'privacy', loadComponent: () => import('./pages/privacy/privacy-page').then((m) => m.PrivacyPage) },

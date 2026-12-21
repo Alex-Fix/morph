@@ -60,6 +60,10 @@
    "name": "Wsadowy konwerter obrazów",
    "description": "Konwertuj i zmniejszaj wiele obrazów naraz, a potem pobierz je razem jako jeden plik ZIP."
   },
+  "subtitles": {
+   "name": "Napisy",
+   "description": "Konwertuj napisy między SRT, WebVTT i ASS, popraw czas (przesunięcie, liczba klatek, synchronizacja dwupunktowa), zmień kodowanie tekstu i edytuj linie. Nic nie jest wysyłane."
+    },
   "archive": {
    "name": "Archiwa",
    "description": "Otwieraj archiwa ZIP, TAR, TAR.GZ i GZ, zobacz ich zawartość i rozpakuj pliki albo spakuj własne pliki do ZIP lub TAR.GZ. Nic nie jest wysyłane."
