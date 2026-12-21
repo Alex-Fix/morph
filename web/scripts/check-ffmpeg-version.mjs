@@ -19,6 +19,12 @@ const sqliteVersion = version('@sqlite.org/sqlite-wasm');
 if (!angularJson.includes(`"output": "sqlite/${sqliteVersion}"`)) errors.push(`angular.json: missing "output": "sqlite/${sqliteVersion}"`);
 if (!readFileSync('src/app/tools/sqlite/sqlite-assets.ts', 'utf8').includes(`SQLITE_VERSION = '${sqliteVersion}'`)) errors.push(`sqlite-assets.ts: SQLITE_VERSION must be '${sqliteVersion}'`);
 
+const pyodideVersion = version('pyodide');
+if (!angularJson.includes(`"output": "pyodide/${pyodideVersion}"`)) errors.push(`angular.json: missing "output": "pyodide/${pyodideVersion}"`);
+if (!readFileSync('src/app/tools/python/python-assets.ts', 'utf8').includes(`PYODIDE_VERSION = '${pyodideVersion}'`)) errors.push(`python-assets.ts: PYODIDE_VERSION must be '${pyodideVersion}'`);
+if (!readFileSync('src/pyodide/NOTICE.txt', 'utf8').includes(`Pyodide ${pyodideVersion}`)) errors.push(`src/pyodide/NOTICE.txt: must name Pyodide ${pyodideVersion}`);
+if (JSON.parse(readFileSync('package.json', 'utf8')).dependencies.pyodide !== pyodideVersion) errors.push('package.json: pyodide must be pinned to an exact version');
+
 const pdfjsVersion = version('pdfjs-dist');
 if (!angularJson.includes(`"output": "pdf-fonts/${pdfjsVersion}"`)) errors.push(`angular.json: missing "output": "pdf-fonts/${pdfjsVersion}"`);
 if (!readFileSync('src/app/tools/pdf/pdf-assets.ts', 'utf8').includes(`PDFJS_VERSION = '${pdfjsVersion}'`)) errors.push(`pdf-assets.ts: PDFJS_VERSION must be '${pdfjsVersion}'`);

@@ -37,6 +37,7 @@
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "6.5.438",
     "prettier": "^3.10.2",
+    "pyodide": "314.0.8",
     "qrcode-generator": "^2.0.4",
     "rxjs": "~7.8.0",
     "smol-toml": "^1.9.1",

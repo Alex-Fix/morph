@@ -72,6 +72,10 @@
    "name": "SQLite",
    "description": "Ouvrez des bases SQLite, parcourez les tables, exécutez du SQL, modifiez des lignes et exportez les données en CSV, JSON ou en nouveau fichier .db. Tout dans le navigateur, rien n’est envoyé."
   },
+  "python": {
+   "name": "Bac à sable Python",
+   "description": "Exécutez du code Python dans le navigateur, avec limite de temps et bouton d’arrêt, sans accès au réseau. Fonctionne avec Pyodide sur votre appareil ; rien n’est envoyé ni enregistré."
+  },
   "bgremove": {
    "name": "Suppression d’arrière-plan",
    "description": "Supprimez l’arrière-plan d’une photo avec un petit modèle d’IA qui tourne dans le navigateur. Enregistrez un PNG transparent ou remplissez avec une couleur ou un fond flouté. Rien n’est envoyé."

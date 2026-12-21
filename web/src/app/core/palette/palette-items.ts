@@ -68,6 +68,7 @@ export const ALIASES: Record<string, string> = {
   subtitles: 'srt vtt ass ssa captions subs subtitle convert sync shift timing webvtt',
   bgremove: 'remove background cutout cut out transparent bg remover background eraser png transparent photo subject isolate',
   sqlite: 'sqlite3 db database sql editor query tables rows schema db3 browse csv import export',
+  python: 'py pyodide run python snippet script code interpreter repl sandbox playground cpython wasm',
   archive: 'zip tar gz tgz gzip unzip extract compress decompress pack unpack',
 };
 

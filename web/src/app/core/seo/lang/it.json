@@ -72,6 +72,10 @@
    "name": "SQLite",
    "description": "Apri file di database SQLite, sfoglia le tabelle, esegui SQL, modifica le righe ed esporta i dati come CSV, JSON o nuovo file .db. Tutto nel browser, nulla viene caricato."
   },
+  "python": {
+   "name": "Sandbox Python",
+   "description": "Esegui codice Python nel browser, con limite di tempo e pulsante di arresto, senza accesso alla rete. Funziona con Pyodide sul tuo dispositivo; nulla viene caricato o salvato."
+  },
   "bgremove": {
    "name": "Rimozione sfondo",
    "description": "Rimuovi lo sfondo da una foto con un piccolo modello di IA che gira nel browser. Salva un PNG trasparente o riempi con un colore o uno sfondo sfocato. Non viene caricato nulla."

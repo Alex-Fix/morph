@@ -54,4 +54,5 @@ export const privacy: Dict = {
   'The Background remover’s model (4.4 MB), when you use that tool. It comes from this site, is stored in this browser only, and can be removed on the [offline use] page. Your pictures are never uploaded.': 'Arka plan kaldırıcı aracının modeli (4,4 MB), bu aracı kullanırsanız. Bu siteden gelir, yalnızca bu tarayıcıda saklanır ve [çevrimdışı kullanım] sayfasında kaldırılabilir. Görselleriniz asla yüklenmez.',
   'Shortcut choice': 'Kısayol seçimi',
   'If you change a keyboard shortcut, the new key is kept in this browser only (key morph.shortcuts). It is never sent to us.': 'Bir klavye kısayolunu değiştirirseniz yeni tuş yalnızca bu tarayıcıda saklanır (anahtar morph.shortcuts). Bize asla gönderilmez.',
+  'Nothing you write in the Python sandbox is saved. The code, the input and the output stay in that tab and are gone when you close it or leave the page.': 'Python korumalı alanına yazdığınız hiçbir şey kaydedilmez. Kod, girdi ve çıktı o sekmede kalır; sekmeyi kapattığınızda veya sayfadan ayrıldığınızda silinir.',
 };

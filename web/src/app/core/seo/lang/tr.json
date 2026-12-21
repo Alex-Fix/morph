@@ -72,6 +72,10 @@
    "name": "SQLite",
    "description": "SQLite veritabanı dosyalarını açın, tablolara göz atın, SQL çalıştırın, satırları düzenleyin ve verileri CSV, JSON veya yeni bir .db dosyası olarak dışa aktarın. Hepsi tarayıcıda, hiçbir şey yüklenmez."
   },
+  "python": {
+   "name": "Python sandbox",
+   "description": "Python kodunu tarayıcıda çalıştırın; süre sınırı ve durdur düğmesi var, ağ erişimi yok. Cihazınızda Pyodide ile çalışır; hiçbir şey yüklenmez veya kaydedilmez."
+  },
   "bgremove": {
    "name": "Arka plan kaldırıcı",
    "description": "Bir fotoğrafın arka planını tarayıcıda çalışan küçük bir yapay zekâ modeliyle kaldırın. Saydam PNG kaydedin ya da bir renk veya bulanık arka plan ekleyin. Hiçbir şey yüklenmez."
