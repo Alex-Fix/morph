@@ -64,6 +64,10 @@
      "name": "Altyazılar",
      "description": "Altyazıları SRT, WebVTT ve ASS arasında dönüştürün, zamanlamayı düzeltin (kaydırma, kare hızı, iki noktalı eşitleme), metin kodlamasını değiştirin ve satırları düzenleyin. Hiçbir şey yüklenmez."
     },
+    "archive": {
+      "name": "Arşivler",
+      "description": "ZIP, TAR, TAR.GZ ve GZ arşivlerini açın, içeriğini görün ve dosyaları çıkarın ya da kendi dosyalarınızı ZIP veya TAR.GZ olarak paketleyin. Hiçbir şey yüklenmez."
+    },
     "markdown": {
       "name": "Markdown düzenleyici",
       "description": "Canlı önizleme ve araç çubuğuyla Markdown yazın, .md veya HTML olarak kopyalayın ya da indirin, HTML'yi tekrar Markdown'a çevirin."

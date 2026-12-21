@@ -64,6 +64,10 @@
      "name": "Sous-titres",
      "description": "Convertissez des sous-titres entre SRT, WebVTT et ASS, corrigez le minutage (décalage, cadence d’images, synchronisation en deux points), changez l’encodage du texte et modifiez les lignes. Rien n’est envoyé."
     },
+    "archive": {
+      "name": "Archives",
+      "description": "Ouvrez des archives ZIP, TAR, TAR.GZ et GZ, voyez leur contenu et extrayez des fichiers, ou compressez les vôtres en ZIP ou TAR.GZ. Rien n'est envoyé."
+    },
     "markdown": {
       "name": "Éditeur Markdown",
       "description": "Écrivez en Markdown avec aperçu en direct et barre d’outils, copiez ou téléchargez en .md ou HTML, et reconvertissez du HTML en Markdown."
