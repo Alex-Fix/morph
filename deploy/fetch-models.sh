@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Downloads the speech-to-text models (Whisper, ONNX, 8-bit) from Hugging Face to OUR server's folder, once, at deploy time.
+# Downloads the speech-to-text models (Whisper, ONNX, 8-bit) and the background-removal model (U-2-Netp, ONNX) from Hugging Face to OUR server's folder, once, at deploy time.
 # The browser never talks to Hugging Face: nginx serves these files from /models/ (the host that serves the site must expose the folder at /models/).
 #
 #   deploy/fetch-models.sh [target-dir]       default target: ~/morph-live/models
@@ -9,9 +9,9 @@
 # downloads go to a temporary folder next to it (removed on exit, so nothing half-written can be served) and are moved in
 # only after the checksum matches.
 #
-# The folder names carry the first 7 characters of the pinned Hugging Face revision (whisper-tiny-5332fcc). nginx caches
+# The folder names carry the first 7 characters of the pinned Hugging Face revision (whisper-tiny-5332fcc, u2netp-7112208). nginx caches
 # /models/ as immutable, so changing a revision means a new folder name here, in models.sha256 and in
-# web/src/app/core/speech/speech-models.ts (a spec checks that the last two agree).
+# web/src/app/core/speech/speech-models.ts or web/src/app/tools/bgremove/bg-model.ts (specs check that models.sha256 and those files agree).
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -19,8 +19,8 @@ target="${1:-$HOME/morph-live/models}"
 list="$here/models.sha256"
 
 # Folder name under /models/  ->  Hugging Face repository and the exact commit that the checksums were taken from.
-declare -A repo=( [whisper-tiny-5332fcc]=Xenova/whisper-tiny [whisper-base-64da572]=Xenova/whisper-base )
-declare -A rev=(  [whisper-tiny-5332fcc]=5332fcc35e32a33b86612b9a57a89be7906102b1 [whisper-base-64da572]=64da57285918e20ea79ea5c88eed7197933abaa8 )
+declare -A repo=( [whisper-tiny-5332fcc]=Xenova/whisper-tiny [whisper-base-64da572]=Xenova/whisper-base [u2netp-7112208]=BritishWerewolf/U-2-Netp )
+declare -A rev=(  [whisper-tiny-5332fcc]=5332fcc35e32a33b86612b9a57a89be7906102b1 [whisper-base-64da572]=64da57285918e20ea79ea5c88eed7197933abaa8 [u2netp-7112208]=7112208dbac3a3642496c8d54e2f0f9bb3dc1dc8 )
 
 [[ -f "$list" ]] || { echo "Missing $list" >&2; exit 1; }
 command -v curl >/dev/null || { echo "curl is required" >&2; exit 1; }
@@ -61,7 +61,7 @@ while read -r sum rel || [[ -n "${sum:-}" ]]; do
 done < "$list"
 
 echo
-for d in "$target"/whisper-*/; do
+for d in "$target"/whisper-*/ "$target"/u2netp-*/; do
   [[ -d "$d" ]] && printf '%8s  %s\n' "$(du -sh "$d" | cut -f1)" "$d"
 done
 echo "All files verified ($((total / 1048576)) MB in total) in $target"

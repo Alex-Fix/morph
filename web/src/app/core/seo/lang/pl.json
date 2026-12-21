@@ -72,6 +72,10 @@
    "name": "SQLite",
    "description": "Otwieraj pliki baz SQLite, przeglądaj tabele, uruchamiaj SQL, edytuj wiersze i eksportuj dane jako CSV, JSON lub nowy plik .db. Wszystko w przeglądarce, nic nie jest wysyłane."
   },
+  "bgremove": {
+   "name": "Usuwanie tła",
+   "description": "Usuń tło ze zdjęcia małym modelem AI działającym w przeglądarce. Zapisz przezroczysty PNG albo wstaw kolor lub rozmyte tło. Nic nie jest wysyłane."
+  },
   "sheet": {
    "name": "Arkusz kalkulacyjny",
    "description": "Otwieraj pliki .xlsx i .ods, wybierz arkusz i zapisz go jako CSV lub JSON albo zamień CSV na plik .xlsx. Nic nie jest wysyłane."

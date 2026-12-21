@@ -51,6 +51,7 @@ export const privacy: Dict = {
   'Loaded {n} setting. Reloading…': '{n} ayar yüklendi. Yeniden yükleniyor…',
   'Loaded {n} settings. Reloading…': '{n} ayar yüklendi. Yeniden yükleniyor…',
   'Speech models, if you download one. They come from this site, are stored in this browser only, and can be removed on the [offline use] page. Your sound is never uploaded.': 'İndirirseniz konuşma modelleri. Bu siteden gelir, yalnızca bu tarayıcıda saklanır ve [çevrimdışı kullanım] sayfasından kaldırılabilir. Sesiniz asla yüklenmez.',
+  'The Background remover’s model (4.4 MB), when you use that tool. It comes from this site, is stored in this browser only, and can be removed on the [offline use] page. Your pictures are never uploaded.': 'Arka plan kaldırıcı aracının modeli (4,4 MB), bu aracı kullanırsanız. Bu siteden gelir, yalnızca bu tarayıcıda saklanır ve [çevrimdışı kullanım] sayfasında kaldırılabilir. Görselleriniz asla yüklenmez.',
   'Shortcut choice': 'Kısayol seçimi',
   'If you change a keyboard shortcut, the new key is kept in this browser only (key morph.shortcuts). It is never sent to us.': 'Bir klavye kısayolunu değiştirirseniz yeni tuş yalnızca bu tarayıcıda saklanır (anahtar morph.shortcuts). Bize asla gönderilmez.',
 };

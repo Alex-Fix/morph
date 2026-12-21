@@ -72,6 +72,10 @@
    "name": "SQLite",
    "description": "Apri file di database SQLite, sfoglia le tabelle, esegui SQL, modifica le righe ed esporta i dati come CSV, JSON o nuovo file .db. Tutto nel browser, nulla viene caricato."
   },
+  "bgremove": {
+   "name": "Rimozione sfondo",
+   "description": "Rimuovi lo sfondo da una foto con un piccolo modello di IA che gira nel browser. Salva un PNG trasparente o riempi con un colore o uno sfondo sfocato. Non viene caricato nulla."
+  },
   "sheet": {
    "name": "Foglio di calcolo",
    "description": "Apri file .xlsx e .ods, scegli un foglio e salvalo come CSV o JSON, oppure trasforma il CSV in un file .xlsx. Non viene caricato nulla."

@@ -26,6 +26,7 @@ if (!readFileSync('src/app/tools/pdf/pdf-assets.ts', 'utf8').includes(`PDFJS_VER
 const ortVersion = version('onnxruntime-web');
 if (!angularJson.includes(`"output": "ort/${ortVersion}"`)) errors.push(`angular.json: missing "output": "ort/${ortVersion}"`);
 if (!readFileSync('src/app/tools/audio/stt-assets.ts', 'utf8').includes(`ORT_VERSION = '${ortVersion}'`)) errors.push(`stt-assets.ts: ORT_VERSION must be '${ortVersion}'`);
+if (!readFileSync('src/app/tools/bgremove/bg-assets.ts', 'utf8').includes(`ORT_VERSION = '${ortVersion}'`)) errors.push(`bg-assets.ts: ORT_VERSION must be '${ortVersion}'`);
 if (!angularJson.includes('"models/**"')) errors.push('angular.json: the public assets must ignore models/** (the speech models are served by nginx, not built into the app)');
 
 const ocrVersion = version('tesseract.js');

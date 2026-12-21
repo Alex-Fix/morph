@@ -41,8 +41,12 @@ describe('dictionary files', () => {
   });
 
   it('contain every text the pages pass to i18n.t / i18n.rich as a literal', () => {
-    const have = new Set<string>();
-    for (const f of files('pl')) for (const k of entries(f).keys()) have.add(k);
+    const sets = new Map<string, Set<string>>();
+    for (const code of CODES) {
+      const have = new Set<string>();
+      for (const f of files(code)) for (const k of entries(f).keys()) have.add(k);
+      sets.set(code, have);
+    }
     const missing: string[] = [];
     const walk = (dir: string) => {
       for (const e of fs.readdirSync(dir) as string[]) {
@@ -50,7 +54,7 @@ describe('dictionary files', () => {
         if (/\.(html|ts)$/.test(e) && !e.endsWith('.spec.ts')) {
           for (const m of read(p).matchAll(/i18n\.(?:t|rich)\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g)) {
             const k = (m[1] ?? m[2]).replace(/\\(['"\\])/g, '$1');
-            if (!have.has(k)) missing.push(`${p}: ${k}`);
+            for (const [code, have] of sets) if (!have.has(k)) missing.push(`${code} ${p}: ${k}`);
           }
         } else if (!e.includes('.')) walk(p);
       }

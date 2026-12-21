@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, inject, isDevMode, signal } from '@angular/core';
 import { SPEECH_CACHE } from '../speech/speech-models';
 import { SpeechModelService } from '../speech/speech-model.service';
-import { Blocker, Connection, HeavyList, OfflineBlock, blocker, offlineBlock, isEngineCache, isSwCache, parseHeavyList } from './offline';
+import { Blocker, Connection, HeavyList, OfflineBlock, blocker, offlineBlock, BGREMOVE_CACHE, isEngineCache, isSwCache, parseHeavyList } from './offline';
 
 export type OfflineState = 'idle' | 'working' | 'done' | 'error';
 
@@ -115,8 +115,8 @@ export class OfflineService {
       }
       const names = (await this.win.caches.keys()).filter((n) => isSwCache(n) && (scope === 'all' || isEngineCache(n)));
       await Promise.all(names.map((n) => this.win.caches.delete(n)));
-      // "Everything" includes the saved speech models; removing just the engines leaves them.
-      if (scope === 'all') { await this.win.caches.delete(SPEECH_CACHE); await this.speech.refresh(); }
+      // "Everything" includes the saved speech and background-removal models; removing just the engines leaves them.
+      if (scope === 'all') { await this.win.caches.delete(SPEECH_CACHE); await this.win.caches.delete(BGREMOVE_CACHE); await this.speech.refresh(); }
       this.state.set('idle');
       this.message.set(scope === 'all' ? 'Offline data removed. Morph saves itself again the next time you open it online.' : 'The video and audio engine was removed from this device.');
     } catch {

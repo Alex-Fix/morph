@@ -1,0 +1,29 @@
+@use '../../shared/tool-page.scss';
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 320px); gap: 20px; align-items: start; }
+@media (max-width: 800px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.frame { display: flex; align-items: center; justify-content: center; min-height: 240px; padding: 8px; border-radius: 14px; box-shadow: 0 0 0 1px var(--hairline); overflow: auto;
+  background: repeating-conic-gradient(var(--checker-a) 0% 25%, var(--checker-b) 0% 50%) 0 / 16px 16px; }
+.view { display: block; max-width: 100%; max-height: 70vh; width: auto; height: auto; touch-action: auto; }
+.frame.paint .view { cursor: crosshair; touch-action: none; }
+.panel { display: flex; flex-direction: column; gap: 16px; padding: 14px; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
+.group { display: flex; flex-direction: column; gap: 8px; }
+.group h2, .model h2 { margin: 0; font-size: 15px; }
+.group input[type='range'], .group input[type='color'] { min-height: 44px; }
+input[type='color'] { width: 56px; padding: 2px; border: 1px solid var(--control-border); border-radius: 10px; background: var(--surface); }
+input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.work { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 14px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
+.work progress { flex: 1 1 160px; }
+.err { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.model { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn { min-height: 44px; }
+.segmented button { min-height: 44px; }
+.page-drop { display: flex; flex-direction: column; gap: 20px; min-height: 100%; }
+.segmented { width: 100%; }
+.segmented button { flex: 1 1 auto; padding: 0 10px; }
+label.btn.disabled { opacity: 0.5; cursor: default; }
+.canvas-wrap { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
+.view:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.cursor { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; min-width: 12px;
+  border: 2px solid #fff; box-shadow: 0 0 0 2px #000; }
+.cursor.on { background: rgba(0, 122, 255, 0.35); }
