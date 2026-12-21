@@ -253,6 +253,8 @@ export class BgRemovePage {
       const f = e instanceof BgError ? e.failure : (e as { kind?: string })?.kind;
       const failure: BgFailure = f && f in BG_FAILURE_TEXT ? (f as BgFailure) : 'engine';
       this.failure.set(failure);
+      // A fresh worker for the next try: a failed dynamic import of the engine is cached inside the old one.
+      if (failure === 'engine') this.runner.dispose();
       void this.stats.record({ ...report, error: Object.assign(new Error(failure), { kind: failure }) });
     }
   }
