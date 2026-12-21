@@ -71,9 +71,9 @@ export class Handoff {
   private readonly router = inject(Router);
   private pending: Pending | null = null;
 
-  /** `replace`: swap the current history entry instead of adding one (used to reload the page the user is already on). */
-  send(text: string, target: Target, replace = false): boolean {
-    if (!text || text.length > MAX_HANDOFF) return false;
+  /** `replace`: swap the current history entry instead of adding one (used to reload the page the user is already on). `max`: a larger limit for a sender that has checked the size itself. */
+  send(text: string, target: Target, replace = false, max = MAX_HANDOFF): boolean {
+    if (!text || text.length > max) return false;
     this.pending = { tool: target.tool, text, mode: target.mode, at: Date.now() };
     const mine = this.pending;
     // If the move is cancelled or fails, do not keep the text around for a later visit.
@@ -81,6 +81,9 @@ export class Handoff {
     this.router.navigate(['/', target.tool], { replaceUrl: replace }).then((ok) => { if (!ok) drop(); }, drop);
     return true;
   }
+
+  /** Forgets text that no tool has taken yet (text a tool already took stays in that tool until the person leaves it). */
+  discard(): void { this.pending = null; }
 
   /** The text waiting for this tool, if any. Returns it once. */
   take(tool: string, now = Date.now()): { text: string; mode?: string } | null {

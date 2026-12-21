@@ -1,0 +1,91 @@
+# Morph browser extension
+
+A thin Manifest V3 extension for Chromium browsers (Chrome, Edge, Brave). Right-click an image or selected text, or type `m` in the address bar, and the right Morph tool opens (in the side panel by default) with the content already in place. The extension has no tool code: Morph (the website) stays the one place where tools live.
+
+Design, mockups and decisions: `docs/design/2026-12-21-browser-extension.md` and `docs/design/extension/`. The contract with Morph's `/open` page: `docs/design/extension/protocol.md` (v1). Implemented in #188.
+
+## Build, load, test
+
+Node 22.18 or newer (the build imports the TypeScript manifest builder directly); CI uses Node 24.
+
+```
+cd extension
+npm ci
+npm run build          # development build into dist/ (load this one)
+npm run build:store    # Chrome Web Store build into dist/
+npm run watch          # development build, rebuilt on change
+npm test               # vitest
+npm run check          # format, lint, typecheck, tests and a build (what CI runs)
+```
+
+Load unpacked: `chrome://extensions`, Developer mode, "Load unpacked", pick `extension/dist`.
+
+The development build opens `https://morph.alexfix.dev` by default. To open a local Morph (for example `ng serve`):
+
+```
+MORPH_ORIGIN=http://localhost:4200 npm run build
+```
+
+`MORPH_ORIGIN` is only honoured by the development build.
+
+### Development build and store build
+
+|                                                       | development (`npm run build`)                                             | store (`npm run build:store`) |
+| ----------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------- |
+| `key` in the manifest                                 | yes, stable id                                                            | no, the store assigns the id  |
+| `externally_connectable.matches`                      | `https://morph.alexfix.dev/*`, `http://127.0.0.1/*`, `http://localhost/*` | `https://morph.alexfix.dev/*` |
+| Origins the worker answers                            | Morph, and `http://127.0.0.1[:port]`, `http://localhost[:port]`           | Morph only                    |
+| Test hook `self.morphTest` in the worker, source maps | yes                                                                       | no (removed at build time)    |
+
+The store build folds `__DEV__` away (esbuild `minifySyntax`), so the test hook and the local-origin pattern are not in `dist/background.js` at all; CI greps the store bundle for `morphTest`, `127.0` and `localhost`.
+
+The match patterns ignore the port, so the worker checks `sender.origin` again against the exact allowed origins on every message (`src/origins.ts`).
+
+## The extension id and the `key`
+
+Morph's `/open` page must call `chrome.runtime.sendMessage(<extension id>, ...)`, so the id has to be known. A manifest `key` fixes it:
+
+- The development build carries the **public** key (`DEV_KEY` in `src/manifest.ts`), so every unpacked copy has the id `ndmgkmeiackklakhpkofebmjhapeffej`. A test checks that the key hashes to that id. Put this id in Morph's accepted-ids list (`web/src/app/core/extension/extension-ids.ts`).
+- The matching private key was generated once with `openssl genrsa -out keys/dev-key.pem 2048` into the gitignored `extension/keys/` folder. It is not needed to build or load the extension and must never be committed (`.gitignore` covers `keys/` and `*.pem`; a test checks the manifest holds a public key only). To get a new id: generate a new pair, `openssl rsa -in keys/dev-key.pem -pubout -outform DER | base64 -w0`, paste it into `DEV_KEY`, and update Morph's id list.
+- The **store build leaves `key` out** (like `build:store` in drift): the Chrome Web Store holds its own key and gives the item its own id, as does Edge Add-ons. Add each store id to Morph's list once known.
+
+## Permissions
+
+| Permission                              | Why                                                                                                                                                                                                                            |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `contextMenus`                          | The "Morph" entries for images and selected text.                                                                                                                                                                              |
+| `sidePanel`                             | Shows Morph beside the page.                                                                                                                                                                                                   |
+| `activeTab`                             | Access to the one tab where the user clicked a Morph entry, for that click only. Needed to read an image that only the page can read.                                                                                          |
+| `scripting`                             | Runs one function in that clicked tab to read the clicked image (`blob:` images, same-site images behind a login). Only after a click, only for images; never text, never on its own.                                          |
+| `omnibox` (manifest key)                | The `m` keyword. No permission, no warning.                                                                                                                                                                                    |
+| `externally_connectable` (manifest key) | Lets Morph, and only Morph, ask for its one-time payload.                                                                                                                                                                      |
+| `optional_host_permissions`             | `https://*/*` and `http://*/*`, asked only when the user presses "Allow reading images from other sites" on the settings page. Used to fetch the one image the user right-clicked. Off by default, removable on the same page. |
+
+No host permissions at install, **no `storage`**. Settings, the recent-tools list and the one-time payloads are in the extension's own IndexedDB (no permission needed, works in the worker and in the extension pages, nothing is synced to an account). `src/permissions.ts` is the single list; `test/manifest.test.ts` fails if it changes.
+
+Chrome showed no install warning for this set in the prototype (`getPermissionWarningsByManifest` returned an empty list); confirm on the real store build.
+
+## How it works
+
+- **Menu click** (`src/handlers.ts`): builds a payload (text up to 5 MB; image up to 25 MB, six types, checked by the first bytes), stores it under a random 128-bit base64url id with a 2 minute life, and opens `<morph>/open#x=<id>&tool=<tool>`. The panel or tab is opened first and the payload is read in parallel, because the click's gesture is short; a take that arrives early waits for the payload.
+- **Reading an image**, in this order (`src/image-read.ts`): a `data:` address (bytes in hand); a service-worker `fetch` without cookies (the body is read in chunks with a running 25 MB cap, and the request is aborted on overflow or after 20 s); again with cookies if the user granted the optional permission; reading it inside the clicked page (`activeTab` + `scripting`); else an `unreadable` marker, and Morph shows its drop zone.
+- **Morph takes the payload** with `chrome.runtime.sendMessage(id, { v: 1, type: 'morph.take', id })`. The worker checks `sender.origin`, the version and the message shape, answers once and deletes it. An unknown, used or expired id answers `gone`. A sender that is not Morph gets no answer at all.
+- **Open in**: side panel (`sidePanel.setOptions({ tabId, path: <absolute address> })`, then `sidePanel.open({ tabId })`, falling back to a tab if the browser refuses), new tab, or "installed app" (best effort: a tab).
+- **Omnibox** `m`: suggestions from `src/tools.json` (name, id, aliases; at most five). `m jwt <text>` opens the tool with the text like a selection. Enter opens in the chosen place; Shift or Alt+Enter opens a tab.
+- **Popup** (optional, set on the settings page): search, recent tools (ids only), "Open side panel", "Open in a tab". **Settings page**: open-in, menu entries, toolbar behaviour, the optional image permission, theme.
+
+`src/tools.json` mirrors `web/src/app/core/tools/tool-registry.ts` (ids, names) and `app.routes.ts` (routes). `test/tools.test.ts` reads those files as text and fails if a tool is missing, renamed or unrouted, so the lists cannot drift. When a tool is added to Morph, add it to `tools.json` (and aliases if useful).
+
+Languages: `src/_locales/<lang>/messages.json` for en, de, es, fr, it, pl, pt, tr, uk through `chrome.i18n`; the browser picks the language. `test/locales.test.ts` checks the same keys and placeholders in all of them. The translations are machine-assisted, with no native review yet. Tool names are English, as in Morph's registry.
+
+## Privacy
+
+- No network request of its own: no analytics, no telemetry, no call to Morph or any server. The only request it can make is the `fetch` of the one image the user right-clicked.
+- No remote code; the default Manifest V3 content security policy.
+- The content is held for at most two minutes in the extension's database until Morph takes it once. Expired items are deleted when the worker starts (every wake, `onStartup`, `onInstalled`), by a timer about 2 minutes after the hand-over while the worker is still awake, and when they are asked for (also when that transaction fails); a failed open deletes its payload at once. When a payload is taken or expires, the tab's side panel goes back to Morph's home, so no used one-time id stays as the panel's address. No `alarms` permission is used.
+- The address Morph opens carries a one-time id and a tool name, never content. The page's host name (never its address) is passed so Morph can say "From the page you were on".
+- Store listing and privacy text: `store/` (English).
+
+## What is not covered by tests here
+
+A native context-menu click, `sidePanel.open` inside the click's gesture window (and from the omnibox Enter), the omnibox UI, Edge and Brave, the store review of an absolute `sidePanel` path, and the optional-permission prompt. See the report in #188.

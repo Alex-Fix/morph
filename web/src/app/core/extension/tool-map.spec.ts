@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { TOOLS } from '../tools/tool-registry';
+import { pickerRows, resolveTool, rowName } from './tool-map';
+
+const text = { kind: 'text' as const };
+const png = { kind: 'image' as const, mime: 'image/png', name: 'a.png' };
+
+describe('resolveTool', () => {
+  it('maps the names the extension menu uses to Morph tools', () => {
+    expect(resolveTool(text, 'json')).toEqual({ tool: 'json' });
+    expect(resolveTool(text, 'base64')).toEqual({ tool: 'hash', mode: 'base64-decode' });
+    expect(resolveTool(text, 'jwt')).toEqual({ tool: 'hash', mode: 'jwt' });
+    expect(resolveTool(text, 'hash')).toEqual({ tool: 'hash', mode: 'hash' });
+    expect(resolveTool(text, 'url')).toEqual({ tool: 'encode' });
+    expect(resolveTool(text, 'diff')).toEqual({ tool: 'format' });
+    expect(resolveTool(png, 'bgremove')).toEqual({ tool: 'bgremove' });
+    expect(resolveTool(png, 'ocr')).toEqual({ tool: 'photo', mode: 'ocr' });
+    expect(resolveTool(png, 'photo')).toEqual({ tool: 'photo' });
+    expect(resolveTool(png, 'image')).toEqual({ tool: 'image' });
+  });
+  it('also takes a tool id from the registry when the tool takes this content', () => {
+    expect(resolveTool(text, 'yaml')).toEqual({ tool: 'yaml' });
+    expect(resolveTool(png, 'datauri')).toEqual({ tool: 'datauri' });
+  });
+  it('returns null (the picker) for an unknown tool, nothing named, or a tool that cannot take it', () => {
+    expect(resolveTool(text, undefined)).toBeNull();
+    expect(resolveTool(text, 'nope')).toBeNull();
+    expect(resolveTool(text, 'bgremove')).toBeNull();
+    expect(resolveTool(text, '__proto__')).toBeNull();
+    expect(resolveTool(png, 'json')).toBeNull();
+    expect(resolveTool({ kind: 'image', mime: 'image/gif', name: 'a.gif' }, 'bgremove')).toBeNull();
+    expect(resolveTool({ kind: 'image', mime: 'image/avif', name: 'a.avif' }, 'image')).toBeNull();
+  });
+});
+
+describe('pickerRows', () => {
+  const ids = (rows: { tool: string; mode?: string }[]) => rows.map((r) => r.tool + (r.mode ? ':' + r.mode : ''));
+  it('puts the JSON formatter first for JSON, and the JWT reader first for a JWT, each only once', () => {
+    const j = pickerRows({ kind: 'text', text: '{"a":1}' });
+    expect(j[0]).toMatchObject({ tool: 'json', hint: 'json' });
+    expect(j.filter((r) => r.tool === 'json')).toHaveLength(1);
+    const t = pickerRows({ kind: 'text', text: 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln' });
+    expect(t[0]).toMatchObject({ tool: 'hash', mode: 'jwt', hint: 'jwt' });
+    expect(t.filter((r) => r.tool === 'hash')).toHaveLength(1);
+    expect(pickerRows({ kind: 'text', text: 'plain words' }).some((r) => r.hint)).toBe(false);
+  });
+  it('lists only ready tools, and image tools for an image (with OCR)', () => {
+    const ready = new Set(TOOLS.filter((t) => t.ready).map((t) => t.id));
+    for (const r of [...pickerRows({ kind: 'text', text: 'x' }), ...pickerRows({ kind: 'image', mime: 'image/png', name: 'a.png' })]) expect(ready.has(r.tool)).toBe(true);
+    const rows = ids(pickerRows({ kind: 'image', mime: 'image/png', name: 'a.png' }));
+    expect(rows).toEqual(expect.arrayContaining(['image', 'photo', 'photo:ocr', 'bgremove']));
+    expect(rows).not.toContain('json');
+  });
+  it('leaves out the tool the content is already in', () => {
+    expect(ids(pickerRows({ kind: 'text', text: '{}' }, { tool: 'json' }))).not.toContain('json');
+    const rows = ids(pickerRows({ kind: 'image', mime: 'image/png', name: 'a.png' }, { tool: 'photo', mode: 'ocr' }));
+    expect(rows).toContain('photo');
+    expect(rows).not.toContain('photo:ocr');
+  });
+  it('names the OCR row', () => {
+    expect(rowName({ tool: 'photo', mode: 'ocr' })).toBe('Image to text (OCR)');
+    expect(rowName({ tool: 'json' })).toBe('JSON formatter');
+  });
+});

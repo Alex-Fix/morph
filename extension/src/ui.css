@@ -1,0 +1,108 @@
+/* Morph's tokens (web/src/styles.scss) for the extension's own pages. System font, 44px targets, 3px focus ring. */
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --text: #1d1d1f;
+  --muted: #5f5f64;
+  --bg: #f5f5f7;
+  --surface: #ffffff;
+  --border: #d1d1d6;
+  --hover: #e3e3e8;
+  --link: #0066cc;
+  --on-link: #ffffff;
+  --focus: #0066cc;
+  --ok: #1e6b35;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --text: #f5f5f7;
+    --muted: #98989d;
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --border: #3a3a3c;
+    --hover: #2c2c2e;
+    --link: #4da3ff;
+    --on-link: #04182e;
+    --focus: #4da3ff;
+    --ok: #6ee08b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --text: #f5f5f7;
+  --muted: #98989d;
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --border: #3a3a3c;
+  --hover: #2c2c2e;
+  --link: #4da3ff;
+  --on-link: #04182e;
+  --focus: #4da3ff;
+  --ok: #6ee08b;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+body {
+  margin: 0;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+a {
+  color: var(--link);
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+}
+button:hover {
+  background: var(--hover);
+}
+button.primary {
+  background: var(--link);
+  border-color: var(--link);
+  color: var(--on-link);
+  font-weight: 600;
+}
+.muted {
+  color: var(--muted);
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (forced-colors: active) {
+  button,
+  .row,
+  .card {
+    border: 1px solid ButtonText;
+  }
+}

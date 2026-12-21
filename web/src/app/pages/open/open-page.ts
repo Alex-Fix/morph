@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FileHandoff, MAX_TEXT_FILE, matchToolsForAll } from '../../core/files/file-handoff';
@@ -6,11 +7,14 @@ import { Handoff, MAX_HANDOFF } from '../../core/handoff/handoff';
 import { I18n } from '../../core/i18n/i18n.service';
 import { TOOLS } from '../../core/tools/tool-registry';
 import { formatBytes } from '../../core/offline/offline';
+import { ExtensionArrival } from '../../core/extension/extension-arrival';
+import { ExtensionBridge } from '../../core/extension/extension-bridge';
+import { MAX_IMAGE_BYTES, MAX_TEXT_BYTES, ExtensionError, Fragment, parseFragment, withoutFragment } from '../../core/extension/extension-protocol';
+import { takeCapturedFragment } from '../../core/extension/fragment';
+import { PickerRow, TEXT_TARGETS as TEXT_TOOLS, pickerRows, resolveTool, rowName } from '../../core/extension/tool-map';
 
-/** Tools that take a piece of shared text. */
-const TEXT_TOOLS: readonly { tool: string; mode?: string }[] = [
-  { tool: 'json' }, { tool: 'yaml' }, { tool: 'data' }, { tool: 'query' }, { tool: 'format' }, { tool: 'types' }, { tool: 'encode' }, { tool: 'hash', mode: 'hash' }, { tool: 'qr' }, { tool: 'text', mode: 'count' },
-];
+/** What the page shows while or after asking the browser extension for content. */
+type Ask = { state: 'loading' } | { state: 'error'; error: ExtensionError | 'no-extension' };
 
 /**
  * "Open with…": shows what was dropped on the home page, opened from the installed app or shared to Morph
@@ -29,13 +33,31 @@ export class OpenPage {
   private readonly handoff = inject(Handoff);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly doc = inject(DOCUMENT);
+  private readonly bridge = inject(ExtensionBridge);
+  private readonly arrival = inject(ExtensionArrival);
   protected readonly bytes = formatBytes;
+  /** The caps are decimal (5,000,000 and 25,000,000 bytes), so they are shown as 5 MB and 25 MB (formatBytes would say 4.8 and 24). */
+  protected readonly limits = { text: `${MAX_TEXT_BYTES / 1_000_000} MB`, image: `${MAX_IMAGE_BYTES / 1_000_000} MB` };
+  /** Set while content from the browser extension is being fetched, or when that did not work. */
+  protected readonly ask = signal<Ask | null>(null);
+  /** The tool the extension suggested, kept for the "drop the image here" fallback. */
+  private suggested: string | undefined;
+  /** A picture of an image that came over, shown while the person picks a tool. Revoked when the page is left. */
+  protected readonly preview = signal<string | null>(null);
+  /** Content from the extension that still needs a tool. */
+  protected readonly waiting = computed(() => {
+    const h = this.arrival.held();
+    return h && !h.opened ? h : null;
+  });
 
   protected readonly held = this.files.held;
   protected readonly shared = signal('');
   protected readonly error = signal<string | null>(null);
   protected readonly first = computed(() => this.held()[0] ?? null);
-  protected readonly rows = computed(() => {
+  protected readonly rows = computed<(PickerRow & { text?: boolean; info: (typeof TOOLS)[number] })[]>(() => {
+    const w = this.waiting();
+    if (w) return pickerRows(w.kind === 'text' ? { kind: 'text', text: w.text ?? '' } : { kind: 'image', mime: w.mime, name: w.name }).map((r) => ({ ...r, info: TOOLS.find((t) => t.id === r.tool)! }));
     const f = this.first();
     if (f) return matchToolsForAll(this.held()).map((m) => ({ ...m, info: TOOLS.find((t) => t.id === m.tool)! }));
     return this.shared() ? TEXT_TOOLS.map((m) => ({ tool: m.tool, text: true, info: TOOLS.find((t) => t.id === m.tool && t.ready)! })).filter((r) => r.info) : [];
@@ -43,10 +65,74 @@ export class OpenPage {
 
   constructor() {
     // Leaving the page forgets the files. A tool that was picked already has its own copy.
-    inject(DestroyRef).onDestroy(() => this.files.hold([]));
+    inject(DestroyRef).onDestroy(() => {
+      this.files.hold([]);
+      this.revokePreview();
+    });
+    effect(() => {
+      // A picture of the arrived image, as a Blob object URL (never a data address); replaced or revoked as the content changes.
+      const w = this.waiting();
+      untracked(() => {
+        this.revokePreview();
+        if (w?.file) this.preview.set(URL.createObjectURL(w.file));
+      });
+    });
+    const frag = takeCapturedFragment() ?? this.readFragment();
+    if (frag) void this.fetchFromExtension(frag);
     // A second share while this page is open arrives as new query parameters on the same page.
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(() => this.fromAddress());
   }
+
+  /** Fallback when the app was not started through main.ts: read and remove the fragment here. */
+  private readFragment(): Fragment | null {
+    const win = this.doc.defaultView;
+    const f = win ? parseFragment(win.location.hash) : null;
+    if (f && win) { try { win.history.replaceState(win.history.state, '', withoutFragment(win.location)); } catch { /* ignore */ } }
+    return f;
+  }
+
+  private revokePreview() {
+    const url = this.preview();
+    if (url) URL.revokeObjectURL(url);
+    this.preview.set(null);
+  }
+
+  private async fetchFromExtension(frag: Fragment) {
+    this.suggested = frag.tool;
+    this.ask.set({ state: 'loading' });
+    const r = await this.bridge.take(frag.id);
+    if (r.status === 'no-extension') { this.ask.set({ state: 'error', error: 'no-extension' }); return; }
+    if (!r.parsed.ok) { this.ask.set({ state: 'error', error: r.parsed.error }); return; }
+    const a = r.parsed.arrival;
+    this.ask.set(null);
+    this.arrival.receive(a);
+    // The tool the extension named (in its answer, else in the address) opens at once; with none, or one that cannot take this, the person picks.
+    const target = resolveTool(a.kind === 'text' ? { kind: 'text' } : { kind: 'image', mime: a.mime, name: a.name }, a.tool ?? frag.tool);
+    if (target) this.arrival.open(target, true);
+  }
+
+  /** The drop zone for an image the extension could not read: the person gives the file themselves. */
+  protected pickImage(files: FileList | File[] | null | undefined) {
+    const f = Array.from(files ?? []).find((x) => x.type.startsWith('image/'));
+    if (!f) return;
+    this.ask.set(null);
+    this.files.hold([f]);
+    const target = this.suggested ? resolveTool({ kind: 'image', mime: f.type, name: f.name }, this.suggested) : null;
+    if (target) this.files.send(target.tool, target.mode, true);
+  }
+
+  protected onPickImage(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    this.pickImage(input.files);
+    input.value = '';
+  }
+
+  protected onDropImage(ev: DragEvent) {
+    ev.preventDefault();
+    this.pickImage(ev.dataTransfer?.files);
+  }
+
+  protected rowName = rowName;
 
   private fromAddress() {
     const q = this.route.snapshot.queryParamMap;
@@ -57,8 +143,9 @@ export class OpenPage {
     void this.router.navigate([], { queryParams: {}, replaceUrl: true });
   }
 
-  protected async open(row: { tool: string; text: boolean }) {
+  protected async open(row: { tool: string; text?: boolean; mode?: string }) {
     this.error.set(null);
+    if (this.waiting()) { this.arrival.open({ tool: row.tool, mode: row.mode }, true); return; }
     const tool = TEXT_TOOLS.find((t) => t.tool === row.tool);
     const f = this.first();
     if (!f) {

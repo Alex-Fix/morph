@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Morph</title>
+    <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="icons/icon-48.png" alt="" width="40" height="40" />
+        <h1 data-i18n="optionsTitle"></h1>
+        <p id="saved" class="saved" role="status" aria-live="polite"></p>
+      </header>
+
+      <fieldset id="open-in">
+        <legend data-i18n="optionsOpenIn"></legend>
+        <p class="muted" data-i18n="optionsOpenInHelp"></p>
+        <label class="card"
+          ><input type="radio" name="openIn" value="panel" /><span
+            ><b data-i18n="optionsPanel"></b><small class="muted" data-i18n="optionsPanelHelp"></small></span
+        ></label>
+        <label class="card"
+          ><input type="radio" name="openIn" value="tab" /><span
+            ><b data-i18n="optionsTab"></b><small class="muted" data-i18n="optionsTabHelp"></small></span
+        ></label>
+        <label class="card"
+          ><input type="radio" name="openIn" value="app" /><span
+            ><b data-i18n="optionsApp"></b><small class="muted" data-i18n="optionsAppHelp"></small></span
+        ></label>
+      </fieldset>
+
+      <section aria-labelledby="menu-h">
+        <h2 id="menu-h" data-i18n="optionsMenu"></h2>
+        <p class="muted" data-i18n="optionsMenuHelp"></p>
+        <fieldset id="menu-image">
+          <legend data-i18n="optionsOnImage"></legend>
+        </fieldset>
+        <fieldset id="menu-text">
+          <legend data-i18n="optionsOnText"></legend>
+        </fieldset>
+      </section>
+
+      <fieldset id="toolbar">
+        <legend data-i18n="optionsToolbar"></legend>
+        <p class="muted" data-i18n="optionsToolbarHelp"></p>
+        <label class="card"
+          ><input type="radio" name="toolbar" value="panel" /><span
+            ><b data-i18n="optionsToolbarPanel"></b
+            ><small class="muted" data-i18n="optionsToolbarPanelHelp"></small></span
+        ></label>
+        <label class="card"
+          ><input type="radio" name="toolbar" value="popup" /><span
+            ><b data-i18n="optionsToolbarPopup"></b
+            ><small class="muted" data-i18n="optionsToolbarPopupHelp"></small></span
+        ></label>
+      </fieldset>
+
+      <section aria-labelledby="images-h">
+        <h2 id="images-h" data-i18n="optionsImages"></h2>
+        <p class="muted" data-i18n="optionsImagesHelp"></p>
+        <p id="images-state" role="status"></p>
+        <div class="buttons">
+          <button type="button" id="allow-images" class="primary" data-i18n="optionsAllowImages"></button>
+          <button type="button" id="stop-images" data-i18n="optionsStopImages" hidden></button>
+        </div>
+      </section>
+
+      <section aria-labelledby="look-h">
+        <h2 id="look-h" data-i18n="optionsLanguageTheme"></h2>
+        <p class="muted" data-i18n="optionsLanguageThemeHelp"></p>
+        <p>
+          <span data-i18n="optionsLanguage"></span>:
+          <b data-i18n="optionsLanguageBrowser"></b>
+        </p>
+        <fieldset id="theme">
+          <legend data-i18n="optionsTheme"></legend>
+          <label class="inline"
+            ><input type="radio" name="theme" value="system" /><span data-i18n="optionsThemeSystem"></span
+          ></label>
+          <label class="inline"
+            ><input type="radio" name="theme" value="light" /><span data-i18n="optionsThemeLight"></span
+          ></label>
+          <label class="inline"
+            ><input type="radio" name="theme" value="dark" /><span data-i18n="optionsThemeDark"></span
+          ></label>
+        </fieldset>
+      </section>
+
+      <section aria-labelledby="kw-h">
+        <h2 id="kw-h" data-i18n="optionsKeyword"></h2>
+        <p><code>m</code></p>
+        <p class="muted" data-i18n="optionsKeywordHelp"></p>
+      </section>
+
+      <section aria-labelledby="stores-h">
+        <h2 id="stores-h" data-i18n="optionsStores"></h2>
+        <p class="muted" data-i18n="optionsStoresText"></p>
+        <p>
+          <a id="privacy" data-i18n="optionsPrivacy" target="_blank" rel="noopener"></a>
+          &middot;
+          <button type="button" id="reset" data-i18n="optionsReset"></button>
+        </p>
+      </section>
+    </main>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

@@ -3,7 +3,59 @@
   <p>{{ i18n.t('Pick a tool for it. Nothing is uploaded: the file or text stays on this device.') }}</p>
 </header>
 
-@if (first(); as f) {
+@if (ask(); as a) {
+  @if (a.state === 'loading') {
+    <section class="card" role="status"><p>{{ i18n.t('Getting what you selected…') }}</p></section>
+  } @else {
+    <section class="card" role="alert">
+      @switch (a.error) {
+        @case ('gone') {
+          <h2>{{ i18n.t('That selection is no longer available') }}</h2>
+          <p>{{ i18n.t('This link was already used or expired. The text was handed over once and then removed, which is how Morph keeps it private. Select it again on the page and choose a Morph entry.') }}</p>
+        }
+        @case ('too_large') {
+          <h2>{{ i18n.t('That selection is too large') }}</h2>
+          <p>{{ i18n.t('Morph takes up to {text} of text and {image} for an image from a page. Copy it and paste it into a tool, or save it as a file and drop the file in a tool.', limits) }}</p>
+        }
+        @case ('unreadable') {
+          <h2>{{ i18n.t('Morph could not read this image') }}</h2>
+          <p>{{ i18n.t('The site that hosts it does not let other sites read it, and this extension has no access to that site. Save the image, then drop it here.') }}</p>
+        }
+        @case ('no-extension') {
+          <h2>{{ i18n.t('Morph could not reach the browser extension') }}</h2>
+          <p>{{ i18n.t('This page only receives what the Morph browser extension sends. Install or turn on the extension, then choose a Morph entry on the page again. You can also open a tool and paste your text.') }}</p>
+        }
+        @default {
+          <h2>{{ i18n.t('Nothing came over') }}</h2>
+          <p>{{ i18n.t('The page did not give Morph anything it can use. Some pages block selection menus, and PDF or Chrome pages (chrome://) are not open to extensions. Copy the text and paste it in a tool.') }}</p>
+        }
+      }
+      @if (a.error === 'unreadable') {
+        <div class="drop" (dragover)="$event.preventDefault()" (drop)="onDropImage($event)">
+          <p class="big">{{ i18n.t('Drop the image here') }}</p>
+          <label class="btn">{{ i18n.t('Choose a file') }}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp" (change)="onPickImage($event)" /></label>
+          <p class="note">{{ i18n.t('Images, up to {max}', { max: limits.image }) }}</p>
+        </div>
+      } @else {
+        @if (a.error === 'gone' || a.error === 'no-extension') {
+          <a class="back" routerLink="/">{{ i18n.t('Back to all tools') }}</a>
+        } @else {
+          <a class="back" routerLink="/">{{ i18n.t('Choose a tool') }}</a>
+        }
+      }
+    </section>
+  }
+} @else if (waiting(); as w) {
+  <section class="card" [attr.aria-label]="i18n.t('What you opened')">
+    @if (w.kind === 'text') {
+      <div class="what"><strong>{{ i18n.t('Selected text') }}</strong><span>{{ w.size }} {{ i18n.t('characters') }}</span></div>
+      <pre>{{ (w.text ?? '').slice(0, 400) }}</pre>
+    } @else {
+      <div class="what"><strong>{{ w.name }}</strong><span>{{ bytes(w.size) }}</span></div>
+      @if (preview(); as src) { <img class="thumb" [src]="src" alt="" /> }
+    }
+  </section>
+} @else if (first(); as f) {
   <section class="card" [attr.aria-label]="i18n.t('What you opened')">
     <div class="what"><strong>{{ f.name }}</strong><span>{{ bytes(f.size) }}@if (held().length > 1) { · {{ i18n.t('and {n} more', { n: held().length - 1 }) }} }</span></div>
   </section>
@@ -16,21 +68,23 @@
 
 @if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 
-@if (rows().length) {
+@if (ask()?.state !== 'loading' && rows().length) {
   <section aria-labelledby="tools-h">
     <h2 id="tools-h">{{ i18n.t('Open it in') }}</h2>
     <ul class="tools">
-      @for (r of rows(); track r.tool) {
+      @for (r of rows(); track r.tool + (r.mode ?? '')) {
         <li>
           <button type="button" class="tool" (click)="open(r)">
             <span class="glyph" [style.background]="r.info.color" aria-hidden="true">{{ r.info.glyph }}</span>
-            <span class="name">{{ i18n.t(r.info.name) }}</span>
+            <span class="name">{{ i18n.t(rowName(r)) }}</span>
+            @if (r.hint === 'json') { <span class="tag">{{ i18n.t('Looks like JSON') }}</span> }
+            @if (r.hint === 'jwt') { <span class="tag">{{ i18n.t('Looks like a JWT') }}</span> }
           </button>
         </li>
       }
     </ul>
   </section>
-} @else {
+} @else if (!ask()) {
   <section class="card">
     <p>@if (held().length > 1) { {{ i18n.t('No tool takes this mix of files at once. Drop one kind of file, or one file.') }} } @else if (first()) { {{ i18n.t('Morph has no tool for this kind of file yet.') }} } @else { {{ i18n.t('Nothing to open. Drop a file on the home page, or choose a tool from the menu.') }} }</p>
     <a class="back" routerLink="/">{{ i18n.t('Back to all tools') }}</a>

@@ -1,0 +1,35 @@
+{
+  "name": "morph-extension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chromium extension: open selected text or an image in Morph from the right-click menu, side panel or address bar.",
+  "license": "SEE LICENSE IN ../LICENSE",
+  "author": "Alex Papish",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "build:store": "node build.mjs --store",
+    "watch": "node build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --check .",
+    "format:fix": "prettier --write .",
+    "test": "vitest run",
+    "check": "npm run format && npm run lint && npm run typecheck && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/chrome": "^0.3.7",
+    "@types/node": "^24.19.2",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.15.0",
+    "fake-indexeddb": "^6.2.9",
+    "prettier": "^3.9.10",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.73.0",
+    "vitest": "^5.1.1"
+  }
+}

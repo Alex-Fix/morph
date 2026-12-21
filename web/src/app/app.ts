@@ -23,9 +23,10 @@ import { Palette, isMac } from './core/palette/palette';
 import { Shortcuts } from './core/shortcuts/shortcuts.service';
 import { showKeys } from './core/shortcuts/shortcut-keys';
 import { HelpButton } from './core/help/help';
+import { ExtensionBanner } from './core/extension/extension-banner';
 
 @Component({
-  imports: [FormsModule, TourOverlay, Welcome, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet, Palette, LanguagePicker, HelpButton],
+  imports: [FormsModule, TourOverlay, Welcome, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet, Palette, LanguagePicker, HelpButton, ExtensionBanner],
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.scss',

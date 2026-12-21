@@ -25,7 +25,8 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
-      - run: npm audit --omit=dev --audit-level=high
+      # Everything here is a devDependency (esbuild bundles the shipped code), so audit all of it: --omit=dev would check nothing.
+      - run: npm audit --audit-level=high
       - run: npm run check:assets
       - run: npm run build
       - run: npm run check:docx
@@ -47,3 +48,33 @@ jobs:
       - run: dotnet test server/Morph.slnx -c Release --no-build
       # The API ships as a Native AOT binary, so prove that it still publishes without trim or AOT warnings.
       - run: dotnet publish server/src/Morph.Api -c Release -o "$RUNNER_TEMP/api"
+
+  # The browser extension (extension/): format, lint, types, unit tests, both builds. Nothing here touches web/ or server/.
+  extension:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - run: npm ci
+      # Everything here is a devDependency (esbuild bundles the shipped code), so audit all of it: --omit=dev would check nothing.
+      - run: npm audit --audit-level=high
+      - run: npm run check
+      # The Chrome Web Store build: no development key, no local Morph, no test hook.
+      - run: |
+          npm run build:store
+          test "$(jq 'has("key")' dist/manifest.json)" = false
+          test "$(jq '.externally_connectable.matches | length' dist/manifest.json)" = 1
+          test "$(jq 'has("host_permissions")' dist/manifest.json)" = false
+          if grep -q morphTest dist/background.js; then echo "test hook in the store build"; exit 1; fi
+          # The local Morph origins (LOCAL_ORIGIN, and the match patterns) are folded away in the store build.
+          if grep -Eq '127(\\)?\.0|localhost' dist/background.js dist/manifest.json; then echo "local origin in the store build"; exit 1; fi
+          rm -rf dist
+          npm run build
+          test "$(jq 'has("key")' dist/manifest.json)" = true

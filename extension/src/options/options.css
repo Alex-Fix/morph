@@ -1,0 +1,95 @@
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 28px 20px 60px;
+  display: grid;
+  gap: 24px;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header h1 {
+  flex: 1;
+  font-size: 26px;
+}
+.saved {
+  color: var(--ok);
+  font-weight: 600;
+}
+h2 {
+  font-size: 19px;
+  margin-bottom: 4px;
+}
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+legend {
+  padding: 0;
+  font-size: 19px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+fieldset fieldset legend,
+#theme legend {
+  font-size: 14px;
+}
+.card {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.card span {
+  display: grid;
+}
+.card:has(input:checked) {
+  border-color: var(--link);
+}
+.inline {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  margin-right: 16px;
+}
+input[type="radio"],
+input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--link);
+}
+.entry {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+}
+.buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+code {
+  font:
+    13px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}

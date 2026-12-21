@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+# Throwaway signing key for the stable development id (never commit a private key).
+keys/
+*.pem
+*.zip

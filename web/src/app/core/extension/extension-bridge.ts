@@ -1,0 +1,68 @@
+import { Injectable, InjectionToken, inject } from '@angular/core';
+import { EXTENSION_IDS } from './extension-ids';
+import { Parsed, requestFor, validateResponse } from './extension-protocol';
+
+/** The part of `chrome.runtime` that Morph uses. Absent on pages that are not in the extension's `externally_connectable`. */
+export interface ChromeRuntime {
+  sendMessage(extensionId: string, message: unknown, callback: (response?: unknown) => void): void;
+  lastError?: { message?: string } | undefined;
+}
+
+/** Override in tests with a stand-in. */
+export const CHROME_RUNTIME = new InjectionToken<ChromeRuntime | null>('CHROME_RUNTIME', {
+  providedIn: 'root',
+  factory: () => {
+    const rt = (globalThis as { chrome?: { runtime?: Partial<ChromeRuntime> } }).chrome?.runtime;
+    return typeof rt?.sendMessage === 'function' ? (rt as ChromeRuntime) : null;
+  },
+});
+
+export type TakeResult = { status: 'no-extension' } | { status: 'answered'; parsed: Parsed };
+
+const TIMEOUT_MS = 8000;
+
+/** Asks the extension for the content behind a one-time id. The content goes into memory only. */
+@Injectable({ providedIn: 'root' })
+export class ExtensionBridge {
+  private readonly runtime = inject(CHROME_RUNTIME, { optional: true });
+  private readonly ids = inject(EXTENSION_IDS);
+
+  get available(): boolean { return this.runtime !== null && this.ids.length > 0; }
+
+  /**
+   * Tries each accepted extension id in order. The first positive answer (content) or definite failure (too large,
+   * unreadable, unsupported) wins. A `gone` answer only means that this extension has no such id, which is also what
+   * the wrong one of two installed extensions says, so the next id is tried; `gone` is returned only when no extension
+   * answered with content, and `no-extension` when none answered at all.
+   */
+  async take(id: string): Promise<TakeResult> {
+    const rt = this.runtime;
+    if (!rt) return { status: 'no-extension' };
+    let gone: TakeResult | null = null;
+    for (const extId of this.ids) {
+      const answer = await this.ask(rt, extId, requestFor(id));
+      if (answer === undefined) continue;
+      const parsed = validateResponse(answer);
+      if (!parsed.ok && parsed.error === 'gone') { gone ??= { status: 'answered', parsed }; continue; }
+      return { status: 'answered', parsed };
+    }
+    return gone ?? { status: 'no-extension' };
+  }
+
+  /** The response, or undefined when this extension is not there (error, no answer, timeout). */
+  private ask(rt: ChromeRuntime, extId: string, message: unknown): Promise<unknown> {
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(undefined), TIMEOUT_MS);
+      const done = (v: unknown) => { clearTimeout(timer); resolve(v); };
+      try {
+        rt.sendMessage(extId, message, (response) => {
+          // Reading lastError marks it as handled; without it the browser logs "Unchecked runtime.lastError".
+          const failed = rt.lastError;
+          done(failed ? undefined : response ?? undefined);
+        });
+      } catch {
+        done(undefined);
+      }
+    });
+  }
+}

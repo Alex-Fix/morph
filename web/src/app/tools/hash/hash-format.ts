@@ -1,6 +1,7 @@
 import { ToolError } from '../../core/tool-runner/tool-runner';
 
 export type HashMode = 'hash' | 'base64' | 'url' | 'jwt';
+export const HASH_MODES: readonly HashMode[] = ['hash', 'base64', 'url', 'jwt'];
 export type CodecDirection = 'encode' | 'decode';
 
 export const HASH_ALGORITHMS = ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'] as const;

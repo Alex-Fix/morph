@@ -5,7 +5,7 @@ import { ToolError } from '../../core/tool-runner/tool-runner';
 import { SendTo } from '../../shared/send-to';
 import { Handoff } from '../../core/handoff/handoff';
 import { HashToolService } from './hash-tool.service';
-import { CodecDirection, HASH_ALGORITHMS, HashAlgorithm, HashMode, parseJwt, ParsedJwt, transform, utf8 } from './hash-format';
+import { CodecDirection, HASH_ALGORITHMS, HASH_MODES, HashAlgorithm, HashMode, parseJwt, ParsedJwt, transform, utf8 } from './hash-format';
 import { I18n } from '../../core/i18n/i18n.service';
 import { extensionOf } from '../../core/stats/sanitize';
 
@@ -42,7 +42,9 @@ export class HashPage {
   constructor() {
     const h = this.handoff.take('hash');
     if (h) {
-      this.mode.set('hash');
+      // 'base64-decode' is what the extension's "Decode Base64" means: Base64 mode, decode direction.
+      if (h.mode === 'base64-decode') { this.mode.set('base64'); this.direction.set('decode'); }
+      else this.mode.set(HASH_MODES.includes(h.mode as HashMode) ? (h.mode as HashMode) : 'hash');
       this.text.set(h.text);
     }
     effect(() => {

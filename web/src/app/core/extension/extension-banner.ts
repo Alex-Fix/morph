@@ -1,0 +1,133 @@
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
+import { I18n } from '../i18n/i18n.service';
+import { formatBytes } from '../offline/offline';
+import { TOOLS } from '../tools/tool-registry';
+import { ExtensionArrival } from './extension-arrival';
+import { PickerRow, pickerRows, rowName } from './tool-map';
+
+/** The route the router is on, without a language prefix, query or fragment. */
+const pathOf = (url: string) => url.split(/[?#]/)[0].replace(/^\/(pl|uk|de|es|fr|pt|it|tr)(?=\/|$)/, '') || '/';
+
+/**
+ * "From the page you were on. Nothing was uploaded": shown above a tool while content from the browser extension is in it
+ * (mockup 04). "Choose another tool" hands the same content to a different tool; Dismiss forgets it.
+ * Leaving for a tool of your own choosing also forgets it.
+ */
+@Component({
+  selector: 'app-extension-banner',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './extension-banner.scss',
+  template: `
+    <!-- Always in the page, so a screen reader announces it when it is filled (a region that appears already full is often missed). -->
+    <div class="sr" role="status">{{ announcement() }}</div>
+    @if (held(); as h) {
+      <div class="banner">
+        <div class="top">
+          <span class="shield" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.8l5 2v4c0 3.2-2.4 5-5 6.2C5.4 12.8 3 11 3 7.8v-4z" /></svg>
+          </span>
+          <div class="tx">
+            <b>{{ i18n.t('From the page you were on. Nothing was uploaded') }}</b>
+            <small>{{ meta() }}</small>
+          </div>
+          <button type="button" class="x" [attr.aria-label]="i18n.t('Dismiss')" (click)="dismiss()">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+          </button>
+        </div>
+        @if (h.opened && !onOpenPage()) {
+          <div class="acts"><button type="button" class="btn" (click)="show()">{{ i18n.t('Choose another tool') }}</button></div>
+        }
+      </div>
+    }
+    <dialog #dlg [attr.aria-label]="i18n.t('Choose another tool')" (close)="onClose()" (click)="onBackdrop($event)">
+      <div class="sheet">
+        <h2>{{ i18n.t('Choose another tool') }}</h2>
+        <ul>
+          @for (r of rows(); track r.tool + (r.mode ?? '')) {
+            <li>
+              <button type="button" class="row" (click)="pick(r)">
+                <span class="glyph" [style.background]="info(r).color" aria-hidden="true">{{ info(r).glyph }}</span>
+                <span class="name">{{ i18n.t(name(r)) }}</span>
+                @if (r.hint === 'json') { <span class="tag">{{ i18n.t('Looks like JSON') }}</span> }
+                @if (r.hint === 'jwt') { <span class="tag">{{ i18n.t('Looks like a JWT') }}</span> }
+              </button>
+            </li>
+          }
+        </ul>
+        <button type="button" class="close" (click)="close()">{{ i18n.t('Close') }}</button>
+      </div>
+    </dialog>
+  `,
+})
+export class ExtensionBanner {
+  protected readonly i18n = inject(I18n);
+  private readonly arrival = inject(ExtensionArrival);
+  private readonly router = inject(Router);
+  private readonly dlg = viewChild.required<ElementRef<HTMLDialogElement>>('dlg');
+  protected readonly held = this.arrival.held;
+  private readonly path = signal(pathOf(this.router.url));
+  protected readonly onOpenPage = computed(() => this.path() === '/open');
+
+  protected readonly meta = computed(() => {
+    const h = this.held();
+    if (!h) return '';
+    const what = h.kind === 'text'
+      ? this.i18n.t('Selection · {n} characters', { n: h.size })
+      : this.i18n.t('Image · {name} · {type} · {size}', { name: h.name, type: h.mime.slice(6).toUpperCase(), size: formatBytes(h.size) });
+    return h.host ? `${what} · ${h.host}` : what;
+  });
+
+  protected readonly announcement = computed(() => this.held() ? `${this.i18n.t('From the page you were on. Nothing was uploaded')}. ${this.meta()}` : '');
+
+  protected readonly rows = computed<PickerRow[]>(() => {
+    const h = this.held();
+    if (!h) return [];
+    return pickerRows(h.kind === 'text' ? { kind: 'text', text: h.text ?? '' } : { kind: 'image', mime: h.mime, name: h.name }, h.opened ?? undefined);
+  });
+
+  constructor() {
+    this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe((e) => {
+      const path = pathOf(e.urlAfterRedirects);
+      this.path.set(path);
+      const h = this.arrival.held();
+      // Gone to somewhere else (not the tool it was handed to, not the Open page): the content is forgotten.
+      if (h && path !== '/open' && (!h.opened || path !== `/${h.opened.tool}`)) this.arrival.dismiss();
+    });
+    effect(() => { if (!this.held() && this.dlg().nativeElement.open) this.close(); });
+  }
+
+  protected info(r: PickerRow) { return TOOLS.find((t) => t.id === r.tool)!; }
+  protected name(r: PickerRow) { return rowName(r); }
+
+  protected show() {
+    const d = this.dlg().nativeElement;
+    if (d.open) return;
+    if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+  }
+
+  protected close() {
+    const d = this.dlg().nativeElement;
+    if (typeof d.close === 'function') d.close(); else d.removeAttribute('open');
+  }
+
+  protected onClose() { /* focus returns to the button that opened the dialog by itself */ }
+
+  protected onBackdrop(ev: MouseEvent) {
+    if (ev.target === this.dlg().nativeElement) this.close();
+  }
+
+  protected pick(r: PickerRow) {
+    this.close();
+    this.arrival.open({ tool: r.tool, mode: r.mode });
+  }
+
+  protected dismiss() {
+    this.arrival.dismiss();
+    // The button that had focus is gone with the chip; keep keyboard and screen reader users in the page, not on <body>.
+    const main = document.getElementById('main');
+    if (main) main.focus({ preventScroll: true });
+  }
+}

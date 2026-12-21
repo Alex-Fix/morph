@@ -1,0 +1,213 @@
+{
+  "extName": {
+    "message": "Morph"
+  },
+  "extDescription": {
+    "message": "Clique com o botão direito em uma imagem ou texto para abri-lo no Morph. Ferramentas privadas no dispositivo: nada é enviado."
+  },
+  "actionTitle": {
+    "message": "Morph"
+  },
+  "menuParent": {
+    "message": "Morph"
+  },
+  "menuRemoveBackground": {
+    "message": "Remover fundo"
+  },
+  "menuExtractText": {
+    "message": "Extrair texto (OCR)"
+  },
+  "menuCompressConvert": {
+    "message": "Comprimir ou converter…"
+  },
+  "menuOpenInMorph": {
+    "message": "Abrir no Morph…"
+  },
+  "menuFormatJson": {
+    "message": "Formatar JSON"
+  },
+  "menuDecodeBase64": {
+    "message": "Decodificar Base64"
+  },
+  "menuDecodeJwt": {
+    "message": "Decodificar JWT"
+  },
+  "menuUrlCodec": {
+    "message": "Codificar ou decodificar URL"
+  },
+  "menuHash": {
+    "message": "Hash (SHA-256)"
+  },
+  "menuCompareWith": {
+    "message": "Comparar com…"
+  },
+  "omniboxHint": {
+    "message": "Digite o nome de uma ferramenta, por exemplo json, pdf ou qr"
+  },
+  "omniboxSearch": {
+    "message": "Buscar ferramentas do Morph: $QUERY$",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "omniboxRecent": {
+    "message": "recente"
+  },
+  "omniboxWithText": {
+    "message": "abrir com o texto após o nome"
+  },
+  "popupSearch": {
+    "message": "Buscar ferramentas"
+  },
+  "popupRecent": {
+    "message": "Recentes"
+  },
+  "popupQuickStart": {
+    "message": "Início rápido"
+  },
+  "popupNoResults": {
+    "message": "Nenhuma ferramenta corresponde"
+  },
+  "popupResults": {
+    "message": "$COUNT$ ferramentas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupOpenPanel": {
+    "message": "Abrir painel lateral"
+  },
+  "popupOpenTab": {
+    "message": "Abrir em uma guia"
+  },
+  "popupPrivacy": {
+    "message": "Nada sai deste dispositivo. Sem conta, sem rastreamento."
+  },
+  "popupSettings": {
+    "message": "Configurações"
+  },
+  "optionsTitle": {
+    "message": "Configurações do Morph"
+  },
+  "optionsSaved": {
+    "message": "Salvo"
+  },
+  "optionsOpenIn": {
+    "message": "Abrir o Morph em"
+  },
+  "optionsOpenInHelp": {
+    "message": "Onde uma ferramenta abre a partir de um item do menu, do botão da barra e da palavra-chave da barra de endereço."
+  },
+  "optionsPanel": {
+    "message": "Painel lateral"
+  },
+  "optionsPanelHelp": {
+    "message": "Ao lado da página que você está lendo. Ideal para tarefas rápidas."
+  },
+  "optionsTab": {
+    "message": "Nova guia"
+  },
+  "optionsTabHelp": {
+    "message": "Uma guia inteira com o layout completo do Morph. Ideal para arquivos grandes."
+  },
+  "optionsApp": {
+    "message": "Aplicativo instalado"
+  },
+  "optionsAppHelp": {
+    "message": "A janela do app Morph, se você o instalou. Usa uma guia se não for possível abri-la."
+  },
+  "optionsMenu": {
+    "message": "Menu de contexto"
+  },
+  "optionsMenuHelp": {
+    "message": "Escolha quais itens aparecem no Morph. “Abrir no Morph…” sempre está lá."
+  },
+  "optionsOnImage": {
+    "message": "Em uma imagem"
+  },
+  "optionsOnText": {
+    "message": "Em texto selecionado"
+  },
+  "optionsToolbar": {
+    "message": "Botão da barra"
+  },
+  "optionsToolbarHelp": {
+    "message": "O que um clique no ícone do Morph faz."
+  },
+  "optionsToolbarPanel": {
+    "message": "Abrir o painel lateral"
+  },
+  "optionsToolbarPanelHelp": {
+    "message": "Um clique."
+  },
+  "optionsToolbarPopup": {
+    "message": "Mostrar um pequeno popup"
+  },
+  "optionsToolbarPopupHelp": {
+    "message": "Primeiro busque, depois abra."
+  },
+  "optionsLanguageTheme": {
+    "message": "Idioma e tema"
+  },
+  "optionsLanguageThemeHelp": {
+    "message": "Para o menu e as páginas desta extensão. O Morph mantém seu próprio idioma e tema."
+  },
+  "optionsLanguage": {
+    "message": "Idioma"
+  },
+  "optionsLanguageBrowser": {
+    "message": "Igual ao navegador"
+  },
+  "optionsTheme": {
+    "message": "Tema"
+  },
+  "optionsThemeSystem": {
+    "message": "Sistema"
+  },
+  "optionsThemeLight": {
+    "message": "Claro"
+  },
+  "optionsThemeDark": {
+    "message": "Escuro"
+  },
+  "optionsImages": {
+    "message": "Imagens de outros sites"
+  },
+  "optionsImagesHelp": {
+    "message": "Por padrão a extensão não consegue ler uma imagem de outro site, e o Morph mostra uma área para soltar o arquivo. Se você permitir, ela busca apenas a imagem em que você clicou, no site dela. Desativado até você permitir."
+  },
+  "optionsAllowImages": {
+    "message": "Permitir a leitura de imagens de outros sites"
+  },
+  "optionsStopImages": {
+    "message": "Parar de permitir"
+  },
+  "optionsImagesOn": {
+    "message": "A leitura de imagens de outros sites está permitida."
+  },
+  "optionsImagesOff": {
+    "message": "Não permitido."
+  },
+  "optionsKeyword": {
+    "message": "Palavra-chave da barra de endereço"
+  },
+  "optionsKeywordHelp": {
+    "message": "Mude em chrome://settings/searchEngines. Não cole segredos na barra de endereço: selecione o texto na página e clique com o botão direito."
+  },
+  "optionsStores": {
+    "message": "O que esta extensão armazena"
+  },
+  "optionsStoresText": {
+    "message": "Apenas estas configurações, neste dispositivo. Nunca guarda o texto ou as imagens enviados ao Morph (no máximo dois minutos, depois são apagados), não pode ler as páginas que você visita e não tem análises."
+  },
+  "optionsPrivacy": {
+    "message": "Declaração de privacidade"
+  },
+  "optionsReset": {
+    "message": "Restaurar padrões"
+  }
+}

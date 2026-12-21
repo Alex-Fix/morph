@@ -1,0 +1,76 @@
+// Settings and the "recent" list, in the extension's IndexedDB (no `storage` permission, nothing synced to an account).
+import { KV, openDb, transact, wrap } from "./db.ts";
+
+export type OpenIn = "panel" | "tab" | "app";
+export type Toolbar = "panel" | "popup";
+export type Theme = "system" | "light" | "dark";
+
+export interface Settings {
+  openIn: OpenIn;
+  toolbar: Toolbar;
+  theme: Theme;
+  /** Menu entry id to shown; missing means shown. */
+  entries: Record<string, boolean>;
+}
+
+export const DEFAULT_SETTINGS: Settings = { openIn: "panel", toolbar: "panel", theme: "system", entries: {} };
+export const MAX_RECENT = 5;
+
+const pick = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>
+  allowed.find((item) => item === value) ?? fallback;
+
+/** Anything read from storage is checked: unknown values fall back to the defaults. */
+export function normalizeSettings(raw: unknown): Settings {
+  const value = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
+  const entries: Record<string, boolean> = {};
+  if (typeof value.entries === "object" && value.entries !== null) {
+    for (const [key, shown] of Object.entries(value.entries)) if (typeof shown === "boolean") entries[key] = shown;
+  }
+  return {
+    openIn: pick(value.openIn, ["panel", "tab", "app"], DEFAULT_SETTINGS.openIn),
+    toolbar: pick(value.toolbar, ["panel", "popup"], DEFAULT_SETTINGS.toolbar),
+    theme: pick(value.theme, ["system", "light", "dark"], DEFAULT_SETTINGS.theme),
+    entries,
+  };
+}
+
+/** Adds a tool id at the front, without duplicates, at most five. */
+export function pushRecent(recent: readonly string[], id: string): string[] {
+  return [id, ...recent.filter((item) => item !== id)].slice(0, MAX_RECENT);
+}
+
+async function readKey(key: string): Promise<unknown> {
+  const db = await openDb();
+  try {
+    return await transact(db, KV, "readonly", (tx) => wrap(tx.objectStore(KV).get(key)));
+  } finally {
+    db.close();
+  }
+}
+
+async function writeKey(key: string, value: unknown): Promise<void> {
+  const db = await openDb();
+  try {
+    await transact(db, KV, "readwrite", (tx) => wrap(tx.objectStore(KV).put(value, key)));
+  } finally {
+    db.close();
+  }
+}
+
+export async function loadSettings(): Promise<Settings> {
+  return normalizeSettings(await readKey("settings"));
+}
+
+export async function saveSettings(settings: Settings): Promise<void> {
+  await writeKey("settings", settings);
+}
+
+export async function loadRecent(): Promise<string[]> {
+  const raw = await readKey("recent");
+  return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === "string").slice(0, MAX_RECENT) : [];
+}
+
+/** Records a tool id (never text or an image). */
+export async function rememberTool(id: string): Promise<void> {
+  await writeKey("recent", pushRecent(await loadRecent(), id));
+}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=360" />
+    <title>Morph</title>
+    <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="icons/icon-32.png" alt="" width="28" height="28" />
+      <h1>Morph</h1>
+      <button type="button" id="settings" data-i18n-label="popupSettings" class="icon">&#9881;</button>
+    </header>
+    <main>
+      <input
+        id="q"
+        type="search"
+        role="combobox"
+        aria-controls="list"
+        aria-expanded="true"
+        aria-autocomplete="list"
+        autocomplete="off"
+        spellcheck="false"
+        data-i18n-label="popupSearch"
+        data-i18n-placeholder="popupSearch"
+      />
+      <h2 id="heading" class="muted"></h2>
+      <ul id="list" role="listbox" aria-labelledby="heading"></ul>
+      <p id="empty" class="muted" data-i18n="popupNoResults" hidden></p>
+      <p id="count" class="visually-hidden" role="status"></p>
+    </main>
+    <footer>
+      <div class="buttons">
+        <button type="button" id="panel" class="primary" data-i18n="popupOpenPanel"></button>
+        <button type="button" id="tab" data-i18n="popupOpenTab"></button>
+      </div>
+      <p class="muted" data-i18n="popupPrivacy"></p>
+    </footer>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

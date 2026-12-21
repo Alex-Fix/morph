@@ -1,0 +1,129 @@
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ExtensionArrival } from '../../core/extension/extension-arrival';
+import { CHROME_RUNTIME, ChromeRuntime } from '../../core/extension/extension-bridge';
+import { EXTENSION_IDS } from '../../core/extension/extension-ids';
+import { FileHandoff } from '../../core/files/file-handoff';
+import { Handoff } from '../../core/handoff/handoff';
+import { StatsService } from '../../core/stats/stats.service';
+import { OpenPage } from './open-page';
+
+const ID = 'abcdefghijklmnopabcdefghijklmnop';
+const HASH = '#x=abcDEF0123456789_-xyz';
+const PNG = btoa(String.fromCharCode(0x89, 0x50, 0x4e, 0x47, 1, 2, 3));
+
+async function render(hash: string, answer: unknown | null) {
+  history.replaceState(null, '', '/open' + hash);
+  const sendMessage = vi.fn((_id: string, _m: unknown, cb: (r?: unknown) => void) => cb(answer ?? undefined));
+  const runtime: ChromeRuntime | null = answer === null ? null : { sendMessage };
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      { provide: CHROME_RUNTIME, useValue: runtime },
+      { provide: EXTENSION_IDS, useValue: [ID] },
+      { provide: StatsService, useValue: { record: vi.fn(() => Promise.resolve()) } },
+    ],
+  });
+  const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+  const fixture = TestBed.createComponent(OpenPage);
+  await fixture.whenStable();
+  fixture.detectChanges();
+  const el = fixture.nativeElement as HTMLElement;
+  return { fixture, el, sendMessage, navigate };
+}
+
+describe('OpenPage with the browser extension', () => {
+  beforeEach(() => { URL.createObjectURL = vi.fn(() => 'blob:x'); URL.revokeObjectURL = vi.fn(); });
+  afterEach(() => history.replaceState(null, '', '/'));
+
+  it('removes the fragment at once, asks for the content and opens the named tool pre-filled', async () => {
+    const { sendMessage, navigate } = await render(HASH + '&tool=json', { ok: true, v: 1, kind: 'text', text: '{"a":1}', source: { host: 'example.com' } });
+    expect(location.hash).toBe('');
+    expect(sendMessage).toHaveBeenCalledWith(ID, { v: 1, type: 'morph.take', id: 'abcDEF0123456789_-xyz' }, expect.any(Function));
+    expect(navigate).toHaveBeenCalledWith(['/', 'json'], { replaceUrl: true });
+    expect(TestBed.inject(Handoff).take('json')?.text).toBe('{"a":1}');
+    expect(TestBed.inject(ExtensionArrival).held()?.host).toBe('example.com');
+  });
+
+  it('lets the response name the tool (jwt opens Hash, Base64 & JWT in JWT mode)', async () => {
+    const { navigate } = await render(HASH, { ok: true, v: 1, kind: 'text', text: 'a.b.c', tool: 'jwt' });
+    expect(navigate).toHaveBeenCalledWith(['/', 'hash'], { replaceUrl: true });
+    expect(TestBed.inject(Handoff).take('hash')?.mode).toBe('jwt');
+  });
+
+  it('sends an image to the image tool as a file', async () => {
+    const { navigate } = await render(HASH + '&tool=ocr', { ok: true, v: 1, kind: 'image', mime: 'image/png', base64: PNG, name: 'a.png' });
+    expect(navigate).toHaveBeenCalledWith(['/', 'photo'], { replaceUrl: true });
+    const got = TestBed.inject(FileHandoff).takeWithMode('photo');
+    expect(got?.mode).toBe('ocr');
+    expect(got?.files[0].type).toBe('image/png');
+  });
+
+  it('shows the picker, as plain text, when no tool is named; picking a tool hands the content over', async () => {
+    const { el, fixture, navigate } = await render(HASH, { ok: true, v: 1, kind: 'text', text: '<img src=x onerror=alert(1)>{"a":1}' });
+    expect(navigate).not.toHaveBeenCalled();
+    expect(el.querySelector('img')).toBeNull();
+    expect(el.textContent).toContain('<img src=x onerror=alert(1)>');
+    const buttons = Array.from(el.querySelectorAll<HTMLButtonElement>('button.tool'));
+    expect(buttons.length).toBeGreaterThan(3);
+    buttons.find((b) => b.textContent?.includes('JSON formatter'))!.click();
+    fixture.detectChanges();
+    expect(navigate).toHaveBeenCalledWith(['/', 'json'], { replaceUrl: true });
+    expect(TestBed.inject(Handoff).take('json')?.text).toContain('onerror');
+  });
+
+  it('shows the image picker with a Blob preview that is revoked when the page is left', async () => {
+    const { el, fixture } = await render(HASH, { ok: true, v: 1, kind: 'image', mime: 'image/png', base64: PNG });
+    expect(el.querySelector('img.thumb')?.getAttribute('src')).toBe('blob:x');
+    expect(el.textContent).toContain('Background remover');
+    fixture.destroy();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:x');
+  });
+
+  it('explains an expired link', async () => {
+    const { el, navigate } = await render(HASH, { ok: false, v: 1, error: 'gone' });
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('This link was already used or expired');
+    expect(el.querySelector('a.back')?.getAttribute('href')).toBe('/');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('explains too large and unsupported answers', async () => {
+    const large = (await render(HASH, { ok: false, v: 1, error: 'too_large' })).el.textContent ?? '';
+    expect(large).toContain('That selection is too large');
+    // The caps are 5,000,000 and 25,000,000 bytes: the message says 5 MB and 25 MB, not 4.8 and 24.
+    expect(large).toContain('up to 5 MB of text and 25 MB for an image');
+    TestBed.resetTestingModule();
+    expect((await render(HASH, { ok: false, v: 1, error: 'unsupported' })).el.textContent).toContain('Nothing came over');
+  });
+
+  it('shows the drop zone for an unreadable image and sends a dropped file on', async () => {
+    const { el, fixture } = await render(HASH + '&tool=bgremove', { ok: false, v: 1, error: 'unreadable' });
+    expect(el.textContent).toContain('Morph could not read this image');
+    const input = el.querySelector<HTMLInputElement>('input[type=file]')!;
+    expect(input).toBeTruthy();
+    const nav = TestBed.inject(Router).navigate as unknown as ReturnType<typeof vi.fn>;
+    Object.defineProperty(input, 'files', { value: [new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'b.png', { type: 'image/png' })] });
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(nav).toHaveBeenCalledWith(['/', 'bgremove'], { replaceUrl: true });
+  });
+
+  it('rejects a damaged response and says nothing came over / unreadable, without opening a tool', async () => {
+    const { el, navigate } = await render(HASH, { ok: true, v: 1, kind: 'image', mime: 'image/svg+xml', base64: PNG });
+    expect(el.textContent).toContain('Morph could not read this image');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('explains a visit without the extension and links home', async () => {
+    const { el } = await render(HASH, null);
+    expect(el.textContent).toContain('Morph could not reach the browser extension');
+    expect(el.querySelector('a.back')?.getAttribute('href')).toBe('/');
+  });
+
+  it('does nothing extra on a plain visit', async () => {
+    const { el, sendMessage } = await render('', { ok: true, v: 1, kind: 'text', text: 'x' });
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(el.textContent).toContain('Nothing to open');
+  });
+});
