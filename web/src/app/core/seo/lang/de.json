@@ -60,9 +60,17 @@
    "name": "Stapel-Bildkonverter",
    "description": "Viele Bilder auf einmal umwandeln und verkleinern und dann gemeinsam als ZIP-Datei herunterladen."
   },
+  "subtitles": {
+   "name": "Untertitel",
+   "description": "Untertitel zwischen SRT, WebVTT und ASS umwandeln, Zeiten korrigieren (Verschiebung, Bildrate, Zwei-Punkt-Anpassung), die Textkodierung ändern und Zeilen bearbeiten. Nichts wird hochgeladen."
+    },
   "archive": {
    "name": "Archive",
    "description": "ZIP-, TAR-, TAR.GZ- und GZ-Archive öffnen, den Inhalt ansehen und Dateien entpacken oder eigene Dateien zu ZIP oder TAR.GZ packen. Nichts wird hochgeladen."
+  },
+  "sheet": {
+   "name": "Tabellenkalkulation",
+   "description": ".xlsx- und .ods-Dateien öffnen, ein Blatt wählen und als CSV oder JSON speichern oder CSV in eine .xlsx-Datei umwandeln. Nichts wird hochgeladen."
   },
   "markdown": {
    "name": "Markdown-Editor",
