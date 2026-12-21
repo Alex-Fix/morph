@@ -11,6 +11,10 @@ WORKDIR /app
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY web/ .
+# The version the app shows and sends with its usage statistics comes from package.json, so a release tag (v1.2.3 or v1.2.3-rc1) is
+# written there before the build. Anything else (a pull request build, "dev") keeps the version in the file.
+ARG VERSION=dev
+RUN case "$VERSION" in v[0-9]*.[0-9]*.[0-9]*) npm pkg set version="${VERSION#v}" ;; esac
 # Fails when SITE_URL is missing: a build without it would publish pages that point at the wrong address.
 RUN test -n "$SITE_URL" && SITE_URL="$SITE_URL" npm run build
 
