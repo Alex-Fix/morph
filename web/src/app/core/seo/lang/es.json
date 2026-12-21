@@ -72,6 +72,10 @@
    "name": "SQLite",
    "description": "Abre archivos de base de datos SQLite, explora tablas, ejecuta SQL, edita filas y exporta los datos como CSV, JSON o un nuevo archivo .db. Todo en el navegador, sin subir nada."
   },
+  "bgremove": {
+   "name": "Quitar fondo",
+   "description": "Quita el fondo de una foto con un pequeño modelo de IA que funciona en el navegador. Guarda un PNG transparente o rellena con un color o un fondo desenfocado. No se sube nada."
+  },
   "sheet": {
    "name": "Hoja de cálculo",
    "description": "Abre archivos .xlsx y .ods, elige una hoja y guárdala como CSV o JSON, o convierte CSV en un archivo .xlsx. No se sube nada."

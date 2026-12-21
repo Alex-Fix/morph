@@ -72,6 +72,10 @@
    "name": "SQLite",
    "description": "Abra arquivos de banco de dados SQLite, navegue pelas tabelas, execute SQL, edite linhas e exporte os dados como CSV, JSON ou um novo arquivo .db. Tudo no navegador, nada é enviado."
   },
+  "bgremove": {
+   "name": "Remover fundo",
+   "description": "Remova o fundo de uma foto com um pequeno modelo de IA que corre no navegador. Guarde um PNG transparente ou preencha com uma cor ou um fundo desfocado. Nada é enviado."
+  },
   "sheet": {
    "name": "Folha de cálculo",
    "description": "Abra ficheiros .xlsx e .ods, escolha uma folha e guarde-a como CSV ou JSON, ou transforme CSV num ficheiro .xlsx. Nada é enviado."

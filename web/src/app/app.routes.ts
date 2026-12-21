@@ -34,6 +34,7 @@ export const routes: Routes = [
   { path: 'batch', loadComponent: () => import('./tools/batch/batch-page').then((m) => m.BatchPage) },
   { path: 'subtitles', loadComponent: () => import('./tools/subtitles/subtitles-page').then((m) => m.SubtitlesPage) },
   { path: 'archive', loadComponent: () => import('./tools/archive/archive-page').then((m) => m.ArchivePage) },
+  { path: 'bgremove', loadComponent: () => import('./tools/bgremove/bgremove-page').then((m) => m.BgRemovePage) },
   { path: 'sqlite', loadComponent: () => import('./tools/sqlite/sqlite-page').then((m) => m.SqlitePage), canDeactivate: [(c: { canLeave(): boolean }) => c.canLeave()] },
   { path: 'sheet', loadComponent: () => import('./tools/sheet/sheet-page').then((m) => m.SheetPage) },
   { path: 'topdf', loadComponent: () => import('./tools/topdf/topdf-page').then((m) => m.ToPdfPage) },

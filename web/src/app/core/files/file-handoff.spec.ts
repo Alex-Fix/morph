@@ -23,6 +23,16 @@ describe('matchTools', () => {
     expect(ids('a.json', '', 3_000_000)).not.toContain('json');
     expect(ids('big.mp4', '', 3_000_000)).toContain('video');
   });
+  it('offers the background remover for PNG, JPEG and WebP, after image, photo and data URI, never first', () => {
+    for (const [name, type] of [['a.png', 'image/png'], ['a.jpg', 'image/jpeg'], ['a.webp', 'image/webp']]) {
+      const t = ids(name, type);
+      expect(t).toContain('bgremove');
+      expect(t[0]).not.toBe('bgremove');
+      for (const before of ['image', 'photo', 'datauri']) expect(t.indexOf(before)).toBeLessThan(t.indexOf('bgremove'));
+    }
+    expect(ids('a.gif', 'image/gif')).not.toContain('bgremove');
+    expect(ids('a.svg', 'image/svg+xml')).not.toContain('bgremove');
+  });
   it('offers nothing for unknown files', () => {
     expect(ids('a.xyz', 'application/octet-stream')).toEqual([]);
   });

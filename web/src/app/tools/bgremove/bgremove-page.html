@@ -1,0 +1,143 @@
+<div class="page-drop" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)">
+<header class="head">
+  <div>
+    <h1>{{ i18n.t('Background remover') }}</h1>
+    @if (picture(); as p) {
+      <p class="hint num">{{ p.name }} · {{ p.decoded.width }} × {{ p.decoded.height }} · {{ bytes(p.size) }}</p>
+    }
+  </div>
+  <label class="btn" [class.primary]="!picture()" [class.disabled]="stage() === 'saving'">{{ i18n.t(picture() ? 'Choose another image' : 'Choose an image') }}
+    <input type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" [disabled]="stage() === 'saving'" (change)="onPick($event)" />
+  </label>
+</header>
+
+@if (failure()) {
+  <div class="err" role="alert">
+    <span>{{ failureText() }}</span>
+    @if (canRetry()) { <button type="button" class="btn" (click)="retry()">{{ i18n.t('Try again') }}</button> }
+  </div>
+}
+<!-- Always in the page, so screen readers watch it before anything is said. Download progress is announced in quarters. -->
+<div class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ announce() }}</div>
+@if (notice(); as n) { <p class="hint">{{ n }}</p> }
+
+@if (busy()) {
+  <div class="work">
+    <span>{{ stageText() }}</span>
+    @if (stage() === 'model') {
+      <progress max="100" [value]="modelPct()" [attr.aria-label]="i18n.t('Download progress')"></progress>
+      <span class="hint num">{{ bytes(model.savedBytes()) }} / {{ bytes(model.model.bytes) }}</span>
+    }
+    @if (stage() !== 'saving') { <button type="button" class="btn" (click)="cancel()">{{ i18n.t('Cancel') }}</button> }
+  </div>
+}
+
+@if (picture(); as p) {
+  <div class="layout">
+    <section class="stage" [attr.aria-label]="i18n.t('Preview')">
+      <div class="frame" [class.paint]="tool() !== 'off' && ready()">
+        <div class="canvas-wrap">
+          <canvas #view class="view" role="img" [attr.aria-label]="i18n.t('Preview of the result')" aria-describedby="bg-canvas-help"
+            [attr.tabindex]="tool() !== 'off' && ready() ? 0 : null"
+            (pointerdown)="onPointerDown($event)" (pointermove)="onPointerMove($event)" (pointerup)="onPointerUp()" (pointercancel)="onPointerUp()"
+            (keydown)="onKeyDown($event)" (focus)="onFocus()" (blur)="onBlur()"></canvas>
+          @if (cursorStyle(); as c) {
+            @if (canvasFocused() && tool() !== 'off') { <span class="cursor" [class.on]="kbPainting()" aria-hidden="true" [style.left]="c.left" [style.top]="c.top" [style.width]="c.width"></span> }
+          }
+        </div>
+      </div>
+      <p id="bg-canvas-help" class="hint">{{ i18n.t('With the brush on, move to the picture with Tab, move the cursor with the arrow keys (Shift for bigger steps) and press Space or Enter to start or stop painting. Escape stops.') }}</p>
+    </section>
+
+    <section class="panel" [attr.aria-label]="i18n.t('Output settings')">
+      <div class="group" role="group" [attr.aria-label]="i18n.t('Background')">
+        <h2>{{ i18n.t('Background') }}</h2>
+        <div class="segmented">
+          <button type="button" [attr.aria-pressed]="kind() === 'transparent'" (click)="setKind('transparent')">{{ i18n.t('Transparent') }}</button>
+          <button type="button" [attr.aria-pressed]="kind() === 'color'" (click)="setKind('color')">{{ i18n.t('Color') }}</button>
+          <button type="button" [attr.aria-pressed]="kind() === 'blur'" (click)="setKind('blur')">{{ i18n.t('Blurred original') }}</button>
+        </div>
+        @if (kind() === 'color') {
+          <label class="field inline">{{ i18n.t('Fill color') }}
+            <input type="color" [value]="color()" (input)="color.set(text($event))" />
+            <span class="num">{{ color() }}</span>
+          </label>
+        }
+        @if (kind() === 'blur') {
+          <label class="field">{{ i18n.t('Blur') }} <span class="num">{{ blur() }}</span>
+            <input type="range" min="1" max="10" step="1" [value]="blur()" (input)="blur.set(num($event))" />
+          </label>
+        }
+      </div>
+
+      <div class="group">
+        <h2>{{ i18n.t('Edges') }}</h2>
+        <label class="field">{{ i18n.t('Edge sharpness') }} <span class="num">{{ sharpness() }}%</span>
+          <input type="range" min="0" max="100" step="5" [value]="sharpness()" (input)="sharpness.set(num($event))" />
+        </label>
+        <label class="field">{{ i18n.t('Soft edge') }} <span class="num">{{ feather() }}</span>
+          <input type="range" min="0" max="10" step="1" [value]="feather()" (input)="feather.set(num($event))" />
+        </label>
+      </div>
+
+      <div class="group" role="group" [attr.aria-label]="i18n.t('Brush')">
+        <h2>{{ i18n.t('Brush') }}</h2>
+        <div class="segmented">
+          <button type="button" [attr.aria-pressed]="tool() === 'off'" (click)="setTool('off')">{{ i18n.t('Off') }}</button>
+          <button type="button" [attr.aria-pressed]="tool() === 'restore'" (click)="setTool('restore')">{{ i18n.t('Restore') }}</button>
+          <button type="button" [attr.aria-pressed]="tool() === 'erase'" (click)="setTool('erase')">{{ i18n.t('Erase') }}</button>
+        </div>
+        @if (tool() !== 'off') {
+          <label class="field">{{ i18n.t('Brush size') }} <span class="num">{{ brushSize() }}</span>
+            <input type="range" min="1" max="20" step="1" [value]="brushSize()" (input)="brushSize.set(num($event))" />
+          </label>
+          <p class="hint">{{ i18n.t('Paint on the preview with a mouse, finger or pen. Restore brings back parts that were removed; Erase removes more.') }}</p>
+        }
+        @if (strokes() > 0) { <button type="button" class="btn" (click)="undoStroke()">{{ i18n.t('Undo last stroke') }}</button> }
+        @if (hasEdits()) { <button type="button" class="btn" (click)="resetBrush()">{{ i18n.t('Undo all brush strokes') }}</button> }
+      </div>
+
+      <div class="group">
+        <button type="button" class="btn" [attr.aria-pressed]="showOriginal()" [disabled]="!ready()" (click)="showOriginal.set(!showOriginal())">{{ i18n.t('Show original') }}</button>
+        <div class="controls">
+          <button type="button" class="btn primary" [disabled]="!ready()" (click)="download('png')">{{ i18n.t('Download PNG') }}</button>
+          <button type="button" class="btn" [disabled]="!ready()" (click)="download('webp')">{{ i18n.t('Download WebP') }}</button>
+          <button type="button" class="btn" [disabled]="!ready()" (click)="copy()">{{ i18n.t(copied() ? 'Copied' : 'Copy image') }}</button>
+        </div>
+        @if (p.decoded.scaled) {
+          <p class="hint">{{ i18n.t('The image is larger than {max} pixels, so the result is scaled down to {w} × {h}.', { max: 4096, w: p.decoded.width, h: p.decoded.height }) }}</p>
+        }
+        <p class="hint">{{ i18n.t('The cut-out is made at the model’s small size and scaled up, so very fine detail such as hair can be rough. Use the brush to fix it.') }}</p>
+      </div>
+    </section>
+  </div>
+} @else if (!busy()) {
+  <section class="drop" [class.over]="dragging()" [attr.aria-label]="i18n.t('Choose or drop an image')">
+    <p class="big">{{ i18n.t('Choose or drop an image') }}</p>
+    <p class="hint">{{ i18n.t('PNG, JPEG or WebP up to 25 MB, or paste an image (Ctrl+V on a computer). The background is removed on this device and nothing is uploaded.') }}</p>
+  </section>
+}
+
+<section class="model" [attr.aria-label]="i18n.t('Model')">
+  <h2>{{ i18n.t('Model') }}</h2>
+  @switch (model.status()) {
+    @case ('ready') {
+      <p class="hint">{{ i18n.t('The model (U²-Net small, {size}) is saved on this device, so this tool works offline.', { size: bytes(model.model.bytes) }) }}</p>
+      <div class="controls"><button type="button" class="btn" [disabled]="busy()" (click)="model.remove()">{{ i18n.t('Remove the saved model') }}</button></div>
+    }
+    @case ('downloading') {
+      <progress max="100" [value]="modelPct()" [attr.aria-label]="i18n.t('Download progress')"></progress>
+      <p class="hint num">{{ bytes(model.savedBytes()) }} / {{ bytes(model.model.bytes) }}</p>
+      @if (!busy()) { <div class="controls"><button type="button" class="btn" (click)="model.cancel()">{{ i18n.t('Cancel') }}</button></div> }
+    }
+    @case ('failed') {
+      <p class="hint">{{ i18n.t('The model is not on this device yet.') }}</p>
+      @if (model.supported) { <div class="controls"><button type="button" class="btn" [disabled]="busy()" (click)="downloadModel()">{{ i18n.t('Try again') }}</button></div> }
+    }
+    @default {
+      <p class="hint">{{ i18n.t('One download of {size} the first time: a small neural network (U²-Net small, Apache-2.0) that finds the main subject. It comes from this site, is kept in this browser and works offline afterwards.', { size: bytes(model.model.bytes) }) }}</p>
+      <div class="controls"><button type="button" class="btn" [disabled]="busy() || model.status() === 'unknown'" (click)="downloadModel()">{{ i18n.t('Download the model') }} ({{ bytes(model.model.bytes) }})</button></div>
+    }
+  }
+</section>
+</div>

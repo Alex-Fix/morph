@@ -50,5 +50,8 @@ export const OFFLINE_BLOCK_TEXT: Record<Exclude<OfflineBlock, null>, string> = {
 /** Only the service worker's own caches are touched, never other data. */
 export const isSwCache = (name: string): boolean => name.startsWith('ngsw:');
 
+/** The browser cache that holds the Background remover's model (the tool keeps it there; "Remove all offline data" deletes it too). */
+export const BGREMOVE_CACHE = 'morph-bgremove-model-v1';
+
 /** The large engines that are saved on request: ffmpeg (video and audio) and the speech runtime. */
 export const isEngineCache = (name: string): boolean => isSwCache(name) && /:assets:(ffmpeg-core|ort-wasm):/.test(name);

@@ -51,6 +51,7 @@ export const privacy: Dict = {
   'Loaded {n} setting. Reloading…': 'Se cargó {n} ajuste. Recargando…',
   'Loaded {n} settings. Reloading…': 'Se cargaron {n} ajustes. Recargando…',
   'Speech models, if you download one. They come from this site, are stored in this browser only, and can be removed on the [offline use] page. Your sound is never uploaded.': 'Los modelos de voz, si descargas alguno. Proceden de este sitio, se guardan solo en este navegador y se pueden quitar en la página de [uso sin conexión]. Tu sonido nunca se sube.',
+  'The Background remover’s model (4.4 MB), when you use that tool. It comes from this site, is stored in this browser only, and can be removed on the [offline use] page. Your pictures are never uploaded.': 'El modelo de Quitar fondo (4,4 MB), si usas esa herramienta. Viene de este sitio, se guarda solo en este navegador y se puede quitar en la página de [uso sin conexión]. Tus imágenes nunca se suben.',
   'Shortcut choice': 'Elección de atajos',
   'If you change a keyboard shortcut, the new key is kept in this browser only (key morph.shortcuts). It is never sent to us.': 'Si cambias un atajo de teclado, la nueva tecla se guarda solo en este navegador (clave morph.shortcuts). Nunca se nos envía.',
 };

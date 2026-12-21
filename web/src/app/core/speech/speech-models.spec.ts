@@ -31,8 +31,8 @@ describe('speech model catalog', () => {
       expect(script).toMatch(new RegExp(`\\[${m.folder}\\]=${m.folder.slice(-7)}[0-9a-f]{33}`));
     }
   });
-  it('lists exactly the files that deploy/models.sha256 lists', () => {
-    const listed = (fs.readFileSync('../deploy/models.sha256', 'utf8') as string).split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.trim().split(/\s+/)[1]).sort();
+  it('lists exactly the whisper files that deploy/models.sha256 lists (other tools keep their own models in it)', () => {
+    const listed = (fs.readFileSync('../deploy/models.sha256', 'utf8') as string).split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.trim().split(/\s+/)[1]).filter((p) => p.startsWith('whisper-')).sort();
     const ours = SPEECH_MODELS.flatMap((m) => m.files.map((f) => `${m.folder}/${f.path}`)).sort();
     expect(ours).toEqual(listed);
   });

@@ -72,6 +72,10 @@
    "name": "SQLite",
    "description": "SQLite-Datenbankdateien öffnen, Tabellen durchsuchen, SQL ausführen, Zeilen bearbeiten und Daten als CSV, JSON oder neue .db-Datei exportieren. Alles im Browser, nichts wird hochgeladen."
   },
+  "bgremove": {
+   "name": "Hintergrund entfernen",
+   "description": "Entferne den Hintergrund eines Fotos mit einem kleinen KI-Modell direkt im Browser. Speichere ein transparentes PNG oder füge eine Farbe oder einen unscharfen Hintergrund ein. Nichts wird hochgeladen."
+  },
   "sheet": {
    "name": "Tabellenkalkulation",
    "description": ".xlsx- und .ods-Dateien öffnen, ein Blatt wählen und als CSV oder JSON speichern oder CSV in eine .xlsx-Datei umwandeln. Nichts wird hochgeladen."

@@ -1,0 +1,462 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { FileHandoff } from '../../core/files/file-handoff';
+import { I18n } from '../../core/i18n/i18n.service';
+import { StatsService } from '../../core/stats/stats.service';
+import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
+import { BG_FAILURE_TEXT, BgError, BgFailure } from './bg-model';
+import { Background, compose, parseHexColor } from './bg-compose';
+import { buildMask, BrushMode, paintStroke } from './bg-mask';
+import { StrokeHistory } from './bg-history';
+import { MAX_SIDE, PREVIEW_SIDE, checkInput, detectKind, fitWithin, formatBytes, outputName } from './bg-image';
+import { Decoded, decodeImage, drawPixels, encode, pixelsAt } from './bg-canvas';
+import { BgModelService } from './bg-model.service';
+import { ORT_MJS_URL, ORT_WASM_URL } from './bg-assets';
+import { BGREMOVE_RUNNER } from './bgremove-runner';
+import { BgEvent } from './bg-job';
+
+type Kind = 'transparent' | 'color' | 'blur';
+type Tool = 'off' | BrushMode;
+type Stage = 'reading' | 'model' | 'loading' | 'running' | 'saving';
+
+interface Picture {
+  name: string;
+  size: number;
+  ext: string;
+  decoded: Decoded;
+  /** The picture at preview size, as pixels. */
+  preview: Uint8ClampedArray;
+  pw: number;
+  ph: number;
+  /** The picture at the model's size. */
+  small: Uint8ClampedArray;
+}
+
+@Component({
+  selector: 'app-bgremove-page',
+  providers: [BgModelService],
+  host: { '(document:paste)': 'onPaste($event)' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './bgremove-page.html',
+  styleUrl: './bgremove-page.scss',
+})
+export class BgRemovePage {
+  protected readonly i18n = inject(I18n);
+  protected readonly model = inject(BgModelService);
+  private readonly runner = inject(BGREMOVE_RUNNER);
+  private readonly stats = inject(StatsService);
+  private readonly injector = inject(Injector);
+
+  private readonly view = viewChild<ElementRef<HTMLCanvasElement>>('view');
+
+  protected readonly picture = signal<Picture | null>(null);
+  /** The model's mask of the current picture (model size). Null until it has been computed. */
+  protected readonly mask = signal<{ data: Uint8Array; size: number } | null>(null);
+  protected readonly stage = signal<Stage | null>(null);
+  protected readonly failure = signal<BgFailure | null>(null);
+  protected readonly notice = signal<string | null>(null);
+  protected readonly dragging = signal(false);
+  protected readonly copied = signal(false);
+
+  protected readonly kind = signal<Kind>('transparent');
+  protected readonly color = signal('#ffffff');
+  protected readonly blur = signal(4);
+  protected readonly sharpness = signal(50);
+  protected readonly feather = signal(0);
+  protected readonly tool = signal<Tool>('off');
+  protected readonly brushSize = signal(5);
+  protected readonly showOriginal = signal(false);
+  /** Counts brush strokes so the preview is composed again. */
+  private readonly editVersion = signal(0);
+  protected readonly hasEdits = signal(false);
+  /** How many strokes can be undone one by one. */
+  protected readonly strokes = signal(0);
+  /** The keyboard cursor, in preview pixels. Null until the picture is focused. */
+  protected readonly kbPoint = signal<{ x: number; y: number } | null>(null);
+  protected readonly kbPainting = signal(false);
+  protected readonly canvasFocused = signal(false);
+
+  protected readonly bytes = formatBytes;
+  protected readonly busy = computed(() => this.stage() !== null);
+  protected readonly downloading = computed(() => this.model.status() === 'downloading');
+  protected readonly modelPct = computed(() => Math.min(100, Math.round((this.model.savedBytes() / this.model.model.bytes) * 100)));
+  protected readonly stageText = computed(() => {
+    switch (this.stage()) {
+      case 'reading': return this.i18n.t('Reading the image…');
+      case 'model': return this.i18n.t('Downloading the model…');
+      case 'loading': return this.i18n.t('Loading the model…');
+      case 'running': return this.i18n.t('Removing the background…');
+      case 'saving': return this.i18n.t('Preparing the file…');
+      default: return '';
+    }
+  });
+  /** Where the keyboard cursor is drawn, as percentages of the picture, and its size. */
+  protected readonly cursorStyle = computed(() => {
+    const p = this.kbPoint();
+    const pic = this.picture();
+    if (!p || !pic) return null;
+    return { left: `${(p.x / pic.pw) * 100}%`, top: `${(p.y / pic.ph) * 100}%`, width: `${(this.radius(pic) * 200) / pic.pw}%` };
+  });
+  /** What the screen-reader live region says. Download progress is announced in quarters, not every percent. */
+  protected readonly announce = computed(() => {
+    const text = this.stageText();
+    if (!text) return this.notice() ?? '';
+    if (this.stage() === 'model') return `${text} ${Math.min(100, Math.floor(this.modelPct() / 25) * 25)}%`;
+    return text;
+  });
+  protected readonly failureText = computed(() => { const f = this.failure(); return f ? this.i18n.t(BG_FAILURE_TEXT[f]) : ''; });
+  protected readonly canRetry = computed(() => { const f = this.failure(); return f !== null && f !== 'type' && f !== 'too-large' && f !== 'image' && this.picture() !== null; });
+  protected readonly ready = computed(() => this.picture() !== null && this.mask() !== null && !this.busy());
+
+  private abort?: AbortController;
+  private edit: Int16Array | null = null;
+  private readonly history = new StrokeHistory();
+  private frame = 0;
+  private lastPoint: { x: number; y: number } | null = null;
+  private pendingFile: File | null = null;
+  private runId = 0;
+
+  constructor() {
+    const held = inject(FileHandoff).take('bgremove');
+    if (held) void this.load(held[0]);
+    afterNextRender(() => void this.model.refresh(), { injector: this.injector });
+    effect(() => {
+      // Everything the preview depends on; the drawing itself runs outside of tracking.
+      this.picture(); this.mask(); this.kind(); this.color(); this.blur(); this.sharpness(); this.feather(); this.editVersion(); this.showOriginal(); this.view();
+      untracked(() => this.schedule());
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.abort?.abort();
+      this.model.cancel();
+      this.runner.dispose();
+      cancelAnimationFrame(this.frame);
+      this.picture()?.decoded.bitmap.close();
+    });
+  }
+
+  protected onPick(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) void this.load(file);
+  }
+
+  protected onDrop(ev: DragEvent) {
+    ev.preventDefault();
+    this.dragging.set(false);
+    const file = ev.dataTransfer?.files?.[0];
+    if (file) void this.load(file);
+  }
+
+  protected onDragOver(ev: DragEvent) {
+    ev.preventDefault();
+    this.dragging.set(true);
+  }
+
+  protected onPaste(ev: ClipboardEvent) {
+    const item = Array.from(ev.clipboardData?.files ?? []).find((f) => f.type.startsWith('image/'));
+    if (!item) return;
+    ev.preventDefault();
+    void this.load(item);
+  }
+
+  /** Stops whatever runs: a model download, or the model itself (which ends its worker). */
+  protected cancel() {
+    this.runId++;
+    this.abort?.abort();
+    this.model.cancel();
+    this.runner.dispose();
+    this.stage.set(null);
+    this.notice.set(this.i18n.t('Stopped.'));
+  }
+
+  protected retry() {
+    if (this.picture()) void this.segment(this.picture()!);
+    else if (this.pendingFile) void this.load(this.pendingFile);
+  }
+
+  protected downloadModel() {
+    void this.model.bytes().catch(() => undefined);
+  }
+
+  /** Ends a run that a new picture replaces and clears its status. A picture that never got its mask is dropped too, so the page is never half-way. */
+  private stopRun() {
+    if (this.stage() !== null) { this.model.cancel(); this.runner.dispose(); }
+    this.stage.set(null);
+    const pic = this.picture();
+    if (pic && !this.mask()) { pic.decoded.bitmap.close(); this.picture.set(null); this.resetEdits(); }
+  }
+
+  private async load(file: File) {
+    if (this.stage() === 'saving') return; // the file is being written from the current picture; wait for it
+    this.abort?.abort();
+    const run = ++this.runId;
+    this.notice.set(null);
+    this.failure.set(null);
+    this.pendingFile = file;
+    const problem = checkInput(file);
+    if (problem) {
+      this.stopRun();
+      this.failure.set(problem === 'too-large' ? 'too-large' : problem === 'empty' ? 'image' : 'type');
+      return;
+    }
+    this.stage.set('reading');
+    try {
+      const decoded = await decodeImage(file, MAX_SIDE);
+      if (run !== this.runId) { decoded.bitmap.close(); return; }
+      const prev = fitWithin(decoded.width, decoded.height, PREVIEW_SIDE);
+      const size = this.model.model.size;
+      const pic: Picture = {
+        name: file.name || this.i18n.t('Pasted image'),
+        size: file.size,
+        ext: detectKind(file.type, file.name) === 'jpeg' ? 'jpg' : (detectKind(file.type, file.name) ?? 'none'),
+        decoded,
+        preview: pixelsAt(decoded.bitmap, prev.width, prev.height),
+        pw: prev.width,
+        ph: prev.height,
+        small: pixelsAt(decoded.bitmap, size, size),
+      };
+      this.picture()?.decoded.bitmap.close();
+      this.mask.set(null);
+      this.resetEdits();
+      this.picture.set(pic);
+      this.pendingFile = null;
+      await this.segment(pic);
+    } catch (e) {
+      if (run !== this.runId) return;
+      this.stopRun();
+      this.failure.set(e instanceof BgError ? e.failure : 'image');
+    }
+  }
+
+  private async segment(pic: Picture) {
+    const run = ++this.runId;
+    const ctrl = (this.abort = new AbortController());
+    this.failure.set(null);
+    this.notice.set(null);
+    const report = { tool: 'bgremove', converter: 'bgremove', inputExt: pic.ext, outputExt: 'png', sizeBytes: pic.size };
+    try {
+      this.stage.set(this.model.status() === 'ready' ? 'loading' : 'model');
+      const modelBytes = await this.model.bytes();
+      if (run !== this.runId) return;
+      const res = await this.runner.run(
+        { model: this.model.model, modelBytes, rgba: pic.small, ortMjs: ORT_MJS_URL, ortWasm: ORT_WASM_URL },
+        { signal: ctrl.signal, onEvent: (d) => { const e = d as BgEvent; if (e.type === 'stage' && run === this.runId) this.stage.set(e.stage); } },
+      );
+      if (run !== this.runId) return;
+      this.mask.set({ data: res.mask, size: res.size });
+      this.stage.set(null);
+      void this.stats.record(report);
+    } catch (e) {
+      if (run !== this.runId) return;
+      this.stage.set(null);
+      if (e instanceof ToolAbortedError || (e instanceof DOMException && e.name === 'AbortError')) return;
+      const f = e instanceof BgError ? e.failure : (e as { kind?: string })?.kind;
+      const failure: BgFailure = f && f in BG_FAILURE_TEXT ? (f as BgFailure) : 'engine';
+      this.failure.set(failure);
+      // A fresh worker for the next try: a failed dynamic import of the engine is cached inside the old one.
+      if (failure === 'engine') this.runner.dispose();
+      void this.stats.record({ ...report, error: Object.assign(new Error(failure), { kind: failure }) });
+    }
+  }
+
+  // ---- preview ----
+
+  private background(): Background {
+    const k = this.kind();
+    if (k === 'color') return { kind: 'color', rgb: parseHexColor(this.color()) ?? [255, 255, 255] };
+    if (k === 'blur') return { kind: 'blur', amount: this.blur() };
+    return { kind: 'transparent' };
+  }
+
+  private schedule() {
+    cancelAnimationFrame(this.frame);
+    this.frame = requestAnimationFrame(() => this.draw());
+  }
+
+  private draw() {
+    const pic = this.picture();
+    const canvas = this.view()?.nativeElement;
+    if (!pic || !canvas) return;
+    const m = this.mask();
+    if (!m || this.showOriginal()) { drawPixels(canvas, new Uint8ClampedArray(pic.preview), pic.pw, pic.ph); return; }
+    const mask = buildMask(m.data, m.size, m.size, pic.pw, pic.ph, this.maskSettings(), this.edit ? { data: this.edit, width: pic.pw, height: pic.ph } : undefined);
+    drawPixels(canvas, compose(pic.preview, mask, pic.pw, pic.ph, this.background()), pic.pw, pic.ph);
+  }
+
+  private maskSettings() { return { sharpness: this.sharpness() / 100, feather: this.feather() }; }
+
+  // ---- brush ----
+
+  protected onPointerDown(ev: PointerEvent) {
+    const pic = this.picture();
+    if (this.tool() === 'off' || !pic || !this.mask() || ev.button > 0) return;
+    ev.preventDefault();
+    (ev.target as HTMLElement).setPointerCapture(ev.pointerId);
+    this.edit ??= new Int16Array(pic.pw * pic.ph);
+    this.history.begin(this.edit);
+    const p = this.point(ev, pic);
+    this.lastPoint = p;
+    this.stroke(p, p, pic);
+  }
+
+  protected onPointerMove(ev: PointerEvent) {
+    const pic = this.picture();
+    if (!pic || !this.lastPoint) return;
+    const p = this.point(ev, pic);
+    this.stroke(this.lastPoint, p, pic);
+    this.lastPoint = p;
+  }
+
+  protected onPointerUp() {
+    if (this.lastPoint) this.endStroke();
+    this.lastPoint = null;
+  }
+
+  private endStroke() {
+    if (this.edit && this.history.end(this.edit)) this.strokes.set(this.history.count);
+  }
+
+  private radius(pic: Picture): number { return (this.brushSize() * Math.max(pic.pw, pic.ph)) / 200; }
+
+  // ---- brush from the keyboard: arrows move a visible cursor, Space or Enter starts and stops painting ----
+
+  protected onFocus() {
+    const pic = this.picture();
+    if (pic && !this.kbPoint()) this.kbPoint.set({ x: pic.pw / 2, y: pic.ph / 2 });
+    this.canvasFocused.set(true);
+  }
+
+  protected onBlur() {
+    this.stopKeyboardPainting();
+    this.canvasFocused.set(false);
+  }
+
+  private stopKeyboardPainting(say = false) {
+    if (!this.kbPainting()) return;
+    this.kbPainting.set(false);
+    this.endStroke();
+    if (say) this.notice.set(this.i18n.t('Painting stopped.'));
+  }
+
+  protected onKeyDown(ev: KeyboardEvent) {
+    const pic = this.picture();
+    const at = this.kbPoint();
+    if (!pic || !at || this.tool() === 'off' || !this.mask()) return;
+    const step = (Math.max(pic.pw, pic.ph) / (ev.shiftKey ? 10 : 50));
+    const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
+    if (move) {
+      ev.preventDefault();
+      const to = { x: Math.min(pic.pw, Math.max(0, at.x + move[0] * step)), y: Math.min(pic.ph, Math.max(0, at.y + move[1] * step)) };
+      this.kbPoint.set(to);
+      if (this.kbPainting()) this.stroke(at, to, pic);
+    } else if (ev.key === ' ' || ev.key === 'Enter') {
+      ev.preventDefault();
+      if (this.kbPainting()) { this.stopKeyboardPainting(true); return; }
+      this.edit ??= new Int16Array(pic.pw * pic.ph);
+      this.history.begin(this.edit);
+      this.kbPainting.set(true);
+      this.notice.set(this.i18n.t('Painting started.'));
+      this.stroke(at, at, pic);
+    } else if (ev.key === 'Escape' && this.kbPainting()) {
+      ev.preventDefault();
+      this.stopKeyboardPainting(true);
+    }
+  }
+
+  private point(ev: PointerEvent, pic: Picture) {
+    const rect = (ev.currentTarget as HTMLElement).getBoundingClientRect();
+    return { x: ((ev.clientX - rect.left) * pic.pw) / rect.width, y: ((ev.clientY - rect.top) * pic.ph) / rect.height };
+  }
+
+  private stroke(from: { x: number; y: number }, to: { x: number; y: number }, pic: Picture) {
+    const mode = this.tool();
+    if (mode === 'off' || !this.edit) return;
+    if (paintStroke(this.edit, pic.pw, pic.ph, from, to, this.radius(pic), mode)) {
+      this.hasEdits.set(true);
+      this.editVersion.update((v) => v + 1);
+    }
+  }
+
+  private resetEdits() {
+    this.stopKeyboardPainting();
+    this.edit = null;
+    this.history.clear();
+    this.strokes.set(0);
+    this.kbPoint.set(null);
+    this.hasEdits.set(false);
+  }
+
+  protected resetBrush() {
+    this.resetEdits();
+    this.editVersion.update((v) => v + 1);
+  }
+
+  protected undoStroke() {
+    if (!this.edit || !this.history.undo(this.edit)) return;
+    this.strokes.set(this.history.count);
+    this.hasEdits.set(this.edit.some((v) => v !== 0));
+    this.editVersion.update((v) => v + 1);
+    this.notice.set(this.i18n.t('Last stroke undone.'));
+  }
+
+  // ---- settings ----
+
+  protected setKind(k: Kind) { this.kind.set(k); }
+  protected setTool(t: Tool) { this.stopKeyboardPainting(); this.tool.set(t); }
+  protected num(ev: Event): number { return Number((ev.target as HTMLInputElement).value); }
+  protected text(ev: Event): string { return (ev.target as HTMLInputElement).value; }
+
+  // ---- output ----
+
+  /** The cut-out at the full (capped) size as PNG or WebP. Composed once, here, from the same settings as the preview. */
+  private async render(type: 'image/png' | 'image/webp'): Promise<Blob> {
+    const pic = this.picture();
+    const m = this.mask();
+    if (!pic || !m) throw new BgError('engine');
+    this.stage.set('saving');
+    await new Promise((r) => setTimeout(r, 30)); // let the page show the message before the heavy part starts
+    try {
+      const { width: w, height: h, bitmap } = pic.decoded;
+      const rgba = pixelsAt(bitmap, w, h);
+      const mask = buildMask(m.data, m.size, m.size, w, h, this.maskSettings(), this.edit ? { data: this.edit, width: pic.pw, height: pic.ph } : undefined);
+      return await encode(compose(rgba, mask, w, h, this.background()), w, h, type);
+    } catch (e) {
+      throw e instanceof BgError ? e : new BgError('memory');
+    } finally {
+      this.stage.set(null);
+    }
+  }
+
+  protected async download(ext: 'png' | 'webp') {
+    const pic = this.picture();
+    if (!pic) return;
+    this.failure.set(null);
+    try {
+      const blob = await this.render(ext === 'png' ? 'image/png' : 'image/webp');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = outputName(pic.name, ext);
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      this.notice.set(this.i18n.t('Saved ({size}).', { size: formatBytes(blob.size) }));
+    } catch (e) {
+      this.failure.set(e instanceof BgError ? e.failure : 'memory');
+    }
+  }
+
+  protected async copy() {
+    this.failure.set(null);
+    try {
+      const clip = navigator.clipboard;
+      if (!clip || typeof ClipboardItem === 'undefined') { this.notice.set(this.i18n.t('Copying images is not available in this browser. Use Download instead.')); return; }
+      await clip.write([new ClipboardItem({ 'image/png': this.render('image/png') })]);
+      this.copied.set(true);
+      this.notice.set(this.i18n.t('Copied to the clipboard.'));
+      setTimeout(() => this.copied.set(false), 2000);
+    } catch (e) {
+      if (e instanceof BgError) this.failure.set(e.failure);
+      else this.notice.set(this.i18n.t('The browser did not allow copying. Use Download instead.'));
+    }
+  }
+}
