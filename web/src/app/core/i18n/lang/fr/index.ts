@@ -31,6 +31,7 @@ import { dict as t_help } from './tools/help';
 import { dict as t_query } from './tools/query';
 import { dict as t_sheet } from './tools/sheet';
 import { dict as t_svg } from './tools/svg';
+import { dict as t_subtitles } from './tools/subtitles';
 import { dict as t_text } from './tools/text';
 import { dict as t_time } from './tools/time';
 import { dict as t_topdf } from './tools/topdf';
@@ -71,6 +72,7 @@ export const dict: Readonly<Record<string, string>> = {
   ...t_query,
   ...t_sheet,
   ...t_svg,
+  ...t_subtitles,
   ...t_text,
   ...t_time,
   ...t_topdf,

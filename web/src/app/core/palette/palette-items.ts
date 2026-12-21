@@ -65,6 +65,7 @@ export const ALIASES: Record<string, string> = {
   docs: 'word docx html convert',
   batch: 'zip many bulk images',
   sheet: 'excel xlsx ods xls openoffice libreoffice calc workbook worksheet csv json convert table',
+  subtitles: 'srt vtt ass ssa captions subs subtitle convert sync shift timing webvtt',
   archive: 'zip tar gz tgz gzip unzip extract compress decompress pack unpack',
 };
 
