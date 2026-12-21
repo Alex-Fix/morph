@@ -28,6 +28,18 @@ MORPH_ORIGIN=http://localhost:4200 npm run build
 
 `MORPH_ORIGIN` is only honoured by the development build.
 
+### Testing against a LAN dev site
+
+The development build trusts `MORPH_ORIGIN` as well: it is added to `externally_connectable.matches` (Chrome ignores the port in the pattern, so the worker still compares `sender.origin` exactly) and accepted by the service worker. Chrome accepts https IP hosts here (checked on Chrome 159). Example for a dev site served with `ng serve --ssl`:
+
+```
+MORPH_ORIGIN=https://192.168.0.111:4200 npm run build
+```
+
+Load `dist/` as an unpacked extension, then open the dev site once in the same browser and accept its self-signed certificate (otherwise the side panel stays blank). The store build ignores `MORPH_ORIGIN` and contains no trace of it.
+
+`npm run package` builds both flavours and zips them into `dist-zips/morph-extension-<version>-dev.zip` and `-store.zip`. CI runs it and uploads them as the artifacts `morph-extension-dev` (14 days) and `morph-extension-store` (30 days, for a Web Store upload).
+
 ### Development build and store build
 
 |                                                       | development (`npm run build`)                                             | store (`npm run build:store`) |
