@@ -93,6 +93,8 @@ export function pickRegion(labels: PickerLabels, minSize: number, timeoutMs: num
   const timer = setTimeout(cancel, timeoutMs);
 
   function onKey(event: KeyboardEvent): void {
+    // Only the person's own key presses: page script can fire synthetic events.
+    if (!event.isTrusted) return;
     if (event.key !== "Escape") return;
     event.preventDefault();
     event.stopPropagation();
@@ -100,6 +102,7 @@ export function pickRegion(labels: PickerLabels, minSize: number, timeoutMs: num
   }
 
   host.addEventListener("pointerdown", (event) => {
+    if (!event.isTrusted) return;
     if (event.button !== 0 || finished) return;
     event.preventDefault();
     dragging = true;
@@ -111,6 +114,7 @@ export function pickRegion(labels: PickerLabels, minSize: number, timeoutMs: num
     box.style.display = "block";
   });
   host.addEventListener("pointermove", (event) => {
+    if (!event.isTrusted) return;
     if (!dragging) return;
     const r = rectOf(event.clientX, event.clientY);
     box.style.left = `${String(r.x)}px`;
@@ -125,6 +129,7 @@ export function pickRegion(labels: PickerLabels, minSize: number, timeoutMs: num
     hintStyle.display = "block";
   });
   host.addEventListener("pointerup", (event) => {
+    if (!event.isTrusted) return;
     if (!dragging || finished) return;
     dragging = false;
     const r = rectOf(event.clientX, event.clientY);

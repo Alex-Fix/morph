@@ -2,7 +2,8 @@
 import { createApplier } from "../apply.ts";
 import { MIN_REGION_PX, PICKER_TIMEOUT_MS, REGION_MESSAGE, type CaptureMode } from "../capture.ts";
 import { pickRegion } from "../picker.ts";
-import { captureVisible, crop } from "./capture-canvas.ts";
+import { captureVisible, render } from "./capture-canvas.ts";
+import { armPicker, takePicker } from "../picker-state.ts";
 import { createHandlers, type Deps } from "../handlers.ts";
 import { fetchBytes, pageReadImage, type ImageReaders, type ReadResult } from "../image-read.ts";
 import { newId } from "../ids.ts";
@@ -59,7 +60,13 @@ const deps: Deps = {
   loadSettings,
   readers,
   captureVisible,
-  crop,
+  render,
+  activeTabId: async (windowId) => {
+    const [active] = await chrome.tabs.query({ active: true, ...(windowId === undefined ? {} : { windowId }) });
+    return active?.id;
+  },
+  armPicker,
+  takePicker,
   // Only after the person chose "Capture a region": activeTab (granted by that click) lets one function run in the top
   // frame of that tab. It reads nothing; it draws the overlay and reports six numbers.
   startPicker: async (tabId) => {

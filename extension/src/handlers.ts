@@ -1,6 +1,7 @@
 // The service worker's behaviour, with every browser dependency passed in (see background/index.ts for the wiring).
 import {
   CAPTURE_COMMANDS,
+  PICKER_TIMEOUT_MS,
   captureName,
   encodeWithinLimit,
   parseRegionMessage,
@@ -33,10 +34,16 @@ export interface Deps {
   loadSettings(): Promise<Settings>;
   readers(tabId: number | undefined, frameId: number | undefined): ImageReaders;
   open(url: string, openIn: OpenIn, tabId: number | undefined): Promise<Opened>;
-  /** The visible area of the window's active tab as an image (needs activeTab); throws on a page the browser blocks. */
-  captureVisible(windowId: number | undefined, format: CaptureFormat): Promise<Uint8Array>;
-  /** Cuts the region out of a captured image (cropBox does the maths) and encodes it; undefined if it cannot. */
-  crop(image: Uint8Array, region: Region, format: CaptureFormat): Promise<Uint8Array | undefined>;
+  /** The visible area of the window's active tab as a PNG, taken once and not size-limited here; throws on a blocked page. */
+  captureVisible(windowId: number | undefined): Promise<Uint8Array>;
+  /** Encodes that PNG in `format`, cut to `region` when given (cropBox does the maths); undefined if it cannot. */
+  render(image: Uint8Array, region: Region | undefined, format: CaptureFormat): Promise<Uint8Array | undefined>;
+  /** The id of the active tab of a window. */
+  activeTabId(windowId: number | undefined): Promise<number | undefined>;
+  /** Records a live picker in a tab, valid until the given time (ms). */
+  armPicker(tabId: number, until: number): Promise<void>;
+  /** True once for a tab with a live picker, then forgets it. */
+  takePicker(tabId: number): Promise<boolean>;
   /** Injects the region picker into the tab (only after the person asked for it); throws on a page the browser blocks. */
   startPicker(tabId: number): Promise<void>;
   /** Puts the tab's side panel back on Morph's home once its one-time id is used up or expired. */
@@ -141,11 +148,9 @@ export function createHandlers(deps: Deps) {
     const ctx: Context = { tool, pageUrl: tab.url };
     let stored: Stored;
     try {
-      const encoded = await encodeWithinLimit(async (format) => {
-        const shot = await deps.captureVisible(tab.windowId, format);
-        if (region === undefined) return shot;
-        return deps.crop(shot, region, format);
-      });
+      // One capture (the call is rate-limited and a second one could show another frame); JPEG is made from the same image.
+      const shot = await deps.captureVisible(tab.windowId);
+      const encoded = await encodeWithinLimit((format) => deps.render(shot, region, format));
       stored =
         encoded === undefined
           ? errorPayload("blocked", ctx)
@@ -164,6 +169,7 @@ export function createHandlers(deps: Deps) {
       return;
     }
     try {
+      await deps.armPicker(tab.id, Date.now() + PICKER_TIMEOUT_MS + 5000);
       await deps.startPicker(tab.id);
     } catch {
       const settings = settingsCache ?? (await loadSettingsOnce());
@@ -185,6 +191,9 @@ export function createHandlers(deps: Deps) {
     const region = parseRegionMessage(message);
     if (region === undefined || sender.tab?.id === undefined) return false;
     if (sender.frameId !== undefined && sender.frameId !== 0) return false;
+    // Only a tab we put a picker into, once; and only if it is still the tab the person is looking at.
+    if (!(await deps.takePicker(sender.tab.id))) return false;
+    if ((await deps.activeTabId(sender.tab.windowId)) !== sender.tab.id) return false;
     await deliverCapture(sender.tab, region);
     return true;
   }

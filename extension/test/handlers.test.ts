@@ -20,7 +20,9 @@ function setup(
     newId?: () => string;
     openFails?: boolean;
     captureVisible?: Deps["captureVisible"];
-    crop?: Deps["crop"];
+    render?: Deps["render"];
+    activeTabId?: number | undefined;
+    armed?: boolean;
     startPicker?: Deps["startPicker"];
   } = {},
 ) {
@@ -29,13 +31,24 @@ function setup(
   const resets: number[] = [];
   const crops: { region: Region; format: string }[] = [];
   const pickers: number[] = [];
+  const armed = new Map<number, number>();
   const deps: Deps = {
+    activeTabId: () => Promise.resolve("activeTabId" in over ? over.activeTabId : 5),
+    armPicker: (tabId, until) => {
+      armed.set(tabId, until);
+      return Promise.resolve();
+    },
+    takePicker: (tabId) => {
+      const live = over.armed === true || armed.has(tabId);
+      armed.delete(tabId);
+      return Promise.resolve(live);
+    },
     captureVisible: over.captureVisible ?? (() => Promise.resolve(PNG)),
-    crop:
-      over.crop ??
-      ((_image, region, format) => {
-        crops.push({ region, format });
-        return Promise.resolve(JPEG_OR_PNG);
+    render:
+      over.render ??
+      ((image, region, format) => {
+        if (region !== undefined) crops.push({ region, format });
+        return Promise.resolve(region === undefined && format === "png" ? image : JPEG_OR_PNG);
       }),
     startPicker:
       over.startPicker ??
@@ -68,7 +81,7 @@ function setup(
     },
     newId: over.newId ?? (() => "A".repeat(22)),
   };
-  return { deps, handlers: createHandlers(deps), opened, remembered, resets, crops, pickers };
+  return { deps, handlers: createHandlers(deps), opened, remembered, resets, crops, pickers, armed };
 }
 
 const take = (id: string) => ({ v: 1, type: "morph.take", id });
@@ -429,7 +442,7 @@ describe("screenshots", () => {
   });
 
   it("crops the picked region and hands over that image", async () => {
-    const { handlers, opened, crops } = setup();
+    const { handlers, opened, crops } = setup({ armed: true });
     expect(await handlers.onRegionMessage(picked, { tab, frameId: 0 })).toBe(true);
     expect(crops).toEqual([{ region, format: "png" }]);
     expect(opened).toHaveLength(1);
@@ -437,7 +450,7 @@ describe("screenshots", () => {
   });
 
   it("refuses a malformed region, a message without a tab and one from a sub-frame", async () => {
-    const { handlers, opened, crops } = setup();
+    const { handlers, opened, crops } = setup({ armed: true });
     expect(await handlers.onRegionMessage({ ...picked, w: Number.NaN }, { tab })).toBe(false);
     expect(await handlers.onRegionMessage({ ...picked, type: "other" }, { tab })).toBe(false);
     expect(await handlers.onRegionMessage(picked, {})).toBe(false);
@@ -471,7 +484,7 @@ describe("screenshots", () => {
   });
 
   it("answers 'blocked' when the crop fails", async () => {
-    const { handlers } = setup({ crop: () => Promise.resolve(undefined) });
+    const { handlers } = setup({ armed: true, render: () => Promise.resolve(undefined) });
     await handlers.onRegionMessage(picked, { tab, frameId: 0 });
     expect(await handlers.onExternalMessage(take("A".repeat(22)), ORIGIN)).toMatchObject({ error: "blocked" });
   });
@@ -481,13 +494,20 @@ describe("screenshots", () => {
     big.set(PNG);
     const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46]);
     const formats: string[] = [];
+    let captures = 0;
     const first = setup({
-      captureVisible: (_w, format) => {
+      captureVisible: () => {
+        captures++;
+        return Promise.resolve(big);
+      },
+      render: (image, _region, format) => {
         formats.push(format);
-        return Promise.resolve(format === "png" ? big : jpeg);
+        return Promise.resolve(format === "png" ? image : jpeg);
       },
     });
     await first.handlers.capture("visible", tab);
+    // One capture only (the call is rate-limited and a second one could show another frame); JPEG comes from the same image.
+    expect(captures).toBe(1);
     expect(formats).toEqual(["png", "jpeg"]);
     expect(await first.handlers.onExternalMessage(take("A".repeat(22)), ORIGIN)).toMatchObject({
       ok: true,
@@ -495,11 +515,55 @@ describe("screenshots", () => {
       name: "screenshot.jpg",
     });
 
-    const second = setup({ captureVisible: () => Promise.resolve(big) });
+    const second = setup({ captureVisible: () => Promise.resolve(big), render: (image) => Promise.resolve(image) });
     await second.handlers.capture("visible", tab);
     expect(await second.handlers.onExternalMessage(take("A".repeat(22)), ORIGIN)).toMatchObject({
       error: "too_large",
     });
+  });
+
+  it("does not refuse a big PNG capture in the capture call, so the re-encode can still make it fit", async () => {
+    const big = new Uint8Array(30_000_000);
+    big.set(PNG);
+    const { handlers, opened } = setup({ captureVisible: () => Promise.resolve(big) });
+    await handlers.capture("visible", tab);
+    expect(opened).toHaveLength(1);
+    expect(await handlers.onExternalMessage(take("A".repeat(22)), ORIGIN)).toMatchObject({ ok: true, kind: "image" });
+  });
+
+  it("arms a picker for the tab when it starts, and accepts the region message once", async () => {
+    const { handlers, armed, opened } = setup();
+    await handlers.capture("region", tab);
+    expect([...armed.keys()]).toEqual([5]);
+    expect(armed.get(5)).toBeGreaterThan(Date.now());
+    expect(await handlers.onRegionMessage(picked, { tab, frameId: 0 })).toBe(true);
+    expect(opened).toHaveLength(1);
+    expect(await handlers.onRegionMessage(picked, { tab, frameId: 0 })).toBe(false);
+    expect(opened).toHaveLength(1);
+  });
+
+  it("ignores a region message from a tab with no live picker", async () => {
+    const { handlers, opened, crops } = setup();
+    expect(await handlers.onRegionMessage(picked, { tab, frameId: 0 })).toBe(false);
+    await handlers.capture("region", tab);
+    expect(await handlers.onRegionMessage(picked, { tab: { ...tab, id: 9 }, frameId: 0 })).toBe(false);
+    expect(opened).toEqual([]);
+    expect(crops).toEqual([]);
+  });
+
+  it("does not capture when the tab is no longer the active one", async () => {
+    let captured = false;
+    const { handlers, opened } = setup({
+      armed: true,
+      activeTabId: 6,
+      captureVisible: () => {
+        captured = true;
+        return Promise.resolve(PNG);
+      },
+    });
+    expect(await handlers.onRegionMessage(picked, { tab, frameId: 0 })).toBe(false);
+    expect(captured).toBe(false);
+    expect(opened).toEqual([]);
   });
 
   it("does nothing without a tab", async () => {
