@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, computed, effect, inject, input, model, output, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, computed, effect, inject, input, model, output, viewChild } from '@angular/core';
 import { I18n } from '../i18n/i18n.service';
 import { isMac } from '../palette/palette';
 import { CodeEditorHost } from './code-editor-host';
@@ -36,6 +36,7 @@ export class CodeEditor {
   protected readonly i18n = inject(I18n);
   protected readonly prefs = inject(EditorPrefs);
   private readonly cdr = inject(ChangeDetectorRef);
+  private destroyed = false;
   private readonly mac = isMac();
   private readonly touch = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
 
@@ -79,6 +80,7 @@ export class CodeEditor {
   private lastBox: HTMLTextAreaElement | null = null;
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
     effect(() => this.mode.emit(this.state()));
     // A new textarea (placeholder -> failed note) takes over focus and the caret when the old one had them.
     effect(() => {
@@ -149,6 +151,7 @@ export class CodeEditor {
     // Chrome fires blur on a focused textarea while Angular removes it (still connected), when the editor or the
     // fallback textarea takes its place. Only a blur that leaves the element in the page means focus really moved.
     queueMicrotask(() => {
+      if (this.destroyed) return; // the whole editor went away (page left): nothing to hand over
       if (el.isConnected) {
         if (el.ownerDocument.activeElement !== el) this.areaFocused = false;
         return;

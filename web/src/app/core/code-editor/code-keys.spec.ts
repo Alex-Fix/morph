@@ -19,13 +19,16 @@ describe('editor hint', () => {
     expect(editorHint(en, { mac: false, run: false, plain: true })).toBe('Tab moves to the next control.');
     expect(editorHint(en, { mac: false, run: false, plain: false, readonly: true })).toBe('Ctrl+F finds.');
   });
-  it('leaves the keyboard hint out on touch screens', () => {
-    expect(editorHint(en, { mac: false, run: true, plain: false, touch: true })).toBe('');
+  it('keeps only the way out of the editor on touch screens', () => {
+    const exit = 'Tab indents. To leave the editor, press Esc, then Tab.';
+    expect(editorHint(en, { mac: false, run: true, plain: false, touch: true })).toBe(exit);
+    expect(editorHint(en, { mac: true, run: false, plain: false, touch: true })).toBe(exit);
     expect(editorHint(en, { mac: true, run: true, plain: true, touch: true })).toBe('');
+    expect(editorHint(en, { mac: false, run: true, plain: false, readonly: true, touch: true })).toBe('');
   });
   it('has every hint in all 8 languages', () => {
     const all = new Set<string>();
-    for (const mac of [false, true]) for (const run of [false, true]) for (const plain of [false, true]) for (const readonly of [false, true]) all.add(editorHint(en, { mac, run, plain, readonly }));
+    for (const mac of [false, true]) for (const run of [false, true]) for (const plain of [false, true]) for (const readonly of [false, true]) for (const touch of [false, true]) all.add(editorHint(en, { mac, run, plain, readonly, touch }));
     all.delete('');
     for (const r of EDITOR_KEYS) all.add(r.what);
     for (const l of ['pl', 'uk', 'de', 'es', 'fr', 'pt', 'it', 'tr'] as const) for (const k of all) expect(DICTS[l]![k], `${l}: ${k}`).toBeTruthy();

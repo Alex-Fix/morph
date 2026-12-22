@@ -1,4 +1,5 @@
 import { Component, Provider, signal } from '@angular/core';
+import { By } from '@angular/platform-browser';
 import { ComponentFixture, DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
@@ -195,6 +196,47 @@ describe('code editor: the swap from the placeholder keeps focus and selection',
     expect(document.activeElement).toBe(next);
     expect([next.selectionStart, next.selectionEnd]).toEqual([5, 9]);
     expect(next.value).toBe('print(1234567)\n');
+  });
+
+  it('does not take focus when focus really moved elsewhere before the editor loaded', async () => {
+    const f = await render(Host, DeferBlockState.Placeholder);
+    const area = q<HTMLTextAreaElement>(f, 'textarea')!;
+    area.focus();
+    const other = document.createElement('button');
+    document.body.appendChild(other);
+    try {
+      other.focus(); // a real blur: the textarea stays in the page
+      await Promise.resolve();
+      for (const b of await f.getDeferBlocks()) await b.render(DeferBlockState.Complete);
+      f.detectChanges();
+      await f.whenStable();
+      expect(q(f, '.cm-content')).toBeTruthy();
+      expect(document.activeElement).toBe(other);
+    } finally {
+      other.remove();
+    }
+  });
+
+  it('does nothing when the editor is destroyed while its focused textarea goes away', async () => {
+    const f = await render(Host, DeferBlockState.Placeholder);
+    const area = q<HTMLTextAreaElement>(f, 'textarea')!;
+    area.focus();
+    const editor = f.debugElement.query(By.directive(CodeEditor)).componentInstance as unknown as { cdr: { detectChanges(): void } };
+    const cd = vi.spyOn(editor.cdr, 'detectChanges');
+    const spy = vi.spyOn(HTMLElement.prototype, 'focus');
+    const errors = vi.spyOn(console, 'error');
+    area.dispatchEvent(new FocusEvent('blur')); // Chrome's blur during removal
+    const root = f.nativeElement as HTMLElement;
+    f.destroy();
+    root.remove(); // the page went away with it
+    expect(area.isConnected).toBe(false);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(cd).not.toHaveBeenCalled();
+    expect(spy).not.toHaveBeenCalled();
+    expect(errors).not.toHaveBeenCalled();
+    spy.mockRestore();
+    errors.mockRestore();
   });
 
   it('does not steal focus when the textarea was not focused', async () => {

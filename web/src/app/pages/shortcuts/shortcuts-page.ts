@@ -11,7 +11,11 @@ import { Shortcuts } from '../../core/shortcuts/shortcuts.service';
 export interface Shortcut { keys: readonly string[]; what: string; id?: string; macKeys?: readonly string[] }
 export interface ShortcutGroup { title: string; rows: readonly Shortcut[] }
 
-/** Every keyboard shortcut in Morph. The texts are English keys, translated when shown. Keep in step with the code that handles each key. */
+/**
+ * Every keyboard shortcut in Morph. The texts are English keys, translated when shown. Keep in step with the code that
+ * handles each key. Esc inside the code editor (Python, SQLite) never reaches the window, tour or menu handlers: it only
+ * closes the editor's find panel or lets the next Tab leave the editor (see the code editor group, from EDITOR_KEYS).
+ */
 export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
   { title: 'Anywhere', rows: [
     { keys: ['Ctrl+K'], what: 'Open quick open: find any tool, page or action', id: 'quick-open' },

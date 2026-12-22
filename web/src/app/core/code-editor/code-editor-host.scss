@@ -69,8 +69,8 @@
     .cm-search [name='search'] { order: 1; flex: 1 1 110px; }
     .cm-search .cm-button { min-width: 44px; }
     .cm-search [name='next'], .cm-search [name='prev'] { order: 2; width: 44px; padding: 0; font-size: 0; }
-    .cm-search [name='next']::before { content: '↓' / ''; font-size: 18px; }
-    .cm-search [name='prev']::before { content: '↑' / ''; font-size: 18px; }
+    .cm-search [name='next']::before { content: '↓'; content: '↓' / ''; font-size: 18px; }
+    .cm-search [name='prev']::before { content: '↑'; content: '↑' / ''; font-size: 18px; }
     .cm-search [name='select'], .cm-search label { order: 4; white-space: normal !important; }
     .cm-search label { flex: 1 1 calc(50% - 6px); min-width: 0; font-size: 13px !important; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
     .cm-search [name='replace'], .cm-search [name='replaceAll'] { order: 5; }
