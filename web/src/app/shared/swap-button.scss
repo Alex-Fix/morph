@@ -1,0 +1,41 @@
+/* Kept out of tool-page.scss (which every tool page compiles in): only pages with a swap button load this, after tool-page.scss. */
+
+/*
+ * Swap button between a "from" and a "to" field (unit converter, data converter). Same height as the fields, sits on
+ * their input line (not centred on label + input), arrow icon in the text colour. Desktop: 36 px tall like the fields,
+ * with an invisible 44 px hit area; touch: 44 px like every other control.
+ */
+.btn.swap { position: relative; display: inline-flex; align-items: center; justify-content: center; align-self: flex-end; width: 44px; height: 36px; padding: 0; }
+/* Measured from inside the 1 px border: 34 + 2 * 5 = 44 px. */
+.btn.swap::before { content: ''; position: absolute; inset: -5px -1px; }
+.btn.swap svg { width: 20px; height: 20px; flex: none; }
+@media (hover: none) and (pointer: coarse) { .btn.swap { height: 44px; } }
+/* Hover and pressed feedback (this button only has an icon, so it needs a clearer response than the text buttons). */
+@media (hover: hover) { .btn.swap:hover { background: var(--hover); } }
+.btn.swap:active { background: var(--fill); box-shadow: inset 0 0 0 1px var(--control-border); }
+.btn.swap:active svg { transform: scale(0.9); }
+@media (prefers-reduced-motion: no-preference) { .btn.swap svg { transition: transform 0.12s ease; } }
+
+/*
+ * A converter row: optional fields (amount) then a .swap-pair of "from", swap button and "to". On a wide pane it is
+ * one line that never wraps (a wrapped row left a third, in-between layout): the amount field gives up width first,
+ * then the dropdowns. On a narrow pane it stacks: amount on top, then "from" over "to" with the swap button to their
+ * right, centred between the two dropdowns and turned to an up-down arrow. A container query, so it follows the pane
+ * width, not the window (the sidebar takes part of the window).
+ */
+.swap-pane { container-type: inline-size; }
+.swap-row { display: flex; gap: 12px; align-items: flex-end; }
+.swap-row > .field { flex: 0 100 auto; min-width: 96px; }
+.swap-row > .field input { width: 100%; }
+.swap-pair { display: flex; gap: 12px; align-items: flex-end; flex: 0 1 auto; min-width: 0; }
+.swap-pair > .field { flex: 0 1 auto; min-width: 0; }
+.swap-pair select { min-width: 0; }
+@container (max-width: 680px) {
+  .swap-row { flex-direction: column; align-items: stretch; }
+  .swap-pair { display: grid; grid-template-columns: minmax(0, 1fr) 44px; column-gap: 12px; row-gap: 12px; }
+  .swap-pair > .field { grid-column: 1; }
+  /* Centred on the gap between the two dropdowns: the span's centre plus half of the "to" label and its 4 px gap (labels are 13 px, line-height normal, like the button). */
+  .swap-pair > .btn.swap { grid-column: 2; grid-row: span 2; align-self: center; margin-top: calc(1.2em + 4px); margin-top: calc(1lh + 4px); }
+  .swap-pair > .btn.swap svg { transform: rotate(90deg); }
+  .swap-pair > .btn.swap:active svg { transform: rotate(90deg) scale(0.9); }
+}

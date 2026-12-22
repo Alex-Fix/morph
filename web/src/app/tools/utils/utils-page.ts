@@ -16,7 +16,7 @@ type Mode = 'units' | 'password' | 'bases' | 'lorem';
   imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './utils-page.html',
-  styleUrl: '../../shared/tool-page.scss',
+  styleUrls: ['../../shared/tool-page.scss', '../../shared/swap-button.scss'],
 })
 export class UtilsPage {
   private readonly stats = inject(StatsService);
