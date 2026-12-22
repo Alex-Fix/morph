@@ -70,3 +70,18 @@ TypeScript, imports or packages, DOM, `Intl`, `URL`, `crypto`, real `console.tab
 ## Not verified at approval
 
 `quickjs-wasi` has not been run in Morph (speed, CSP behaviour, worker size). Safari, Firefox, real phones. That an engine bug stays inside WebAssembly is reasoning, not proof. If the package fails under the CSP or in the worker, stop and report.
+
+## Implementation notes
+
+- **Files served.** Three files from the package: `quickjs.wasm` (641,033 bytes) and the extensions `encoding.so` (7,715) and `structured-clone.so` (6,007), which give `TextEncoder`, `TextDecoder` (UTF-8 and UTF-16) and `structuredClone`. Together 639 KB, the size shown in the page and help. The `.so` files are WebAssembly; nginx sends them as `application/wasm`. The bundled worker is about 74 kB.
+- **One instance per run.** The modules are compiled once; each run makes an instance (about 10 ms in Node) and drops it. After a run that used more than 64 MB, the page also ends the worker, so the memory is given back at once.
+- **Memory.** The 256 MB limit covers what the allocator really takes: filling memory with objects, strings, maps or typed arrays ended at 256 to 257 MB of WebAssembly memory. "Out of memory" cannot be caught by the code.
+- **Stack.** 256 KB allows about 1,020 nested calls of a small function. 384 KB and 512 KB (the package's maximum) overflow Chrome's own worker stack first. Deep native recursion (`JSON.parse` of very deep nesting, a `toString` that calls itself) can do that at any size; the page shows it as the same `RangeError`, the code cannot catch it, and the next run gets a fresh worker.
+- **Unhandled rejections** are collected through the engine's callback and printed once the queued jobs are done, as `Uncaught (in promise) …`, at most 100 per run. A handler added in a later timer comes too late, as in a browser. A script whose last value is a rejected promise is treated the same way; a module that fails is an ordinary uncaught error and ends the run.
+- **Unfinished `await`.** The run ends "Finished" with the notice. A script whose last value is a pending promise shows `Promise { <pending> }`.
+- **Host errors.** A failure in a host function reaches the code as the engine's own error or a fixed text, never with a host stack.
+- **A thrown object's `message`, `name` and `stack` getters run** (inside the engine) when it is reported; the loader reads them. Values that are only printed keep their getters unread.
+
+**Checked** in headless Chrome against the production build with the production headers and a server logging every request: list items 1 to 7, 9 and 10 above pass; item 8 (forged worker messages) is covered by unit tests with a fake worker, not in the browser (item 10 with the published proof of concept for GHSA-r6vf-p8wr-4vg9 and code written from the description of GHSA-m53g-qx47-3h38), plus engine file blocked and recovery, offline reload, `.mjs` hand-over, Ctrl+Enter, focus back on Run, and no overflow at 320 to 1280 px.
+
+**Not checked:** Safari, Firefox, real phones (the memory limit), a real nginx, screen reader output, translations by a native speaker.
