@@ -490,6 +490,32 @@ console.log(seen.length, seen.join('\\n'));
     }
   });
 
+  it('ends at the deadline when promise jobs never run out', async () => {
+    const r = await run('console.log("start"); function f() { Promise.resolve().then(f) } f()', { engine: realEngine(), limitMs: 5_000 });
+    expect(r.result.status).toBe('timeout');
+    expect(r.out).toBe('start\n');
+  }, 15_000);
+
+  it('returns cleanly when a rejected promise is left over by a thrown error or the time limit', async () => {
+    const engine = new JsEngine(mod);
+    expect((await run('Promise.reject(1); throw new Error("x")', { engine })).result.error).toContain('Error: x');
+    expect((await run('Promise.reject(1); while (true) {}', { engine, limitMs: 5_000 })).result.status).toBe('timeout');
+    expect((await run('1 + 1', { engine })).result.value).toBe('2');
+  }, 15_000);
+
+  it('runs empty code and code of exactly the size limit', async () => {
+    for (const code of ['', '   \n', '// only a comment']) expect((await run(code)).result).toMatchObject({ status: 'ok', value: undefined });
+    const code = '1;'.padEnd(LIMITS.maxSourceBytes, ' ');
+    expect((await run(code)).result.value).toBe('1');
+    await expect(run(code + ' ')).rejects.toThrow(/200 KB/);
+  });
+
+  it('refuses files beyond the input limits in the worker too', async () => {
+    const one = { name: 'a', data: new ArrayBuffer(1) };
+    await expect(run('1', { files: Array.from({ length: LIMITS.maxInputFiles + 1 }, () => one) })).rejects.toThrow(/do not fit/);
+    await expect(run('1', { files: [{ name: 'a', data: new ArrayBuffer(LIMITS.maxInputFileBytes + 1) }] })).rejects.toThrow(/do not fit/);
+  });
+
   it('runs every example without an error', async () => {
     const { EXAMPLES } = await import('./js-examples');
     for (const ex of EXAMPLES) {
