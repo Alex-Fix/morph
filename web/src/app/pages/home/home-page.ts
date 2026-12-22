@@ -3,6 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { ExtensionTip } from '../../core/extension/extension-tip';
 import { FileHandoff } from '../../core/files/file-handoff';
 import { StatsToggle } from '../../core/stats/stats-toggle';
 import { I18n } from '../../core/i18n/i18n.service';
@@ -11,7 +12,7 @@ import { ToolPrefs } from '../../core/tools/tool-prefs';
 
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, FormsModule, StatsToggle, NgTemplateOutlet],
+  imports: [RouterLink, FormsModule, StatsToggle, NgTemplateOutlet, ExtensionTip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:dragover)': 'onDragOver($event)', '(document:dragleave)': 'onDragLeave($event)', '(document:drop)': 'onDrop($event)' },
   templateUrl: './home-page.html',

@@ -48,18 +48,21 @@ describe('dictionary files', () => {
       sets.set(code, have);
     }
     const missing: string[] = [];
+    const check = (p: string) => {
+      for (const m of read(p).matchAll(/i18n\.(?:t|rich)\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g)) {
+        const k = (m[1] ?? m[2]).replace(/\\(['"\\])/g, '$1');
+        for (const [code, have] of sets) if (!have.has(k)) missing.push(`${code} ${p}: ${k}`);
+      }
+    };
     const walk = (dir: string) => {
       for (const e of fs.readdirSync(dir) as string[]) {
         const p = `${dir}/${e}`;
-        if (/\.(html|ts)$/.test(e) && !e.endsWith('.spec.ts')) {
-          for (const m of read(p).matchAll(/i18n\.(?:t|rich)\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g)) {
-            const k = (m[1] ?? m[2]).replace(/\\(['"\\])/g, '$1');
-            for (const [code, have] of sets) if (!have.has(k)) missing.push(`${code} ${p}: ${k}`);
-          }
-        } else if (!e.includes('.')) walk(p);
+        if (/\.(html|ts)$/.test(e) && !e.endsWith('.spec.ts')) check(p);
+        else if (!e.includes('.')) walk(p);
       }
     };
     for (const d of ['tools', 'pages', 'shared', 'core']) walk(`src/app/${d}`);
+    check('src/app/app.html');
     expect(missing).toEqual([]);
   });
 });

@@ -106,7 +106,21 @@ Request (Morph to the extension, no one-time id): `{ v: 1, type: 'morph.tools', 
 
 Response: `{ ok: true, v: 1 }` or `{ ok: false, v: 1, error: 'unsupported' }` (a wrong version, type or list type, or more than 100 entries in a list; nothing was stored). `ok` does not say whether the list was kept: with the setting off the extension keeps nothing and still answers `ok`.
 
-Rules: the extension answers only a sender whose `sender.origin` is an allowed Morph origin (no answer at all otherwise). Entries that are not plain id strings, are not in the extension's tool list, or repeat are dropped; each list is cut to 24. The extension keeps the lists in its own storage and shows at most five entries. Morph sends the message after a change (debounced) and once at start, only when `chrome.runtime.sendMessage` exists, and ignores the answer. An older Morph never sends it; an older extension does not know the type and answers `unsupported` (or nothing), which Morph ignores. Because Morph sends the lists at every start, clearing the extension's stored list is undone by the next send; while the extension's setting is off, Morph still sends them and the extension ignores them and stores nothing.
+Rules: the extension answers only a sender whose `sender.origin` is an allowed Morph origin (no answer at all otherwise). Entries that are not plain id strings, are not in the extension's tool list, or repeat are dropped; each list is cut to 24. The extension keeps the lists in its own storage and shows at most five entries. Morph sends the message after a change (debounced) and once at start, only when `chrome.runtime.sendMessage` exists and never on a page loaded with shared text (see "Shared text in the address"), and ignores the answer. An older Morph never sends it; an older extension does not know the type and answers `unsupported` (or nothing), which Morph ignores. Because Morph sends the lists at every start, clearing the extension's stored list is undone by the next send; while the extension's setting is off, Morph still sends them and the extension ignores them and stores nothing.
+
+## Presence check
+
+Design: `docs/design/2026-12-22-get-extension.md`. Morph asks whether the extension is there, to offer the store link only to people who do not have it.
+
+Request (Morph to the extension, no one-time id): `{ v: 1, type: 'morph.ping' }`. It holds nothing else.
+
+Response: any object with `v: 1` and a boolean `ok` means present. The extension has no handler for the ping and answers `{ ok: false, v: 1, error: 'unsupported' }`, as for every unknown type; a later version may answer `{ ok: true, v: 1 }`. An error, a malformed answer or no answer within 8 seconds means absent.
+
+Rules: the extension answers only an allowed Morph origin (no answer at all otherwise), and a ping uses up no one-time id and stores nothing. Morph sends it once per page load to each accepted id, never on a page loaded with shared text (see "Shared text in the address"), only on desktop Chromium where `chrome.runtime.sendMessage` exists, and in production only when `STORE_LISTING_LIVE` is true. Morph keeps the answer in memory only.
+
+## Shared text in the address
+
+The browser passes the page's address to the extension with every message (`sender.url`), and Chrome keeps the address the page was loaded with, even after `history.replaceState`. A share to the installed app loads `/open?title=...&text=...&url=...`. So when the page was loaded with any of these parameters filled, Morph sends no message of any type (`morph.take`, `morph.putback`, `morph.tools`, `morph.ping`) until the next full page load. It also sends nothing while the current address holds them, because the browser passes that one too (`sender.tab.url`). The extension itself never opens such an address; one that holds both shared text and `#x=<id>` gets the "no extension" message, and the id expires unused.
 
 ## Morph side notes
 

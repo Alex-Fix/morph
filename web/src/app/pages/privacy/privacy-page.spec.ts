@@ -7,6 +7,11 @@ describe('privacy page', () => {
     for (const f of STATS_FIELDS) expect(f.what.length).toBeGreaterThan(10);
     expect(STATS_FIELDS.map((f) => f.name).join(' ')).not.toMatch(/file name|content|ip/i);
   });
+  it('names the hidden extension tip and its key', () => {
+    const f = STATS_FIELDS.find((x) => x.name === 'Extension offer');
+    expect(f?.what).toContain('morph.extension-tip');
+    expect(f?.what).toMatch(/never sent/);
+  });
   it('names the code editor choice and its key, and says code is never saved', () => {
     const f = STATS_FIELDS.find((x) => x.name === 'Code editor choice');
     expect(f?.what).toContain('morph.editor');

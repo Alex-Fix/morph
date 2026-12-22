@@ -15,6 +15,7 @@ export const STATS_FIELDS: readonly { name: string; what: string }[] = [
   { name: 'Theme choice', what: 'If you pick a theme other than Auto, that choice is kept in this browser only (key morph.theme). It is never sent to us.' },
   { name: 'Shortcut choice', what: 'If you change a keyboard shortcut, the new key is kept in this browser only (key morph.shortcuts). It is never sent to us.' },
   { name: 'Code editor choice', what: 'If you turn on line wrapping or the plain text box in a code editor, that choice is kept in this browser only (key morph.editor). Your code is never saved, and the choice is never sent to us.' },
+  { name: 'Extension offer', what: 'If you hide the “Get the Morph extension” tip on the home page, that choice is kept in this browser only (key morph.extension-tip). It is never sent to us.' },
   { name: 'Language choice', what: 'If you pick an interface language, that choice is kept in this browser only (key morph.lang). It is never sent to us. This is separate from your browser language, which is part of the statistics above.' },
 ];
 

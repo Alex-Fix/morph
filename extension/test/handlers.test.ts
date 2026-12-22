@@ -243,6 +243,15 @@ describe("external messages", () => {
     // The bad message did not use up the payload.
     expect(await handlers.onExternalMessage(take("A".repeat(22)), ORIGIN)).toMatchObject({ ok: true });
   });
+
+  // Morph (web core/extension/get-extension.ts) reads any well-formed answer as "installed"; keep one if the ping gets its own reply.
+  it("answers Morph's presence check (morph.ping) and uses up nothing", async () => {
+    const { handlers } = await withPayload();
+    const ping = { v: 1, type: "morph.ping" };
+    expect(await handlers.onExternalMessage(ping, ORIGIN)).toEqual({ ok: false, v: 1, error: "unsupported" });
+    expect(await handlers.onExternalMessage(ping, "https://example.com")).toBeUndefined();
+    expect(await handlers.onExternalMessage(take("A".repeat(22)), ORIGIN)).toMatchObject({ ok: true });
+  });
 });
 
 describe("toolbar and omnibox", () => {

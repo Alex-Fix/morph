@@ -10,6 +10,8 @@
   <div><div class="p-title">{{ i18n.t('Everyday tools') }}</div><div class="p-text">{{ i18n.t('Images, PDFs, video, JSON, CSV, developer and text tools, with more to come.') }}</div></div>
 </section>
 
+<app-extension-tip />
+
 @if (!searching()) {
   @if (favorites().length) {
     <section class="quick" aria-labelledby="fav-h">
