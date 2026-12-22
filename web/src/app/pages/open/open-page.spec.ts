@@ -109,6 +109,26 @@ describe('OpenPage with the browser extension', () => {
     expect(nav).toHaveBeenCalledWith(['/', 'bgremove'], { replaceUrl: true });
   });
 
+  it('gives the unreadable and blocked cards an exit, no intro line, and focus on "Choose a file"', async () => {
+    for (const error of ['unreadable', 'blocked'] as const) {
+      const { el, fixture } = await render(HASH + '&tool=ocr', { ok: false, v: 1, error });
+      expect(el.querySelector('a.back')?.getAttribute('href'), error).toBe('/');
+      expect(el.querySelector('a.back')?.textContent, error).toContain('Choose a tool');
+      expect(el.textContent, error).not.toContain('Pick a tool for it');
+      expect(el.querySelector('section[role=alert]'), error).toBeTruthy();
+      const choose = el.querySelector<HTMLElement>('label.btn')!;
+      expect(choose.getAttribute('tabindex'), error).toBe('0');
+      fixture.detectChanges();
+      expect(el.ownerDocument.activeElement, error).toBe(choose);
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('keeps the intro line outside error states', async () => {
+    const { el } = await render('', { ok: true, v: 1, kind: 'text', text: 'x' });
+    expect(el.textContent).toContain('Pick a tool for it');
+  });
+
   it('explains a blocked page and still offers the drop zone', async () => {
     const { el } = await render(HASH + '&tool=ocr', { ok: false, v: 1, error: 'blocked' });
     expect(el.textContent).toContain('Morph could not capture this page');

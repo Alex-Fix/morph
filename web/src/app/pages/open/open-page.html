@@ -1,6 +1,8 @@
 <header>
   <h1>{{ i18n.t('Open with…') }}</h1>
-  <p>{{ i18n.t('Pick a tool for it. Nothing is uploaded: the file or text stays on this device.') }}</p>
+  @if (ask()?.state !== 'error') {
+    <p>{{ i18n.t('Pick a tool for it. Nothing is uploaded: the file or text stays on this device.') }}</p>
+  }
 </header>
 
 @if (ask(); as a) {
@@ -37,9 +39,10 @@
       @if (a.error === 'unreadable' || a.error === 'blocked') {
         <div class="drop" (dragover)="$event.preventDefault()" (drop)="onDropImage($event)">
           <p class="big">{{ i18n.t('Drop the image here') }}</p>
-          <label class="btn">{{ i18n.t('Choose a file') }}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp" (change)="onPickImage($event)" /></label>
+          <label class="btn" tabindex="0" #choose (keydown.enter)="file.click(); $event.preventDefault()" (keydown.space)="file.click(); $event.preventDefault()">{{ i18n.t('Choose a file') }}<input #file type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp" (change)="onPickImage($event)" /></label>
           <p class="note">{{ i18n.t('Images, up to {max}', { max: limits.image }) }}</p>
         </div>
+        <a class="back" routerLink="/">{{ i18n.t('Choose a tool') }}</a>
       } @else {
         @if (a.error === 'gone' || a.error === 'no-extension') {
           <a class="back" routerLink="/">{{ i18n.t('Back to all tools') }}</a>

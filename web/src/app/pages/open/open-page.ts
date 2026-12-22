@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FileHandoff, MAX_TEXT_FILE, matchToolsForAll } from '../../core/files/file-handoff';
@@ -41,6 +41,8 @@ export class OpenPage {
   protected readonly limits = { text: `${MAX_TEXT_BYTES / 1_000_000} MB`, image: `${MAX_IMAGE_BYTES / 1_000_000} MB` };
   /** Set while content from the browser extension is being fetched, or when that did not work. */
   protected readonly ask = signal<Ask | null>(null);
+  /** The "Choose a file" button of the drop zone, which takes focus when the error card appears. */
+  private readonly choose = viewChild<ElementRef<HTMLElement>>('choose');
   /** The tool the extension suggested, kept for the "drop the image here" fallback. */
   private suggested: string | undefined;
   /** A picture of an image that came over, shown while the person picks a tool. Revoked when the page is left. */
@@ -64,6 +66,7 @@ export class OpenPage {
   });
 
   constructor() {
+    effect(() => { this.choose()?.nativeElement.focus(); });
     // Leaving the page forgets the files. A tool that was picked already has its own copy.
     inject(DestroyRef).onDestroy(() => {
       this.files.hold([]);
