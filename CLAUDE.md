@@ -25,10 +25,9 @@ Private, on-device browser toolbox. Repo `Alex-Fix/morph`. Details: `README.md`,
 
 ## Board (GitHub project 3, owner Alex-Fix)
 - Backlog -> Todo -> In Progress -> Done. Agents propose tickets in Backlog; **only the owner moves a ticket to Todo**; work only on Todo tickets.
-- Ids: project `PVT_kwHOA3awFM4Bv1ZU`, Status field `PVTSSF_lAHOA3awFM4Bv1ZUzht0ELw`; options Backlog `7d35b02d`, Todo `ed83bc6c`, In Progress `325aacc7`, Done `e1678781`.
-- Move: `gh project item-list 3 --owner Alex-Fix --format json` to find the item, then `gh project item-edit --project-id PVT_kwHOA3awFM4Bv1ZU --id <item> --field-id PVTSSF_lAHOA3awFM4Bv1ZUzht0ELw --single-select-option-id <option>`.
+- Project, Status field and option ids, and the move command: in the owner's private `~/.claude/CLAUDE.md` (not in this public repo). Find the item with `gh project item-list 3 --owner Alex-Fix --format json`.
 
-## Dev site (owner's review copy, https://192.168.0.111:4200)
+## Dev site (owner's review copy, port 4200; host address in `~/.claude/CLAUDE.md`)
 - Served by `ng serve` from `~/projects/morph/web` (main checkout). Other servers use their own ports (UI reviews 4330 to 4339), never 4200.
 - After a merge (release-ops): `git -C ~/projects/morph pull --ff-only`. If `web/package-lock.json` changed between the old and new commit: stop that `ng serve` (its pid only), `cd ~/projects/morph/web && npm ci`, then restart in the background: `cd ~/projects/morph/web && nohup npx ng serve --host 0.0.0.0 --ssl --proxy-config proxy.conf.json > <scratchpad>/ng-serve.log 2>&1 &`.
 - Verify: `curl -sk -o /dev/null -w '%{http_code}' https://localhost:4200/main.js` is 200 and `main.js` contains a string from the change.
