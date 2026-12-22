@@ -28,6 +28,7 @@ jobs:
       # Everything here is a devDependency (esbuild bundles the shipped code), so audit all of it: --omit=dev would check nothing.
       - run: npm audit --audit-level=high
       - run: npm run check:assets
+      - run: npm run check:icons
       - run: npm run build
       - run: npm run check:docx
       - run: npx ng test --no-watch

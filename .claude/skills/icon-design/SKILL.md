@@ -25,4 +25,5 @@ Morph converts and transforms things on your device. The mark should say "one th
 `web/public/favicon.svg`, `favicon.ico`, `web/public/icons/{icon.svg,icon-192.png,icon-512.png,maskable-512.png,apple-touch-icon.png,favicon-32.png}`, `web/public/og-image.png` (1200x630), `manifest.webmanifest` (`theme_color`, `background_color` if the tile color changes), the in-app logo (`.logo` in `web/src/app/app.scss`, currently a letter in a square), README, and rebuild (`npm run build` verifies icons are referenced and prefetched).
 
 ## Check before the PR
+Regenerate rasters with `cd web && npm run icons` (renders from the SVGs with true alpha, then `check:icons` must report no light fringe). The in-app `.logo` is an `<img>` of `icons/icon.svg` with no background or border-radius of its own; a CSS background behind it shows as a halo on dark themes.
 Build passes, `check:assets` passes, install the PWA or view `/manifest.webmanifest` icons in a browser, look at 16/32/180/192/512 renders and the og image, and run the reviewer and Playwright tester agents.
