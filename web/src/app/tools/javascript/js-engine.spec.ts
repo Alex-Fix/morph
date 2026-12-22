@@ -142,6 +142,36 @@ console.log('still here');
     expect(r.result.value).toBeUndefined();
   });
 
+  it.each([
+    ['await (new Promise((r) => setTimeout(r, 10))); console.log(1)', '1\n'],
+    ['await [1]; console.log(2)', '2\n'],
+    ['await (async () => console.log(3))()', '3\n'],
+    ['const f = async () => { await 0; return 4 };\nconst v = [await (f())];\nconsole.log(v[0]) // end', '4\n'],
+    ['await `x`; if (true) { await +1; console.log(5) }', '5\n'],
+  ])('runs top-level await that also reads as a script: %s', async (code, out) => {
+    const r = await run(code);
+    expect(r.result.error).toBeUndefined();
+    expect(r.result.status).toBe('ok');
+    expect(r.result.module).toBe(true);
+    expect(r.out).toBe(out);
+  });
+
+  it('keeps a script a script when await is only in async functions, in text, or a name', async () => {
+    for (const [code, value] of [
+      ['async function f() { await (0); return 1 }\nf()', '1'],
+      ['const f = async () => { for (const x of [await (2)]) return x };\nf()', '2'],
+      ['/* await (1) */ "await [1]".length', '9'],
+      ['var await = 3; await + 1', '4'],
+      ['function await(x) { return x }\nawait (5)', '5'],
+      ['({ await: 6 }).await', '6'],
+    ] as const) {
+      const r = await run(code);
+      expect(r.result.error, code).toBeUndefined();
+      expect(r.result.module, code).toBe(false);
+      expect(r.result.value, code).toBe(value);
+    }
+  });
+
   it('fails an import without loading anything, and flags it', async () => {
     for (const code of ['import x from "lodash";\nconsole.log(x)', 'await import("/main.js")', 'import("https://example.com/x.js").catch(e => { throw e })', 'export const a = 1;\nimport "/api/stats"']) {
       const r = await run(code);

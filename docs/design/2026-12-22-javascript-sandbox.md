@@ -82,6 +82,7 @@ TypeScript, imports or packages, DOM, `Intl`, `URL`, `crypto`, real `console.tab
 - **Host errors.** A failure in a host function reaches the code as the engine's own error or a fixed text, never with a host stack.
 - **What the lockdown cannot remove.** `import()` is syntax, so it cannot be taken out of the worker, and the CSP allows scripts of our own origin: code that broke out of the engine into the worker could still load a file of this site that way (not another origin). Code inside the engine cannot, because no module loader is set.
 - **Syntax errors.** Code that fails as a script and as a module has two errors; the one further on is shown, since the script's error may only point at a valid top-level `await`.
+- **Top-level `await` that also reads as a script** (`await (x)`, `await [x]`) runs as a module: the engine compiles the code as a module, and once more inside a plain function, where only a top-level `await` is refused. Code that declares something named `await` stays a script.
 - **A trap inside a host call** ends the run as an engine failure. The bridge would otherwise hand it to the code as an ordinary error.
 - **An added file that can no longer be read** is named in the page; nothing runs and nothing is counted.
 - **A thrown object's `message`, `name` and `stack` getters run** (inside the engine) when it is reported; the loader reads them. Values that are only printed keep their getters unread.

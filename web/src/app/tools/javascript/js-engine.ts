@@ -150,7 +150,7 @@ export class JsEngine {
           uncaught = imports || moduleErrorIsReal(this.describe(vm, hooks, scriptError), text) ? moduleError : scriptError;
           result.module = imports;
         } else result.module = true;
-      }
+      } else if (this.awaitsAtTopLevel(vm, source)) result.module = true;
 
       // 2. Run it. A script gives its completion value (the last expression); a module gives a promise.
       if (!uncaught) {
@@ -277,6 +277,24 @@ export class JsEngine {
       if (e instanceof JSException) return e.handle;
       throw e;
     }
+  }
+
+  /**
+   * True for code that compiles as a script only because a script reads `await` as a name: `await (x)` is a call there and
+   * `await [x]` an index. In a module `await` is a keyword, so the engine itself can tell: the code must compile as a
+   * module, and must not compile inside a plain function of a module, where only an `await` of its own is refused.
+   * Code that declares something named await does not compile as a module and stays a script. Nothing runs here.
+   */
+  private awaitsAtTopLevel(vm: QuickJS, source: string): boolean {
+    if (!/\bawait\b/.test(source)) return false;
+    const compile = (code: string): string | null => {
+      const error = this.attempt(() => vm.evalCode(code, MAIN_FILE, EvalFlags.TYPE_MODULE | EvalFlags.COMPILE_ONLY).dispose());
+      if (!error) return null;
+      const message = this.text(() => error.getProp('message')) ?? '';
+      error.dispose();
+      return message;
+    };
+    return compile(source) === null && compile(`function f() {\n${source}\n}`) === "unexpected 'await' keyword";
   }
 
   /** The value of the last expression as text, formatted in the realm; nothing for undefined. */
