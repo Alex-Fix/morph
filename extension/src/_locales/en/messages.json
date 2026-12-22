@@ -275,5 +275,28 @@
   },
   "optionsKeysConflict": {
     "message": "If a shortcut does nothing, the browser or another extension may already use it (Alt+M, for example, types a character on some keyboards). Choose a different one in the browser’s shortcut settings."
+  },
+  "menuOpenTool": {
+    "message": "Open in $TOOL$",
+    "placeholders": {
+      "tool": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsSync": {
+    "message": "Your tools"
+  },
+  "optionsSyncHelp": {
+    "message": "Morph tells the extension which tools you pinned and used lately, and the menu shows up to five of them first. Only tool names are sent, never what you work on. Morph sends them again each time it loads, so to stop this, untick the box below."
+  },
+  "optionsSyncShow": {
+    "message": "Show my pinned and recent tools first"
+  },
+  "optionsSyncClear": {
+    "message": "Forget the tools Morph sent"
+  },
+  "optionsSyncCleared": {
+    "message": "Forgotten. The menu no longer shows your tools first."
   }
 }

@@ -1,15 +1,17 @@
 // Applying the settings to the browser (context menu, toolbar button), one run at a time. Pure of browser globals: the
 // real calls are passed in (background/index.ts), so the ordering is testable.
 import { buildMenu, type MenuItem } from "./menus.ts";
-import type { Settings } from "./settings.ts";
+import type { Settings, SyncedTools } from "./settings.ts";
 
 export interface ApplyEnv {
   loadSettings(): Promise<Settings>;
+  /** The tool ids Morph last sent. */
+  loadSynced(): Promise<SyncedTools>;
   removeAllMenus(): Promise<void>;
   /** Creates one item; resolves with chrome.runtime.lastError's message (undefined when it worked). */
   createMenu(item: MenuItem): Promise<string | undefined>;
   applyToolbar(settings: Settings): Promise<void>;
-  title(key: string): string;
+  title(key: string, substitution?: string): string;
   log(message: string): void;
 }
 
@@ -27,8 +29,9 @@ export function createApplier(env: ApplyEnv) {
   async function run(menus: boolean): Promise<void> {
     const settings = await env.loadSettings();
     if (menus) {
+      const synced = settings.syncTools ? await env.loadSynced().catch(() => undefined) : undefined;
       await env.removeAllMenus();
-      for (const item of buildMenu(settings, (key) => env.title(key))) {
+      for (const item of buildMenu(settings, (key, substitution) => env.title(key, substitution), synced)) {
         const error = await env.createMenu(item);
         if (error !== undefined && !EXPECTED_ERROR.test(error)) env.log(`context menu "${item.id}": ${error}`);
       }

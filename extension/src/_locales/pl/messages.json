@@ -275,5 +275,28 @@
   },
   "optionsKeysConflict": {
     "message": "Jeśli skrót nic nie robi, może go już używać przeglądarka lub inne rozszerzenie (np. Alt+M wpisuje znak na niektórych klawiaturach). Wybierz inny w ustawieniach skrótów przeglądarki."
+  },
+  "menuOpenTool": {
+    "message": "Otwórz w narzędziu $TOOL$",
+    "placeholders": {
+      "tool": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsSync": {
+    "message": "Twoje narzędzia"
+  },
+  "optionsSyncHelp": {
+    "message": "Morph informuje rozszerzenie, które narzędzia przypiąłeś i ostatnio używałeś, a menu pokazuje do pięciu z nich na początku. Wysyłane są tylko nazwy narzędzi, nigdy to, nad czym pracujesz. Morph wysyła je ponownie przy każdym załadowaniu, więc aby to zatrzymać, odznacz pole poniżej."
+  },
+  "optionsSyncShow": {
+    "message": "Pokazuj najpierw moje przypięte i ostatnie narzędzia"
+  },
+  "optionsSyncClear": {
+    "message": "Zapomnij narzędzia wysłane przez Morph"
+  },
+  "optionsSyncCleared": {
+    "message": "Zapomniano. Menu nie pokazuje już Twoich narzędzi na początku."
   }
 }

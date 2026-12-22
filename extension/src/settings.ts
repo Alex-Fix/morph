@@ -1,6 +1,7 @@
 // Settings and the "recent" list, in the extension's IndexedDB (no `storage` permission, nothing synced to an account).
 import { KV, openDb, transact, wrap } from "./db.ts";
-import { routeOf } from "./tools.ts";
+import { MAX_SYNC_IDS } from "./protocol.ts";
+import { findTool, routeOf } from "./tools.ts";
 
 export type OpenIn = "panel" | "tab" | "app";
 export type Toolbar = "panel" | "popup";
@@ -15,6 +16,8 @@ export interface Settings {
   theme: Theme;
   /** The tool a screenshot or a region opens in (a tool name only, never content). */
   captureTool: CaptureTool;
+  /** Show the pinned and recent tools that Morph told the extension about, first in the menu. */
+  syncTools: boolean;
   /** Menu entry id to shown; missing means shown. */
   entries: Record<string, boolean>;
 }
@@ -24,6 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
   toolbar: "panel",
   theme: "system",
   captureTool: "",
+  syncTools: true,
   entries: {},
 };
 export const MAX_RECENT = 5;
@@ -43,6 +47,7 @@ export function normalizeSettings(raw: unknown): Settings {
     toolbar: pick(value.toolbar, ["panel", "popup"], DEFAULT_SETTINGS.toolbar),
     theme: pick(value.theme, ["system", "light", "dark"], DEFAULT_SETTINGS.theme),
     captureTool: pick(value.captureTool, CAPTURE_TOOLS, DEFAULT_SETTINGS.captureTool),
+    syncTools: typeof value.syncTools === "boolean" ? value.syncTools : DEFAULT_SETTINGS.syncTools,
     entries,
   };
 }
@@ -116,4 +121,37 @@ export async function rememberKind(kind: Kind, tool: string): Promise<void> {
 
 export async function clearLastTools(): Promise<void> {
   await writeKey("lastTools", {});
+}
+
+/** The tool ids Morph last sent (`morph.tools`): ids only, never content. */
+export interface SyncedTools {
+  pinned: string[];
+  recent: string[];
+}
+
+export const NO_SYNCED: SyncedTools = { pinned: [], recent: [] };
+
+function knownIds(raw: unknown): string[] {
+  const out: string[] = [];
+  if (Array.isArray(raw))
+    for (const id of raw) if (typeof id === "string" && findTool(id) !== undefined && !out.includes(id)) out.push(id);
+  return out.slice(0, MAX_SYNC_IDS);
+}
+
+/** Anything received or read from storage is checked: only tools in the tool list, no duplicates, a capped length. */
+export function normalizeSynced(raw: unknown): SyncedTools {
+  const value = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
+  return { pinned: knownIds(value.pinned), recent: knownIds(value.recent) };
+}
+
+export async function loadSynced(): Promise<SyncedTools> {
+  return normalizeSynced(await readKey("synced"));
+}
+
+export async function saveSynced(synced: SyncedTools): Promise<void> {
+  await writeKey("synced", normalizeSynced(synced));
+}
+
+export async function clearSynced(): Promise<void> {
+  await writeKey("synced", NO_SYNCED);
 }

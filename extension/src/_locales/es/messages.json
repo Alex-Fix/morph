@@ -275,5 +275,28 @@
   },
   "optionsKeysConflict": {
     "message": "Si un atajo no hace nada, puede que el navegador u otra extensión ya lo use (Alt+M, por ejemplo, escribe un carácter en algunos teclados). Elija otro en los ajustes de atajos del navegador."
+  },
+  "menuOpenTool": {
+    "message": "Abrir en $TOOL$",
+    "placeholders": {
+      "tool": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsSync": {
+    "message": "Tus herramientas"
+  },
+  "optionsSyncHelp": {
+    "message": "Morph le dice a la extensión qué herramientas fijaste y usaste hace poco, y el menú muestra hasta cinco al principio. Solo se envían nombres de herramientas, nunca en qué trabajas. Morph las envía de nuevo cada vez que se carga, así que para detenerlo, desmarca la casilla de abajo."
+  },
+  "optionsSyncShow": {
+    "message": "Mostrar primero mis herramientas fijadas y recientes"
+  },
+  "optionsSyncClear": {
+    "message": "Olvidar las herramientas que envió Morph"
+  },
+  "optionsSyncCleared": {
+    "message": "Olvidado. El menú ya no muestra tus herramientas primero."
   }
 }

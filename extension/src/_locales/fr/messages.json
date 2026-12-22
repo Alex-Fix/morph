@@ -275,5 +275,28 @@
   },
   "optionsKeysConflict": {
     "message": "Si un raccourci ne fait rien, le navigateur ou une autre extension l’utilise peut-être déjà (Alt+M, par exemple, saisit un caractère sur certains claviers). Choisissez-en un autre dans les réglages de raccourcis du navigateur."
+  },
+  "menuOpenTool": {
+    "message": "Ouvrir dans $TOOL$",
+    "placeholders": {
+      "tool": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsSync": {
+    "message": "Vos outils"
+  },
+  "optionsSyncHelp": {
+    "message": "Morph indique à l’extension quels outils vous avez épinglés et utilisés récemment, et le menu en affiche jusqu’à cinq en premier. Seuls les noms d’outils sont envoyés, jamais ce sur quoi vous travaillez. Morph les renvoie à chaque chargement ; pour arrêter, décochez la case ci-dessous."
+  },
+  "optionsSyncShow": {
+    "message": "Afficher d’abord mes outils épinglés et récents"
+  },
+  "optionsSyncClear": {
+    "message": "Oublier les outils envoyés par Morph"
+  },
+  "optionsSyncCleared": {
+    "message": "Oublié. Le menu n’affiche plus vos outils en premier."
   }
 }

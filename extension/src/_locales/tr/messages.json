@@ -275,5 +275,28 @@
   },
   "optionsKeysConflict": {
     "message": "Bir kısayol hiçbir şey yapmıyorsa tarayıcı veya başka bir eklenti onu zaten kullanıyor olabilir (örneğin Alt+M bazı klavyelerde bir karakter yazar). Tarayıcının kısayol ayarlarından başka bir tane seçin."
+  },
+  "menuOpenTool": {
+    "message": "$TOOL$ ile aç",
+    "placeholders": {
+      "tool": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsSync": {
+    "message": "Araçlarınız"
+  },
+  "optionsSyncHelp": {
+    "message": "Morph, uzantıya hangi araçları sabitlediğinizi ve son zamanlarda kullandığınızı bildirir; menü bunlardan en fazla beşini en üstte gösterir. Yalnızca araç adları gönderilir, üzerinde çalıştığınız içerik asla. Morph bunları her yüklendiğinde yeniden gönderir; durdurmak için aşağıdaki kutunun işaretini kaldırın."
+  },
+  "optionsSyncShow": {
+    "message": "Sabitlediğim ve son kullandığım araçları önce göster"
+  },
+  "optionsSyncClear": {
+    "message": "Morph'un gönderdiği araçları unut"
+  },
+  "optionsSyncCleared": {
+    "message": "Unutuldu. Menü artık araçlarınızı en üstte göstermiyor."
   }
 }

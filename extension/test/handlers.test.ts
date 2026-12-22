@@ -89,6 +89,10 @@ function setup(
       remembered.push(id);
       return Promise.resolve();
     },
+    loadSynced: () => Promise.resolve({ pinned: [], recent: [] }),
+    saveSynced: () => Promise.resolve(),
+    clearSynced: () => Promise.resolve(),
+    rebuildMenus: () => Promise.resolve(),
     newId: over.newId ?? (() => "A".repeat(22)),
   };
   return { deps, handlers: createHandlers(deps), opened, remembered, resets, crops, pickers, armed };

@@ -12,7 +12,17 @@ import { LOCAL_ORIGIN } from "../origins.ts";
 import { openMorph, openMorphLater, resetPanel } from "../open.ts";
 import { base64Decode } from "../payload.ts";
 import { MAX_IMAGE_BYTES, MAX_TEXT_BYTES, PUTBACK_TTL_MS } from "../protocol.ts";
-import { loadLastTools, loadRecent, loadSettings, rememberKind, rememberTool, type Settings } from "../settings.ts";
+import {
+  loadLastTools,
+  loadRecent,
+  loadSettings,
+  loadSynced,
+  rememberKind,
+  rememberTool,
+  saveSynced,
+  clearSynced,
+  type Settings,
+} from "../settings.ts";
 import { readSelection } from "../selection-page.ts";
 import { applyPutback, markTarget } from "../putback-page.ts";
 import { createPutbackStore, MAX_PUTBACKS } from "../putback-store.ts";
@@ -131,6 +141,10 @@ const deps: Deps = {
   rememberKind,
   resetPanel: (tabId) => resetPanel(chrome, __MORPH_ORIGIN__, tabId),
   remember: rememberTool,
+  loadSynced,
+  saveSynced,
+  clearSynced,
+  rebuildMenus: () => applyAll(true),
   newId,
 };
 const handlers = createHandlers(deps);
@@ -144,6 +158,7 @@ async function applyToolbar(settings: Settings): Promise<void> {
 
 const applier = createApplier({
   loadSettings,
+  loadSynced,
   removeAllMenus: () => chrome.contextMenus.removeAll(),
   createMenu: (item) =>
     new Promise((resolve) => {
@@ -153,7 +168,7 @@ const applier = createApplier({
       });
     }),
   applyToolbar,
-  title: (key) => t(key),
+  title: (key, substitution) => t(key, substitution),
   log: (message) => {
     console.warn(message);
   },
@@ -206,8 +221,12 @@ chrome.runtime.onMessage.addListener((message: unknown, sender) => {
     return false;
   }
   if (typeof message === "object" && message !== null && (message as { type?: unknown }).type === "settings-changed") {
-    void refreshSettings().catch(() => undefined);
-    void applyAll(true).catch(() => undefined);
+    // The setting is read again and, when off, the list is cleared before the menu is rebuilt.
+    void handlers
+      .onSettingsChanged()
+      .catch(() => undefined)
+      .then(() => applyAll(true))
+      .catch(() => undefined);
   }
   return false;
 });

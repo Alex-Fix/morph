@@ -275,5 +275,28 @@
   },
   "optionsKeysConflict": {
     "message": "Se una scorciatoia non fa nulla, forse la usa già il browser o un’altra estensione (Alt+M, ad esempio, scrive un carattere su alcune tastiere). Scegline un’altra nelle impostazioni delle scorciatoie del browser."
+  },
+  "menuOpenTool": {
+    "message": "Apri in $TOOL$",
+    "placeholders": {
+      "tool": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsSync": {
+    "message": "I tuoi strumenti"
+  },
+  "optionsSyncHelp": {
+    "message": "Morph dice all’estensione quali strumenti hai fissato e usato di recente, e il menu ne mostra fino a cinque in cima. Vengono inviati solo i nomi degli strumenti, mai ciò su cui lavori. Morph li invia di nuovo a ogni caricamento, quindi per fermarlo deseleziona la casella qui sotto."
+  },
+  "optionsSyncShow": {
+    "message": "Mostra prima i miei strumenti fissati e recenti"
+  },
+  "optionsSyncClear": {
+    "message": "Dimentica gli strumenti inviati da Morph"
+  },
+  "optionsSyncCleared": {
+    "message": "Dimenticato. Il menu non mostra più i tuoi strumenti per primi."
   }
 }

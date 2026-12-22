@@ -109,4 +109,21 @@ describe('ExtensionBridge', () => {
       expect(await bridge(dead).putBack(A, PB, 'x')).toEqual({ status: 'no-extension' });
     });
   });
+
+  describe('syncTools', () => {
+    it('sends the ids, and only the ids, to every accepted extension', async () => {
+      const sendMessage = vi.fn((_id: string, _m: unknown, cb: (r?: unknown) => void) => cb({ ok: true, v: 1 }));
+      await bridge({ sendMessage }).syncTools(['json', 'pdf'], ['hash']);
+      expect(sendMessage).toHaveBeenCalledTimes(2);
+      expect(sendMessage).toHaveBeenCalledWith(A, { v: 1, type: 'morph.tools', pinned: ['json', 'pdf'], recent: ['hash'] }, expect.any(Function));
+      expect(sendMessage).toHaveBeenCalledWith(B, { v: 1, type: 'morph.tools', pinned: ['json', 'pdf'], recent: ['hash'] }, expect.any(Function));
+    });
+
+    it('does nothing without chrome.runtime and survives an extension that is not there', async () => {
+      await bridge(null).syncTools(['json'], []);
+      TestBed.resetTestingModule();
+      const dead: ChromeRuntime = { sendMessage: (_i, _m, cb) => { dead.lastError = { message: 'gone' }; cb(undefined); } };
+      await expect(bridge(dead).syncTools(['json'], [])).resolves.toBeUndefined();
+    });
+  });
 });

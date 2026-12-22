@@ -275,5 +275,28 @@
   },
   "optionsKeysConflict": {
     "message": "Tut ein Kürzel nichts, belegt es vielleicht schon der Browser oder eine andere Erweiterung (Alt+M erzeugt auf manchen Tastaturen z. B. ein Zeichen). Wählen Sie in den Tastenkürzel-Einstellungen des Browsers ein anderes."
+  },
+  "menuOpenTool": {
+    "message": "In $TOOL$ öffnen",
+    "placeholders": {
+      "tool": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsSync": {
+    "message": "Ihre Werkzeuge"
+  },
+  "optionsSyncHelp": {
+    "message": "Morph teilt der Erweiterung mit, welche Werkzeuge Sie angeheftet und zuletzt benutzt haben, und das Menü zeigt bis zu fünf davon zuerst. Es werden nur Werkzeugnamen gesendet, nie, woran Sie arbeiten. Morph sendet sie bei jedem Laden erneut. Um das zu beenden, entfernen Sie unten das Häkchen."
+  },
+  "optionsSyncShow": {
+    "message": "Meine angehefteten und letzten Werkzeuge zuerst zeigen"
+  },
+  "optionsSyncClear": {
+    "message": "Von Morph gesendete Werkzeuge vergessen"
+  },
+  "optionsSyncCleared": {
+    "message": "Vergessen. Das Menü zeigt Ihre Werkzeuge nicht mehr zuerst."
   }
 }

@@ -11,6 +11,7 @@ function env(over: Partial<ApplyEnv> = {}) {
       await tick();
       return DEFAULT_SETTINGS;
     },
+    loadSynced: () => Promise.resolve({ pinned: [], recent: [] }),
     removeAllMenus: async () => {
       log.push("removeAll");
       await tick();
