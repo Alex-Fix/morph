@@ -20,6 +20,7 @@ export const dict: Dict = {
   'Clear output': 'Çıktıyı temizle',
   'Copy output': 'Çıktıyı kopyala',
   'The output was cut at 1,000,000 characters.': 'Çıktı 1.000.000 karakterde kesildi.',
+  'The output was cut: it switched between normal and error output too many times.': 'Çıktı kesildi: normal çıktı ile hata çıktısı arasında çok fazla kez geçiş yaptı.',
   'Value of the last line': 'Son satırın değeri',
   'The module "{name}" is not available in this sandbox. Only the Python standard library is included, and nothing is installed from the internet.': '“{name}” modülü bu korumalı alanda yok. Yalnızca Python standart kitaplığı dahildir ve internetten hiçbir şey kurulmaz.',
   'Files written to /out': '/out klasörüne yazılan dosyalar',

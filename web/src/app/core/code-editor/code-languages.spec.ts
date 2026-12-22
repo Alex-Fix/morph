@@ -10,9 +10,23 @@ describe('code languages', () => {
       expect(support.language.parser.parse('x').length, lang).toBe(1);
     }
   });
-  it('indents Python by 4 and SQL by 2', () => {
+  it('indents Python by 4, JavaScript and SQL by 2', () => {
     expect(indentWidth('python')).toBe(4);
     expect(indentWidth('sql')).toBe(2);
+    expect(indentWidth('javascript')).toBe(2);
+  });
+  it('highlights JavaScript keywords, strings, numbers, comments, calls and class names', async () => {
+    const code = 'class A {}\n// note\nconst f = (x) => console.log("hi", 42, `t`);\n';
+    const parts = await highlight(code, 'javascript');
+    expect(parts.map((p) => p.text).join('')).toBe(code);
+    const cls = (t: string) => parts.find((p) => p.text === t)?.cls;
+    expect(cls('class')).toBe('tok-keyword');
+    expect(cls('const')).toBe('tok-keyword');
+    expect(cls('"hi"')).toBe('tok-string');
+    expect(cls('42')).toBe('tok-number');
+    expect(cls('// note')).toBe('tok-comment');
+    expect(cls('log')).toBe('tok-function');
+    expect(cls('A')).toBe('tok-type');
   });
   it('highlights Python keywords, strings, numbers, comments, calls and class names', async () => {
     const code = 'def f(x):\n    # note\n    return print("hi", 42)\nclass A: pass\n';

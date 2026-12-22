@@ -12,6 +12,11 @@ describe('data files', () => {
     expect(dataFileName('a\u0000b<c>.txt')).toBe('a_b_c_.txt');
     expect(dataFileName('')).toBe('file');
   });
+  it('replaces the invisible marks that change the reading direction', () => {
+    expect(dataFileName('invoice\u202efdp.exe')).toBe('invoice_fdp.exe');
+    for (const c of ['\u200e', '\u200f', '\u202a', '\u202b', '\u202c', '\u202d', '\u202e', '\u2066', '\u2067', '\u2068', '\u2069']) expect(dataFileName(`a${c}b.txt`)).toBe('a_b.txt');
+    expect(dataFileName('שלום.txt')).toBe('שלום.txt');
+  });
   it('shortens long names and keeps the extension', () => {
     const n = dataFileName('a'.repeat(300) + '.json');
     expect(n.length).toBe(100);

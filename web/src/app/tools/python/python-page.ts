@@ -90,6 +90,12 @@ export class PythonPage {
   private readonly version = signal(0);
   protected readonly segments = computed(() => (this.version(), [...this.log.list]));
   protected readonly hasOutput = computed(() => (this.version(), this.log.length > 0));
+  /** Why the output was cut, or nothing. The worker reports its own limit; the log also cuts, and does so for a stopped run too. */
+  protected readonly cutNote = computed(() => {
+    this.version();
+    if (this.log.tooManySegments) return this.i18n.t('The output was cut: it switched between normal and error output too many times.');
+    return this.truncated() || this.log.truncated ? this.i18n.t('The output was cut at 1,000,000 characters.') : '';
+  });
 
   protected readonly sourceBytes = computed(() => utf8Length(this.code()));
   protected readonly tooBig = computed(() => this.sourceBytes() > LIMITS.maxSourceBytes);

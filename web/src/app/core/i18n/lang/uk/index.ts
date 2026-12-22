@@ -7,6 +7,7 @@ import { shell } from './shell';
 import { dict as t_common } from './tools/common';
 import { dict as t_archive } from './tools/archive';
 import { dict as t_python } from './tools/python';
+import { dict as t_javascript } from './tools/javascript';
 import { dict as t_sqlite } from './tools/sqlite';
 import { dict as t_bgremove } from './tools/bgremove';
 import { dict as t_audio } from './tools/audio';
@@ -52,6 +53,7 @@ export const dict: Readonly<Record<string, string>> = {
   ...t_audio,
   ...t_archive,
   ...t_python,
+  ...t_javascript,
   ...t_sqlite,
   ...t_bgremove,
   ...t_batch,

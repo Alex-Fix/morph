@@ -29,11 +29,12 @@ describe('lockdown', () => {
     expect(lockdownScope(scope)).toEqual(['fetch']);
   });
   it('removes navigator calls from the prototype too', () => {
-    const proto = { sendBeacon: () => 1, storage: {}, userAgent: 'x' };
+    const proto = { sendBeacon: () => 1, storage: {}, storageBuckets: {}, userAgent: 'x' };
     const scope = { navigator: Object.create(proto) };
     lockdownScope(scope);
     expect('sendBeacon' in proto).toBe(false);
     expect('storage' in proto).toBe(false);
+    expect('storageBuckets' in proto).toBe(false);
     expect(scope.navigator.userAgent).toBe('x');
   });
   it('removes the globals from every level of the prototype chain, not only from the instance', () => {
@@ -48,5 +49,19 @@ describe('lockdown', () => {
       expect(k in base, `${k} on the prototype`).toBe(false);
     }
     expect(Object.prototype.hasOwnProperty.call(mid, 'XMLHttpRequest')).toBe(false);
+  });
+  it('removes the old file system API of Chromium', () => {
+    const names = ['webkitRequestFileSystem', 'webkitRequestFileSystemSync', 'webkitResolveLocalFileSystemURL', 'webkitResolveLocalFileSystemSyncURL'];
+    const scope = Object.create(Object.fromEntries(names.map((n) => [n, () => 1]))) as Record<string, unknown>;
+    expect(lockdownScope(scope)).toEqual([]);
+    for (const n of names) expect(typeof scope[n], n).toBe('undefined');
+  });
+  it('removes extra names a sandbox asks for, on the instance and the prototype', () => {
+    const proto = { fonts: {}, FontFace: class {} };
+    const scope = Object.create(proto) as Record<string, unknown>;
+    scope['fetchLater'] = () => 1;
+    expect(lockdownScope(scope, ['fonts', 'FontFace', 'fetchLater', 'WebSocketStream'])).toEqual([]);
+    for (const k of ['fonts', 'FontFace', 'fetchLater', 'WebSocketStream']) expect(typeof scope[k], k).toBe('undefined');
+    expect('fonts' in proto).toBe(false);
   });
 });

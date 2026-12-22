@@ -1,0 +1,109 @@
+<header class="head">
+  <h1>{{ i18n.t('JavaScript sandbox') }}</h1>
+  <div class="controls">
+    <label class="field inline">
+      <span>{{ i18n.t('Example') }}</span>
+      <select [ngModel]="exampleId()" (ngModelChange)="onExample($event)" [disabled]="phase() !== 'idle'">
+        <option value="">{{ i18n.t('Choose an example…') }}</option>
+        @for (e of examples; track e.id) { <option [value]="e.id">{{ i18n.t(e.title) }}</option> }
+      </select>
+    </label>
+  </div>
+</header>
+
+<p class="note" id="sandbox-note">{{ i18n.t('Your code runs in this browser tab, on this device, in a separate JavaScript engine (QuickJS compiled to WebAssembly). It is not this page\'s JavaScript: there is no DOM, no network, no fetch and no imports, and it cannot reach your files unless you add them here. This is the browser\'s own sandbox, not a hardened jail: code can use the processor until the time limit or Stop ends it. Nothing you write is saved or uploaded.') }}</p>
+<p class="hint">{{ i18n.t('Modern JavaScript works (ES2023 and most newer additions). Not available: fetch, the DOM, imports, Node.js modules, Intl, URL, crypto and TypeScript.') }}</p>
+
+@if (!loaded() && phase() === 'idle') {
+  <p class="hint">{{ i18n.t('The first run loads the JavaScript engine (about {size}). It is kept for offline use afterwards.', { size: engineSize }) }}</p>
+}
+
+@if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
+<p class="hint live" role="status">{{ note() ?? '' }}</p>
+
+<section aria-labelledby="code-label">
+  <div class="pane-head">
+    <h2 class="pane-title" id="code-label" (click)="codeEditor.focus()">{{ i18n.t('JavaScript code') }}</h2>
+    <span class="num" [class.bad]="tooBig()">{{ sourceBytes() }} / {{ limits.maxSourceBytes }} B</span>
+  </div>
+  <app-code-editor #codeEditor [(value)]="code" language="javascript" [label]="i18n.t('JavaScript code')" [describedBy]="tooBig() ? 'sandbox-note code-size' : 'sandbox-note'"
+    [minLines]="12" [runShortcut]="true" (run)="run()" />
+  @if (tooBig()) { <p class="err" id="code-size" role="alert">{{ i18n.t('This code is longer than 200 KB, which is the most the sandbox runs.') }}</p> }
+</section>
+
+<div class="controls">
+  <button #runButton type="button" class="btn primary" [attr.aria-disabled]="canRun() ? null : 'true'" (click)="onRunClick()">{{ i18n.t('Run') }}</button>
+  <button #stopButton type="button" class="btn" [attr.aria-disabled]="phase() === 'idle' ? 'true' : null" (click)="stop()">{{ i18n.t('Stop') }}</button>
+  <label class="field inline">
+    <span>{{ i18n.t('Time limit') }}</span>
+    <select [ngModel]="limit()" (ngModelChange)="limit.set($event)" [disabled]="phase() !== 'idle'">
+      @for (l of timeLimits; track l.id) { <option [value]="l.id">{{ i18n.t(l.label) }}</option> }
+    </select>
+  </label>
+  <p class="status" role="status" aria-live="polite" aria-atomic="true">{{ status() }}</p>
+</div>
+
+<details class="more" [open]="more()" (toggle)="more.set($any($event.target).open)">
+  <summary>{{ i18n.t('Input and files') }}</summary>
+  <div class="more-body">
+    <label class="field">
+      <span>{{ i18n.t('Input for prompt()') }}</span>
+      <textarea class="small" spellcheck="false" [ngModel]="stdin()" (ngModelChange)="stdin.set($event)" (keydown)="onKey($event)" aria-describedby="stdin-help"></textarea>
+    </label>
+    @if (stdinTooBig()) { <p class="err" role="alert">{{ i18n.t('The input text is longer than 100,000 characters.') }}</p> }
+    <p class="hint" id="stdin-help">{{ i18n.t('Each line answers one call of prompt(). After the last line, prompt() returns null.') }}</p>
+
+    <div class="controls">
+      <label class="btn" [attr.aria-disabled]="phase() !== 'idle' ? 'true' : null">{{ i18n.t('Add files') }}
+        <input #addFiles type="file" multiple [disabled]="phase() !== 'idle'" aria-describedby="files-help" (change)="onPick($event)" />
+      </label>
+      <span class="hint" id="files-help">{{ i18n.t('Read them with files.text(name) or files.bytes(name). Files your code saves with files.write(name, data) can be downloaded.') }}</span>
+    </div>
+    @if (attached().length > 0) {
+      <ul class="list" [attr.aria-label]="i18n.t('Added files')">
+        @for (a of attached(); track a) {
+          <li>
+            <span class="name">{{ a.name }}</span>
+            <span class="size num">{{ bytes(a.file.size) }}</span>
+            <button type="button" class="btn" [attr.aria-disabled]="phase() !== 'idle' ? 'true' : null" [attr.aria-label]="i18n.t('Remove {name}', { name: a.name })" (click)="removeFile(a, $event)">{{ i18n.t('Remove') }}</button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</details>
+
+<section aria-labelledby="out-label">
+  <div class="pane-head">
+    <h2 class="pane-title" id="out-label">{{ i18n.t('Output') }}</h2>
+    <span class="controls">
+      <button type="button" class="btn" [attr.aria-disabled]="hasAnyOutput() ? null : 'true'" (click)="clearOutput()">{{ i18n.t('Clear output') }}</button>
+      <button type="button" class="btn" [attr.aria-disabled]="hasAnyOutput() ? null : 'true'" (click)="copy()"><span class="swap"><span [class.off]="copied()">{{ i18n.t('Copy output') }}</span><span [class.off]="!copied()">{{ i18n.t('Copied') }}</span></span></button>
+      <button type="button" class="btn" [attr.aria-disabled]="hasAnyOutput() ? null : 'true'" (click)="downloadOutput()">{{ i18n.t('Download .txt') }}</button>
+      <span class="sr-only" role="status">{{ copied() ? i18n.t('Copied') : '' }}</span>
+    </span>
+  </div>
+  <pre #outBox class="out" role="log" aria-live="off" aria-labelledby="out-label" tabindex="0" (scroll)="onScroll($event)">@for (s of segments(); track $index) {<span [class.errtext]="s.stream === 'err'">{{ s.text }}</span>}@if (failure(); as f) {<span class="errtext">{{ f }}</span>}</pre>
+  <p class="hint live" role="status">{{ cutNote() }}</p>
+  @if (value(); as v) {
+    <div class="result"><span class="key">{{ i18n.t('Value of the last line') }}</span><code class="value">{{ v }}</code></div>
+  }
+  @if (ranAsModule()) { <p class="hint">{{ i18n.t('This code uses top-level await, import or export, so it ran as a module. The value of the last line is not shown for modules.') }}</p> }
+  <p class="hint live" role="status">{{ unfinished() ? i18n.t('The code ended while a top-level await was still waiting, so the lines after it did not run.') : '' }}</p>
+  <p class="hint live" role="status">{{ importFailed() ? i18n.t('Imports are not available in this sandbox. Nothing is loaded from this site or the internet.') : '' }}</p>
+  <p class="hint live" role="status">{{ memory() ? i18n.t('The code used more memory than the sandbox allows (256 MB).') : '' }}</p>
+  @if (downloads().length > 0) {
+    <ul class="list" [attr.aria-label]="i18n.t('Files saved by the code')">
+      @for (d of downloads(); track d.url) {
+        <li>
+          <span class="name">{{ d.name }}</span>
+          <span class="size num">{{ bytes(d.size) }}</span>
+          <a class="btn" [href]="d.url" [download]="d.name" [attr.aria-label]="i18n.t('Download {name}', { name: d.name })">{{ i18n.t('Download') }}</a>
+        </li>
+      }
+    </ul>
+  }
+  @if (skipped() > 0) { <p class="hint">{{ i18n.t('{n} files the code tried to save were refused (size or count limits).', { n: skipped() }) }}</p> }
+</section>
+
+<p class="hint">{{ i18n.t('JavaScript runs with QuickJS-ng and quickjs-wasi (both MIT). The files come from this site.') }} <a [href]="noticeUrl" target="_blank" rel="noopener">{{ i18n.t('Licences and source') }}</a></p>

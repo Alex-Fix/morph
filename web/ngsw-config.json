@@ -53,6 +53,14 @@
       }
     },
     {
+      "name": "quickjs",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": ["/quickjs/**"]
+      }
+    },
+    {
       "name": "sqlite-wasm",
       "installMode": "lazy",
       "updateMode": "lazy",

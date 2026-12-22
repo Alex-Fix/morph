@@ -72,6 +72,10 @@
    "name": "SQLite",
    "description": "SQLite veritabanı dosyalarını açın, tablolara göz atın, SQL çalıştırın, satırları düzenleyin ve verileri CSV, JSON veya yeni bir .db dosyası olarak dışa aktarın. Hepsi tarayıcıda, hiçbir şey yüklenmez."
   },
+  "javascript": {
+   "name": "JavaScript korumalı alanı",
+   "description": "JavaScript kodunu tarayıcıda ayrı bir motorda çalıştırın; süre sınırı ve durdur düğmesi var, ağ erişimi yok. Cihazınızda QuickJS ile çalışır; hiçbir şey yüklenmez veya kaydedilmez."
+  },
   "python": {
    "name": "Python sandbox",
    "description": "Python kodunu tarayıcıda çalıştırın; süre sınırı ve durdur düğmesi var, ağ erişimi yok. Cihazınızda Pyodide ile çalışır; hiçbir şey yüklenmez veya kaydedilmez."

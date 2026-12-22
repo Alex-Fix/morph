@@ -85,7 +85,7 @@
     </span>
   </div>
   <pre #outBox class="out" role="log" aria-live="off" aria-labelledby="out-label" tabindex="0" (scroll)="onScroll($event)">@for (s of segments(); track $index) {<span [class.errtext]="s.stream === 'err'">{{ s.text }}</span>}@if (traceback(); as tb) {@if (prefs.plain()) {<span class="errtext">{{ tb }}</span>} @else {<app-code-view [code]="tb" language="python-traceback" />}}</pre>
-  @if (truncated()) { <p class="hint" role="status">{{ i18n.t('The output was cut at 1,000,000 characters.') }}</p> }
+  @if (cutNote(); as c) { <p class="hint" role="status">{{ c }}</p> }
   @if (value(); as v) {
     <div class="result"><span class="key">{{ i18n.t('Value of the last line') }}</span><code class="value">{{ v }}</code></div>
   }

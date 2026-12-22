@@ -53,6 +53,26 @@
                 "output": "pyodide/314.0.8"
               },
               {
+                "glob": "quickjs.wasm",
+                "input": "node_modules/quickjs-wasi",
+                "output": "quickjs/quickjs-wasi-3.10.0"
+              },
+              {
+                "glob": "encoding.so",
+                "input": "node_modules/quickjs-wasi/extensions/encoding",
+                "output": "quickjs/quickjs-wasi-3.10.0"
+              },
+              {
+                "glob": "structured-clone.so",
+                "input": "node_modules/quickjs-wasi/extensions/structured-clone",
+                "output": "quickjs/quickjs-wasi-3.10.0"
+              },
+              {
+                "glob": "NOTICE.txt",
+                "input": "src/quickjs",
+                "output": "quickjs/quickjs-wasi-3.10.0"
+              },
+              {
                 "glob": "sqlite3.wasm",
                 "input": "node_modules/@sqlite.org/sqlite-wasm/dist",
                 "output": "sqlite/3.55.0-build1"
@@ -124,6 +144,26 @@
                   "glob": "NOTICE.txt",
                   "input": "src/pyodide",
                   "output": "pyodide/314.0.8"
+                },
+                {
+                  "glob": "quickjs.wasm",
+                  "input": "node_modules/quickjs-wasi",
+                  "output": "quickjs/quickjs-wasi-3.10.0"
+                },
+                {
+                  "glob": "encoding.so",
+                  "input": "node_modules/quickjs-wasi/extensions/encoding",
+                  "output": "quickjs/quickjs-wasi-3.10.0"
+                },
+                {
+                  "glob": "structured-clone.so",
+                  "input": "node_modules/quickjs-wasi/extensions/structured-clone",
+                  "output": "quickjs/quickjs-wasi-3.10.0"
+                },
+                {
+                  "glob": "NOTICE.txt",
+                  "input": "src/quickjs",
+                  "output": "quickjs/quickjs-wasi-3.10.0"
                 },
                 {
                   "glob": "sqlite3.wasm",

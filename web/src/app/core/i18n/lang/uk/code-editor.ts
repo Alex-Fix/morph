@@ -32,7 +32,7 @@ export const codeEditor: Dict = {
   'replaced $ matches': 'замінено збігів: $',
   'replaced match on line $': 'замінено збіг у рядку $',
   'Selection deleted': 'Виділене видалено',
-  'Code editor (Python and SQLite)': 'Редактор коду (Python і SQLite)',
+  'Code editor (Python, JavaScript and SQLite)': 'Редактор коду (Python, JavaScript і SQLite)',
   'Indent or outdent the line or the selected lines': 'Збільшити або зменшити відступ рядка чи виділених рядків',
   'Close find, or let the next Tab or Shift+Tab leave the code editor': 'Закрити пошук або дати наступному Tab чи Shift+Tab вийти з редактора коду',
   'Switch Tab between indenting and moving to the next control': 'Перемкнути Tab між відступом і переходом до наступного елемента',

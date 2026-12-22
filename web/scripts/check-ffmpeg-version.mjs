@@ -25,6 +25,13 @@ if (!readFileSync('src/app/tools/python/python-assets.ts', 'utf8').includes(`PYO
 if (!readFileSync('src/pyodide/NOTICE.txt', 'utf8').includes(`Pyodide ${pyodideVersion}`)) errors.push(`src/pyodide/NOTICE.txt: must name Pyodide ${pyodideVersion}`);
 if (JSON.parse(readFileSync('package.json', 'utf8')).dependencies.pyodide !== pyodideVersion) errors.push('package.json: pyodide must be pinned to an exact version');
 
+// The JavaScript sandbox: the quickjs-wasi package holds the engine and its loader, pinned exactly.
+const quickjsVersion = version('quickjs-wasi');
+if (JSON.parse(readFileSync('package.json', 'utf8')).dependencies['quickjs-wasi'] !== quickjsVersion) errors.push(`package.json: quickjs-wasi must be pinned exactly to ${quickjsVersion}`);
+if (!angularJson.includes(`"output": "quickjs/quickjs-wasi-${quickjsVersion}"`)) errors.push(`angular.json: missing "output": "quickjs/quickjs-wasi-${quickjsVersion}"`);
+if (!readFileSync('src/app/tools/javascript/js-assets.ts', 'utf8').includes(`QUICKJS_VERSION = '${quickjsVersion}'`)) errors.push(`js-assets.ts: QUICKJS_VERSION must be '${quickjsVersion}'`);
+if (!readFileSync('src/quickjs/NOTICE.txt', 'utf8').includes(`quickjs-wasi ${quickjsVersion}`)) errors.push(`src/quickjs/NOTICE.txt: must name quickjs-wasi ${quickjsVersion}`);
+
 const pdfjsVersion = version('pdfjs-dist');
 if (!angularJson.includes(`"output": "pdf-fonts/${pdfjsVersion}"`)) errors.push(`angular.json: missing "output": "pdf-fonts/${pdfjsVersion}"`);
 if (!readFileSync('src/app/tools/pdf/pdf-assets.ts', 'utf8').includes(`PDFJS_VERSION = '${pdfjsVersion}'`)) errors.push(`pdf-assets.ts: PDFJS_VERSION must be '${pdfjsVersion}'`);

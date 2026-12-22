@@ -24,6 +24,11 @@ export class OutputBatcher {
     private readonly maxPending: number = 16_384,
   ) {}
 
+  /** Characters of output taken so far (posted or waiting). */
+  get used(): number {
+    return this.total;
+  }
+
   /** Returns the chunks to post now (maybe none). */
   write(stream: Stream, text: string): Chunk[] {
     if (text === '') return [];
@@ -71,6 +76,8 @@ export class OutputLog {
   private readonly segments: Segment[] = [];
   private chars = 0;
   truncated = false;
+  /** Cut because of the number of segments, not the size (the page says so in its own words). */
+  tooManySegments = false;
 
   constructor(private readonly limit: number = LIMITS.maxOutputChars, private readonly maxSegments: number = LIMITS.maxOutputSegments) {}
 
@@ -101,6 +108,7 @@ export class OutputLog {
       last.text += text;
     } else if (this.segments.length >= this.maxSegments) {
       this.truncated = true;
+      this.tooManySegments = true;
       return;
     } else if (text !== '') {
       this.segments.push({ stream, text });
@@ -117,6 +125,7 @@ export class OutputLog {
     this.segments.length = 0;
     this.chars = 0;
     this.truncated = false;
+    this.tooManySegments = false;
   }
 }
 

@@ -72,6 +72,10 @@
    "name": "SQLite",
    "description": "Otwieraj pliki baz SQLite, przeglądaj tabele, uruchamiaj SQL, edytuj wiersze i eksportuj dane jako CSV, JSON lub nowy plik .db. Wszystko w przeglądarce, nic nie jest wysyłane."
   },
+  "javascript": {
+   "name": "Piaskownica JavaScript",
+   "description": "Uruchamiaj kod JavaScript w przeglądarce, w osobnym silniku z limitem czasu i przyciskiem zatrzymania, bez dostępu do sieci. Działa dzięki QuickJS na Twoim urządzeniu; nic nie jest wysyłane ani zapisywane."
+  },
   "python": {
    "name": "Piaskownica Pythona",
    "description": "Uruchamiaj kod Pythona w przeglądarce, z limitem czasu i przyciskiem zatrzymania, bez dostępu do sieci. Działa dzięki Pyodide na Twoim urządzeniu; nic nie jest wysyłane ani zapisywane."
