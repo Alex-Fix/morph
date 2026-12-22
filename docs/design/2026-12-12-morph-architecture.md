@@ -16,7 +16,7 @@ Build "Morph", a browser toolbox (image convert, PDF split/merge, video convert,
 - `web/`: Angular (plain CLI, standalone components, lazy routes).
 - `server/`: .NET 11 minimal API.
 - `deploy/`: docker compose for dev dependencies (Postgres, Grafana).
-- `.claude/agents/`: team-lead, developer, tester, etc.
+- `.claude/agents/`: team-lead and the web, API and extension developers; generic reviewers and testers are shared (see `.claude/README.md`).
 - `docs/design/`
 
 **Frontend**
