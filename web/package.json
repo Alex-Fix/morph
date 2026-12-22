@@ -10,7 +10,9 @@
     "test": "ng test",
     "check:offline": "node scripts/offline.mjs --verify",
     "check:assets": "node scripts/check-ffmpeg-version.mjs",
-    "check:docx": "node scripts/check-docx-bundle.mjs"
+    "check:docx": "node scripts/check-docx-bundle.mjs",
+    "icons": "node scripts/build-icons.mjs && node scripts/check-icon-fringe.mjs --verify",
+    "check:icons": "node scripts/check-icon-fringe.mjs --verify"
   },
   "private": true,
   "packageManager": "npm@10.9.9",
@@ -53,6 +55,7 @@
     "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.0.0",
     "playwright-core": "1.66.0",
+    "sharp": "^0.35.6",
     "typescript": "~6.0.2",
     "vitest": "^5.0.0"
   },
