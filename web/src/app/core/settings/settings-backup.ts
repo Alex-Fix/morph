@@ -1,9 +1,10 @@
+import { EDITOR_PREFS_KEY, parseEditorPrefs, serializeEditorPrefs } from '../code-editor/editor-prefs';
 import { LANGS } from '../i18n/i18n';
 import { parseOverrides } from '../shortcuts/shortcut-keys';
 import { THEMES } from '../theme/theme.service';
 
 /** Everything Morph remembers about the person, and nothing else. Never the install id or the statistics choice. */
-export const BACKUP_KEYS = ['morph.favorites', 'morph.recent', 'morph.theme', 'morph.lang', 'morph.guide', 'morph.tour', 'morph.tour-banner', 'morph.shortcuts'] as const;
+export const BACKUP_KEYS = ['morph.favorites', 'morph.recent', 'morph.theme', 'morph.lang', 'morph.guide', 'morph.tour', 'morph.tour-banner', 'morph.shortcuts', 'morph.editor'] as const;
 
 export const BACKUP_APP = 'morph-settings';
 export const MAX_BACKUP_BYTES = 64 * 1024;
@@ -40,9 +41,17 @@ function valid(key: string, v: string): boolean {
     case 'morph.favorites':
     case 'morph.recent': return isIdList(v);
     case 'morph.shortcuts': return Object.keys(parseOverrides(v)).length > 0;
+    case 'morph.editor': return parseEditorPrefs(v, true) !== null;
     case 'morph.guide': try { return typeof JSON.parse(v) === 'object'; } catch { return false; }
     default: return v.length <= 20;
   }
+}
+
+/** The form that is written back: re-serialised from the parsed value, so a file cannot smuggle in extra data. */
+function normalise(key: string, v: string): string {
+  if (key === 'morph.shortcuts') return JSON.stringify(parseOverrides(v));
+  if (key === EDITOR_PREFS_KEY) return serializeEditorPrefs(parseEditorPrefs(v, true)!);
+  return v;
 }
 
 export type ParseResult = { ok: true; settings: Record<string, string> } | { ok: false; error: string };
@@ -63,7 +72,7 @@ export function parseBackup(text: string): ParseResult {
   const settings: Record<string, string> = {};
   for (const k of BACKUP_KEYS) {
     const v = (d.settings as Record<string, unknown>)[k];
-    if (typeof v === 'string' && v.length <= MAX_VALUE && valid(k, v)) settings[k] = k === 'morph.shortcuts' ? JSON.stringify(parseOverrides(v)) : v;
+    if (typeof v === 'string' && v.length <= MAX_VALUE && valid(k, v)) settings[k] = normalise(k, v);
   }
   return Object.keys(settings).length ? { ok: true, settings } : { ok: false, error: 'The file has no settings Morph can use.' };
 }

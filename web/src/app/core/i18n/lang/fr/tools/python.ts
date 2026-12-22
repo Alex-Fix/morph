@@ -8,7 +8,6 @@ export const dict: Dict = {
   'The first run loads the Python runtime (about {size}). It is kept for offline use afterwards. Only the standard library is included: other packages, such as numpy, are not available.': "La première exécution charge l'environnement Python (environ {size}). Il est ensuite conservé pour une utilisation hors ligne. Seule la bibliothèque standard est incluse : les autres paquets, comme numpy, ne sont pas disponibles.",
   'Code': 'Code',
   'Python code': 'Code Python',
-  'Press Ctrl+Enter (Cmd+Enter on a Mac) to run. Tab moves to the next control; it does not insert a tab.': "Appuyez sur Ctrl+Entrée (Cmd+Entrée sur Mac) pour exécuter. Tab passe au contrôle suivant et n'insère pas de tabulation.",
   'This code is longer than 200 KB, which is the most the sandbox runs.': 'Ce code dépasse 200 Ko, la limite du bac à sable.',
   'Time limit': 'Limite de temps',
   'Loading the Python runtime': 'Chargement de l’environnement Python',
@@ -64,6 +63,6 @@ export const dict: Dict = {
   '5 minutes': '5 minutes',
   'No limit': 'Sans limite',
   'Write or paste Python code, or pick an example. The first run loads the Python runtime once (about 13 MB).': 'Écrivez ou collez du code Python, ou choisissez un exemple. La première exécution charge une fois l’environnement Python (environ 13 Mo).',
-  'Press Run (Ctrl+Enter). Use the Input box for input(), and Stop if the code runs too long.': 'Appuyez sur Exécuter (Ctrl+Entrée). La zone d’entrée alimente input() ; utilisez Arrêter si le code dure trop longtemps.',
+  'Press Run (Ctrl+Enter). In the editor, Tab indents; press Esc, then Tab to move on. Use the Input box for input(), and Stop if the code runs too long.': 'Appuyez sur Exécuter (Ctrl+Entrée). Dans l’éditeur, Tab indente ; appuyez sur Échap, puis sur Tab pour continuer. La zone d’entrée alimente input() ; utilisez Arrêter si le code dure trop longtemps.',
   'Read the output and errors below, then copy or download them. Nothing is uploaded or saved.': 'Lisez la sortie et les erreurs ci-dessous, puis copiez-les ou téléchargez-les. Rien n’est envoyé ni enregistré.',
 };

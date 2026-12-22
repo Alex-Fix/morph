@@ -6,7 +6,7 @@ Date: 2026-12-21 · Status: implemented (issue #182)
 
 `/python` (group Inspect) runs a Python snippet in the browser tab:
 
-- an editor (a plain accessible `<textarea>`, monospace, no line numbers, Tab is not intercepted so keyboard users can leave it), **Run** (Ctrl/Cmd+Enter in the editor or the input box), **Stop**, a **time limit** (5 s, 10 s, 30 s (default), 1 min, 5 min, no limit), an **Example** menu (hello, Fibonacci, math and statistics, strings, dates, JSON, regex, sorting, a class, generators, `input()`, files);
+- an editor: the shared code editor (`core/code-editor/`, CodeMirror 6, see `2026-12-22-code-editor.md`) with Python highlighting and line numbers; Tab indents and Esc then Tab (or Ctrl+M) leaves, by the owner's decision of 2026-12-22, which replaces the earlier "Tab is not intercepted" rule; a remembered "Plain text box" switch and the fallback give a plain `<textarea>` where Tab moves on; the traceback in the output is highlighted; **Run** (Ctrl/Cmd+Enter in the editor or the input box), **Stop**, a **time limit** (5 s, 10 s, 30 s (default), 1 min, 5 min, no limit), an **Example** menu (hello, Fibonacci, math and statistics, strings, dates, JSON, regex, sorting, a class, generators, `input()`, files);
 - an output panel: stdout and stderr in order (stderr in the error colour), the traceback of an uncaught error, the value of a last expression (like a REPL, unless `None`), a note when a module is missing ("The module "numpy" is not available in this sandbox"), and the exit code of `sys.exit()`;
 - **Input (stdin)**: a text box whose lines answer `input()`, one per call; after the last line `input()` raises `EOFError`;
 - **Files**: files added with "Add files" appear in `/data` (in memory); files the code writes to `/out` are offered as downloads after the run;
@@ -120,4 +120,4 @@ Pure (no Angular, no DOM): `python-model.ts` (the shared limits plus Python's ow
 
 ## Not done
 
-Packages (numpy, pandas, pure wheels), a code editor with highlighting or line numbers, saving snippets, a REPL mode with history, interrupting with `KeyboardInterrupt` (needs `SharedArrayBuffer` and cross-origin isolation, which the CSP and `COOP: same-origin` could allow later), a CPU or memory quota.
+Packages (numpy, pandas, pure wheels), saving snippets, a REPL mode with history, interrupting with `KeyboardInterrupt` (needs `SharedArrayBuffer` and cross-origin isolation, which the CSP and `COOP: same-origin` could allow later), a CPU or memory quota.

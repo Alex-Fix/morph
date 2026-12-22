@@ -42,6 +42,17 @@ describe('Python sandbox texts in every language', () => {
     expect(HELP['python']?.steps).toHaveLength(3);
   });
 
+  it('tells how to leave the code editor in the help of both tools that use it', () => {
+    expect(HELP['python']?.steps[1]).toContain('Tab indents; press Esc, then Tab');
+    expect(HELP['sqlite']?.steps[1]).toContain('Tab indents; press Esc, then Tab');
+  });
+
+  it('no longer says that Tab moves on in the Python editor (the old hint is gone from the page and every dictionary)', () => {
+    const old = 'Tab moves to the next control; it does not insert a tab.';
+    expect(fs.readFileSync('src/app/tools/python/python-page.html', 'utf8') as string).not.toContain(old);
+    for (const code of CODES) expect(fs.readFileSync(`${DIR}/${code}/tools/python.ts`, 'utf8') as string, code).not.toContain(old);
+  });
+
   it('has a translation of each of them in all 8 languages', () => {
     const missing: string[] = [];
     for (const code of CODES) {

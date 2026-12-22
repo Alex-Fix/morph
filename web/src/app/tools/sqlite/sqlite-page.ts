@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { CodeEditor } from '../../core/code-editor/code-editor';
 import { FileHandoff } from '../../core/files/file-handoff';
 import { looksBinary } from '../../core/files/text-guard';
 import { I18n } from '../../core/i18n/i18n.service';
@@ -33,7 +34,7 @@ function formatBytes(n: number): string {
  */
 @Component({
   selector: 'app-sqlite-page',
-  imports: [FormsModule, SqliteGrid],
+  imports: [FormsModule, SqliteGrid, CodeEditor],
   host: { '(window:beforeunload)': 'onUnload($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sqlite-page.html',
@@ -432,13 +433,6 @@ export class SqlitePage {
   }
 
   // ---- SQL
-
-  protected onEditorKey(ev: KeyboardEvent) {
-    if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) {
-      ev.preventDefault();
-      void this.runSql();
-    }
-  }
 
   protected async runSql() {
     if (this.busy() || !this.sql.trim()) return;

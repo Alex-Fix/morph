@@ -32,3 +32,5 @@ td.act .btn + .btn { margin-left: 6px; }
   tbody td.act { flex-basis: 100%; text-align: left; white-space: normal; }
   .btn.cap { white-space: normal; text-align: left; max-width: 100%; }
 }
+// Very narrow: every key gets its own line above its text, so short and long rows look the same.
+@media (max-width: 400px) { tbody td:first-child { flex-basis: 100%; } }

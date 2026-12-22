@@ -1,0 +1,40 @@
+<div class="bar">
+  @if (state() === 'editor' || state() === 'loading') {
+    <button type="button" class="btn" [attr.aria-disabled]="state() === 'loading' ? 'true' : null" (click)="openFind()">{{ i18n.t('Find') }}</button>
+  }
+  <button type="button" class="btn" [attr.aria-pressed]="prefs.wrap()" (click)="toggleWrap()">{{ i18n.t('Wrap lines') }}</button>
+  @if (state() !== 'failed') {
+    <button type="button" class="btn" [attr.aria-pressed]="prefs.plain()" (click)="togglePlain()">{{ i18n.t('Plain text box') }}</button>
+  }
+</div>
+
+@if (prefs.plain()) {
+  <ng-container *ngTemplateOutlet="area" />
+} @else {
+  @defer (on immediate) {
+    <app-code-editor-host #host
+      [value]="value()" (valueChange)="value.set($event)"
+      [language]="language()" [label]="label()" [describedBy]="describedIds()"
+      [readonly]="readonly()" [lineNumbers]="lineNumbers()" [wrap]="prefs.wrap()"
+      [runShortcut]="runShortcut()" (run)="run.emit()"
+      [selection]="areaSel" [autofocus]="areaFocused" />
+    @if (host.failed()) {
+      <ng-container *ngTemplateOutlet="area" />
+      <p class="note" #failedNote>{{ i18n.t('The code editor could not load, so this is a plain text box. Your code runs the same.') }}</p>
+    }
+  } @placeholder {
+    <ng-container *ngTemplateOutlet="area" />
+  } @error {
+    <ng-container *ngTemplateOutlet="area" />
+    <p class="note" #failedNote>{{ i18n.t('The code editor could not load, so this is a plain text box. Your code runs the same.') }}</p>
+  }
+}
+@if (hint(); as h) { <p class="hint" [id]="hintId">{{ h }}</p> }
+
+<ng-template #area>
+  <textarea #box class="plain" [class.wrap]="prefs.wrap()" [value]="value()" [readOnly]="readonly()"
+    [attr.aria-label]="label()" [attr.aria-describedby]="describedIds()" [attr.aria-readonly]="readonly() ? 'true' : null"
+    spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" translate="no"
+    (input)="onAreaInput($event)" (keydown)="onAreaKey($event)" (keyup)="trackArea(box)" (mouseup)="trackArea(box)" (select)="trackArea(box)" (selectionchange)="trackArea(box)"
+    (focus)="onAreaFocus(box, true)" (blur)="onAreaFocus(box, false)"></textarea>
+</ng-template>

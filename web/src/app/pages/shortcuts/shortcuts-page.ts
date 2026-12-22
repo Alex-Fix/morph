@@ -1,16 +1,21 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { EDITOR_KEYS } from '../../core/code-editor/code-keys';
 import { I18n } from '../../core/i18n/i18n.service';
 import { isMac } from '../../core/palette/palette';
 import { NOT_A_SHORTCUT, comboOf, showKeys } from '../../core/shortcuts/shortcut-keys';
 import { Shortcuts } from '../../core/shortcuts/shortcuts.service';
 
 /** `id` marks a shortcut people can change (see core/shortcuts/shortcut-keys.ts); its keys come from there. */
-export interface Shortcut { keys: readonly string[]; what: string; id?: string }
+export interface Shortcut { keys: readonly string[]; what: string; id?: string; macKeys?: readonly string[] }
 export interface ShortcutGroup { title: string; rows: readonly Shortcut[] }
 
-/** Every keyboard shortcut in Morph. The texts are English keys, translated when shown. Keep in step with the code that handles each key. */
+/**
+ * Every keyboard shortcut in Morph. The texts are English keys, translated when shown. Keep in step with the code that
+ * handles each key. Esc inside the code editor (Python, SQLite) never reaches the window, tour or menu handlers: it only
+ * closes the editor's find panel or lets the next Tab leave the editor (see the code editor group, from EDITOR_KEYS).
+ */
 export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
   { title: 'Anywhere', rows: [
     { keys: ['Ctrl+K'], what: 'Open quick open: find any tool, page or action', id: 'quick-open' },
@@ -36,6 +41,7 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
     { keys: ['Ctrl+Shift+Z', 'Ctrl+Y'], what: 'Redo the table edit', id: 'csv-redo' },
     { keys: ['Ctrl+V'], what: 'Open the CSV text you pasted' },
   ] },
+  { title: 'Code editor (Python and SQLite)', rows: EDITOR_KEYS },
 ];
 
 export { showKeys };
@@ -60,7 +66,7 @@ export class ShortcutsPage {
   /** The last result, for screen readers: a problem (alert) or "Saved". */
   protected readonly note = signal<{ id: string; text: string; params?: Record<string, string>; bad: boolean } | null>(null);
 
-  protected keysOf(r: Shortcut): readonly string[] { return r.id ? this.store.keys(r.id) : r.keys; }
+  protected keysOf(r: Shortcut): readonly string[] { return r.id ? this.store.keys(r.id) : this.mac && r.macKeys ? r.macKeys : r.keys; }
 
   protected startCapture(id: string): void {
     this.note.set(null);

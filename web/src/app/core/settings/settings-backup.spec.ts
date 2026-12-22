@@ -54,6 +54,14 @@ describe('settings values', () => {
     expect(parse({ 'morph.shortcuts': '{"quick-open":"Ctrl+C"}' }).ok).toBe(false);
     expect(parse({ 'morph.shortcuts': 'nope' }).ok).toBe(false);
   });
+  it('carries the code editor choice, normalised, and drops anything else', () => {
+    expect(BACKUP_KEYS).toContain('morph.editor');
+    expect(parse({ 'morph.editor': '{"wrap":true,"plain":false}' })).toEqual({ ok: true, settings: { 'morph.editor': '{"wrap":true,"plain":false}' } });
+    expect(parse({ 'morph.editor': ' { "plain" : true , "wrap" : false } ' })).toEqual({ ok: true, settings: { 'morph.editor': '{"wrap":false,"plain":true}' } });
+    for (const bad of ['{"wrap":true}', '{"wrap":true,"plain":false,"code":"x"}', '{"wrap":"yes","plain":false}', '[]', 'true', 'nope', `{"wrap":true,"plain":false${' '.repeat(64)}}`]) {
+      expect(parse({ 'morph.editor': bad }).ok, bad).toBe(false);
+    }
+  });
   it('requires version 1', () => {
     expect(parseBackup(JSON.stringify({ app: 'morph-settings', version: 99, settings: { 'morph.theme': 'dark' } })).ok).toBe(false);
   });

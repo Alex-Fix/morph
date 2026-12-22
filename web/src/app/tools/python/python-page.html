@@ -20,15 +20,14 @@
 @if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
 @if (note(); as n) { <p class="hint" role="status">{{ n }}</p> }
 
-<section [attr.aria-label]="i18n.t('Code')">
+<section aria-labelledby="code-label">
   <div class="pane-head">
-    <label for="code">{{ i18n.t('Python code') }}</label>
+    <h2 class="pane-title" id="code-label" (click)="codeEditor.focus()">{{ i18n.t('Python code') }}</h2>
     <span class="num" [class.bad]="tooBig()">{{ sourceBytes() }} / {{ limits.maxSourceBytes }} B</span>
   </div>
-  <textarea id="code" class="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="sandbox-note code-help"
-    [ngModel]="code()" (ngModelChange)="code.set($event)" (keydown)="onKey($event)"></textarea>
-  <p class="hint" id="code-help">{{ i18n.t('Press Ctrl+Enter (Cmd+Enter on a Mac) to run. Tab moves to the next control; it does not insert a tab.') }}</p>
-  @if (tooBig()) { <p class="err" role="alert">{{ i18n.t('This code is longer than 200 KB, which is the most the sandbox runs.') }}</p> }
+  <app-code-editor #codeEditor [(value)]="code" language="python" [label]="i18n.t('Python code')" [describedBy]="tooBig() ? 'sandbox-note code-size' : 'sandbox-note'"
+    [minLines]="12" [runShortcut]="true" (run)="run()" />
+  @if (tooBig()) { <p class="err" id="code-size" role="alert">{{ i18n.t('This code is longer than 200 KB, which is the most the sandbox runs.') }}</p> }
 </section>
 
 <div class="controls">
@@ -85,7 +84,7 @@
       <button type="button" class="btn" [disabled]="!hasAnyOutput()" (click)="downloadOutput()">{{ i18n.t('Download .txt') }}</button>
     </span>
   </div>
-  <pre #outBox class="out" role="log" aria-live="off" aria-labelledby="out-label" tabindex="0" (scroll)="onScroll($event)">@for (s of segments(); track $index) {<span [class.errtext]="s.stream === 'err'">{{ s.text }}</span>}@if (traceback(); as tb) {<span class="errtext">{{ tb }}</span>}</pre>
+  <pre #outBox class="out" role="log" aria-live="off" aria-labelledby="out-label" tabindex="0" (scroll)="onScroll($event)">@for (s of segments(); track $index) {<span [class.errtext]="s.stream === 'err'">{{ s.text }}</span>}@if (traceback(); as tb) {@if (prefs.plain()) {<span class="errtext">{{ tb }}</span>} @else {<app-code-view [code]="tb" language="python-traceback" />}}</pre>
   @if (truncated()) { <p class="hint" role="status">{{ i18n.t('The output was cut at 1,000,000 characters.') }}</p> }
   @if (value(); as v) {
     <div class="result"><span class="key">{{ i18n.t('Value of the last line') }}</span><code class="value">{{ v }}</code></div>

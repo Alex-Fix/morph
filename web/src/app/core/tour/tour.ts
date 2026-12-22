@@ -76,7 +76,10 @@ export class TourOverlay {
   }
   private readonly injector = inject(Injector);
 
-  /** Esc ends the tour wherever focus is, because the page behind the card stays usable. */
+  /**
+   * Esc ends the tour wherever focus is, because the page behind the card stays usable. The one exception is the code
+   * editor: Esc there only closes its find panel or lets the next Tab leave it (the editor stops it from bubbling).
+   */
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
     if (this.tour.active()) this.tour.stop(false);

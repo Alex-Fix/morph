@@ -172,13 +172,12 @@
           <p class="hint">{{ i18n.t('Choose a table or view on the left.') }}</p>
         }
       } @else {
-        <section [attr.aria-label]="i18n.t('SQL')">
-          <label class="field">{{ i18n.t('SQL') }}
-            <textarea class="editor" [(ngModel)]="sql" name="sql" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" (keydown)="onEditorKey($event)"></textarea>
-          </label>
+        <section aria-labelledby="sql-title">
+          <h2 class="sql-title" id="sql-title">{{ i18n.t('SQL') }}</h2>
+          <app-code-editor [(value)]="sql" language="sql" [label]="i18n.t('SQL')" [minLines]="8" [runShortcut]="true" (run)="runSql()" />
           <div class="controls">
             <button type="button" class="btn primary" [disabled]="busy() !== null" (click)="runSql()">{{ i18n.t('Run') }}</button>
-            <span class="hint">{{ i18n.t('Ctrl or Cmd + Enter runs it. Several statements run one after another.') }}</span>
+            <span class="hint">{{ i18n.t('Several statements run one after another.') }}</span>
           </div>
           @if (resultMessage(); as m) { <p class="ok" role="status">{{ m }}</p> }
           @if (result(); as r) {

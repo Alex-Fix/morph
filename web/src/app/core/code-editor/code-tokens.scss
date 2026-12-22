@@ -1,0 +1,20 @@
+/*
+ * Token colours for the code editor and app-code-view. Global (imported from styles.scss) and tiny; the --code-*
+ * variables are set per palette in styles.scss, so a theme switch needs no JavaScript. The CodeMirror look itself is in
+ * code-editor-host.scss, which loads with the editor chunk only.
+ */
+.code-editor-host { display: block; min-width: 0; }
+
+.tok-keyword { color: var(--code-keyword); }
+.tok-string { color: var(--code-string); }
+.tok-number { color: var(--code-number); }
+.tok-comment { color: var(--code-comment); }
+.tok-type { color: var(--code-type); }
+.tok-function { color: var(--code-function); }
+.tok-meta { color: var(--code-meta); }
+.tok-invalid { color: var(--code-invalid); }
+
+/* A highlighted Python traceback: frames in the text colour, the final error line in the error colour (tok-invalid), and
+   file names in the type colour so they never read as the error itself. */
+.code-traceback { color: var(--text); }
+.code-traceback .tok-string { color: var(--code-type); }

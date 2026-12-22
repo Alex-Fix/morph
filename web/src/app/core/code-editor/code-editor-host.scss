@@ -1,0 +1,86 @@
+/*
+ * The CodeMirror look. Not encapsulated (CodeMirror's DOM is outside Angular's style scoping) but scoped to .morph-code,
+ * and loaded with the lazy editor chunk only. Theme variables only. CodeMirror injects a base theme with style-mod
+ * after our styles, with selectors of up to six classes; the few overrides that must beat it use !important rather than
+ * an ever longer selector.
+ */
+.morph-code.cm-editor {
+  box-sizing: border-box;
+  max-height: 60vh;
+  border: 1px solid var(--control-border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--text);
+  &.cm-focused { outline: 3px solid var(--focus) !important; outline-offset: 2px; }
+  .cm-scroller {
+    overflow: auto;
+    min-height: 0;
+    font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  }
+  .cm-content, .cm-gutter { min-height: calc(var(--code-min-lines, 8) * 1.6em + 24px); }
+  .cm-content { padding: 12px 0; caret-color: var(--text) !important; }
+  .cm-line { padding: 0 12px; }
+  .cm-cursor, .cm-dropCursor { border-left: 1.5px solid var(--text) !important; }
+  .cm-gutters { background: var(--surface) !important; color: var(--muted) !important; border-right: 1px solid var(--hairline-2) !important; }
+  .cm-lineNumbers .cm-gutterElement { padding: 0 8px 0 10px; }
+  .cm-activeLine { background: var(--surface-2) !important; }
+  .cm-activeLineGutter { background: var(--surface-2) !important; color: var(--text-2); }
+  .cm-selectionBackground { background: var(--accent-bg) !important; }
+  &.cm-focused .cm-selectionLayer .cm-selectionBackground { background: color-mix(in srgb, var(--focus) 24%, var(--surface)) !important; }
+  .cm-searchMatch { background: var(--warn-bg) !important; outline: 1px solid var(--warn-text); border-radius: 2px; }
+  .cm-searchMatch-selected { outline: 2px solid var(--focus); }
+  /* Not colour alone: an outline and a bold weight. */
+  &.cm-focused .cm-matchingBracket { background: none !important; outline: 1px solid var(--focus); font-weight: 700; }
+  &.cm-focused .cm-nonmatchingBracket { background: none !important; outline: 1px dashed var(--bad); }
+
+  /* The find panel, in the shared input and button look. */
+  .cm-panels { background: var(--surface-2) !important; color: var(--text) !important; }
+  .cm-panels-top { border-bottom: 1px solid var(--hairline-2) !important; }
+  .cm-search { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 48px 8px 10px !important; font: 13px var(--font); }
+  .cm-search input, .cm-search button, .cm-search label { margin: 0 !important; }
+  .cm-textfield, .cm-button { height: 32px; box-sizing: border-box; border: 1px solid var(--control-border) !important; border-radius: 8px; background: var(--surface) !important; color: var(--text) !important; }
+  .cm-textfield { padding: 0 10px; font: 14px var(--font); min-width: 0; max-width: 100%; }
+  .cm-textfield::placeholder { color: var(--muted); opacity: 1; }
+  .cm-button { padding: 0 12px; background-image: none !important; font: 13px var(--font); cursor: pointer; }
+  .cm-search label { display: inline-flex; align-items: center; gap: 4px; font-size: 13px !important; color: var(--text); }
+  .cm-search [name='close'] { top: 6px !important; right: 6px !important; width: 36px; height: 36px; border-radius: 8px; font-size: 20px !important; line-height: 1; color: var(--text) !important; background: none !important; cursor: pointer; }
+  .cm-search :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) { .morph-code .cm-cursorLayer { animation: none !important; } }
+
+/* Phones: 16 px text so iOS does not zoom, 44 px targets, and a compact find panel: find, next, previous and close on one
+   row; "all" and the options on the next; replace below. Next and previous show arrows, named by their translated text. */
+@media (hover: none) and (pointer: coarse) {
+  .morph-code.cm-editor {
+    .cm-scroller { font-size: 16px !important; }
+    .cm-textfield, .cm-button, .cm-search label { min-height: 44px; }
+    .cm-search [name='close'] { min-width: 44px; min-height: 44px; }
+    .cm-search { padding-right: 56px !important; }
+    .cm-lineNumbers .cm-gutterElement { padding: 0 4px 0 6px; min-width: 2ch; }
+  }
+}
+@media (max-width: 600px) {
+  .morph-code.cm-editor {
+    .cm-panels-top { max-height: 24vh; overflow-y: auto; }
+    .cm-search { padding: 8px 56px 8px 8px !important; gap: 6px; }
+    .cm-search br { display: none; }
+    .cm-search [name='search'] { order: 1; flex: 1 1 110px; }
+    .cm-search .cm-button { min-width: 44px; }
+    .cm-search [name='next'], .cm-search [name='prev'] { order: 2; width: 44px; padding: 0; font-size: 0; }
+    .cm-search [name='next']::before { content: '↓'; content: '↓' / ''; font-size: 18px; }
+    .cm-search [name='prev']::before { content: '↑'; content: '↑' / ''; font-size: 18px; }
+    .cm-search [name='select'], .cm-search label { order: 4; white-space: normal !important; }
+    .cm-search label { flex: 1 1 calc(50% - 6px); min-width: 0; font-size: 13px !important; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
+    .cm-search [name='replace'], .cm-search [name='replaceAll'] { order: 5; }
+    .cm-search input[name='replace'] { flex: 1 1 100%; }
+  }
+}
+
+@media (forced-colors: active) {
+  .morph-code.cm-editor { border: 1px solid ButtonText; }
+  .morph-code.cm-editor.cm-focused { outline-color: Highlight !important; }
+  .morph-code.cm-editor .cm-selectionBackground { forced-color-adjust: none; background: Highlight !important; }
+  .morph-code.cm-editor .cm-textfield, .morph-code.cm-editor .cm-button { border: 1px solid ButtonText !important; }
+}
