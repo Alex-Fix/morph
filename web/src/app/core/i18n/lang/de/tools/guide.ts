@@ -46,7 +46,7 @@ export const dict: Dict = {
   'In Chrome or Edge use the install icon in the address bar; on iPhone use Share, then Add to Home Screen. Morph then opens in its own window.': 'Nutze in Chrome oder Edge das Installationssymbol in der Adressleiste; auf dem iPhone „Teilen“ und dann „Zum Home-Bildschirm“. Morph öffnet sich dann in einem eigenen Fenster.',
   'Check what is shared': 'Prüfen, was geteilt wird',
   'Files and text never leave your browser. Morph can send anonymous usage numbers (no file names or content). You decide:': 'Dateien und Text verlassen nie deinen Browser. Morph kann anonyme Nutzungszahlen senden (keine Dateinamen oder Inhalte). Du entscheidest:',
-  'Tell us what is missing': 'Sag uns, was fehlt',
+  'Tell us what is missing': 'Sagen Sie uns, was fehlt',
   'Found a bug or want a tool added? Send it from the feedback page.': 'Einen Fehler gefunden oder ein Werkzeug gewünscht? Schick es über die Feedback-Seite.',
   'Open feedback': 'Feedback öffnen',
   'Recipes': 'Rezepte',
