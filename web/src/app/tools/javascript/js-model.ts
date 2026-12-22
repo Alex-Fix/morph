@@ -50,7 +50,7 @@ export interface RunResult {
   /** files.write() calls refused by the limits. */
   skippedFiles: number;
   ms: number;
-  /** The run used much memory: the page starts a fresh worker for the next run. */
+  /** The run used much memory or ran out of stack: the page starts a fresh worker for the next run. */
   restart: boolean;
 }
 

@@ -4,7 +4,7 @@ import { dataFileName } from '../../core/sandbox/sandbox-files';
 import { DataFile, OutputEvent, PhaseEvent, Stream, utf8Length } from '../../core/sandbox/sandbox-model';
 import { OutputBatcher } from '../../core/sandbox/sandbox-output';
 import { StdinFeeder } from '../../core/sandbox/stdin';
-import { clip, isImportError, isMemoryError, trimStack } from './js-errors';
+import { clip, isImportError, isMemoryError, isStackOverflow, trimStack } from './js-errors';
 import { JsRunJob } from './js-job';
 import { ERR, JsError, LIMITS, RunResult, WrittenFile } from './js-model';
 import { MAIN_FILE, PRELUDE_FILE, preludeSource, WRITE_REFUSED } from './js-prelude';
@@ -72,6 +72,7 @@ export class JsEngine {
     let writtenBytes = 0;
     let skippedFiles = 0;
     let interrupted = false;
+    let overflowed = false;
 
     const extensions: ExtensionDescriptor[] = [
       { name: 'encoding', wasm: this.modules.encoding },
@@ -228,6 +229,13 @@ export class JsEngine {
         if (result.module) result.unfinished = true;
         else result.value = this.show(vm, hooks, awaited.promise);
       }
+    } catch (e) {
+      if (!isStackOverflow(e)) throw e;
+      // Deep recursion in the engine's native code (JSON, toString) can use up the browser's stack before the engine's
+      // own limit. For the visitor it is the same error; this instance is dropped below and the worker replaced.
+      overflowed = true;
+      result.status = 'error';
+      result.error = 'RangeError: Maximum call stack size exceeded';
     } finally {
       post(batcher.flush());
       result.truncated = batcher.truncated;
@@ -235,7 +243,7 @@ export class JsEngine {
       result.skippedFiles = skippedFiles;
       result.ms = Math.round(this.now() - started);
       // A run that used much memory ends its worker, so a phone gets the memory back at once.
-      result.restart = vm.getLinearMemorySize() > LIMITS.restartWasmBytes;
+      result.restart = overflowed || vm.getLinearMemorySize() > LIMITS.restartWasmBytes;
       vm.dispose();
     }
     return result;

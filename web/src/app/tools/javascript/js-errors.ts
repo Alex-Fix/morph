@@ -34,3 +34,8 @@ export function isMemoryError(error: string): boolean {
 export function isImportError(error: string): boolean {
   return /could not load module '/.test(error);
 }
+
+/** The browser's own error when its stack ran out (Chrome and Safari: a RangeError; Firefox: an InternalError, "too much recursion"). */
+export function isStackOverflow(e: unknown): boolean {
+  return e instanceof Error && ((e instanceof RangeError && /call stack/i.test(e.message)) || /too much recursion/.test(e.message));
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clip, isImportError, isMemoryError, trimStack } from './js-errors';
+import { clip, isImportError, isMemoryError, isStackOverflow, trimStack } from './js-errors';
 import { EXAMPLES } from './js-examples';
 import { ERR, FAILURE_KINDS, LIMITS } from './js-model';
 import { failureKind, failureMessage, isArrayBuffer, isReady, needsFreshWorker, parseJob, parseRunResult, statsError } from './js-protocol';
@@ -31,6 +31,14 @@ describe('error kinds and clip', () => {
     expect(isMemoryError('Error: out of memory')).toBe(false);
     expect(isImportError("ReferenceError: could not load module 'lodash'")).toBe(true);
     expect(isImportError('ReferenceError: x is not defined')).toBe(false);
+  });
+  it('recognises the stack errors of the browsers, and no other failure', () => {
+    expect(isStackOverflow(new RangeError('Maximum call stack size exceeded'))).toBe(true);
+    expect(isStackOverflow(new RangeError('Maximum call stack size exceeded.'))).toBe(true);
+    expect(isStackOverflow(new Error('too much recursion'))).toBe(true);
+    expect(isStackOverflow(new RangeError('Array buffer allocation failed'))).toBe(false);
+    expect(isStackOverflow(new WebAssembly.RuntimeError('unreachable'))).toBe(false);
+    expect(isStackOverflow('Maximum call stack size exceeded')).toBe(false);
   });
   it('clips long text', () => {
     expect(clip('abc', 5)).toBe('abc');

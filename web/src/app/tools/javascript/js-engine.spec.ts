@@ -434,6 +434,17 @@ try { files.write('obj.txt', { a: 1 }) } catch (e) { console.log(e.name) }
     expect(r.result.restart).toBe(false);
   });
 
+  it('turns deep recursion in native code into the same error, and still runs after it', async () => {
+    const engine = realEngine();
+    for (const code of ['JSON.parse("[".repeat(1e6))', 'let o = {}; for (let i = 0; i < 1e5; i++) o = { o }; JSON.stringify(o)', 'const s = { toString() { return `${s}` } }; s + ""']) {
+      const r = await run(`console.log("before");\n${code}`, { engine });
+      expect(r.result.status, code).toBe('error');
+      expect(r.result.error, code).toMatch(/^(RangeError: Maximum call stack size exceeded|SyntaxError|InternalError: stack overflow)/);
+      expect(r.out, code).toBe('before\n');
+      expect((await run('1 + 1', { engine })).result.value, code).toBe('2');
+    }
+  });
+
   it('gives each run a fresh realm', async () => {
     const engine = new JsEngine(mod);
     await run('globalThis.secret = 1; Object.prototype.polluted = "yes"; Array.prototype.map = null; console.log = null', { engine });
