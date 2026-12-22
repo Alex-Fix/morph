@@ -69,6 +69,9 @@ function setup(
     applyPutback: () => Promise.resolve("gone"),
     focusTab: () => Promise.resolve(),
     remember: () => Promise.resolve(),
+    loadSynced: () => Promise.resolve({ pinned: [], recent: [] }),
+    saveSynced: () => Promise.resolve(),
+    rebuildMenus: () => Promise.resolve(),
     newId: () => ID,
   };
   return { deps, handlers: createHandlers(deps), order, opened, remembered, resets };

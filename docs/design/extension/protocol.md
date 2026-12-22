@@ -90,6 +90,16 @@ Response: `{ ok: true, v: 1 }` or `{ ok: false, v: 1, error: 'gone' | 'changed' 
 
 Rules: the extension answers only a sender whose `sender.origin` is an allowed Morph origin (no answer at all otherwise); the id is taken once from the extension's IndexedDB; Morph holds the id only in memory, sends the result only to the extension that gave it, and never writes the id or the text to an address, storage or stats. Residual trust: any script running in an allowed Morph origin that holds the id can write once into that field, so the id never leaves Morph's memory; this is the same trust as for the content handed over. Morph waits at most 8 seconds for an answer; a slow worker could still write after Morph has shown a failure, so "Nothing was changed" is exact only for answers the extension actually sent. An older Morph ignores `putback`; an older extension sends none, so Morph shows no button.
 
+## Pinned and recent tools
+
+Design: `docs/design/2026-12-22-extension-sync.md`. Morph tells the extension which tools to show first in its menus. Ids only, never content.
+
+Request (Morph to the extension, no one-time id): `{ v: 1, type: 'morph.tools', pinned: string[], recent: string[] }`: Morph tool ids (`json`, `pdf`, ...), pinned in the order of the person's stars, recent newest first. Morph sends at most 24 and 6.
+
+Response: `{ ok: true, v: 1 }` or `{ ok: false, v: 1, error: 'unsupported' }` (a wrong version, type or list type, or more than 100 entries in a list; nothing was stored). `ok` does not say whether the list was kept: with the setting off the extension keeps nothing and still answers `ok`.
+
+Rules: the extension answers only a sender whose `sender.origin` is an allowed Morph origin (no answer at all otherwise). Entries that are not plain id strings, are not in the extension's tool list, or repeat are dropped; each list is cut to 24. The extension keeps the lists in its own storage and shows at most five entries. Morph sends the message after a change (debounced) and once at start, only when `chrome.runtime.sendMessage` exists, and ignores the answer. An older Morph never sends it; an older extension does not know the type and answers `unsupported` (or nothing), which Morph ignores.
+
 ## Morph side notes
 
 - The fragment is removed before the app starts (`main.ts`), so the id never stays in the address bar; the id is single-use anyway.

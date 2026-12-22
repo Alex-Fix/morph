@@ -275,5 +275,25 @@
   },
   "optionsKeysConflict": {
     "message": "Se um atalho não faz nada, o navegador ou outra extensão pode já usá-lo (Alt+M, por exemplo, digita um caractere em alguns teclados). Escolha outro nas configurações de atalhos do navegador."
+  },
+  "menuOpenTool": {
+    "message": "Abrir em $TOOL$",
+    "placeholders": {
+      "tool": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsSync": {
+    "message": "As suas ferramentas"
+  },
+  "optionsSyncHelp": {
+    "message": "O Morph diz à extensão quais as ferramentas que fixou e usou recentemente, e o menu mostra até cinco delas primeiro. Só os nomes das ferramentas são enviados, nunca aquilo em que trabalha. Ficam neste dispositivo até as apagar. Os nomes das ferramentas aparecem em inglês."
+  },
+  "optionsSyncShow": {
+    "message": "Mostrar primeiro as minhas ferramentas fixadas e recentes"
+  },
+  "optionsSyncClear": {
+    "message": "Esquecer as ferramentas enviadas pelo Morph"
   }
 }

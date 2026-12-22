@@ -115,3 +115,34 @@ export function parsePutbackRequest(message: unknown): PutbackRequest | PutbackR
 export function isPutbackRequest(value: PutbackRequest | PutbackResponse): value is PutbackRequest {
   return "type" in value;
 }
+
+/** Most tool ids kept per list. Morph's own lists are at most 24 (favourites) and 6 (recent). */
+export const MAX_SYNC_IDS = 24;
+/** A message with more entries than this in one list is refused as a whole (it cannot come from Morph). */
+export const MAX_SYNC_INPUT = 100;
+
+export interface ToolsRequest {
+  v: 1;
+  type: "morph.tools";
+  pinned: string[];
+  recent: string[];
+}
+
+export type ToolsResponse = { ok: true; v: 1 } | { ok: false; v: 1; error: "unsupported" };
+
+/** The tool ids of a request as received: shape only. Which ids are known tools is decided against the tool list. */
+export function parseToolsRequest(message: unknown): ToolsRequest | undefined {
+  if (typeof message !== "object" || message === null || Array.isArray(message)) return undefined;
+  const { v, type, pinned, recent } = message as Record<string, unknown>;
+  if (v !== PROTOCOL_VERSION || type !== "morph.tools") return undefined;
+  const lists: string[][] = [];
+  for (const list of [pinned, recent]) {
+    if (!Array.isArray(list) || list.length > MAX_SYNC_INPUT) return undefined;
+    // Anything that is not a plain short id string is dropped, not an error (a newer Morph may know more kinds).
+    lists.push(list.filter((id): id is string => typeof id === "string" && /^[a-z0-9-]{1,32}$/.test(id)));
+  }
+  return { v: PROTOCOL_VERSION, type: "morph.tools", pinned: lists[0] ?? [], recent: lists[1] ?? [] };
+}
+
+export const toolsOk: ToolsResponse = { ok: true, v: PROTOCOL_VERSION };
+export const toolsUnsupported: ToolsResponse = { ok: false, v: PROTOCOL_VERSION, error: "unsupported" };

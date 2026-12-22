@@ -33,6 +33,7 @@ describe("settings", () => {
       toolbar: "popup",
       theme: "dark",
       captureTool: "ocr",
+      syncTools: false,
       entries: { "text-json": false },
     });
     expect(await loadSettings()).toEqual({
@@ -40,6 +41,7 @@ describe("settings", () => {
       toolbar: "popup",
       theme: "dark",
       captureTool: "ocr",
+      syncTools: false,
       entries: { "text-json": false },
     });
   });

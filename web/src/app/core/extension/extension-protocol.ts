@@ -36,6 +36,14 @@ export function withoutFragment(loc: { pathname: string; search: string }): stri
   return loc.pathname + loc.search;
 }
 
+/** Most ids per list sent to the extension (Morph's own limits are 24 favorites and 6 recent). */
+export const MAX_SYNC_IDS = 24;
+
+/** The message that tells the extension which tools to show first in its menus: tool ids only, never content. */
+export function toolsRequest(pinned: readonly string[], recent: readonly string[]): { v: 1; type: 'morph.tools'; pinned: string[]; recent: string[] } {
+  return { v: PROTOCOL_VERSION, type: 'morph.tools', pinned: pinned.slice(0, MAX_SYNC_IDS), recent: recent.slice(0, MAX_SYNC_IDS) };
+}
+
 export function requestFor(id: string): { v: 1; type: 'morph.take'; id: string } {
   return { v: PROTOCOL_VERSION, type: 'morph.take', id };
 }

@@ -1,7 +1,14 @@
 import { t, translatePage } from "../i18n.ts";
 import { MENU_ENTRIES, type MenuEntry } from "../menus.ts";
 import { OPTIONAL_HOST_PERMISSIONS } from "../permissions.ts";
-import { DEFAULT_SETTINGS, clearLastTools, loadSettings, saveSettings, type Settings } from "../settings.ts";
+import {
+  DEFAULT_SETTINGS,
+  clearLastTools,
+  clearSynced,
+  loadSettings,
+  saveSettings,
+  type Settings,
+} from "../settings.ts";
 
 declare const __MORPH_ORIGIN__: string;
 
@@ -51,6 +58,12 @@ function entryRow(entry: MenuEntry): HTMLElement {
   return label;
 }
 
+function syncBox(): HTMLInputElement {
+  const box = $("#sync-tools");
+  if (!(box instanceof HTMLInputElement)) throw new Error("#sync-tools is not an input");
+  return box;
+}
+
 const RADIOS = ["openIn", "toolbar", "theme", "captureTool"] as const;
 
 /** Shows the stored settings in the controls. */
@@ -58,6 +71,7 @@ function sync(): void {
   for (const name of RADIOS)
     for (const input of document.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`))
       input.checked = input.value === settings[name];
+  syncBox().checked = settings.syncTools;
   for (const input of document.querySelectorAll<HTMLInputElement>("input[data-entry]"))
     input.checked = input.disabled || settings.entries[input.dataset.entry ?? ""] !== false;
 }
@@ -128,12 +142,25 @@ async function main(): Promise<void> {
   $("#shortcuts").addEventListener("click", () => {
     void chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
   });
+  // Turning it off also forgets what Morph sent; the worker then rebuilds the menu without those entries.
+  syncBox().addEventListener("change", (event) => {
+    const on = (event.target as HTMLInputElement).checked;
+    settings = { ...settings, syncTools: on };
+    void (on ? Promise.resolve() : clearSynced().catch(() => undefined)).then(save);
+  });
+  $("#sync-clear").addEventListener("click", () => {
+    void clearSynced()
+      .catch(() => undefined)
+      .then(save);
+  });
   $("#reset").addEventListener("click", () => {
     settings = DEFAULT_SETTINGS;
     sync();
-    void save();
-    // The tool names remembered per kind of content (never content) go with the settings.
-    void clearLastTools().catch(() => undefined);
+    // The tool names remembered per kind of content and the ids Morph sent (never content) go with the settings. They
+    // are cleared first, so the menu the worker rebuilds after the save is the default one.
+    void Promise.all([clearLastTools(), clearSynced()])
+      .catch(() => undefined)
+      .then(save);
   });
   // Shortcuts are changed on the browser's page; show the new keys when the person comes back.
   window.addEventListener("focus", () => void showShortcuts());

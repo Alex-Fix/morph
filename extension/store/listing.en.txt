@@ -22,6 +22,7 @@ What you can do
 - Format JSON, decode Base64 and JWT tokens, encode or decode a URL, compute a hash, compare two texts.
 - Remove the background of an image, read the text in an image (OCR), compress an image or convert it to another format.
 - Take a picture of the visible area of a tab, or of a rectangle you drag, and open it in OCR, the background remover or the image tools (right-click menu, toolbar popup or a keyboard shortcut).
+- The right-click menu lists the tools you pinned or used lately in Morph first (only their names are shared with the extension; you can turn it off).
 - Type "m" and a space in the address bar, then a tool name, to jump straight to a tool.
 - Use the toolbar button to search all tools.
 

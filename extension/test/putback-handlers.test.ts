@@ -73,6 +73,9 @@ function setup(over: Over = {}) {
     lastTool: () => Promise.resolve(undefined),
     rememberKind: () => Promise.resolve(),
     remember: () => Promise.resolve(),
+    loadSynced: () => Promise.resolve({ pinned: [], recent: [] }),
+    saveSynced: () => Promise.resolve(),
+    rebuildMenus: () => Promise.resolve(),
     newId: () => ids.shift() ?? "Z".repeat(22),
   };
   return { deps, handlers: createHandlers(deps), marks, applies, focused };

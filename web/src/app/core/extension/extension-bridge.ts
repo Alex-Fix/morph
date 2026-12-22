@@ -1,6 +1,6 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { EXTENSION_IDS } from './extension-ids';
-import { Parsed, PutbackParsed, putbackRequest, requestFor, validatePutbackResponse, validateResponse } from './extension-protocol';
+import { Parsed, PutbackParsed, putbackRequest, toolsRequest, requestFor, validatePutbackResponse, validateResponse } from './extension-protocol';
 
 /** The part of `chrome.runtime` that Morph uses. Absent on pages that are not in the extension's `externally_connectable`. */
 export interface ChromeRuntime {
@@ -60,6 +60,17 @@ export class ExtensionBridge {
     if (!rt || !this.ids.includes(extId)) return { status: 'no-extension' };
     const answer = await this.ask(rt, extId, putbackRequest(id, text));
     return answer === undefined ? { status: 'no-extension' } : { status: 'answered', parsed: validatePutbackResponse(answer) };
+  }
+
+  /**
+   * Tells every accepted extension which tools are pinned and recent (ids only, never content). Fire and forget: an
+   * extension that is not installed, or an older one that does not know the message, is simply not heard from.
+   */
+  async syncTools(pinned: readonly string[], recent: readonly string[]): Promise<void> {
+    const rt = this.runtime;
+    if (!rt) return;
+    const message = toolsRequest(pinned, recent);
+    await Promise.all(this.ids.map((extId) => this.ask(rt, extId, message)));
   }
 
   /** The response, or undefined when this extension is not there (error, no answer, timeout). */

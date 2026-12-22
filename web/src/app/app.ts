@@ -13,6 +13,7 @@ import { APP_VERSION_VALUE } from './core/version/app-version';
 import { ThemeSwitch } from './core/theme/theme-switch';
 import { StatsService } from './core/stats/stats.service';
 import { GROUPS, TOOLS, ToolInfo } from './core/tools/tool-registry';
+import { ExtensionSync } from './core/extension/extension-sync';
 import { ToolPrefs, toolIdFromUrl } from './core/tools/tool-prefs';
 import { AppUpdate } from './core/update/app-update';
 import { OfflineService } from './core/offline/offline.service';
@@ -69,6 +70,8 @@ export class App implements OnInit {
   protected readonly shortcut = computed(() => showKeys(this.keys.keys('quick-open')[0], isMac()));
 
   constructor() {
+    // Tell the browser extension (when there is one) which tools are pinned and recent: ids only.
+    inject(ExtensionSync);
     // Files opened from the installed app ("Open with Morph") go to the Open with page.
     listenForLaunchFiles(inject(FileHandoff), this.router);
     // While the menu panel is open the page behind it must not scroll.

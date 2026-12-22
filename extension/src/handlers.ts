@@ -24,14 +24,18 @@ import {
   isPutbackRequest,
   parsePutbackRequest,
   parseTakeRequest,
+  parseToolsRequest,
   putbackFailure,
+  toolsOk,
+  toolsUnsupported,
+  type ToolsResponse,
   type PutbackResponse,
   type TakeResponse,
 } from "./protocol.ts";
 import type { ApplyOutcome } from "./putback-page.ts";
 import type { PutbackStore } from "./putback-store.ts";
 import type { PayloadStore } from "./store.ts";
-import type { Kind, OpenIn, Settings } from "./settings.ts";
+import { normalizeSynced, type Kind, type OpenIn, type Settings, type SyncedTools } from "./settings.ts";
 import { TOOLS } from "./tools.ts";
 
 /** An image that takes longer than this to read is reported as unreadable instead of keeping Morph waiting. */
@@ -91,6 +95,12 @@ export interface Deps {
   /** Brings the tab (and its window) to the front, best effort. */
   focusTab(tabId: number, windowId: number): Promise<void>;
   remember(toolId: string): Promise<void>;
+  /** The tool ids Morph last sent (ids only). */
+  loadSynced(): Promise<SyncedTools>;
+  /** Stores the tool ids Morph sent (already checked against the tool list). */
+  saveSynced(synced: SyncedTools): Promise<void>;
+  /** Rebuilds the context menu (serialised with every other rebuild). */
+  rebuildMenus(): Promise<void>;
   newId(): string;
 }
 
@@ -127,6 +137,8 @@ export function createHandlers(deps: Deps) {
    * can open Morph in the same turn as the click, without waiting for IndexedDB first.
    */
   let settingsCache: Settings | undefined;
+  /** The synced-tools messages, one after the other. */
+  let toolsChain: Promise<void> = Promise.resolve();
 
   function setSettings(settings: Settings): void {
     settingsCache = settings;
@@ -384,6 +396,11 @@ export function createHandlers(deps: Deps) {
       return;
     }
     const settings = settingsCache ?? (await loadSettingsOnce());
+    // A synced tool on a plain page: open the tool itself, with no content.
+    if (entry.kind === "page") {
+      await openTool(entry.tool, "", tabId);
+      return;
+    }
     const ctx: Context = { tool: entry.tool, pageUrl: info.pageUrl };
     if (entry.kind === "text") {
       await handoff(
@@ -436,10 +453,11 @@ export function createHandlers(deps: Deps) {
     message: unknown,
     senderOrigin: unknown,
     senderTab?: SenderTab,
-  ): Promise<TakeResponse | PutbackResponse | undefined> {
+  ): Promise<TakeResponse | PutbackResponse | ToolsResponse | undefined> {
     if (!isAllowedOrigin(senderOrigin, deps.localMorph, deps.devMorph)) return undefined;
     const type = typeof message === "object" && message !== null ? (message as { type?: unknown }).type : undefined;
     if (type === "morph.putback") return onPutback(message, senderTab);
+    if (type === "morph.tools") return onTools(message);
     const request = parseTakeRequest(message);
     if (isFailure(request)) return request;
     await pending.get(request.id);
@@ -447,6 +465,32 @@ export function createHandlers(deps: Deps) {
     const stored = await deps.store.take(request.id);
     releasePanel(request.id, stored?.panelTabId);
     return stored === undefined ? failure("gone") : toResponse(stored);
+  }
+
+  /**
+   * Morph tells which tools the person pinned and used lately (ids only). Ignored, but answered, while the setting is
+   * off. Ids that are not in the tool list are dropped, the lists are capped, and the menu is rebuilt only when the
+   * stored lists actually changed (Morph may repeat itself on every page load).
+   */
+  function onTools(message: unknown): Promise<ToolsResponse> {
+    const request = parseToolsRequest(message);
+    if (request === undefined) return Promise.resolve(toolsUnsupported);
+    // One at a time, so two messages cannot interleave their read, write and rebuild.
+    const run = toolsChain.then(async (): Promise<ToolsResponse> => {
+      const settings = settingsCache ?? (await loadSettingsOnce());
+      if (!settings.syncTools) return toolsOk;
+      const next = normalizeSynced(request);
+      const before = await deps.loadSynced().catch((): SyncedTools => ({ pinned: [], recent: [] }));
+      if (JSON.stringify(before) === JSON.stringify(next)) return toolsOk;
+      await deps.saveSynced(next);
+      await deps.rebuildMenus().catch(() => undefined);
+      return toolsOk;
+    });
+    toolsChain = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
   }
 
   /**
