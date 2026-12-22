@@ -108,13 +108,13 @@ Morph is developed with [Claude Code](https://claude.com/claude-code). The proje
 | `web-developer` | Morph | implements a task in the Angular app (`web/`) |
 | `api-developer` | Morph | implements a task in the .NET API (`server/`) |
 | `extension-developer` | Morph | implements a task in the browser extension (`extension/`) |
-| `architect` | shared | drafts the design note with options and owner decisions; read-only |
-| `code-reviewer`, `security-reviewer`, `ui-reviewer` | shared | review the change (correctness and docs; threat model; the UI in a real browser); read-only |
+| `architect` | shared | drafts the design note with options and owner decisions; read-only by instruction |
+| `code-reviewer`, `security-reviewer`, `ui-reviewer` | shared | review the change (correctness and docs; threat model; the UI in a real browser); read-only by instruction |
 | `tester` | shared | writes missing tests, runs every suite and Playwright end-to-end tests |
 | `i18n-docs` | shared | translations into the eight other languages, privacy page, READMEs, store text, design notes |
 | `debugger`, `release-ops` | shared | root-causes failures; watches CI and merges only on the owner's "merge" |
 
-Gates: the owner approves the design note, the reviews run in parallel and every must-fix is fixed, CI is green, then the owner says "merge". A hook (`.claude/hooks/guard-git.py`) blocks commits and pushes on `main` and force pushes. The machine-assisted translations still need a native speaker's review.
+Gates: the owner approves the design note, the reviews run in parallel and every must-fix is fixed, CI is green, then the owner says "merge". Git hooks in `.githooks/` refuse commits on `main` and pushes that update `main` or rewrite a branch (run `scripts/install-git-hooks.sh` once per clone); a Claude Code hook (`.claude/hooks/guard-git.py`) guards against accidental commits, pushes and force pushes before they run, backed by those git hooks. The machine-assisted translations still need a native speaker's review.
 
 **Skills** (`.claude/skills/`), loaded when the work touches that area:
 

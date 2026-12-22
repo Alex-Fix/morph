@@ -20,10 +20,11 @@ Running things: `export PATH=$HOME/.local/node/bin:$PATH`. Run `npm ci` in the w
 
 ## Shared rules (every Morph agent)
 
-- **Worktree only.** Work in the ticket's worktree (`~/projects/morph-<slug>`, branch `<type>/<slug>`). Never edit files, switch branches or run `npm ci` in `~/projects/morph`: that checkout serves the owner's dev site on :4200.
+- **Worktree only.** Work in the ticket's worktree (`~/projects/morph-<slug>`, branch `<type>/<slug>`). Never edit files, switch branches or run `npm ci` in `~/projects/morph`: that checkout serves the owner's dev site on :4200. The one exception is `release-ops`' documented post-merge `git pull --ff-only` and `npm ci` there.
 - **Checks before each commit**: lint, typecheck and tests for what you touched. Extension: `npm run check`. Web: `npx ng test --no-watch` and `npm run build`. Server: `dotnet build server/Morph.slnx -c Release` and `dotnet test server/Morph.slnx -c Release --no-build`. Never commit red.
 - **Report** as: what was built (or checked) / files / test results (commands and outcome) / untested paths / decisions for the owner.
-- **Never push to `main`, merge or force-push.** Only `release-ops` merges, and only when the owner said "merge" in that run. A hook (`.claude/hooks/guard-git.py`) blocks commits and pushes on main and any force push.
+- **Never push to `main`, merge or force-push.** Only `release-ops` merges, and only when the owner said "merge" in that run. Git hooks in `.githooks/` refuse commits on main and pushes to main, and `.claude/hooks/guard-git.py` guards against accidental ones and force pushes; never use `--no-verify` or change `core.hooksPath`.
 - No `Co-Authored-By` or other Claude attribution lines in commits or PRs.
+- Never edit `~/projects/claude-agents` or anything under `~/.claude` (agents, settings, memory).
 - Never read or commit `.env` files (or `deploy/dev-api.sh`), keys or `*.pem`.
 - Temporary files (scripts, screenshots, logs) go in the session scratchpad, not `/tmp` or the repo; delete them when done.
