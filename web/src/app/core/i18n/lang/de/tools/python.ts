@@ -4,7 +4,7 @@ type Dict = Readonly<Record<string, string>>;
 export const dict: Dict = {
   'Python sandbox': 'Python-Sandbox',
   'Choose an example…': 'Beispiel wählen …',
-  "Your code runs in this browser tab, on this device, with Python (CPython 3.14 through Pyodide). It has no network access and cannot reach your files unless you add them here. This is the browser's own sandbox, not a hardened jail: code can use the processor until the time limit or Stop ends it. Nothing you write is saved or uploaded.": 'Dein Code läuft in diesem Browser-Tab auf diesem Gerät, mit Python (CPython 3.14 über Pyodide). Er hat keinen Netzwerkzugriff und kommt nicht an deine Dateien, es sei denn, du fügst sie hier hinzu. Das ist die Sandbox des Browsers, kein gehärtetes Gefängnis: Code kann den Prozessor auslasten, bis das Zeitlimit oder „Stopp“ ihn beendet. Nichts, was du schreibst, wird gespeichert oder hochgeladen.',
+  "Your code runs in this browser tab, on this device, with Python (CPython 3.14 through Pyodide). It has no network access and cannot reach your files unless you add them here. This is the browser's own sandbox, not a hardened jail: code can use the processor until the time limit or Stop ends it. Nothing you write is saved or uploaded.": 'Ihr Code läuft in diesem Browser-Tab auf diesem Gerät, mit Python (CPython 3.14 über Pyodide). Er hat keinen Netzwerkzugriff und kommt nicht an Ihre Dateien, es sei denn, Sie fügen sie hier hinzu. Das ist die Sandbox des Browsers, kein gehärtetes Gefängnis: Code kann den Prozessor auslasten, bis das Zeitlimit oder „Stopp“ ihn beendet. Nichts, was Sie schreiben, wird gespeichert oder hochgeladen.',
   'The first run loads the Python runtime (about {size}). It is kept for offline use afterwards. Only the standard library is included: other packages, such as numpy, are not available.': 'Beim ersten Ausführen wird die Python-Laufzeit geladen (etwa {size}). Danach bleibt sie für die Offline-Nutzung gespeichert. Enthalten ist nur die Standardbibliothek: andere Pakete wie numpy gibt es nicht.',
   'Code': 'Code',
   'Python code': 'Python-Code',
@@ -15,7 +15,7 @@ export const dict: Dict = {
   'Input (stdin)': 'Eingabe (stdin)',
   'Each line answers one call of input(). After the last line, input() raises EOFError.': 'Jede Zeile beantwortet einen Aufruf von input(). Nach der letzten Zeile löst input() einen EOFError aus.',
   'Add files': 'Dateien hinzufügen',
-  'They appear in the folder /data. Files your code writes to /out can be downloaded.': 'Sie erscheinen im Ordner /data. Dateien, die dein Code nach /out schreibt, kannst du herunterladen.',
+  'They appear in the folder /data. Files your code writes to /out can be downloaded.': 'Sie erscheinen im Ordner /data. Dateien, die Ihr Code nach /out schreibt, können Sie herunterladen.',
   'Files in /data': 'Dateien in /data',
   'Clear output': 'Ausgabe leeren',
   'Copy output': 'Ausgabe kopieren',
@@ -62,7 +62,7 @@ export const dict: Dict = {
   '1 minute': '1 Minute',
   '5 minutes': '5 Minuten',
   'No limit': 'Kein Limit',
-  'Write or paste Python code, or pick an example. The first run loads the Python runtime once (about 13 MB).': 'Schreibe oder füge Python-Code ein oder wähle ein Beispiel. Beim ersten Ausführen wird die Python-Laufzeit einmal geladen (etwa 13 MB).',
+  'Write or paste Python code, or pick an example. The first run loads the Python runtime once (about 13 MB).': 'Schreiben oder fügen Sie Python-Code ein oder wählen Sie ein Beispiel. Beim ersten Ausführen wird die Python-Laufzeit einmal geladen (etwa 13 MB).',
   'Press Run (Ctrl+Enter). In the editor, Tab indents; press Esc, then Tab to move on. Use the Input box for input(), and Stop if the code runs too long.': 'Drücken Sie auf Ausführen (Strg+Eingabe). Im Editor rückt Tab ein; drücken Sie Esc und dann Tab, um weiterzugehen. Das Eingabefeld füttert input(); mit Stopp beenden Sie Code, der zu lange läuft.',
-  'Read the output and errors below, then copy or download them. Nothing is uploaded or saved.': 'Lies unten die Ausgabe und Fehler, dann kopiere oder lade sie herunter. Nichts wird hochgeladen oder gespeichert.',
+  'Read the output and errors below, then copy or download them. Nothing is uploaded or saved.': 'Lesen Sie unten die Ausgabe und die Fehler, dann kopieren Sie sie oder laden sie herunter. Nichts wird hochgeladen oder gespeichert.',
 };

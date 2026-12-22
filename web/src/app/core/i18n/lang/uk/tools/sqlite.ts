@@ -63,7 +63,7 @@ export const dict: Dict = {
   'No row matches the filter.': 'Жоден рядок не відповідає фільтру.',
   'This table has no rows.': 'У цій таблиці немає рядків.',
   'Choose a table or view on the left.': 'Виберіть таблицю або подання ліворуч.',
-  'Ctrl or Cmd + Enter runs it. Several statements run one after another.': 'Ctrl або Cmd + Enter запускає запит. Кілька інструкцій виконуються одна за одною.',
+  'Several statements run one after another.': 'Кілька інструкцій виконуються одна за одною.',
   'Export result as CSV': 'Експортувати результат як CSV',
   'Export result as JSON': 'Експортувати результат як JSON',
   'Only the first {n} rows are shown.': 'Показано лише перші {n} рядків.',

@@ -63,7 +63,7 @@ export const dict: Dict = {
   'No row matches the filter.': 'Hiçbir satır süzgece uymuyor.',
   'This table has no rows.': 'Bu tabloda satır yok.',
   'Choose a table or view on the left.': 'Soldan bir tablo veya görünüm seçin.',
-  'Ctrl or Cmd + Enter runs it. Several statements run one after another.': 'Ctrl veya Cmd + Enter çalıştırır. Birden çok ifade art arda çalışır.',
+  'Several statements run one after another.': 'Birden çok ifade art arda çalışır.',
   'Export result as CSV': 'Sonucu CSV olarak dışa aktar',
   'Export result as JSON': 'Sonucu JSON olarak dışa aktar',
   'Only the first {n} rows are shown.': 'Yalnızca ilk {n} satır gösteriliyor.',

@@ -63,7 +63,7 @@ export const dict: Dict = {
   'No row matches the filter.': 'Nessuna riga corrisponde al filtro.',
   'This table has no rows.': 'Questa tabella non ha righe.',
   'Choose a table or view on the left.': 'Scegli una tabella o una vista a sinistra.',
-  'Ctrl or Cmd + Enter runs it. Several statements run one after another.': 'Ctrl o Cmd + Invio la esegue. Più istruzioni vengono eseguite una dopo l’altra.',
+  'Several statements run one after another.': 'Più istruzioni vengono eseguite una dopo l’altra.',
   'Export result as CSV': 'Esporta il risultato come CSV',
   'Export result as JSON': 'Esporta il risultato come JSON',
   'Only the first {n} rows are shown.': 'Vengono mostrate solo le prime {n} righe.',
