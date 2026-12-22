@@ -55,7 +55,7 @@ export class App implements OnInit {
   protected readonly query = signal('');
   private readonly match = (t: ToolInfo) => {
     const q = this.query().trim().toLowerCase();
-    return !q || `${t.name} ${this.i18n.t(t.name)} ${t.group} ${this.i18n.t(t.group)} ${t.description}`.toLowerCase().includes(q);
+    return !q || `${t.name} ${this.i18n.t(t.name)} ${t.group} ${this.i18n.t(t.group)} ${t.description} ${this.i18n.t(t.description)}`.toLowerCase().includes(q);
   };
   protected readonly groups = computed(() => GROUPS.map((g) => ({ name: g, tools: TOOLS.filter((t) => t.group === g && this.match(t)) })).filter((g) => g.tools.length));
   protected readonly favoriteTools = computed(() => this.prefs.favorites().map((id) => TOOLS.find((t) => t.id === id)).filter((t): t is ToolInfo => !!t && this.match(t)));

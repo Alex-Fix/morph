@@ -50,7 +50,7 @@
   },
   "pdf": {
    "name": "Narzędzia PDF",
-   "description": "Łącz, dziel i porządkuj PDF-y albo wyodrębniaj tekst i zapisuj strony jako obrazy PNG lub JPEG, wszystko w przeglądarce."
+   "description": "Łącz, dziel, porządkuj, kompresuj, podpisuj i zaczerniaj pliki PDF, wypełniaj formularze albo wyodrębniaj tekst i zapisuj strony jako obrazy PNG lub JPEG. Wszystko w przeglądarce."
   },
   "svg": {
    "name": "Optymalizator SVG",
@@ -102,7 +102,7 @@
   },
   "photo": {
    "name": "Zestaw do obrazów",
-   "description": "Zmieniaj rozmiar i kompresuj zdjęcia, zobacz i usuń ukryte dane o lokalizacji i aparacie albo połącz obrazy w PDF."
+   "description": "Zmieniaj rozmiar i kompresuj zdjęcia, zobacz i usuń ukryte dane o lokalizacji i aparacie, połącz obrazy w PDF albo odczytaj tekst z obrazu (OCR)."
   },
   "docs": {
    "name": "Konwertery dokumentów",

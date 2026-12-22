@@ -52,7 +52,7 @@ export const dict: Dict = {
   'This PDF is password-protected. Remove the password and try again.': 'Bu PDF parola korumalı. Parolayı kaldırıp yeniden deneyin.',
   'This file is not a valid PDF, or it is damaged.': 'Bu dosya geçerli bir PDF değil veya hasarlı.',
   'Add at least two PDFs to merge.': 'Birleştirmek için en az iki PDF ekleyin.',
-  'Merge, split, reorder and rotate PDF pages, or pull out their text and images, on this device. Nothing is uploaded.': 'PDF sayfalarını birleştirin, bölün, yeniden sıralayın ve döndürün ya da metin ve görsellerini çıkarın, hepsi bu cihazda. Hiçbir şey yüklenmez.',
+  'Merge, split, reorder, rotate, compress, sign or redact PDFs, fill in forms, or pull out text and images, all on this device. Nothing is uploaded.': 'PDF’leri birleştirin, bölün, yeniden sıralayın, döndürün, sıkıştırın, imzalayın veya karartın, formları doldurun ya da metin ve görselleri çıkarın, hepsi bu cihazda. Hiçbir şey yüklenmez.',
   'Text & images': 'Metin ve görseller',
   'Text and image settings': 'Metin ve görsel ayarları',
   'Pages to read': 'Okunacak sayfalar',

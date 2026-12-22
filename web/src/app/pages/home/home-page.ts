@@ -59,6 +59,6 @@ export class HomePage {
   protected readonly tools = computed(() => {
     const q = this.query().trim().toLowerCase();
     if (!q) return TOOLS;
-    return TOOLS.filter((t) => `${t.name} ${this.i18n.t(t.name)} ${t.group} ${this.i18n.t(t.group)} ${t.description} ${ALIASES[t.id] ?? ''}`.toLowerCase().includes(q));
+    return TOOLS.filter((t) => `${t.name} ${this.i18n.t(t.name)} ${t.group} ${this.i18n.t(t.group)} ${t.description} ${this.i18n.t(t.description)} ${ALIASES[t.id] ?? ''}`.toLowerCase().includes(q));
   });
 }

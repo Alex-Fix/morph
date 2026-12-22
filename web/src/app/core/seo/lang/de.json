@@ -50,7 +50,7 @@
   },
   "pdf": {
    "name": "PDF-Werkzeuge",
-   "description": "PDFs zusammenfügen, teilen und umsortieren oder Text extrahieren und Seiten als PNG- oder JPEG-Bilder speichern, alles im Browser."
+   "description": "PDFs zusammenführen, teilen, umsortieren, komprimieren, signieren und schwärzen, Formulare ausfüllen oder Text extrahieren und Seiten als PNG- oder JPEG-Bilder speichern. Alles in Ihrem Browser."
   },
   "svg": {
    "name": "SVG-Optimierer",
@@ -102,7 +102,7 @@
   },
   "photo": {
    "name": "Bild-Werkzeugkasten",
-   "description": "Fotos verkleinern und komprimieren, versteckte Standort- und Kameradaten ansehen und entfernen oder Bilder zu einem PDF zusammenfassen."
+   "description": "Fotos verkleinern und komprimieren, versteckte Standort- und Kameradaten ansehen und entfernen, Bilder zu einem PDF zusammenfassen oder den Text in einem Bild auslesen (OCR)."
   },
   "docs": {
    "name": "Dokumentkonverter",

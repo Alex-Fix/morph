@@ -50,7 +50,7 @@
     },
     "pdf": {
       "name": "Strumenti PDF",
-      "description": "Unisci, dividi e riordina PDF, oppure estrai il testo e salva le pagine come immagini PNG o JPEG, tutto nel browser."
+      "description": "Unisci, dividi, riordina, comprimi, firma e oscura PDF, compila moduli, oppure estrai il testo e salva le pagine come immagini PNG o JPEG. Tutto nel tuo browser."
     },
     "svg": {
       "name": "Ottimizzatore SVG",
@@ -102,7 +102,7 @@
     },
     "photo": {
       "name": "Kit per immagini",
-      "description": "Ridimensiona e comprimi le foto, guarda e rimuovi i dati nascosti su luogo e fotocamera oppure unisci le immagini in un PDF."
+      "description": "Ridimensiona e comprimi le foto, guarda e rimuovi i dati nascosti su luogo e fotocamera, unisci le immagini in un PDF oppure leggi il testo in un’immagine (OCR)."
     },
     "docs": {
       "name": "Convertitori di documenti",

@@ -43,7 +43,7 @@
         <a class="card" [routerLink]="['/', t.id]">
           <div class="top"><div class="icon" [style.background]="t.color">{{ t.glyph }}</div></div>
           <div class="name">{{ i18n.t(t.name) }}</div>
-          <div class="desc" lang="en">{{ t.description }}</div>
+          <div class="desc">{{ i18n.t(t.description) }}</div>
         </a>
         <button type="button" class="star" [class.on]="prefs.isFavorite(t.id)" [attr.aria-pressed]="prefs.isFavorite(t.id)" [attr.aria-label]="i18n.t('Favorite') + ': ' + i18n.t(t.name)" [attr.title]="!prefs.isFavorite(t.id) && prefs.atLimit() ? i18n.t('You can have up to 24 favorites') : null" [disabled]="!prefs.isFavorite(t.id) && prefs.atLimit()" (click)="prefs.toggleFavorite(t.id)"><span aria-hidden="true">{{ prefs.isFavorite(t.id) ? '★' : '☆' }}</span></button>
       </div>
@@ -51,7 +51,7 @@
       <div class="card disabled">
         <div class="top"><div class="icon" [style.background]="t.color">{{ t.glyph }}</div><span class="pill">{{ i18n.t('Soon') }}</span></div>
         <div class="name">{{ i18n.t(t.name) }}</div>
-        <div class="desc" lang="en">{{ t.description }}</div>
+        <div class="desc">{{ i18n.t(t.description) }}</div>
       </div>
     }
   } @empty {

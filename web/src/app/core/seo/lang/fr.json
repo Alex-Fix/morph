@@ -50,7 +50,7 @@
     },
     "pdf": {
       "name": "Outils PDF",
-      "description": "Fusionnez, divisez et réorganisez des PDF, ou extrayez le texte et enregistrez les pages en images PNG ou JPEG, dans votre navigateur."
+      "description": "Fusionnez, divisez, réorganisez, compressez, signez et caviardez des PDF, remplissez des formulaires, ou extrayez le texte et enregistrez les pages en images PNG ou JPEG. Tout dans votre navigateur."
     },
     "svg": {
       "name": "Optimiseur SVG",
@@ -102,7 +102,7 @@
     },
     "photo": {
       "name": "Boîte à outils images",
-      "description": "Redimensionnez et compressez des photos, affichez et supprimez les données cachées de lieu et d’appareil, ou assemblez des images en PDF."
+      "description": "Redimensionnez et compressez des photos, affichez et supprimez les données cachées de lieu et d’appareil, assemblez des images en PDF ou lisez le texte d’une image (OCR)."
     },
     "docs": {
       "name": "Convertisseurs de documents",

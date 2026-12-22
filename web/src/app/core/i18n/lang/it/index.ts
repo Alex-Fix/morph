@@ -5,6 +5,7 @@ import { open } from './open';
 import { privacy } from './privacy';
 import { shell } from './shell';
 import { dict as t_common } from './tools/common';
+import { dict as t_cards } from './tools/cards';
 import { dict as t_archive } from './tools/archive';
 import { dict as t_python } from './tools/python';
 import { dict as t_javascript } from './tools/javascript';
@@ -50,6 +51,7 @@ import { dict as t_guide } from './tools/guide';
 export const dict: Readonly<Record<string, string>> = {
   ...shell, ...open, ...offline, ...privacy, ...feedback, ...codeEditor,
   ...t_common,
+  ...t_cards,
   ...t_audio,
   ...t_archive,
   ...t_python,
