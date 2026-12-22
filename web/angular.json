@@ -53,6 +53,16 @@
                 "output": "pyodide/314.0.8"
               },
               {
+                "glob": "emscripten-module.wasm",
+                "input": "node_modules/@jitl/quickjs-ng-wasmfile-release-sync/dist",
+                "output": "quickjs/ng-0.32.0"
+              },
+              {
+                "glob": "NOTICE.txt",
+                "input": "src/quickjs",
+                "output": "quickjs/ng-0.32.0"
+              },
+              {
                 "glob": "sqlite3.wasm",
                 "input": "node_modules/@sqlite.org/sqlite-wasm/dist",
                 "output": "sqlite/3.55.0-build1"
@@ -124,6 +134,16 @@
                   "glob": "NOTICE.txt",
                   "input": "src/pyodide",
                   "output": "pyodide/314.0.8"
+                },
+                {
+                  "glob": "emscripten-module.wasm",
+                  "input": "node_modules/@jitl/quickjs-ng-wasmfile-release-sync/dist",
+                  "output": "quickjs/ng-0.32.0"
+                },
+                {
+                  "glob": "NOTICE.txt",
+                  "input": "src/quickjs",
+                  "output": "quickjs/ng-0.32.0"
                 },
                 {
                   "glob": "sqlite3.wasm",

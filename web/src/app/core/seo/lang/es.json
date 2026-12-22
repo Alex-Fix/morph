@@ -72,6 +72,10 @@
    "name": "SQLite",
    "description": "Abre archivos de base de datos SQLite, explora tablas, ejecuta SQL, edita filas y exporta los datos como CSV, JSON o un nuevo archivo .db. Todo en el navegador, sin subir nada."
   },
+  "javascript": {
+   "name": "Sandbox de JavaScript",
+   "description": "Ejecuta código JavaScript en el navegador, en un motor aparte con límite de tiempo y botón de parada, sin acceso a la red. Funciona con QuickJS en tu dispositivo; nada se sube ni se guarda."
+  },
   "python": {
    "name": "Sandbox de Python",
    "description": "Ejecuta código Python en el navegador, con límite de tiempo y botón de parada, sin acceso a la red. Funciona con Pyodide en tu dispositivo; nada se sube ni se guarda."

@@ -22,6 +22,7 @@ const RULES: readonly Rule[] = [
   { tool: 'subtitles', exts: ['srt', 'vtt', 'ass', 'ssa'], mime: /^text\/vtt$/ },
   { tool: 'archive', exts: ['zip', 'tar', 'tgz', 'gz'], mime: /^application\/(zip|x-zip-compressed|x-tar|gzip|x-gzip)$/ },
   { tool: 'python', exts: ['py'], mime: /^text\/(x-python|x-script\.python)$/, text: true },
+  { tool: 'javascript', exts: ['js', 'mjs'], mime: /^(text|application)\/javascript$/, text: true },
   { tool: 'sqlite', exts: ['db', 'sqlite', 'sqlite3', 'db3'], mime: /^application\/(vnd\.sqlite3|x-sqlite3)$/ },
   { tool: 'sheet', exts: ['xlsx', 'xlsm', 'ods'], mime: /^application\/(vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet|vnd\.ms-excel\.sheet\.macroenabled\.12|vnd\.oasis\.opendocument\.spreadsheet)$/ },
   { tool: 'bgremove', exts: ['png', 'jpg', 'jpeg', 'webp'], mime: /^image\/(png|jpeg|webp)$/ },

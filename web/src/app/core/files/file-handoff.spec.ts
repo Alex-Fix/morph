@@ -23,6 +23,12 @@ describe('matchTools', () => {
     expect(ids('x', 'text/x-python')).toEqual(['python']);
     expect(matchTools({ name: 'a.py', type: '', size: 5 })[0].text).toBe(true);
   });
+  it('sends .js and .mjs files to the JavaScript sandbox as text', () => {
+    expect(ids('app.js')).toEqual(['javascript']);
+    expect(ids('mod.MJS')).toEqual(['javascript']);
+    expect(ids('x', 'text/javascript')).toEqual(['javascript']);
+    expect(matchTools({ name: 'a.js', type: '', size: 5 })[0].text).toBe(true);
+  });
   it('marks text hand-overs and skips huge text files', () => {
     expect(matchTools({ name: 'a.json', type: '', size: 5 }).find((m) => m.tool === 'json')?.text).toBe(true);
     expect(ids('a.json', '', 3_000_000)).not.toContain('json');

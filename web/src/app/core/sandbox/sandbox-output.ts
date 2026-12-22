@@ -24,6 +24,11 @@ export class OutputBatcher {
     private readonly maxPending: number = 16_384,
   ) {}
 
+  /** Characters of output taken so far (posted or waiting). */
+  get used(): number {
+    return this.total;
+  }
+
   /** Returns the chunks to post now (maybe none). */
   write(stream: Stream, text: string): Chunk[] {
     if (text === '') return [];

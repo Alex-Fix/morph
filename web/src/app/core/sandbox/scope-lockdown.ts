@@ -60,10 +60,10 @@ function removeFromChain(scope: object, key: string): void {
   }
 }
 
-/** Removes the globals above from `scope` (the worker's `self`, or a test double). Returns the names that could not be removed. */
-export function lockdownScope(scope: object): string[] {
+/** Removes the globals above, plus `extra` names a sandbox adds, from `scope` (the worker's `self`, or a test double). Returns the names that could not be removed. */
+export function lockdownScope(scope: object, extra: readonly string[] = []): string[] {
   const failed: string[] = [];
-  for (const key of REMOVED_GLOBALS) {
+  for (const key of [...REMOVED_GLOBALS, ...extra]) {
     // Own property first, then the prototype levels, then (if something is left) a shadow on the instance.
     try {
       Reflect.deleteProperty(scope, key);

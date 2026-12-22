@@ -49,4 +49,12 @@ describe('lockdown', () => {
     }
     expect(Object.prototype.hasOwnProperty.call(mid, 'XMLHttpRequest')).toBe(false);
   });
+  it('removes extra names a sandbox asks for, on the instance and the prototype', () => {
+    const proto = { fonts: {}, FontFace: class {} };
+    const scope = Object.create(proto) as Record<string, unknown>;
+    scope['fetchLater'] = () => 1;
+    expect(lockdownScope(scope, ['fonts', 'FontFace', 'fetchLater', 'WebSocketStream'])).toEqual([]);
+    for (const k of ['fonts', 'FontFace', 'fetchLater', 'WebSocketStream']) expect(typeof scope[k], k).toBe('undefined');
+    expect('fonts' in proto).toBe(false);
+  });
 });

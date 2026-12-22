@@ -60,6 +60,12 @@
     "aliases": ["sql", "db"]
   },
   {
+    "id": "javascript",
+    "name": "JavaScript sandbox",
+    "route": "/javascript",
+    "aliases": ["js"]
+  },
+  {
     "id": "python",
     "name": "Python sandbox",
     "route": "/python",

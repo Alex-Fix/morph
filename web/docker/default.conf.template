@@ -99,6 +99,15 @@ server {
         add_header Cache-Control "public, max-age=31536000, immutable"; # no "always": errors must not be cached for a year
     }
 
+    # The JavaScript engine (QuickJS-ng through quickjs-emscripten) folder name carries the quickjs-emscripten version, so it is immutable too.
+    location /quickjs/ {
+        try_files $uri =404;
+        types { application/wasm wasm; text/plain txt; } # .wasm must be application/wasm to compile in a stream
+        include /etc/nginx/morph/security-headers.conf;
+        include /etc/nginx/morph/hsts.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable"; # no "always": errors must not be cached for a year
+    }
+
     # The SQLite engine folder name carries the @sqlite.org/sqlite-wasm version, so it is immutable too.
     location /sqlite/ {
         try_files $uri =404;

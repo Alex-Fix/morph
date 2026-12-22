@@ -72,6 +72,10 @@
    "name": "SQLite",
    "description": "SQLite-Datenbankdateien öffnen, Tabellen durchsuchen, SQL ausführen, Zeilen bearbeiten und Daten als CSV, JSON oder neue .db-Datei exportieren. Alles im Browser, nichts wird hochgeladen."
   },
+  "javascript": {
+   "name": "JavaScript-Sandbox",
+   "description": "JavaScript-Code im Browser ausführen, in einer eigenen Engine mit Zeitlimit und Stopp-Taste, ohne Netzwerkzugriff. Läuft mit QuickJS auf Ihrem Gerät; nichts wird hochgeladen oder gespeichert."
+  },
   "python": {
    "name": "Python-Sandbox",
    "description": "Python-Code im Browser ausführen, mit Zeitlimit und Stopp-Taste, ohne Netzwerkzugriff. Läuft mit Pyodide auf deinem Gerät; nichts wird hochgeladen oder gespeichert."
