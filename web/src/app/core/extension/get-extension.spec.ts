@@ -157,6 +157,44 @@ describe('GetExtension', () => {
     }
   });
 
+  it('says present as soon as one id answers, without waiting for a silent one', async () => {
+    const g = make({ runtime: { sendMessage: (id, _m, cb) => { if (id === B) cb({ ok: true, v: 1 }); } } });
+    await go('/');
+    expect(g.presence()).toBe('present');
+  });
+
+  it('treats a sendMessage that throws as absent', async () => {
+    const g = make({ runtime: { sendMessage: () => { throw new Error('context invalidated'); } } });
+    await go('/');
+    expect(g.presence()).toBe('absent');
+  });
+
+  it('stores nothing about the check or its answer', async () => {
+    for (const answer of [undefined, { ok: false, v: 1, error: 'unsupported' }]) {
+      localStorage.clear();
+      sessionStorage.clear();
+      make({ runtime: { sendMessage: (_i, _m, cb) => cb(answer) } });
+      await go('/');
+      expect([localStorage.length, sessionStorage.length], JSON.stringify(answer)).toEqual([0, 0]);
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('hides the tip for this page load when storage is blocked', () => {
+    const blocked = () => { throw new DOMException('blocked', 'SecurityError'); };
+    const spies = [vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked), vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked)];
+    try {
+      const g = make();
+      expect(g.tip()).toBe(true);
+      g.dismiss();
+      g.dismiss();
+      expect(g.tip()).toBe(false);
+      expect(g.offered()).toBe(true);
+    } finally {
+      spies.forEach((s) => s.mockRestore());
+    }
+  });
+
   it('keeps the menu entry after the tip is dismissed, and remembers it', () => {
     const g = make();
     g.dismiss();
