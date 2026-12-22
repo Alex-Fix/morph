@@ -1,7 +1,7 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { EXTENSION_IDS } from './extension-ids';
 import { Parsed, PutbackParsed, isPresenceAnswer, pingRequest, putbackRequest, toolsRequest, requestFor, validatePutbackResponse, validateResponse } from './extension-protocol';
-import { SHARED_LOAD } from './shared-load';
+import { SHARED_LOAD, holdsSharedText } from './shared-load';
 
 /** The part of `chrome.runtime` that Morph uses. Absent on pages that are not in the extension's `externally_connectable`. */
 export interface ChromeRuntime {
@@ -92,7 +92,8 @@ export class ExtensionBridge {
 
   /** The only place that sends. The response, or undefined when this extension is not there (error, no answer, timeout) or must not be asked. */
   private ask(rt: ChromeRuntime, extId: string, message: unknown): Promise<unknown> {
-    if (this.silent) return Promise.resolve(undefined);
+    // The browser also passes the current address (`sender.tab.url`).
+    if (this.silent || holdsSharedText(globalThis.location?.search ?? '')) return Promise.resolve(undefined);
     return new Promise((resolve) => {
       const timer = setTimeout(() => resolve(undefined), TIMEOUT_MS);
       const done = (v: unknown) => { clearTimeout(timer); resolve(v); };

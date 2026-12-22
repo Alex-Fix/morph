@@ -120,7 +120,7 @@ Rules: the extension answers only an allowed Morph origin (no answer at all othe
 
 ## Shared text in the address
 
-The browser passes the page's address to the extension with every message (`sender.url`), and Chrome keeps the address the page was loaded with, even after `history.replaceState`. A share to the installed app loads `/open?title=...&text=...&url=...`. So when the page was loaded with any of these parameters filled, Morph sends no message of any type (`morph.take`, `morph.putback`, `morph.tools`, `morph.ping`) until the next full page load. The extension itself never opens such an address; one that holds both shared text and `#x=<id>` gets the "no extension" message, and the id expires unused.
+The browser passes the page's address to the extension with every message (`sender.url`), and Chrome keeps the address the page was loaded with, even after `history.replaceState`. A share to the installed app loads `/open?title=...&text=...&url=...`. So when the page was loaded with any of these parameters filled, Morph sends no message of any type (`morph.take`, `morph.putback`, `morph.tools`, `morph.ping`) until the next full page load. It also sends nothing while the current address holds them, because the browser passes that one too (`sender.tab.url`). The extension itself never opens such an address; one that holds both shared text and `#x=<id>` gets the "no extension" message, and the id expires unused.
 
 ## Morph side notes
 

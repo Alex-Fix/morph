@@ -30,6 +30,18 @@ describe('ExtensionBridge', () => {
     expect(sendMessage).not.toHaveBeenCalled();
   });
 
+  it('sends nothing while the current address holds shared text', async () => {
+    const before = location.href;
+    history.replaceState(null, '', '/open?text=x');
+    try {
+      const sendMessage = vi.fn();
+      await bridge({ sendMessage }).syncTools(['json'], []);
+      expect(sendMessage).not.toHaveBeenCalled();
+    } finally {
+      history.replaceState(null, '', before);
+    }
+  });
+
   it('sends the protocol request to the first id and validates the answer', async () => {
     const sendMessage = vi.fn((_id: string, _m: unknown, cb: (r?: unknown) => void) => cb({ ok: true, v: 1, kind: 'text', text: 'hi' }));
     const r = await bridge({ sendMessage }).take('abcDEF0123456789_-xyz');

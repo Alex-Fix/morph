@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SHARED_LOAD, holdsSharedText } from './shared-load';
 
 describe('holdsSharedText', () => {
@@ -15,6 +15,21 @@ describe('SHARED_LOAD', () => {
     history.replaceState(null, '', '/open?text=later');
     try {
       expect(TestBed.inject(SHARED_LOAD)).toBe(false);
+    } finally {
+      history.replaceState(null, '', before);
+    }
+  });
+
+  it('is true for a page that was loaded with shared text, also after the address is cleaned', async () => {
+    const before = location.href;
+    history.replaceState(null, '', '/open?text=x');
+    try {
+      vi.resetModules();
+      const fresh = await import('./shared-load');
+      history.replaceState(null, '', '/open');
+      const { TestBed: freshBed } = await import('@angular/core/testing');
+      freshBed.resetTestingModule();
+      expect(freshBed.inject(fresh.SHARED_LOAD)).toBe(true);
     } finally {
       history.replaceState(null, '', before);
     }
