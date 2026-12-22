@@ -33,4 +33,4 @@ New v1 message, Morph to extension (`docs/design/extension/protocol.md`, "Pinned
 - Five entries at most, so the menu stays short; pinned before recent.
 - English tool names in the titles.
 - The list is not shared between browser profiles or devices; each extension follows the Morph it talks to.
-- Not tested: a real Morph page talking to the installed extension in a store build (the store extension id is not set yet in `extension-ids.ts`; only the dev id sends).
+- Not tested: a real Morph page talking to the installed extension in a store build (the store extension id is in `extension-ids.ts` since #199, so a production Morph sends to it, but this has not been run).

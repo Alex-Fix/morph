@@ -34,7 +34,10 @@ the page title or the selection's surroundings) and is shown to the user, never 
 ## Ids
 
 The extension id is stable through the manifest `key`. Morph keeps a list of accepted extension ids in one place
-(`web/src/app/core/extension/extension-ids.ts`): dev id (from the repo key), later the Chrome Web Store and Edge Add-ons ids.
+(`web/src/app/core/extension/extension-ids.ts`): the dev id `ndmgkmeiackklakhpkofebmjhapeffej` (from the repo key) and the
+Chrome Web Store id `mhjaaekinpgomcahnpajockmnbookajk` (`CHROME_STORE_ID`, in `STORE_EXTENSION_IDS`; an Edge Add-ons id would join it).
+A production build of Morph accepts exactly the store ids, never the dev id; a development build tries the dev id first, then the store id.
+Specs derive both ids from their public keys.
 Morph feature-detects: `typeof chrome !== 'undefined' && chrome.runtime?.sendMessage` (on pages that are not in `externally_connectable`
 the `chrome.runtime` object is absent).
 
