@@ -20,6 +20,7 @@ export const dict: Dict = {
   'Clear output': 'Очистити вивід',
   'Copy output': 'Копіювати вивід',
   'The output was cut at 1,000,000 characters.': 'Вивід обрізано на 1 000 000 символів.',
+  'The output was cut: it switched between normal and error output too many times.': 'Вивід обрізано: він забагато разів перемикався між звичайним виводом і виводом помилок.',
   'Value of the last line': 'Значення останнього рядка',
   'The module "{name}" is not available in this sandbox. Only the Python standard library is included, and nothing is installed from the internet.': 'Модуль «{name}» недоступний у цій пісочниці. Є лише стандартна бібліотека Python, і з інтернету нічого не встановлюється.',
   'Files written to /out': 'Файли, записані в /out',

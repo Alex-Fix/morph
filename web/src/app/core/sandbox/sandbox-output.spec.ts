@@ -73,7 +73,9 @@ describe('OutputLog', () => {
     const l = new OutputLog(1000, 3);
     for (let i = 0; i < 10; i++) l.append(i % 2 ? 'err' : 'out', 'x');
     expect(l.list).toHaveLength(3);
-    expect(l.truncated).toBe(true);
+    expect([l.truncated, l.tooManySegments]).toEqual([true, true]);
+    l.clear();
+    expect([l.truncated, l.tooManySegments]).toEqual([false, false]);
   });
   it('clears', () => {
     const l = new OutputLog();

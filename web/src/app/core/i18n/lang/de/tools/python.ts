@@ -20,6 +20,7 @@ export const dict: Dict = {
   'Clear output': 'Ausgabe leeren',
   'Copy output': 'Ausgabe kopieren',
   'The output was cut at 1,000,000 characters.': 'Die Ausgabe wurde bei 1.000.000 Zeichen abgeschnitten.',
+  'The output was cut: it switched between normal and error output too many times.': 'Die Ausgabe wurde abgeschnitten: Sie wechselte zu oft zwischen normaler Ausgabe und Fehlerausgabe.',
   'Value of the last line': 'Wert der letzten Zeile',
   'The module "{name}" is not available in this sandbox. Only the Python standard library is included, and nothing is installed from the internet.': 'Das Modul „{name}“ ist in dieser Sandbox nicht verfügbar. Enthalten ist nur die Python-Standardbibliothek, aus dem Internet wird nichts installiert.',
   'Files written to /out': 'In /out geschriebene Dateien',

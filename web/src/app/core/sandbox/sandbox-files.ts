@@ -2,12 +2,13 @@ import { SANDBOX_LIMITS as LIMITS } from './sandbox-model';
 
 /**
  * A safe file name for the in-memory /data folder: no folders, no ".." or hidden dot names, no control characters,
+ * no invisible marks that change the reading direction (they can make "fdp.exe" look like "exe.pdf"),
  * at most 100 characters, and unique among the names already taken (a number is added before the extension).
  */
 export function dataFileName(raw: string, taken: ReadonlySet<string> = new Set()): string {
   let name = raw.split(/[\\/]/).pop() ?? '';
   // eslint-disable-next-line no-control-regex
-  name = name.replace(/[\u0000-\u001f\u007f<>:"|?*]/g, '_').trim().replace(/^\.+/, '');
+  name = name.replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069<>:"|?*]/g, '_').trim().replace(/^\.+/, '');
   if (name === '') name = 'file';
   if (name.length > 100) {
     const dot = name.lastIndexOf('.');

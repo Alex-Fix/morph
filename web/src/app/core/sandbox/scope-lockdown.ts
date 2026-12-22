@@ -3,7 +3,7 @@
  * sandbox this is one of three layers (see docs/design/2026-12-21-python-sandbox.md): the Python `js` module only
  * sees the small object from `safeGlobals` (tools/python/python-lockdown.ts), this function removes `fetch` and its
  * relatives from the worker itself, and the page's Content-Security-Policy (connect-src 'self', no eval) is the
- * backstop the browser enforces.
+ * backstop the browser enforces. `import()` is syntax, not a property, so it cannot be removed here.
  */
 
 /** Things on the worker's global scope that can reach the network, start other code, or read this site's stored data. */
@@ -20,10 +20,15 @@ export const REMOVED_GLOBALS = [
   'RTCPeerConnection',
   'indexedDB',
   'caches',
+  // The old file system API of Chromium (this site's own storage), which its workers still have.
+  'webkitRequestFileSystem',
+  'webkitRequestFileSystemSync',
+  'webkitResolveLocalFileSystemURL',
+  'webkitResolveLocalFileSystemSyncURL',
 ] as const;
 
 /** Things on `navigator` of the worker (the file system access, sending beacons, and so on). */
-export const REMOVED_NAVIGATOR = ['sendBeacon', 'storage', 'locks', 'serviceWorker', 'connection', 'mediaDevices', 'usb', 'hid', 'serial', 'bluetooth'] as const;
+export const REMOVED_NAVIGATOR = ['sendBeacon', 'storage', 'storageBuckets', 'locks', 'serviceWorker', 'connection', 'mediaDevices', 'usb', 'hid', 'serial', 'bluetooth'] as const;
 
 type Scope = Record<string, unknown>;
 
