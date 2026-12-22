@@ -109,3 +109,19 @@ describe("openMorphLater", () => {
     expect(mocks.sidePanel.open).not.toHaveBeenCalled();
   });
 });
+
+describe("openMorphLater, a failing setOptions", () => {
+  it("does not open a second window when the panel did open", async () => {
+    const { impl, mocks } = api({ setOptions: () => Promise.reject(new Error("no")) });
+    expect(await openMorphLater(impl, Promise.resolve("https://m.test/x"), "panel", 4)).toBe("panel");
+    expect(mocks.tabs.create).not.toHaveBeenCalled();
+  });
+  it("falls back to a tab when open throws at once", async () => {
+    const { impl, mocks } = api();
+    mocks.sidePanel.open.mockImplementation(() => {
+      throw new Error("unsupported");
+    });
+    expect(await openMorphLater(impl, Promise.resolve("https://m.test/y"), "panel", 4)).toBe("tab");
+    expect(mocks.tabs.create).toHaveBeenCalledWith({ url: "https://m.test/y" });
+  });
+});

@@ -50,16 +50,28 @@ export async function openMorphLater(
   tabId: number | undefined,
 ): Promise<Opened> {
   if (openIn === "panel" && tabId !== undefined) {
+    let opened: Promise<void>;
     try {
-      const opened = api.sidePanel.open({ tabId });
-      // A rejected open is handled below; this keeps it from being reported as unhandled while the address is awaited.
-      opened.catch(() => undefined);
-      const path = await address;
-      await Promise.all([api.sidePanel.setOptions({ tabId, path, enabled: true }), opened]);
-      return "panel";
+      opened = api.sidePanel.open({ tabId });
     } catch {
-      // fall through to a tab
+      opened = Promise.reject(new Error("unsupported"));
     }
+    // Waiting for the address must not leave a rejected open unhandled.
+    const refused = opened.then(
+      () => false,
+      () => true,
+    );
+    const path = await address;
+    if (!(await refused)) {
+      try {
+        await api.sidePanel.setOptions({ tabId, path, enabled: true });
+      } catch {
+        // The panel is open on Morph's home page; a second window of Morph would only duplicate it.
+      }
+      return "panel";
+    }
+    await api.tabs.create({ url: path });
+    return "tab";
   }
   await api.tabs.create({ url: await address });
   return "tab";

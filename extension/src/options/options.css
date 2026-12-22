@@ -112,19 +112,30 @@ code {
   border-radius: 12px;
   background: var(--surface);
 }
-kbd {
+.pill {
   font:
-    13px ui-monospace,
+    13px/20px ui-monospace,
     SFMono-Regular,
     Menlo,
     Consolas,
     monospace;
+  box-sizing: border-box;
+  min-width: 88px;
+  text-align: center;
   padding: 2px 8px;
   border: 1px solid var(--border);
   border-radius: 6px;
   white-space: nowrap;
 }
-kbd.unset {
+.pill.unset {
   font-family: inherit;
   color: var(--muted);
+}
+#keys-section {
+  display: grid;
+  gap: 8px;
+}
+#keys-section > h2,
+#keys-section > p {
+  margin: 0;
 }

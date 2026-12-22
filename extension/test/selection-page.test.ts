@@ -58,6 +58,12 @@ describe("readSelection", () => {
     expect(readSelection(MAX)).toEqual({ text: "", imageSrc: "https://img.example.com/a.png", focused: true });
   });
 
+  it("treats whitespace-only text as no text, so a selected image is returned", () => {
+    document.body.innerHTML = "<div id='d'> <img src='https://img.example.com/b.png'> </div>";
+    selectNode(document.getElementById("d") as Node);
+    expect(readSelection(MAX)).toMatchObject({ text: "", imageSrc: "https://img.example.com/b.png" });
+  });
+
   it("registers no event listener and has no side effects on the page", () => {
     const source = readFileSync(resolve(process.cwd(), "src/selection-page.ts"), "utf8");
     expect(source).not.toMatch(/addEventListener|onclick|MutationObserver|document\.write|\.innerHTML\s*=/);

@@ -83,8 +83,10 @@ async function showShortcuts(): Promise<void> {
         const item = document.createElement("li");
         const name = document.createElement("span");
         name.textContent = command.description ?? command.name ?? "";
-        const keys = document.createElement("kbd");
         const assigned = command.shortcut !== undefined && command.shortcut !== "";
+        // Same pill for both; only a real key is a <kbd>.
+        const keys = document.createElement(assigned ? "kbd" : "span");
+        keys.className = "pill";
         keys.textContent = assigned ? (command.shortcut ?? "") : t("optionsKeysUnset");
         if (!assigned) keys.classList.add("unset");
         item.append(name, keys);

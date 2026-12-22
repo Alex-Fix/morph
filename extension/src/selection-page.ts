@@ -27,7 +27,8 @@ export function readSelection(maxChars: number): SelectionSnapshot | null {
   } else {
     text = (getSelection()?.toString() ?? "").slice(0, maxChars + 1);
   }
-  if (text !== "") return { text, focused };
+  // Whitespace alone is no text: a range with an image in it should open the image.
+  if (text.trim() !== "") return { text, focused };
   const selection = getSelection();
   if (selection === null || selection.rangeCount === 0 || selection.isCollapsed) return null;
   for (const image of Array.from(document.images)) {
