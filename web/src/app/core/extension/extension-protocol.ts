@@ -154,11 +154,3 @@ export function sizeBand(bytes: number): number {
   while (band * 4 <= bytes) band *= 4;
   return bytes < 1024 ? 0 : band;
 }
-
-/** "Looks like" hint for the picker; cheap and local. */
-export function looksLike(text: string): 'json' | 'jwt' | null {
-  const t = text.trim();
-  if (/^[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*$/.test(t) && t.length < 8192) return 'jwt';
-  if (t.length > 1_000_000 || !/^[[{]/.test(t)) return null;
-  try { JSON.parse(t); return 'json'; } catch { return null; }
-}

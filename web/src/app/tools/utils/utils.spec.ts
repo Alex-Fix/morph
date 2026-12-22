@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { convertAll, parseInt2, BaseError } from './bases';
 import { generatePassword, entropyBits, pools, PasswordError, secureInt } from './password';
 import { lorem } from './lorem';
-import { convertUnit, formatNumber, UnitError } from './units';
+import { convertUnit, formatNumber, parseQuantity, UnitError } from './units';
 
 const opts = { length: 16, lower: true, upper: true, digits: true, symbols: true, noLookalikes: false };
 
@@ -92,5 +92,20 @@ describe('lorem', () => {
     expect(lorem('paragraphs', 3, false, r).split('\n\n')).toHaveLength(3);
     expect(lorem('sentences', 2, true, r).startsWith('Lorem ipsum')).toBe(true);
     expect(lorem('words', 1000, false, r).split(' ')).toHaveLength(200);
+  });
+});
+
+describe('parseQuantity', () => {
+  it('reads a number with a unit and picks a unit to convert to', () => {
+    expect(parseQuantity('5 km')).toEqual({ category: 'length', amount: 5, from: 'km', to: 'mi' });
+    expect(parseQuantity('12,5kg')).toEqual({ category: 'mass', amount: 12.5, from: 'kg', to: 'lb' });
+    expect(parseQuantity('72 °F')).toEqual({ category: 'temp', amount: 72, from: 'F', to: 'C' });
+    expect(parseQuantity('100 MB')).toMatchObject({ category: 'data', from: 'MB' });
+    expect(parseQuantity('60 mph')).toMatchObject({ category: 'speed', from: 'mph', to: 'kmh' });
+    expect(parseQuantity('2 hr')).toMatchObject({ category: 'time', from: 'h' });
+    expect(parseQuantity('5 ms')).toMatchObject({ category: 'time', from: 'ms' });
+  });
+  it('returns null for anything else', () => {
+    for (const t of ['42', '5 apples', 'km 5', '']) expect(parseQuantity(t), t).toBeNull();
   });
 });

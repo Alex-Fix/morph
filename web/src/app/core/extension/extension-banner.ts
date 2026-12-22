@@ -7,6 +7,7 @@ import { formatBytes } from '../offline/offline';
 import { TOOLS } from '../tools/tool-registry';
 import { ExtensionArrival } from './extension-arrival';
 import { ResultOffer } from './result-offer';
+import { SuggestTag } from './suggest-tag';
 import { PickerRow, pickerRows, rowName } from './tool-map';
 
 /** The route the router is on, without a language prefix, query or fragment. */
@@ -20,6 +21,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0].replace(/^\/(pl|uk|de|es|fr
 @Component({
   selector: 'app-extension-banner',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SuggestTag],
   styleUrl: './extension-banner.scss',
   template: `
     <!-- Always in the page, so a screen reader announces it when it is filled (a region that appears already full is often missed). -->
@@ -61,8 +63,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0].replace(/^\/(pl|uk|de|es|fr
               <button type="button" class="row" (click)="pick(r)">
                 <span class="glyph" [style.background]="info(r).color" aria-hidden="true">{{ info(r).glyph }}</span>
                 <span class="name">{{ i18n.t(name(r)) }}</span>
-                @if (r.hint === 'json') { <span class="tag">{{ i18n.t('Looks like JSON') }}</span> }
-                @if (r.hint === 'jwt') { <span class="tag">{{ i18n.t('Looks like a JWT') }}</span> }
+                @if (r.hint) { <span class="tag"><app-suggest-tag [kind]="r.hint" /></span> }
               </button>
             </li>
           }
@@ -158,7 +159,7 @@ export class ExtensionBanner {
 
   protected pick(r: PickerRow) {
     this.close();
-    this.arrival.open({ tool: r.tool, mode: r.mode });
+    this.arrival.open({ tool: r.tool, mode: r.mode }, false, r.hint);
   }
 
   protected async putBack() {

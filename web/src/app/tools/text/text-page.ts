@@ -1,6 +1,7 @@
 import { FullscreenToggle } from '../../shared/fullscreen';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { splitRegex } from '../../core/detect/detect';
 import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { Handoff } from '../../core/handoff/handoff';
@@ -135,8 +136,16 @@ export class TextPage {
   constructor() {
     const h = this.handoff.take('text');
     if (h) {
-      this.text.set(h.text);
-      this.mode.set(h.mode === 'count' ? 'count' : 'case');
+      const re = h.mode === 'regex' ? splitRegex(h.text.trim()) : null;
+      if (re) {
+        // A /pattern/flags selection from the browser extension: it goes into the pattern box of the Regex tab.
+        this.pattern.set(re.pattern);
+        this.flags.set(validFlags(re.flags));
+        this.mode.set('regex');
+      } else {
+        this.text.set(h.text);
+        this.mode.set(h.mode === 'count' ? 'count' : 'case');
+      }
     }
     // Only the case change is a replacement for the text; the other modes make reports or tables.
     inject(ResultOffer).offer('text', () => (this.mode() === 'case' ? this.converted() : ''));

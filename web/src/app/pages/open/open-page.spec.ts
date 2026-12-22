@@ -73,6 +73,28 @@ describe('OpenPage with the browser extension', () => {
     expect(TestBed.inject(Handoff).take('json')?.text).toContain('onerror');
   });
 
+  it('says what the text looks like: a polite announcement, the suggested tool first with a label, and it opens with its setting', async () => {
+    const { el, fixture, navigate } = await render(HASH, { ok: true, v: 1, kind: 'text', text: '*/5 * * * *' });
+    const live = el.querySelector('[role=status].sr-only')!;
+    expect(live.textContent).toContain('Looks like a cron expression');
+    expect(live.textContent).toContain('Suggested first: Time & cron');
+    const first = el.querySelector<HTMLButtonElement>('button.tool')!;
+    expect(first.textContent).toContain('Time & cron');
+    expect(first.textContent).toContain('Looks like a cron expression');
+    first.click();
+    fixture.detectChanges();
+    expect(navigate).toHaveBeenCalledWith(['/', 'time'], { replaceUrl: true });
+    expect(TestBed.inject(Handoff).take('time')?.mode).toBe('cron');
+    const rec = TestBed.inject(StatsService).record as unknown as ReturnType<typeof vi.fn>;
+    expect(rec).toHaveBeenCalledWith(expect.objectContaining({ tool: 'time', converter: 'extension-suggest-cron' }));
+  });
+
+  it('keeps an empty announcement and no label for text that looks like nothing', async () => {
+    const { el } = await render(HASH, { ok: true, v: 1, kind: 'text', text: 'just some words' });
+    expect(el.querySelector('[role=status].sr-only')?.textContent?.trim()).toBe('');
+    expect(el.querySelector('.tag')).toBeNull();
+  });
+
   it('shows the image picker with a Blob preview that is revoked when the page is left', async () => {
     const { el, fixture } = await render(HASH, { ok: true, v: 1, kind: 'image', mime: 'image/png', base64: PNG });
     expect(el.querySelector('img.thumb')?.getAttribute('src')).toBe('blob:x');

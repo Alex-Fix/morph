@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Handoff } from '../../core/handoff/handoff';
 import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
@@ -17,6 +18,7 @@ import { readPixels } from './image-pixels';
 export class ColorPage {
   protected readonly i18n = inject(I18n);
   private readonly stats = inject(StatsService);
+  private readonly handoff = inject(Handoff);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly text = signal('#0066cc');
@@ -26,6 +28,11 @@ export class ColorPage {
   protected readonly paletteBusy = signal(false);
   protected readonly paletteError = signal<string | null>(null);
   private paletteRun = 0;
+
+  constructor() {
+    const h = this.handoff.take('color');
+    if (h) this.text.set(h.text.trim().slice(0, 200));
+  }
 
   protected readonly parsed = computed(() => {
     try {

@@ -3,6 +3,7 @@ import { FileHandoff } from '../files/file-handoff';
 import { ExtensionBridge } from './extension-bridge';
 import { Handoff } from '../handoff/handoff';
 import { StatsService } from '../stats/stats.service';
+import { DetectKind } from '../detect/detect';
 import { Arrival, MAX_TEXT_BYTES, PutbackError, sizeBand } from './extension-protocol';
 import { Target } from './tool-map';
 
@@ -51,7 +52,7 @@ export class ExtensionArrival {
   }
 
   /** Hands the content to a tool. `replace` swaps the current history entry (used from the Open page, which is not worth going back to). */
-  open(target: Target, replace = false): boolean {
+  open(target: Target, replace = false, suggested?: DetectKind): boolean {
     const h = this._held();
     if (!h) return false;
     const ok = h.kind === 'text'
@@ -60,7 +61,8 @@ export class ExtensionArrival {
     if (!ok) return false;
     this._held.set({ ...h, opened: target });
     // Content-free: the tool, the kind (text or the image type) and a size band, never the host or the content.
-    void this.stats.record({ tool: target.tool, converter: 'extension-handoff', inputExt: h.kind === 'text' ? 'txt' : h.mime.slice(6), sizeBytes: sizeBand(h.size) });
+    // When the person took the tool Morph suggested, the converter also names the kind of guess (`json`, `csv`...), never what it was about.
+    void this.stats.record({ tool: target.tool, converter: suggested ? `extension-suggest-${suggested}` : 'extension-handoff', inputExt: h.kind === 'text' ? 'txt' : h.mime.slice(6), sizeBytes: sizeBand(h.size) });
     return true;
   }
 

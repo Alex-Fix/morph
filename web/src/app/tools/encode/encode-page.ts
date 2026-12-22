@@ -34,7 +34,11 @@ export class EncodePage {
 
   constructor() {
     const h = this.handoff.take('encode');
-    if (h) this.input.set(h.text);
+    if (h) {
+      this.input.set(h.text);
+      // 'url-decode': what the picker suggests for text that is percent-encoded.
+      if (h.mode === 'url-decode') { this.kind.set('url'); this.dir.set('decode'); }
+    }
     inject(ResultOffer).offer('encode', () => { const r = this.result(); return r.error ? '' : r.text; });
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanPutbackId, putbackRequest, validatePutbackResponse, MAX_IMAGE_BYTES, MAX_TEXT_BYTES, decodeBase64, imageName, looksLike, parseFragment, requestFor, sizeBand, validateResponse, withoutFragment } from './extension-protocol';
+import { cleanPutbackId, putbackRequest, validatePutbackResponse, MAX_IMAGE_BYTES, MAX_TEXT_BYTES, decodeBase64, imageName, parseFragment, requestFor, sizeBand, validateResponse, withoutFragment } from './extension-protocol';
 
 const b64 = (bytes: number[]) => btoa(String.fromCharCode(...bytes));
 const PNG = [0x89, 0x50, 0x4e, 0x47, 1, 2, 3];
@@ -94,20 +94,13 @@ describe('imageName', () => {
   });
 });
 
-describe('sizeBand and looksLike', () => {
+describe('sizeBand', () => {
   it('never reports an exact size', () => {
     expect(sizeBand(0)).toBe(0);
     expect(sizeBand(500)).toBe(0);
     expect(sizeBand(1024)).toBe(1024);
     expect(sizeBand(5000)).toBe(4096);
     expect(sizeBand(1_000_000)).toBe(262144);
-  });
-  it('guesses cheaply', () => {
-    expect(looksLike('{"a":1}')).toBe('json');
-    expect(looksLike('[1,2]')).toBe('json');
-    expect(looksLike('{nope')).toBeNull();
-    expect(looksLike('hello world')).toBeNull();
-    expect(looksLike('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln')).toBe('jwt');
   });
 });
 

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Handoff } from '../../core/handoff/handoff';
 import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
@@ -21,6 +22,7 @@ const nowLocal = () => { const d = new Date(); return `${d.getFullYear()}-${pad(
 })
 export class TimePage {
   private readonly stats = inject(StatsService);
+  private readonly handoff = inject(Handoff);
   protected readonly i18n = inject(I18n);
 
   protected readonly mode = signal<Mode>('time');
@@ -58,6 +60,15 @@ export class TimePage {
   protected zoneNow() {
     this.zoneInput.set(nowLocal());
     this.zoneSource.set(this.zone);
+  }
+
+  constructor() {
+    // Text from the browser extension or another tool: a cron expression ('cron') or a timestamp or date.
+    const h = this.handoff.take('time');
+    if (h) {
+      const t = h.text.trim().slice(0, 200);
+      if (h.mode === 'cron') { this.mode.set('cron'); this.cron.set(t); } else { this.mode.set('time'); this.input.set(t); }
+    }
   }
 
   protected readonly instant = computed(() => {
