@@ -91,3 +91,28 @@ export function formatNumber(n: number): string {
   if (abs >= 1e15 || abs < 1e-9) return n.toExponential(6);
   return String(Number(n.toPrecision(10)));
 }
+
+/** Spellings people write that are not a unit id. Keys are lower case. */
+const UNIT_WORDS: Readonly<Record<string, string>> = { 'km/h': 'kmh', lbs: 'lb', hr: 'h', '°c': 'C', '°f': 'F', c: 'C', f: 'F', k: 'K' };
+/** The unit to show first for the result, by the unit that was given. */
+const USUAL_TARGET: Readonly<Record<string, string>> = { mi: 'km', km: 'mi', ft: 'm', m: 'ft', in: 'cm', cm: 'in', lb: 'kg', kg: 'lb', oz: 'g', g: 'oz', mph: 'kmh', kmh: 'mph', C: 'F', F: 'C', gal: 'l', l: 'gal', ml: 'floz' };
+/** Categories whose unit ids clash with a more common reading ("ms" is milliseconds, not meters per second). */
+const SKIP = new Set(['speed']);
+
+/** "5 km", "12.5kg", "72 °F": the category, amount and units for the converter, or null. Reads at most 64 characters. */
+export function parseQuantity(text: string): { category: string; amount: number; from: string; to: string } | null {
+  const m = /^([-+]?\d+(?:[.,]\d+)?)\s?(.{1,8})$/.exec(text.trim().slice(0, 64));
+  if (!m) return null;
+  // "1,000" and "2,500" (one to three digits, then exactly three) are thousands; "1,5" and "0,25" are decimals.
+  const amount = Number(/^[-+]?\d{1,3},\d{3}$/.test(m[1]) ? m[1].replace(',', '') : m[1].replace(',', '.'));
+  const word = m[2].replace(/\s+/g, '').toLowerCase();
+  const id = UNIT_WORDS[word] ?? word;
+  for (const c of CATEGORIES) {
+    const u = c.units.find((x) => x.id === id) ?? c.units.find((x) => x.id.toLowerCase() === id);
+    if (!u || (SKIP.has(c.id) && u.id !== 'kmh' && u.id !== 'mph')) continue;
+    const want = USUAL_TARGET[u.id];
+    const to = c.units.find((x) => x.id === want) ?? c.units.find((x) => x.id !== u.id)!;
+    return { category: c.id, amount, from: u.id, to: to.id };
+  }
+  return null;
+}

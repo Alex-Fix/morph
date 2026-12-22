@@ -31,8 +31,8 @@ describe('ExtensionBanner', () => {
     arrival.receive({ kind: 'text', text: 'hello', host: 'example.com' });
     fixture.detectChanges();
     expect(el.querySelector('[role=status]')).toBe(live);
-    expect(live?.textContent).toContain('Nothing was uploaded');
-    expect(live?.textContent).toContain('5 characters');
+    // On the Open page that page's own live region speaks, so this one stays empty there.
+    expect(live?.textContent?.trim()).toBe('');
     expect(el.textContent).toContain('From the page you were on. Nothing was uploaded');
     expect(el.textContent).toContain('Selection · 5 characters · example.com');
     expect(el.querySelector('.acts')).toBeNull(); // on the Open page the list is right there
@@ -71,6 +71,21 @@ describe('ExtensionBanner', () => {
     await router.navigateByUrl('/uk/yaml');
     fixture.detectChanges();
     expect(arrival.held()).toBeNull();
+  });
+
+  it('announces the arrival on a tool page and puts focus on the first row of the dialog', async () => {
+    const { arrival, router, fixture, el } = await show();
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    document.body.append(el);
+    arrival.receive({ kind: 'text', text: '{"a":1}' });
+    arrival.open({ tool: 'yaml' }, true);
+    await router.navigateByUrl('/yaml');
+    fixture.detectChanges();
+    expect(el.querySelector('[role=status]')?.textContent).toContain('Nothing was uploaded');
+    el.querySelector<HTMLButtonElement>('.acts button')!.click();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(el.querySelector('dialog button.row'));
+    el.remove();
   });
 
   describe('Put result back', () => {

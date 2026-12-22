@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TOOLS } from '../tools/tool-registry';
-import { pickerRows, resolveTool, rowName } from './tool-map';
+import { SUGGESTED, TEXT_TARGETS, pickerRows, resolveTool, rowName } from './tool-map';
 
 const text = { kind: 'text' as const };
 const png = { kind: 'image' as const, mime: 'image/png', name: 'a.png' };
@@ -33,6 +33,14 @@ describe('resolveTool', () => {
   });
 });
 
+describe('SUGGESTED', () => {
+  it('names a tool that takes the text for every kind, and has no UUID entry', () => {
+    expect(Object.keys(SUGGESTED)).not.toContain('uuid');
+    expect(Object.keys(SUGGESTED)).toHaveLength(11);
+    for (const t of Object.values(SUGGESTED)) expect(TOOLS.some((x) => x.id === t.tool && x.ready)).toBe(true);
+  });
+});
+
 describe('pickerRows', () => {
   const ids = (rows: { tool: string; mode?: string }[]) => rows.map((r) => r.tool + (r.mode ? ':' + r.mode : ''));
   it('puts the JSON formatter first for JSON, and the JWT reader first for a JWT, each only once', () => {
@@ -43,6 +51,29 @@ describe('pickerRows', () => {
     expect(t[0]).toMatchObject({ tool: 'hash', mode: 'jwt', hint: 'jwt' });
     expect(t.filter((r) => r.tool === 'hash')).toHaveLength(1);
     expect(pickerRows({ kind: 'text', text: 'plain words' }).some((r) => r.hint)).toBe(false);
+  });
+  it('puts the suggested tool first for every kind of text, once, with its setting', () => {
+    const cases: [string, string][] = [
+      ['SGVsbG8sIHdvcmxkISBIZWxsbywgd29ybGQh', 'hash:base64-decode'],
+      ['Hello%20World%21', 'encode:url-decode'],
+      ['1700000000', 'time:time'],
+      ['#0066cc', 'color'],
+      ['*/5 * * * *', 'time:cron'],
+      ['/^\\d+$/g', 'text:regex'],
+      ['a,b,c\n1,2,3', 'data'],
+      ['<a><b/></a>', 'data'],
+      ['5 km', 'utils:units'],
+    ];
+    for (const [text, first] of cases) {
+      const rows = pickerRows({ kind: 'text', text });
+      expect(ids(rows)[0], text).toBe(first);
+      expect(rows[0].hint, text).toBeTruthy();
+      expect(new Set(ids(rows)).size, text).toBe(rows.length);
+      expect(rows.filter((r) => r.hint)).toHaveLength(1);
+    }
+  });
+  it('keeps the regular list when the text looks like nothing', () => {
+    expect(ids(pickerRows({ kind: 'text', text: 'just some words' }))).toEqual(ids(TEXT_TARGETS.filter((t) => TOOLS.some((x) => x.id === t.tool && x.ready))));
   });
   it('lists only ready tools, and image tools for an image (with OCR)', () => {
     const ready = new Set(TOOLS.filter((t) => t.ready).map((t) => t.id));

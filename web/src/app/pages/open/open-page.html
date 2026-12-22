@@ -5,6 +5,9 @@
   }
 </header>
 
+<!-- Always in the page, so a screen reader announces the suggestion when it is filled in. -->
+<div class="sr-only" role="status">@if (suggestion(); as s) { <app-suggest-tag [kind]="s.hint!" />. {{ i18n.t('Suggested first: {tool}', { tool: i18n.t(rowName(s)) }) }} }</div>
+
 @if (ask(); as a) {
   @if (a.state === 'loading') {
     <section class="card" role="status"><p>{{ i18n.t('Getting what you selected…') }}</p></section>
@@ -80,12 +83,10 @@
     <h2 id="tools-h">{{ i18n.t('Open it in') }}</h2>
     <ul class="tools">
       @for (r of rows(); track r.tool + (r.mode ?? '')) {
-        <li>
+        <li [class.wide]="r.hint">
           <button type="button" class="tool" (click)="open(r)">
             <span class="glyph" [style.background]="r.info.color" aria-hidden="true">{{ r.info.glyph }}</span>
-            <span class="name">{{ i18n.t(rowName(r)) }}</span>
-            @if (r.hint === 'json') { <span class="tag">{{ i18n.t('Looks like JSON') }}</span> }
-            @if (r.hint === 'jwt') { <span class="tag">{{ i18n.t('Looks like a JWT') }}</span> }
+            <span class="txt"><span class="name">{{ i18n.t(rowName(r)) }}</span>@if (r.hint) { <span class="tag"><app-suggest-tag [kind]="r.hint" /></span> }</span>
           </button>
         </li>
       }

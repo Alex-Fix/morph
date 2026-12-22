@@ -1,6 +1,7 @@
 import { matchTools } from '../files/file-handoff';
 import { TOOLS } from '../tools/tool-registry';
-import { Arrival, looksLike } from './extension-protocol';
+import { DetectKind, detect } from '../detect/detect';
+import { Arrival } from './extension-protocol';
 
 /** A tool in Morph, and the setting the receiving page applies (`mode`, see Handoff). */
 export interface Target { tool: string; mode?: string }
@@ -40,7 +41,22 @@ export function resolveTool(a: Pick<Arrival, 'kind'> & { mime?: string; name?: s
   return ok ? t : null;
 }
 
-export interface PickerRow extends Target { hint?: 'json' | 'jwt' }
+/** The tool (and setting) that suits each kind of text best. */
+export const SUGGESTED: Readonly<Record<DetectKind, Target>> = {
+  json: { tool: 'json' },
+  jwt: { tool: 'hash', mode: 'jwt' },
+  base64: { tool: 'hash', mode: 'base64-decode' },
+  urlencoded: { tool: 'encode', mode: 'url-decode' },
+  timestamp: { tool: 'time', mode: 'time' },
+  color: { tool: 'color' },
+  cron: { tool: 'time', mode: 'cron' },
+  regex: { tool: 'text', mode: 'regex' },
+  csv: { tool: 'data' },
+  xml: { tool: 'data' },
+  units: { tool: 'utils', mode: 'units' },
+};
+
+export interface PickerRow extends Target { hint?: DetectKind }
 
 /** English name for a row (the tool's name, except for the OCR entry of the image toolkit). */
 export function rowName(r: Target): string {
@@ -52,13 +68,12 @@ export function pickerRows(a: { kind: 'text'; text: string } | { kind: 'image'; 
   let rows: PickerRow[];
   if (a.kind === 'text') {
     rows = TEXT_TARGETS.filter((t) => ready(t.tool)).map((t) => ({ ...t }));
-    const hint = looksLike(a.text);
-    if (hint === 'json') {
-      const i = rows.findIndex((r) => r.tool === 'json');
-      if (i >= 0) rows.unshift({ ...rows.splice(i, 1)[0], hint });
-    } else if (hint === 'jwt') {
-      rows.unshift({ tool: 'hash', mode: 'jwt', hint });
-      rows = rows.filter((r, i) => i === 0 || r.tool !== 'hash');
+    const hint = detect(a.text);
+    const s = hint ? SUGGESTED[hint] : null;
+    if (hint && s && ready(s.tool)) {
+      // The suggested tool goes first and is not listed twice; a Base64/JWT suggestion replaces the plain Hash row.
+      rows = rows.filter((r) => !(r.tool === s.tool && (r.mode === s.mode || s.tool === 'hash')));
+      rows.unshift({ ...s, hint });
     }
   } else {
     rows = matchTools({ name: a.name, type: a.mime }).filter((m) => !m.text).map((m) => ({ tool: m.tool }));

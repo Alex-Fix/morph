@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, e
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FileHandoff, MAX_TEXT_FILE, matchToolsForAll } from '../../core/files/file-handoff';
+import { DetectKind } from '../../core/detect/detect';
 import { Handoff, MAX_HANDOFF } from '../../core/handoff/handoff';
 import { I18n } from '../../core/i18n/i18n.service';
 import { TOOLS } from '../../core/tools/tool-registry';
@@ -11,6 +12,7 @@ import { ExtensionArrival } from '../../core/extension/extension-arrival';
 import { ExtensionBridge } from '../../core/extension/extension-bridge';
 import { MAX_IMAGE_BYTES, MAX_TEXT_BYTES, ExtensionError, Fragment, parseFragment, withoutFragment } from '../../core/extension/extension-protocol';
 import { takeCapturedFragment } from '../../core/extension/fragment';
+import { SuggestTag } from '../../core/extension/suggest-tag';
 import { PickerRow, TEXT_TARGETS as TEXT_TOOLS, pickerRows, resolveTool, rowName } from '../../core/extension/tool-map';
 
 /** What the page shows while or after asking the browser extension for content. */
@@ -22,7 +24,7 @@ type Ask = { state: 'loading' } | { state: 'error'; error: ExtensionError | 'no-
  */
 @Component({
   selector: 'app-open-page',
-  imports: [RouterLink],
+  imports: [RouterLink, SuggestTag],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './open-page.html',
   styleUrl: './open-page.scss',
@@ -34,6 +36,7 @@ export class OpenPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly doc = inject(DOCUMENT);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly bridge = inject(ExtensionBridge);
   private readonly arrival = inject(ExtensionArrival);
   protected readonly bytes = formatBytes;
@@ -62,11 +65,28 @@ export class OpenPage {
     if (w) return pickerRows(w.kind === 'text' ? { kind: 'text', text: w.text ?? '' } : { kind: 'image', mime: w.mime, name: w.name }).map((r) => ({ ...r, info: TOOLS.find((t) => t.id === r.tool)! }));
     const f = this.first();
     if (f) return matchToolsForAll(this.held()).map((m) => ({ ...m, info: TOOLS.find((t) => t.id === m.tool)! }));
-    return this.shared() ? TEXT_TOOLS.map((m) => ({ tool: m.tool, text: true, info: TOOLS.find((t) => t.id === m.tool && t.ready)! })).filter((r) => r.info) : [];
+    return this.shared() ? pickerRows({ kind: 'text', text: this.shared() }).map((r) => ({ ...r, text: true, info: TOOLS.find((t) => t.id === r.tool)! })) : [];
   });
+
+  /** The row Morph suggests for what arrived, if the text looks like something. */
+  protected readonly suggestion = computed(() => this.rows().find((r) => r.hint) ?? null);
+
+  private focusedFor: string | null = null;
 
   constructor() {
     effect(() => { this.choose()?.nativeElement.focus(); });
+    effect(() => {
+      // Once the suggestion appears, move focus to its row (the first one), unless the person has already moved focus somewhere.
+      const key = this.suggestion() ? `${this.suggestion()!.tool}:${this.suggestion()!.mode ?? ''}:${this.suggestion()!.hint}` : null;
+      if (key === this.focusedFor) return;
+      this.focusedFor = key;
+      if (!key) return;
+      setTimeout(() => {
+        const active = this.doc.activeElement;
+        if (active && active !== this.doc.body && active.id !== 'main') return;
+        this.host.nativeElement.querySelector<HTMLElement>('ul.tools button.tool')?.focus();
+      });
+    });
     // Leaving the page forgets the files. A tool that was picked already has its own copy.
     inject(DestroyRef).onDestroy(() => {
       this.files.hold([]);
@@ -146,15 +166,15 @@ export class OpenPage {
     void this.router.navigate([], { queryParams: {}, replaceUrl: true });
   }
 
-  protected async open(row: { tool: string; text?: boolean; mode?: string }) {
+  protected async open(row: { tool: string; text?: boolean; mode?: string; hint?: DetectKind }) {
     this.error.set(null);
-    if (this.waiting()) { this.arrival.open({ tool: row.tool, mode: row.mode }, true); return; }
+    if (this.waiting()) { this.arrival.open({ tool: row.tool, mode: row.mode }, true, row.hint); return; }
     const tool = TEXT_TOOLS.find((t) => t.tool === row.tool);
     const f = this.first();
     if (!f) {
       const text = this.shared();
       if (!text) return;
-      this.handoff.send(text, { tool: row.tool, label: row.tool, mode: tool?.mode });
+      this.handoff.send(text, { tool: row.tool, label: row.tool, mode: row.mode ?? tool?.mode });
       return;
     }
     if (row.text) {

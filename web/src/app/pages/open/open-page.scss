@@ -15,8 +15,11 @@ pre { margin: 0; max-height: 120px; overflow: auto; font: 13px/1.5 ui-monospace,
 .drop { min-height: 140px; }
 .back { color: var(--link); }
 .card h2 { margin: 0; }
-.tool .name { flex: 1; min-width: 0; }
-.tag { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--pill-bg); color: var(--pill-text); font-size: 11px; font-weight: 600; }
+.txt { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.tool .name { min-width: 0; overflow-wrap: anywhere; }
+/* The suggested row spans the grid, so its label sits next to the name; on a narrow screen it wraps under the name. */
+.wide { grid-column: 1 / -1; }
+.tag { flex: 0 1 auto; max-width: 100%; padding: 2px 8px; border-radius: 999px; background: var(--pill-bg); color: var(--pill-text); font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
 .thumb { align-self: flex-start; max-width: 100%; max-height: 160px; border-radius: 10px; object-fit: contain; }
 .note { margin: 0; font-size: 13px; color: var(--muted); }
 .back { display: inline-flex; align-items: center; min-height: 44px; }

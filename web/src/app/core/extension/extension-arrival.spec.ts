@@ -49,6 +49,14 @@ describe('ExtensionArrival', () => {
     expect(TestBed.inject(Handoff).take('json')?.text.length).toBe(3_000_000);
   });
 
+  it('names only the kind of guess when the suggested tool was taken, never the content', () => {
+    arrival.receive({ kind: 'text', text: 'SGVsbG8gc2VjcmV0IHRleHQ=', host: 'private.example' });
+    arrival.open({ tool: 'hash', mode: 'base64-decode' }, false, 'base64');
+    const report = record.mock.calls[0] as unknown as [Record<string, unknown>];
+    expect(report[0]).toEqual({ tool: 'hash', converter: 'extension-suggest-base64', inputExt: 'txt', sizeBytes: 0 });
+    expect(JSON.stringify(report)).not.toContain('SGVs');
+  });
+
   it('records a content-free event: tool, kind, size band, no host or content', () => {
     arrival.receive({ kind: 'text', text: 'secret text '.repeat(1000), host: 'private.example' });
     arrival.open({ tool: 'json' });
