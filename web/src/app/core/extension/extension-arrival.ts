@@ -1,8 +1,9 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { FileHandoff } from '../files/file-handoff';
+import { ExtensionBridge } from './extension-bridge';
 import { Handoff } from '../handoff/handoff';
 import { StatsService } from '../stats/stats.service';
-import { Arrival, MAX_TEXT_BYTES, sizeBand } from './extension-protocol';
+import { Arrival, MAX_TEXT_BYTES, PutbackError, sizeBand } from './extension-protocol';
 import { Target } from './tool-map';
 
 /** What came from the page, kept in this tab's memory only (never in the address, local storage or IndexedDB). */
@@ -16,7 +17,12 @@ export interface Held {
   host?: string;
   /** The tool it was handed to; null while the person still has to pick one. */
   opened: Target | null;
+  /** Text that was selected in an editable field of the page: the one-time id to write a result back, and the extension that gave it. In memory only. */
+  putback?: { id: string; extId: string };
 }
+
+/** Where "Put result back" is. `error` means nothing was written. */
+export type PutbackStatus = { s: 'idle' } | { s: 'sending' } | { s: 'done' } | { s: 'error'; error: PutbackError };
 
 /**
  * The content that arrived from the browser extension. The banner shows what it is; "Choose another tool" and the picker
@@ -27,13 +33,18 @@ export class ExtensionArrival {
   private readonly handoff = inject(Handoff);
   private readonly files = inject(FileHandoff);
   private readonly stats = inject(StatsService);
+  private readonly bridge = inject(ExtensionBridge);
   private readonly _held = signal<Held | null>(null);
   readonly held = this._held.asReadonly();
   readonly active = computed(() => this._held() !== null);
+  private readonly _putback = signal<PutbackStatus>({ s: 'idle' });
+  readonly putbackStatus = this._putback.asReadonly();
 
-  receive(a: Arrival): Held {
+  /** `extId`: the extension that gave the content; a put-back goes to it and to no other. */
+  receive(a: Arrival, extId?: string): Held {
+    this._putback.set({ s: 'idle' });
     const h: Held = a.kind === 'text'
-      ? { kind: 'text', text: a.text, name: '', mime: 'text/plain', size: a.text.length, host: a.host, opened: null }
+      ? { kind: 'text', text: a.text, name: '', mime: 'text/plain', size: a.text.length, host: a.host, opened: null, ...(a.putback && extId ? { putback: { id: a.putback, extId } } : {}) }
       : { kind: 'image', file: new File([a.bytes], a.name, { type: a.mime }), name: a.name, mime: a.mime, size: a.bytes.length, host: a.host, opened: null };
     this._held.set(h);
     return h;
@@ -60,12 +71,41 @@ export class ExtensionArrival {
   }
 
   /**
+   * Writes `text` (the tool's current result) into the field the selection came from. The id works once: after an answer other than
+   * "go back to that tab" it is gone, so the button disappears. Nothing is written unless the extension says `ok`.
+   */
+  async putBack(text: string): Promise<void> {
+    const h = this._held();
+    const pb = h?.putback;
+    if (!h || !pb || !text || this._putback().s === 'sending') return;
+    if (text.length > MAX_TEXT_BYTES || (text.length * 3 > MAX_TEXT_BYTES && new TextEncoder().encode(text).length > MAX_TEXT_BYTES)) {
+      this._putback.set({ s: 'error', error: 'too_large' });
+      return;
+    }
+    this._putback.set({ s: 'sending' });
+    const r = await this.bridge.putBack(pb.extId, pb.id, text);
+    const error: PutbackError | null = r.status === 'no-extension' ? 'unsupported' : r.parsed.ok ? null : r.parsed.error;
+    // A refusal to act while another tab is in front keeps the id; every other answer uses it up.
+    if (error !== 'inactive' && error !== 'too_large') this.forgetPutback(pb.id);
+    if (error) { this._putback.set({ s: 'error', error }); return; }
+    this._putback.set({ s: 'done' });
+    // Content-free, like the handoff: the tool, the kind and a size band.
+    void this.stats.record({ tool: h.opened?.tool ?? 'open', converter: 'extension-putback', inputExt: 'txt', sizeBytes: sizeBand(text.length) });
+  }
+
+  private forgetPutback(id: string): void {
+    const now = this._held();
+    if (now?.putback?.id === id) this._held.set({ ...now, putback: undefined });
+  }
+
+  /**
    * Hides the chip and forgets what is held, plus anything not yet taken by a tool. Content that a tool already took
    * stays in that tool's own fields (the tools have no "clear" the banner can call); leaving the tool clears it.
    */
   dismiss(): void {
     const h = this._held();
     this._held.set(null);
+    this._putback.set({ s: 'idle' });
     if (h?.kind === 'text') this.handoff.discard();
     if (h?.kind === 'image') this.files.clear();
   }

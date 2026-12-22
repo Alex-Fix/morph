@@ -11,8 +11,10 @@ import { buildSuggestions, escapeXml } from "../omnibox.ts";
 import { LOCAL_ORIGIN } from "../origins.ts";
 import { openMorph, resetPanel } from "../open.ts";
 import { base64Decode } from "../payload.ts";
-import { MAX_IMAGE_BYTES } from "../protocol.ts";
+import { MAX_IMAGE_BYTES, PUTBACK_TTL_MS } from "../protocol.ts";
 import { loadRecent, loadSettings, rememberTool, type Settings } from "../settings.ts";
+import { applyPutback, markTarget } from "../putback-page.ts";
+import { createPutbackStore, MAX_PUTBACKS } from "../putback-store.ts";
 import { createPayloadStore } from "../store.ts";
 import { TOOLS } from "../tools.ts";
 import { t } from "../i18n.ts";
@@ -22,6 +24,7 @@ declare const __DEV__: boolean;
 declare const __MORPH_ORIGIN__: string;
 
 const store = createPayloadStore();
+const putbacks = createPutbackStore();
 
 function readers(tabId: number | undefined, frameId: number | undefined): ImageReaders {
   return {
@@ -57,10 +60,44 @@ const deps: Deps = {
   devMorph: __DEV__ ? __MORPH_ORIGIN__ : undefined,
   morphOrigin: __MORPH_ORIGIN__,
   store,
+  putbacks,
   loadSettings,
   readers,
+  // Only after the click on a Morph entry for a selection in an editable field: activeTab (granted by that click) lets
+  // one function run in the clicked frame. It looks at the focused field only and returns true or false.
+  markTarget: async (tabId, frameId, id, selectionText) => {
+    const [injection] = await chrome.scripting.executeScript({
+      target: { tabId, frameIds: [frameId] },
+      func: markTarget,
+      args: [id, PUTBACK_TTL_MS, MAX_PUTBACKS, selectionText],
+    });
+    return injection?.result === true;
+  },
+  // Only when the person clicks "Put result back" in Morph, after the id, sender and tab checks in handlers.ts.
+  applyPutback: async (tabId, frameId, id, text) => {
+    const [injection] = await chrome.scripting.executeScript({
+      target: { tabId, frameIds: [frameId] },
+      func: applyPutback,
+      args: [id, text],
+    });
+    const result = injection?.result;
+    return result === "ok" || result === "changed" ? result : "gone";
+  },
+  focusTab: async (tabId, windowId) => {
+    await chrome.tabs.update(tabId, { active: true });
+    await chrome.windows.update(windowId, { focused: true });
+  },
   captureVisible,
   render,
+  pageTab: async (tabId) => {
+    try {
+      const tab = await chrome.tabs.get(tabId);
+      const window = await chrome.windows.get(tab.windowId);
+      return { windowId: tab.windowId, active: tab.active, windowFocused: window.focused };
+    } catch {
+      return undefined;
+    }
+  },
   activeTabId: async (windowId) => {
     const [active] = await chrome.tabs.query({ active: true, ...(windowId === undefined ? {} : { windowId }) });
     return active?.id;
@@ -185,7 +222,7 @@ chrome.action.onClicked.addListener((tab) => {
 // Morph asks for its payload: `chrome.runtime.sendMessage(<this extension's id>, { v: 1, type: 'morph.take', id })`.
 chrome.runtime.onMessageExternal.addListener((message: unknown, sender, sendResponse) => {
   // sender.origin is set by the browser. A page that is not Morph gets no answer.
-  void handlers.onExternalMessage(message, sender.origin).then((response) => {
+  void handlers.onExternalMessage(message, sender.origin, sender.tab).then((response) => {
     if (response !== undefined) sendResponse(response);
   });
   return true;

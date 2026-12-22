@@ -12,7 +12,7 @@ const MIME_EXT: Record<ImageMime, string> = { 'image/png': 'png', 'image/jpeg': 
 
 /** What came over, validated. Images are raw bytes; the page turns them into a File. */
 export type Arrival =
-  | { kind: 'text'; text: string; tool?: string; host?: string }
+  | { kind: 'text'; text: string; tool?: string; host?: string; putback?: string }
   | { kind: 'image'; mime: ImageMime; bytes: Uint8Array<ArrayBuffer>; name: string; tool?: string; host?: string };
 
 export type Parsed = { ok: true; arrival: Arrival } | { ok: false; error: ExtensionError };
@@ -98,7 +98,7 @@ export function validateResponse(raw: unknown): Parsed {
     const text = r['text'];
     if (typeof text !== 'string' || text.length === 0) return { ok: false, error: 'unsupported' };
     if (text.length > MAX_TEXT_BYTES || (text.length * 3 > MAX_TEXT_BYTES && new TextEncoder().encode(text).length > MAX_TEXT_BYTES)) return { ok: false, error: 'too_large' };
-    return { ok: true, arrival: { kind: 'text', text, tool, host } };
+    return { ok: true, arrival: { kind: 'text', text, tool, host, putback: cleanPutbackId(r['putback']) } };
   }
   if (r['kind'] === 'image') {
     const mime = r['mime'];
@@ -109,6 +109,33 @@ export function validateResponse(raw: unknown): Parsed {
     if (!bytes || bytes.length === 0 || !sniffsAs(mime as ImageMime, bytes)) return { ok: false, error: 'unreadable' };
     return { ok: true, arrival: { kind: 'image', mime: mime as ImageMime, bytes, name: imageName(r['name'], mime as ImageMime), tool, host } };
   }
+  return { ok: false, error: 'unsupported' };
+}
+
+const PUTBACK_ID = /^[A-Za-z0-9_-]{22}$/;
+/** The one-time id for putting a result back into the page's field; anything that is not shaped like one is dropped (no button). */
+export function cleanPutbackId(raw: unknown): string | undefined {
+  const id = (raw as { id?: unknown } | null)?.id;
+  return typeof id === 'string' && PUTBACK_ID.test(id) ? id : undefined;
+}
+
+/** Why a put-back did not happen. Nothing was written in any of these cases. */
+export type PutbackError = 'gone' | 'changed' | 'inactive' | 'too_large' | 'unsupported';
+const PUTBACK_ERRORS: readonly string[] = ['gone', 'changed', 'inactive', 'too_large', 'unsupported'];
+
+export type PutbackParsed = { ok: true } | { ok: false; error: PutbackError };
+
+export function putbackRequest(id: string, text: string): { v: 1; type: 'morph.putback'; id: string; text: string } {
+  return { v: PROTOCOL_VERSION, type: 'morph.putback', id, text };
+}
+
+/** Strict check of the extension's answer to a put-back; anything unexpected is `unsupported` (an older extension says so too). */
+export function validatePutbackResponse(raw: unknown): PutbackParsed {
+  if (typeof raw !== 'object' || raw === null) return { ok: false, error: 'unsupported' };
+  const r = raw as Record<string, unknown>;
+  if (r['v'] !== PROTOCOL_VERSION) return { ok: false, error: 'unsupported' };
+  if (r['ok'] === true) return { ok: true };
+  if (r['ok'] === false) return { ok: false, error: typeof r['error'] === 'string' && PUTBACK_ERRORS.includes(r['error']) ? (r['error'] as PutbackError) : 'unsupported' };
   return { ok: false, error: 'unsupported' };
 }
 

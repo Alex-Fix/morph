@@ -4,6 +4,7 @@ import { createHandlers, type Deps } from "../src/handlers.ts";
 import { LOCAL_ORIGIN } from "../src/origins.ts";
 import type { ImageReaders } from "../src/image-read.ts";
 import { DEFAULT_SETTINGS, type Settings } from "../src/settings.ts";
+import { createPutbackStore } from "../src/putback-store.ts";
 import { createPayloadStore } from "../src/store.ts";
 import type { Region } from "../src/capture.ts";
 import { PNG, toBase64 } from "./helpers.ts";
@@ -59,6 +60,11 @@ function setup(
     localMorph: over.dev === true ? LOCAL_ORIGIN : undefined,
     morphOrigin: ORIGIN,
     store: createPayloadStore(new IDBFactory()),
+    putbacks: createPutbackStore(new IDBFactory()),
+    markTarget: () => Promise.resolve(false),
+    pageTab: () => Promise.resolve({ windowId: 1, active: true, windowFocused: true }),
+    applyPutback: () => Promise.resolve("gone"),
+    focusTab: () => Promise.resolve(),
     loadSettings: () => Promise.resolve(over.settings ?? DEFAULT_SETTINGS),
     readers: () => ({
       fetchImage: () => Promise.resolve(undefined),

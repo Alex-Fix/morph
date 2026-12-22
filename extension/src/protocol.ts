@@ -24,6 +24,8 @@ export interface TextResponse {
   text: string;
   tool?: string;
   source?: Source;
+  /** Present when the selection came from an editable field: the one-time id for `morph.putback`. */
+  putback?: { id: string };
 }
 
 export interface ImageResponse {
@@ -72,4 +74,44 @@ export function parseTakeRequest(message: unknown): TakeRequest | FailureRespons
 
 export function isFailure(value: TakeRequest | FailureResponse): value is FailureResponse {
   return "ok" in value;
+}
+
+/** The put-back lives this long (the record holds no content: a tab, a frame and an expiry time). */
+export const PUTBACK_TTL_MS = 30 * 60 * 1000;
+
+/**
+ * `gone`: the tab, the frame, the field or the one-time id is no longer there (also an id that was used or expired).
+ * `changed`: the field is there, but the text that was selected is not what it was. `inactive`: the page tab is not
+ * the one the person is looking at. Nothing was written in any of these cases.
+ */
+export type PutbackError = "gone" | "changed" | "inactive" | "too_large" | "unsupported";
+
+export interface PutbackRequest {
+  v: 1;
+  type: "morph.putback";
+  id: string;
+  text: string;
+}
+
+export type PutbackResponse = { ok: true; v: 1 } | { ok: false; v: 1; error: PutbackError };
+
+export function putbackFailure(error: PutbackError): PutbackResponse {
+  return { ok: false, v: PROTOCOL_VERSION, error };
+}
+
+const encoder = new TextEncoder();
+
+/** Checks a put-back message: the version and type, a well-formed id, and a non-empty text within the text limit. */
+export function parsePutbackRequest(message: unknown): PutbackRequest | PutbackResponse {
+  if (typeof message !== "object" || message === null || Array.isArray(message)) return putbackFailure("unsupported");
+  const { v, type, id, text } = message as Record<string, unknown>;
+  if (v !== PROTOCOL_VERSION || type !== "morph.putback") return putbackFailure("unsupported");
+  if (typeof id !== "string" || !ID_PATTERN.test(id)) return putbackFailure("gone");
+  if (typeof text !== "string" || text === "") return putbackFailure("unsupported");
+  if (text.length > MAX_TEXT_BYTES || encoder.encode(text).length > MAX_TEXT_BYTES) return putbackFailure("too_large");
+  return { v: PROTOCOL_VERSION, type: "morph.putback", id, text };
+}
+
+export function isPutbackRequest(value: PutbackRequest | PutbackResponse): value is PutbackRequest {
+  return "type" in value;
 }

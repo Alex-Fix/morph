@@ -17,7 +17,7 @@ import {
  * goes back to Morph's home. It is never sent to Morph (toResponse picks fields by name).
  */
 export type Stored = (
-  | { kind: "text"; text: string; tool?: string; source?: Source }
+  | { kind: "text"; text: string; tool?: string; source?: Source; putback?: string }
   | { kind: "image"; mime: ImageMime; bytes: ArrayBuffer; name?: string; tool?: string; source?: Source }
   | { kind: "error"; error: Exclude<FailureReason, "gone">; tool?: string; source?: Source }
 ) & { panelTabId?: number };
@@ -200,6 +200,7 @@ export function toResponse(stored: Stored): TakeResponse {
       const out: TextResponse = { ok: true, v: 1, kind: "text", text: stored.text };
       if (stored.tool !== undefined) out.tool = stored.tool;
       if (stored.source !== undefined) out.source = stored.source;
+      if (stored.putback !== undefined) out.putback = { id: stored.putback };
       return out;
     }
     case "image": {

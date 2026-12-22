@@ -15,7 +15,19 @@ import { parseInput } from "./omnibox.ts";
 import { isAllowedOrigin } from "./origins.ts";
 import { openUrl, type Opened } from "./open.ts";
 import { buildImagePayload, buildTextPayload, errorPayload, type Context, type Stored, toResponse } from "./payload.ts";
-import { PAYLOAD_TTL_MS, failure, isFailure, parseTakeRequest, type TakeResponse } from "./protocol.ts";
+import {
+  PAYLOAD_TTL_MS,
+  failure,
+  isFailure,
+  isPutbackRequest,
+  parsePutbackRequest,
+  parseTakeRequest,
+  putbackFailure,
+  type PutbackResponse,
+  type TakeResponse,
+} from "./protocol.ts";
+import type { ApplyOutcome } from "./putback-page.ts";
+import type { PutbackStore } from "./putback-store.ts";
 import type { PayloadStore } from "./store.ts";
 import type { OpenIn, Settings } from "./settings.ts";
 import { TOOLS } from "./tools.ts";
@@ -31,6 +43,8 @@ export interface Deps {
   /** Where Morph opens. */
   morphOrigin: string;
   store: PayloadStore;
+  /** The one-time put-back records (a tab, a frame, an expiry; no content). */
+  putbacks: PutbackStore;
   loadSettings(): Promise<Settings>;
   readers(tabId: number | undefined, frameId: number | undefined): ImageReaders;
   open(url: string, openIn: OpenIn, tabId: number | undefined): Promise<Opened>;
@@ -48,6 +62,17 @@ export interface Deps {
   startPicker(tabId: number): Promise<void>;
   /** Puts the tab's side panel back on Morph's home once its one-time id is used up or expired. */
   resetPanel(tabId: number): Promise<void>;
+  /**
+   * Only after the click on a Morph entry for a selection in an editable field: remembers that field in the page under
+   * `id` (see putback-page.ts). True when the focused element was an editable field with a selection.
+   */
+  markTarget(tabId: number, frameId: number, id: string, selectionText: string): Promise<boolean>;
+  /** The page tab as it is now (it may have been dragged to another window); undefined when it is gone. */
+  pageTab(tabId: number): Promise<{ windowId: number; active: boolean; windowFocused: boolean } | undefined>;
+  /** Replaces the marked selection with `text` in the page; throws when the tab or frame cannot be reached. */
+  applyPutback(tabId: number, frameId: number, id: string, text: string): Promise<ApplyOutcome>;
+  /** Brings the tab (and its window) to the front, best effort. */
+  focusTab(tabId: number, windowId: number): Promise<void>;
   remember(toolId: string): Promise<void>;
   newId(): string;
 }
@@ -58,6 +83,8 @@ export interface MenuClick {
   selectionText?: string | undefined;
   pageUrl?: string | undefined;
   frameId?: number | undefined;
+  /** True when the click was on an editable element (a text field, a textarea, contentEditable). */
+  editable?: boolean | undefined;
 }
 
 /** The parts of a tab the capture needs. The address is only ever reduced to its host name. */
@@ -65,6 +92,12 @@ export interface CaptureTab {
   id?: number | undefined;
   windowId?: number | undefined;
   url?: string | undefined;
+}
+
+/** The tab a message came from, when it came from a tab (the side panel has none). */
+export interface SenderTab {
+  id?: number | undefined;
+  windowId?: number | undefined;
 }
 
 export function createHandlers(deps: Deps) {
@@ -204,6 +237,33 @@ export function createHandlers(deps: Deps) {
     if (mode !== undefined && tab !== undefined) await capture(mode, tab);
   }
 
+  /**
+   * The selection came from an editable field: remember the field in the page and the tab here, under a new one-time id
+   * that goes to Morph with the text. Anything that does not work simply leaves the id out (no "Put result back").
+   */
+  async function withPutback(
+    stored: Stored,
+    info: MenuClick,
+    tabId: number | undefined,
+    windowId: number | undefined,
+  ): Promise<Stored> {
+    if (stored.kind !== "text" || info.editable !== true || tabId === undefined || windowId === undefined)
+      return stored;
+    const frameId = info.frameId ?? 0;
+    const id = deps.newId();
+    try {
+      // The injection is the first thing queued, before Morph opens (an opening panel can move focus), and it refuses a
+      // field whose selection is not the text the browser reported.
+      const marked = deps.markTarget(tabId, frameId, id, info.selectionText ?? "").catch(() => false);
+      await deps.putbacks.put(id, { tabId, windowId, frameId });
+      if (await marked) return { ...stored, putback: id };
+    } catch {
+      // no put-back for this one
+    }
+    await deps.putbacks.discard(id).catch(() => undefined);
+    return stored;
+  }
+
   async function onMenuClick(info: MenuClick, tabId: number | undefined, tab?: CaptureTab): Promise<void> {
     const entry = findEntry(info.menuItemId);
     if (entry === undefined) return;
@@ -215,7 +275,7 @@ export function createHandlers(deps: Deps) {
     const ctx: Context = { tool: entry.tool, pageUrl: info.pageUrl };
     if (entry.kind === "text") {
       await handoff(
-        () => Promise.resolve(buildTextPayload(info.selectionText, ctx)),
+        async () => withPutback(buildTextPayload(info.selectionText, ctx), info, tabId, tab?.windowId),
         entry.tool,
         settings.openIn,
         tabId,
@@ -275,8 +335,14 @@ export function createHandlers(deps: Deps) {
    * The answer to an external message, or undefined for a sender that is not Morph (no answer at all, so a look-alike
    * page learns nothing, not even that an id exists).
    */
-  async function onExternalMessage(message: unknown, senderOrigin: unknown): Promise<TakeResponse | undefined> {
+  async function onExternalMessage(
+    message: unknown,
+    senderOrigin: unknown,
+    senderTab?: SenderTab,
+  ): Promise<TakeResponse | PutbackResponse | undefined> {
     if (!isAllowedOrigin(senderOrigin, deps.localMorph, deps.devMorph)) return undefined;
+    const type = typeof message === "object" && message !== null ? (message as { type?: unknown }).type : undefined;
+    if (type === "morph.putback") return onPutback(message, senderTab);
     const request = parseTakeRequest(message);
     if (isFailure(request)) return request;
     await pending.get(request.id);
@@ -284,6 +350,41 @@ export function createHandlers(deps: Deps) {
     const stored = await deps.store.take(request.id);
     releasePanel(request.id, stored?.panelTabId);
     return stored === undefined ? failure("gone") : toResponse(stored);
+  }
+
+  /**
+   * Morph asks to write its result into the field the selection came from. Checks, in order: the id exists (once),
+   * the page tab is the one the person is looking at (or Morph is the tab in front in that window), then the page
+   * function checks the field and that the selected text is unchanged. Nothing is written otherwise.
+   */
+  async function onPutback(message: unknown, senderTab: SenderTab | undefined): Promise<PutbackResponse> {
+    const request = parsePutbackRequest(message);
+    if (!isPutbackRequest(request)) return request;
+    const record = await deps.putbacks.take(request.id);
+    if (record === undefined) return putbackFailure("gone");
+    // Where the page tab is now, not where it was: it may have been dragged to another window.
+    const page = await deps.pageTab(record.tabId).catch(() => undefined);
+    if (page === undefined) return putbackFailure("gone");
+    const onPage = page.active && page.windowFocused;
+    // Morph in a tab of that same window: that tab is the one in front, and the page tab is brought back afterwards.
+    let fromMorphTab = false;
+    if (!onPage && senderTab?.id !== undefined && senderTab.windowId === page.windowId && page.windowFocused) {
+      fromMorphTab = (await deps.activeTabId(page.windowId).catch(() => undefined)) === senderTab.id;
+    }
+    if (!onPage && !fromMorphTab) {
+      // Nothing was written: the person can go back to the page and try again with the same id.
+      await deps.putbacks.restore(request.id, record).catch(() => undefined);
+      return putbackFailure("inactive");
+    }
+    let outcome: ApplyOutcome;
+    try {
+      outcome = await deps.applyPutback(record.tabId, record.frameId, request.id, request.text);
+    } catch {
+      return putbackFailure("gone");
+    }
+    if (outcome !== "ok") return putbackFailure(outcome);
+    if (!onPage) await deps.focusTab(record.tabId, page.windowId).catch(() => undefined);
+    return { ok: true, v: 1 };
   }
 
   return {

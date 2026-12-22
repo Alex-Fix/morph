@@ -23,7 +23,7 @@ describe('ExtensionBridge', () => {
     const r = await bridge({ sendMessage }).take('abcDEF0123456789_-xyz');
     expect(sendMessage).toHaveBeenCalledTimes(1);
     expect(sendMessage).toHaveBeenCalledWith(A, { v: 1, type: 'morph.take', id: 'abcDEF0123456789_-xyz' }, expect.any(Function));
-    expect(r).toEqual({ status: 'answered', parsed: { ok: true, arrival: { kind: 'text', text: 'hi', tool: undefined, host: undefined } } });
+    expect(r).toEqual({ status: 'answered', extId: A, parsed: { ok: true, arrival: { kind: 'text', text: 'hi', tool: undefined, host: undefined } } });
   });
 
   it('tries the next id when one is not there (lastError, throw) and uses the first that answers', async () => {
@@ -77,5 +77,36 @@ describe('ExtensionBridge', () => {
   it('turns a malformed answer into unsupported', async () => {
     const r = await bridge({ sendMessage: (_i, _m, cb) => cb({ hello: 1 }) }).take('abcDEF0123456789_-xyz');
     expect(r).toEqual({ status: 'answered', parsed: { ok: false, error: 'unsupported' } });
+  });
+
+  describe('putBack', () => {
+    const PB = 'P'.repeat(22);
+
+    it('asks only the extension that gave the text, with the one-time id and the text', async () => {
+      const sendMessage = vi.fn((_id: string, _m: unknown, cb: (r?: unknown) => void) => cb({ ok: true, v: 1 }));
+      const r = await bridge({ sendMessage }).putBack(B, PB, 'RESULT');
+      expect(sendMessage).toHaveBeenCalledTimes(1);
+      expect(sendMessage).toHaveBeenCalledWith(B, { v: 1, type: 'morph.putback', id: PB, text: 'RESULT' }, expect.any(Function));
+      expect(r).toEqual({ status: 'answered', parsed: { ok: true } });
+    });
+
+    it('never sends to an id that is not on the accepted list', async () => {
+      const sendMessage = vi.fn();
+      const r = await bridge({ sendMessage }, [A]).putBack(B, PB, 'x');
+      expect(r).toEqual({ status: 'no-extension' });
+      expect(sendMessage).not.toHaveBeenCalled();
+    });
+
+    it('reports failures by name and an unknown or missing answer as unsupported or no-extension', async () => {
+      const answer = (v: unknown) => bridge({ sendMessage: (_i, _m, cb) => cb(v) }).putBack(A, PB, 'x');
+      expect(await answer({ ok: false, v: 1, error: 'changed' })).toEqual({ status: 'answered', parsed: { ok: false, error: 'changed' } });
+      TestBed.resetTestingModule();
+      expect(await answer({ ok: false, v: 1, error: 'weird' })).toEqual({ status: 'answered', parsed: { ok: false, error: 'unsupported' } });
+      TestBed.resetTestingModule();
+      expect(await answer({ hello: 1 })).toEqual({ status: 'answered', parsed: { ok: false, error: 'unsupported' } });
+      TestBed.resetTestingModule();
+      const dead: ChromeRuntime = { sendMessage: (_i, _m, cb) => { dead.lastError = { message: 'gone' }; cb(undefined); } };
+      expect(await bridge(dead).putBack(A, PB, 'x')).toEqual({ status: 'no-extension' });
+    });
   });
 });

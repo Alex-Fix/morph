@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { SendTo } from '../../shared/send-to';
 import { I18n } from '../../core/i18n/i18n.service';
 import { Handoff } from '../../core/handoff/handoff';
+import { ResultOffer } from '../../core/extension/result-offer';
 import { JsonToolService } from './json-tool.service';
 import { JsonIndent, JsonMode } from './json-format';
 import { Flat, containerPaths, flattenTree, keyText } from './json-tree';
@@ -80,6 +81,8 @@ export class JsonPage {
   constructor() {
     const h = this.handoff.take('json');
     if (h) this.input.set(h.text);
+    // Text that came from a field in the page can be put back there (the banner's button reads this).
+    inject(ResultOffer).offer('json', () => (this.valid() ? this.output() : ''));
     // A new result starts from the first rows again.
     effect(() => { this.output(); this.rowLimit.set(PAGE_ROWS); });
     effect(() => {
