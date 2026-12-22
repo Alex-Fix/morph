@@ -34,7 +34,7 @@ export class SettingsBackupCard {
     a.download = 'morph-settings.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    this.say('Settings file saved. It holds your favorites, recent tools, theme, language and guide progress.', false);
+    this.say('Settings file saved. It holds your favorites, recent tools, theme, language, guide progress and other choices about how Morph looks and works.', false);
   }
 
   protected async load(ev: Event) {
