@@ -14,7 +14,7 @@ export const MAX_VIEW_CHARS = 20_000;
   selector: 'app-code-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '@if (parts(); as ps) {@for (p of ps; track $index) {<span [class]="p.cls">{{ p.text }}</span>}} @else {<span>{{ code() }}</span>}',
-  host: { translate: 'no' },
+  host: { translate: 'no', '[class.code-traceback]': "language() === 'python-traceback'" },
 })
 export class CodeView {
   readonly code = input.required<string>();

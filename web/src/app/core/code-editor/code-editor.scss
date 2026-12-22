@@ -6,15 +6,19 @@
 .btn { height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--control-border); background: var(--surface); font: 13px var(--font); color: var(--text); cursor: pointer; flex: none; }
 .btn[aria-pressed='true'] { background: var(--fill); box-shadow: inset 0 0 0 2px var(--focus); }
 .btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.btn[aria-disabled='true'] { opacity: 0.55; cursor: default; }
 textarea.plain {
-  display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 16px; border-radius: 14px;
+  display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 12px; border-radius: 14px;
   border: 1px solid var(--control-border); background: var(--surface); color: var(--text);
   font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  min-height: calc(var(--code-min-lines, 8) * 1.6em + 34px); resize: vertical; tab-size: 4; white-space: pre; overflow: auto;
+  /* Same height as the editor (lines + 12 px padding top and bottom + 1 px border), so the swap does not jump. */
+  min-height: calc(var(--code-min-lines, 8) * 1.6em + 26px); resize: vertical; tab-size: 4; white-space: pre; overflow: auto;
 }
 textarea.plain.wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
 textarea.plain:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .hint { margin: 0; font-size: 13px; color: var(--text-2); }
 .note { margin: 0; font-size: 13px; color: var(--text-2); }
 @media (hover: none) and (pointer: coarse) { .btn { min-height: 44px; min-width: 44px; } }
+/* Narrow screens: the buttons share each row, so a wrapped one never sits alone at the right edge. */
+@media (max-width: 560px) { .bar .btn { flex: 1 1 auto; } }
 @media (forced-colors: active) { .btn[aria-pressed='true'] { outline: 2px solid Highlight; outline-offset: -2px; } }

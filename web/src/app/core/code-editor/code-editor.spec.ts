@@ -1,9 +1,11 @@
-import { Component, signal } from '@angular/core';
+import { Component, Provider, signal } from '@angular/core';
 import { ComponentFixture, DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
+import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { undo } from '@codemirror/commands';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CodeEditor, CodeEditorMode } from './code-editor';
+import { CODE_LANGUAGE_LOADER } from './code-editor-host';
 import { EDITOR_PREFS_KEY } from './editor-prefs';
 import { EditorPrefs } from './editor-prefs.service';
 import { CodeView, MAX_VIEW_CHARS } from './code-view';
@@ -36,8 +38,8 @@ beforeAll(() => {
   Range.prototype.getBoundingClientRect ??= rect;
 });
 
-async function render<T>(type: new () => T, state: DeferBlockState | null = DeferBlockState.Complete): Promise<ComponentFixture<T>> {
-  TestBed.configureTestingModule({ imports: [type], deferBlockBehavior: DeferBlockBehavior.Manual });
+async function render<T>(type: new () => T, state: DeferBlockState | null = DeferBlockState.Complete, providers: Provider[] = []): Promise<ComponentFixture<T>> {
+  TestBed.configureTestingModule({ imports: [type], deferBlockBehavior: DeferBlockBehavior.Manual, providers });
   const f = TestBed.createComponent(type);
   f.detectChanges();
   if (state !== null) {
@@ -71,7 +73,8 @@ describe('code editor: loading (placeholder)', () => {
     expect(ids[0]).toBe('extra');
     expect(q(f, '#' + ids[1])?.textContent).toBe('Tab moves to the next control. Ctrl+Enter runs.');
     expect(f.componentInstance.mode).toBe('loading');
-    expect(btn(f, 'Find')).toBeUndefined();
+    // Find is already there (so the toolbar does not shift) but does nothing until the editor has loaded.
+    expect(btn(f, 'Find')?.getAttribute('aria-disabled')).toBe('true');
 
     area.value = 'print(2)';
     area.dispatchEvent(new Event('input'));
@@ -154,6 +157,101 @@ describe('code editor: ready', () => {
     btn(f, 'Find')!.click();
     f.detectChanges();
     expect(q(f, '.cm-search input[name=search]')).toBeTruthy();
+  });
+});
+
+describe('code editor: the swap from the placeholder keeps focus and selection', () => {
+  // Chrome fires blur on the focused textarea while Angular removes it; the synthetic blur stands in for that.
+  async function typeInPlaceholder() {
+    const f = await render(Host, DeferBlockState.Placeholder);
+    const area = q<HTMLTextAreaElement>(f, 'textarea')!;
+    area.focus();
+    area.value = 'print(1234567)\n';
+    area.dispatchEvent(new Event('input'));
+    area.setSelectionRange(5, 9);
+    area.dispatchEvent(new Event('select'));
+    area.dispatchEvent(new FocusEvent('blur'));
+    return { f, area };
+  }
+
+  it('moves focus and the selection into the editor', async () => {
+    const { f } = await typeInPlaceholder();
+    for (const b of await f.getDeferBlocks()) await b.render(DeferBlockState.Complete);
+    f.detectChanges();
+    await f.whenStable();
+    expect(document.activeElement).toBe(q(f, '.cm-content'));
+    const view = viewOf(f);
+    expect(view.state.doc.toString()).toBe('print(1234567)\n');
+    expect([view.state.selection.main.from, view.state.selection.main.to]).toEqual([5, 9]);
+  });
+
+  it('moves focus and the selection into the fallback textarea when the editor fails to load', async () => {
+    const { f, area } = await typeInPlaceholder();
+    for (const b of await f.getDeferBlocks()) await b.render(DeferBlockState.Error);
+    f.detectChanges();
+    await f.whenStable();
+    const next = q<HTMLTextAreaElement>(f, 'textarea')!;
+    expect(next).not.toBe(area);
+    expect(document.activeElement).toBe(next);
+    expect([next.selectionStart, next.selectionEnd]).toEqual([5, 9]);
+    expect(next.value).toBe('print(1234567)\n');
+  });
+
+  it('does not steal focus when the textarea was not focused', async () => {
+    const f = await render(Host, DeferBlockState.Placeholder);
+    for (const b of await f.getDeferBlocks()) await b.render(DeferBlockState.Complete);
+    f.detectChanges();
+    expect(document.activeElement).not.toBe(q(f, '.cm-content'));
+  });
+});
+
+describe('code editor: Esc and the find panel', () => {
+  it('keeps Esc inside the editor (the tour and the phone menu never see it), in the content and in find', async () => {
+    const f = await render(Host);
+    const seen = vi.fn();
+    document.addEventListener('keydown', seen);
+    try {
+      q<HTMLElement>(f, '.cm-content')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true }));
+      btn(f, 'Find')!.click();
+      const field = q<HTMLInputElement>(f, '.cm-search input[name=search]')!;
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true }));
+      expect(q(f, '.cm-search')).toBeNull();
+      expect(seen).not.toHaveBeenCalled();
+      // Other keys still bubble.
+      q<HTMLElement>(f, '.cm-content')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+      expect(seen).toHaveBeenCalledTimes(1);
+    } finally {
+      document.removeEventListener('keydown', seen);
+    }
+  });
+
+  it('runs on Ctrl+Enter inside the find panel instead of finding the next match', async () => {
+    const f = await render(Host);
+    btn(f, 'Find')!.click();
+    q<HTMLInputElement>(f, '.cm-search input[name=search]')!.dispatchEvent(ctrlEnter());
+    expect(f.componentInstance.runs).toBe(1);
+  });
+});
+
+describe('code editor: failure paths', () => {
+  it('falls back to the textarea and the note when CodeMirror throws while starting', async () => {
+    vi.spyOn(EditorState, 'create').mockImplementation(() => { throw new Error('no editor here'); });
+    const f = await render(Host);
+    expect(q(f, '.cm-editor')).toBeNull();
+    expect(q<HTMLTextAreaElement>(f, 'textarea')?.value).toBe('print(1)\n');
+    expect((f.nativeElement as HTMLElement).textContent).toContain('The code editor could not load');
+    expect(f.componentInstance.mode).toBe('failed');
+    expect(btn(f, 'Plain text box')).toBeUndefined();
+  });
+
+  it('keeps a working editor without colours and says nothing when the language pack fails', async () => {
+    const f = await render(Host, DeferBlockState.Complete, [{ provide: CODE_LANGUAGE_LOADER, useValue: () => Promise.reject(new Error('offline')) }]);
+    await new Promise((r) => setTimeout(r, 0));
+    f.detectChanges();
+    expect(q(f, '.cm-editor')).toBeTruthy();
+    expect(qa(f, '[class^=tok-]')).toHaveLength(0);
+    expect((f.nativeElement as HTMLElement).textContent).not.toContain('could not load');
+    expect(f.componentInstance.mode).toBe('editor');
   });
 });
 

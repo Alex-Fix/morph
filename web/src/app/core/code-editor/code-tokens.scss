@@ -13,3 +13,8 @@
 .tok-function { color: var(--code-function); }
 .tok-meta { color: var(--code-meta); }
 .tok-invalid { color: var(--code-invalid); }
+
+/* A highlighted Python traceback: frames in the text colour, the final error line in the error colour (tok-invalid), and
+   file names in the type colour so they never read as the error itself. */
+.code-traceback { color: var(--text); }
+.code-traceback .tok-string { color: var(--code-type); }

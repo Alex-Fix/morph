@@ -37,34 +37,44 @@
   /* The find panel, in the shared input and button look. */
   .cm-panels { background: var(--surface-2) !important; color: var(--text) !important; }
   .cm-panels-top { border-bottom: 1px solid var(--hairline-2) !important; }
-  .cm-panel.cm-search { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 48px 8px 10px; font: 13px var(--font); }
-  .cm-panel input, .cm-panel button, .cm-panel label { margin: 0 !important; }
-  .cm-textfield {
-    height: 32px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--control-border) !important; border-radius: 8px;
-    background: var(--surface) !important; color: var(--text) !important; font: 14px var(--font); min-width: 0; max-width: 100%;
-  }
-  .cm-button {
-    height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--control-border) !important;
-    background: var(--surface) !important; background-image: none !important; color: var(--text) !important; font: 13px var(--font); cursor: pointer;
-  }
-  .cm-panel.cm-search label { display: inline-flex; align-items: center; gap: 4px; font-size: 13px !important; color: var(--text); }
-  .cm-panel.cm-search [name='close'] {
-    top: 6px !important; right: 6px !important; width: 36px; height: 36px; border-radius: 8px; font-size: 20px !important; line-height: 1;
-    color: var(--text) !important; background: transparent !important; cursor: pointer;
-  }
-  .cm-textfield:focus-visible, .cm-button:focus-visible, .cm-panel [name='close']:focus-visible, .cm-panel input[type='checkbox']:focus-visible {
-    outline: 3px solid var(--focus); outline-offset: 2px;
-  }
+  .cm-search { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 48px 8px 10px !important; font: 13px var(--font); }
+  .cm-search input, .cm-search button, .cm-search label { margin: 0 !important; }
+  .cm-textfield, .cm-button { height: 32px; box-sizing: border-box; border: 1px solid var(--control-border) !important; border-radius: 8px; background: var(--surface) !important; color: var(--text) !important; }
+  .cm-textfield { padding: 0 10px; font: 14px var(--font); min-width: 0; max-width: 100%; }
+  .cm-textfield::placeholder { color: var(--muted); opacity: 1; }
+  .cm-button { padding: 0 12px; background-image: none !important; font: 13px var(--font); cursor: pointer; }
+  .cm-search label { display: inline-flex; align-items: center; gap: 4px; font-size: 13px !important; color: var(--text); }
+  .cm-search [name='close'] { top: 6px !important; right: 6px !important; width: 36px; height: 36px; border-radius: 8px; font-size: 20px !important; line-height: 1; color: var(--text) !important; background: none !important; cursor: pointer; }
+  .cm-search :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 }
 
-/* Phones: 16 px text so iOS does not zoom on focus, and 44 px targets in the find panel. */
+@media (prefers-reduced-motion: reduce) { .morph-code .cm-cursorLayer { animation: none !important; } }
+
+/* Phones: 16 px text so iOS does not zoom, 44 px targets, and a compact find panel: find, next, previous and close on one
+   row; "all" and the options on the next; replace below. Next and previous show arrows, named by their translated text. */
 @media (hover: none) and (pointer: coarse) {
   .morph-code.cm-editor {
     .cm-scroller { font-size: 16px !important; }
-    .cm-textfield, .cm-button, .cm-panel.cm-search label, .cm-panel.cm-search [name='close'] { min-height: 44px; }
-    .cm-panel.cm-search [name='close'] { min-width: 44px; }
-    .cm-panel.cm-search { padding-right: 56px; }
+    .cm-textfield, .cm-button, .cm-search label { min-height: 44px; }
+    .cm-search [name='close'] { min-width: 44px; min-height: 44px; }
+    .cm-search { padding-right: 56px !important; }
     .cm-lineNumbers .cm-gutterElement { padding: 0 4px 0 6px; min-width: 2ch; }
+  }
+}
+@media (max-width: 600px) {
+  .morph-code.cm-editor {
+    .cm-panels-top { max-height: 24vh; overflow-y: auto; }
+    .cm-search { padding: 8px 56px 8px 8px !important; gap: 6px; }
+    .cm-search br { display: none; }
+    .cm-search [name='search'] { order: 1; flex: 1 1 110px; }
+    .cm-search .cm-button { min-width: 44px; }
+    .cm-search [name='next'], .cm-search [name='prev'] { order: 2; width: 44px; padding: 0; font-size: 0; }
+    .cm-search [name='next']::before { content: '↓' / ''; font-size: 18px; }
+    .cm-search [name='prev']::before { content: '↑' / ''; font-size: 18px; }
+    .cm-search [name='select'], .cm-search label { order: 4; white-space: normal !important; }
+    .cm-search label { flex: 1 1 calc(50% - 6px); min-width: 0; font-size: 13px !important; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
+    .cm-search [name='replace'], .cm-search [name='replaceAll'] { order: 5; }
+    .cm-search input[name='replace'] { flex: 1 1 100%; }
   }
 }
 

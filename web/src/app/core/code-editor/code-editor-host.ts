@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, ViewEncapsulation, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, InjectionToken, Injector, OnInit, afterNextRender, ViewEncapsulation, effect, inject, input, output, signal } from '@angular/core';
 import { defaultKeymap, history, historyKeymap, indentWithTab, isolateHistory } from '@codemirror/commands';
 import { bracketMatching, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { openSearchPanel, search, searchKeymap } from '@codemirror/search';
@@ -8,6 +8,9 @@ import { I18n } from '../i18n/i18n.service';
 import { codeHighlighter } from './code-highlight';
 import { CodeLanguage, indentWidth, loadLanguage } from './code-languages';
 import { codePhrases } from './code-phrases';
+
+/** Loads a language pack. A token so a spec can make it fail; the app always uses `loadLanguage`. */
+export const CODE_LANGUAGE_LOADER = new InjectionToken<typeof loadLanguage>('CODE_LANGUAGE_LOADER', { factory: () => loadLanguage });
 
 /** Marks a change that came from outside (the page set a new value), so it is not echoed back as an edit. */
 const External = Annotation.define<boolean>();
@@ -40,6 +43,8 @@ export function dragHasFiles(ev: DragEvent): boolean {
 export class CodeEditorHost implements OnInit {
   private readonly i18n = inject(I18n);
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly loader = inject(CODE_LANGUAGE_LOADER);
+  private readonly injector = inject(Injector);
 
   readonly value = input.required<string>();
   readonly language = input.required<CodeLanguage>();
@@ -71,7 +76,15 @@ export class CodeEditorHost implements OnInit {
   private readonly phraseConf = new Compartment();
 
   constructor() {
+    // Esc belongs to the editor (Esc then Tab leaves it; Esc closes find). CodeMirror handles it first, on the content
+    // or the find panel; stopping it here keeps it from Morph's page-wide Esc handlers (the tour, the phone menu).
+    const host = this.el.nativeElement;
+    const stopEsc = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') ev.stopPropagation();
+    };
+    host.addEventListener('keydown', stopEsc);
     inject(DestroyRef).onDestroy(() => {
+      host.removeEventListener('keydown', stopEsc);
       this.view?.destroy();
       this.view = undefined;
     });
@@ -146,7 +159,9 @@ export class CodeEditorHost implements OnInit {
     });
     const view = new EditorView({ state, parent: this.el.nativeElement });
     this.loadLang(lang, view);
-    if (this.autofocus()) view.focus();
+    // The host is not in the page yet during ngOnInit, so focus right after this render, in the same task that removes
+    // the placeholder textarea: no keystroke can land on the page body in between.
+    if (this.autofocus()) afterNextRender(() => { if (this.view === view) view.focus(); }, { injector: this.injector });
     return view;
   }
 
@@ -165,7 +180,7 @@ export class CodeEditorHost implements OnInit {
       this.run.emit();
       return true;
     };
-    return Prec.highest(keymap.of([{ key: 'Mod-Enter', run: go }, { mac: 'Ctrl-Enter', run: go }]));
+    return Prec.highest(keymap.of([{ key: 'Mod-Enter', run: go, scope: 'editor search-panel' }, { mac: 'Ctrl-Enter', run: go, scope: 'editor search-panel' }]));
   }
 
   private blockFileDrops(): Extension {
@@ -210,7 +225,7 @@ export class CodeEditorHost implements OnInit {
     const token = ++this.langToken;
     this.loadedLang = lang;
     const unit = indentExt(lang);
-    loadLanguage(lang).then(
+    this.loader(lang).then(
       (support) => {
         if (token === this.langToken && this.view === view && view) view.dispatch({ effects: this.langConf.reconfigure([unit, support]) });
       },

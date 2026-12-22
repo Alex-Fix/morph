@@ -3,7 +3,7 @@ import type { StreamParser, StringStream } from '@codemirror/language';
 /**
  * A small stream tokenizer for Python tracebacks, used only for highlighting the error in the Python sandbox's output.
  * It marks the "Traceback" header, each `File "…", line N, in name` frame (file, line number, function), the ^^^ and
- * ~~~ marker lines and the final exception type. Everything else (the echoed source lines, the message) stays plain.
+ * ~~~ marker lines and the final exception line (type and message). Everything else (the echoed source lines) stays plain.
  * Pure: the CodeMirror import is for types only.
  */
 type LineKind = 'header' | 'frame' | 'marker' | 'error' | 'other';
@@ -16,7 +16,8 @@ export interface TracebackState {
 
 const HEADER = /^(?:Traceback \(most recent call last\):|During handling of the above exception, another exception occurred:|The above exception was the direct cause of the following exception:)\s*$/;
 const FRAME = /^\s+File "/;
-const MARKER = /^\s+[\^~]+[\^~ ]*$/;
+/** Linear: one marker character, then markers or spaces (a `+` before the class would backtrack quadratically). */
+const MARKER = /^\s+[\^~][\^~ ]*$/;
 /** An unindented exception name, alone or before ": message". Module paths (json.decoder.JSONDecodeError) count. */
 const ERROR = /^[A-Za-z_][\w.]*(?=:(?:\s|$)|$)/;
 
@@ -45,8 +46,8 @@ export const tracebackParser: StreamParser<TracebackState> = {
         return 'meta';
       }
       if (state.kind === 'error') {
-        stream.match(ERROR);
-        state.kind = 'other';
+        // The whole final line (type and message) is the error: it stands out from the frames above it.
+        stream.skipToEnd();
         return 'invalid';
       }
     }

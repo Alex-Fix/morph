@@ -1,6 +1,6 @@
 <div class="bar">
-  @if (state() === 'editor') {
-    <button type="button" class="btn" (click)="openFind()">{{ i18n.t('Find') }}</button>
+  @if (state() === 'editor' || state() === 'loading') {
+    <button type="button" class="btn" [attr.aria-disabled]="state() === 'loading' ? 'true' : null" (click)="openFind()">{{ i18n.t('Find') }}</button>
   }
   <button type="button" class="btn" [attr.aria-pressed]="prefs.wrap()" (click)="toggleWrap()">{{ i18n.t('Wrap lines') }}</button>
   @if (state() !== 'failed') {
@@ -29,12 +29,12 @@
     <p class="note" #failedNote>{{ i18n.t('The code editor could not load, so this is a plain text box. Your code runs the same.') }}</p>
   }
 }
-<p class="hint" [id]="hintId">{{ hint() }}</p>
+@if (hint(); as h) { <p class="hint" [id]="hintId">{{ h }}</p> }
 
 <ng-template #area>
   <textarea #box class="plain" [class.wrap]="prefs.wrap()" [value]="value()" [readOnly]="readonly()"
     [attr.aria-label]="label()" [attr.aria-describedby]="describedIds()" [attr.aria-readonly]="readonly() ? 'true' : null"
     spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" translate="no"
-    (input)="onAreaInput($event)" (keydown)="onAreaKey($event)" (keyup)="trackArea(box)" (mouseup)="trackArea(box)" (select)="trackArea(box)"
+    (input)="onAreaInput($event)" (keydown)="onAreaKey($event)" (keyup)="trackArea(box)" (mouseup)="trackArea(box)" (select)="trackArea(box)" (selectionchange)="trackArea(box)"
     (focus)="onAreaFocus(box, true)" (blur)="onAreaFocus(box, false)"></textarea>
 </ng-template>
