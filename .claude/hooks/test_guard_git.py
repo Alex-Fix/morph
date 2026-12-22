@@ -121,6 +121,66 @@ class GuardGitTest(unittest.TestCase):
         out = subprocess.run([sys.executable, HOOK], input="not json", capture_output=True, text=True)
         self.assertEqual(out.returncode, 0)
 
+    # Bypasses found in the security review
+    def test_git_dir_and_work_tree_options_are_followed(self):
+        gitdir = os.path.join(self.main, ".git")
+        self.assertBlocked(f"git --git-dir={gitdir} --work-tree={self.main} commit -m x")
+        self.assertBlocked(f"git --git-dir {gitdir} commit -m x")
+
+    def test_env_prefix_git_dir_is_followed(self):
+        self.assertBlocked(f"GIT_DIR={self.main}/.git git commit -m x")
+        self.assertBlocked(f"env GIT_DIR={self.main}/.git GIT_WORK_TREE={self.main} git commit -m x")
+
+    def test_relative_dash_c_after_cd_is_followed(self):
+        parent, name = os.path.split(self.main)
+        self.assertBlocked(f"cd {parent} && git -C {name} commit -m x")
+
+    def test_wrappers_and_keywords_are_seen_through(self):
+        for prefix in ("command", "nice -n 5", "time", "exec", "sudo -u nobody", "nohup", "timeout 30", "env -i", "xargs"):
+            with self.subTest(prefix=prefix):
+                self.assertBlocked(f"cd {self.main} && {prefix} git commit -m x")
+        self.assertBlocked(f"cd {self.main}; if true; then git push; fi")
+        self.assertBlocked(f"cd {self.main} && {{ git commit -m x; }}")
+        self.assertBlocked(f"for i in 1; do git -C {self.main} commit -m x; done")
+
+    def test_backslash_newline_is_joined(self):
+        self.assertBlocked(f"git -C {self.main} \\\ncommit -m x")
+        self.assertBlocked("git push \\\n  --force origin feat/ticket")
+
+    def test_here_string_and_shift_are_not_heredocs(self):
+        self.assertBlocked(f"cat <<< EOF; git -C {self.main} commit -m x")
+        self.assertBlocked(f"echo $((1<<2)); git -C {self.main} commit -m x")
+
+    def test_push_all_and_repo_are_blocked(self):
+        self.assertBlocked("git push --all origin")
+        self.assertBlocked("git push --repo=origin")
+        self.assertBlocked("git push --repo origin")
+
+    def test_no_verify_is_blocked_everywhere(self):
+        self.assertBlocked("git commit --no-verify -m x")
+        self.assertBlocked("git commit -nm x")
+        self.assertBlocked("git commit -an -m x")
+        self.assertBlocked("git push --no-verify origin feat/ticket")
+        self.assertAllowed("git commit -m 'no -n here' -a")
+        self.assertAllowed("git commit -am note")
+
+    def test_hooks_path_cannot_be_changed(self):
+        self.assertBlocked("git -c core.hooksPath=/dev/null commit -m x")
+        self.assertBlocked("git -c core.hookspath=/tmp push origin feat/ticket")
+        self.assertBlocked("git config core.hooksPath /dev/null")
+        self.assertBlocked("git config --unset core.hooksPath")
+        self.assertBlocked("git config --local core.HooksPath x")
+        self.assertAllowed("git config --get user.name")
+
+    def test_errors_fail_closed_for_commit_and_push_only(self):
+        payload = json.dumps({"tool_input": {"command": 123}, "cwd": self.feature})
+        out = subprocess.run([sys.executable, HOOK], input=payload, capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0)  # not a commit or push: open
+        raw = '{"tool_input": {"command": "git commit -m x"}, "cwd": ' + json.dumps(self.feature) + ", broken"
+        out = subprocess.run([sys.executable, HOOK], input=raw, capture_output=True, text=True)
+        self.assertEqual(out.returncode, 2)  # mentions git commit but cannot be checked: closed
+        self.assertIn("could not check", out.stderr)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Refuse any push that updates or deletes main or master, and any non-fast-forward (force) push.
+# git passes one line per ref on stdin: <local ref> <local sha> <remote ref> <remote sha>.
+# Merging to main happens on GitHub (gh pr merge), never by pushing.
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/master)
+      echo "pre-push: refusing to update or delete ${remote_ref#refs/heads/}. Open a PR instead." >&2
+      status=1
+      continue ;;
+  esac
+  case "$local_sha" in *[!0]*) ;; *) continue ;; esac   # deleting another branch is allowed
+  case "$remote_sha" in *[!0]*) ;; *) continue ;; esac  # a new branch
+  if ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+    echo "pre-push: refusing a non-fast-forward (force) push to $remote_ref." >&2
+    status=1
+  fi
+done
+exit $status
