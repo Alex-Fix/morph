@@ -1,4 +1,4 @@
-import { LIMITS } from './python-model';
+import { SANDBOX_LIMITS as LIMITS } from './sandbox-model';
 
 /**
  * A safe file name for the in-memory /data folder: no folders, no ".." or hidden dot names, no control characters,

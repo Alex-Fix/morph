@@ -1,12 +1,13 @@
 import type { PyodideInterface } from 'pyodide';
 import { PythonJob, PythonResult } from './python-job';
-import { OutputBatcher } from './python-output';
+import { dataFileName } from '../../core/sandbox/sandbox-files';
+import { OutFile, OutputEvent, PhaseEvent, Stream, utf8Length } from '../../core/sandbox/sandbox-model';
+import { OutputBatcher } from '../../core/sandbox/sandbox-output';
+import { StdinFeeder } from '../../core/sandbox/stdin';
 import { trimTraceback } from './python-errors';
-import { LIMITS, OutFile, OutputEvent, PhaseEvent, PythonError, RunResult, Stream, utf8Length } from './python-model';
+import { LIMITS, PythonError, RunResult } from './python-model';
 import { blockPackageLoading } from './python-lockdown';
-import { dataFileName } from './python-files';
 import { RUNNER_PY } from './python-scripts';
-import { StdinFeeder } from './python-stdin';
 
 export const ERR = {
   tooBig: 'This code is longer than 200 KB, which is the most the sandbox runs.',

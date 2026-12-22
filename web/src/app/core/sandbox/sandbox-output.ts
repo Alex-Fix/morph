@@ -1,4 +1,4 @@
-import { LIMITS, Stream } from './python-model';
+import { SANDBOX_LIMITS as LIMITS, Stream } from './sandbox-model';
 
 export interface Chunk { stream: Stream; text: string }
 

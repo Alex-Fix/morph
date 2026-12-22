@@ -1,6 +1,5 @@
+import { DataFile } from '../../core/sandbox/sandbox-model';
 import { RunResult } from './python-model';
-
-export interface DataFile { name: string; data: ArrayBuffer }
 
 /** Work for the worker. `init` loads the runtime without running anything. */
 export type PythonJob =
