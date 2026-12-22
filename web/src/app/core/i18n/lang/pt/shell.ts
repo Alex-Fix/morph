@@ -164,4 +164,9 @@ export const shell: Dict = {
   'Use Ctrl (⌘ on a Mac) with a letter or digit, or F2, F8 or F9.': 'Use Ctrl (⌘ no Mac) com uma letra ou um dígito, ou F2, F8 ou F9.',
   'The browser uses that key for itself. Please choose another.': 'O navegador usa essa tecla para si próprio. Escolha outra.',
   'That key is already used for: {name}': 'Essa tecla já é usada para: {name}',
+  'Get the Morph extension': 'Instale a extensão do Morph',
+  'Right-click text or an image on any page and open it here. It runs on this device and uploads nothing.': 'Clique com o botão direito em um texto ou uma imagem de qualquer página e abra aqui. Funciona neste dispositivo e não envia nada.',
+  'Add from Chrome Web Store': 'Adicionar pela Chrome Web Store',
+  'Hide the extension tip': 'Ocultar a dica da extensão',
+  'Browser extension': 'Extensão do navegador',
 };

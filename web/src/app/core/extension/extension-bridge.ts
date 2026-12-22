@@ -1,6 +1,6 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { EXTENSION_IDS } from './extension-ids';
-import { Parsed, PutbackParsed, putbackRequest, toolsRequest, requestFor, validatePutbackResponse, validateResponse } from './extension-protocol';
+import { Parsed, PutbackParsed, isPresenceAnswer, pingRequest, putbackRequest, toolsRequest, requestFor, validatePutbackResponse, validateResponse } from './extension-protocol';
 
 /** The part of `chrome.runtime` that Morph uses. Absent on pages that are not in the extension's `externally_connectable`. */
 export interface ChromeRuntime {
@@ -71,6 +71,16 @@ export class ExtensionBridge {
     if (!rt) return;
     const message = toolsRequest(pinned, recent);
     await Promise.all(this.ids.map((extId) => this.ask(rt, extId, message)));
+  }
+
+  /** Whether an accepted extension answers a content-free ping. True as soon as one does; false once all have failed or timed out. */
+  isPresent(): Promise<boolean> {
+    const rt = this.runtime;
+    if (!rt) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      const asked = this.ids.map(async (extId) => { if (isPresenceAnswer(await this.ask(rt, extId, pingRequest()))) resolve(true); });
+      void Promise.all(asked).then(() => resolve(false));
+    });
   }
 
   /** The response, or undefined when this extension is not there (error, no answer, timeout). */

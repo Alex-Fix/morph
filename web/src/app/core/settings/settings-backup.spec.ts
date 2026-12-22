@@ -62,6 +62,11 @@ describe('settings values', () => {
       expect(parse({ 'morph.editor': bad }).ok, bad).toBe(false);
     }
   });
+  it('carries the hidden extension tip, and only that exact value', () => {
+    expect(makeBackup(mem({ 'morph.extension-tip': 'dismissed' })).settings).toEqual({ 'morph.extension-tip': 'dismissed' });
+    expect(parse({ 'morph.extension-tip': 'dismissed' })).toEqual({ ok: true, settings: { 'morph.extension-tip': 'dismissed' } });
+    for (const bad of ['', 'shown', 'Dismissed', 'dismissed ', 'true']) expect(parse({ 'morph.extension-tip': bad }).ok, bad).toBe(false);
+  });
   it('requires version 1', () => {
     expect(parseBackup(JSON.stringify({ app: 'morph-settings', version: 99, settings: { 'morph.theme': 'dark' } })).ok).toBe(false);
   });

@@ -13,6 +13,8 @@ import { APP_VERSION_VALUE } from './core/version/app-version';
 import { ThemeSwitch } from './core/theme/theme-switch';
 import { StatsService } from './core/stats/stats.service';
 import { GROUPS, TOOLS, ToolInfo } from './core/tools/tool-registry';
+import { STORE_LISTING_URL } from './core/extension/extension-ids';
+import { GetExtension } from './core/extension/get-extension';
 import { ExtensionSync } from './core/extension/extension-sync';
 import { ToolPrefs, toolIdFromUrl } from './core/tools/tool-prefs';
 import { AppUpdate } from './core/update/app-update';
@@ -45,6 +47,9 @@ export class App implements OnInit {
   private readonly installPrompt = inject(InstallPrompt); // starts listening for the install offer early
   /** Phone layout only: whether the tool menu is expanded. Closes when a link is chosen. */
   protected readonly menuOpen = signal(false);
+  /** Offers the browser extension in the menu where it can be installed and is not there. */
+  protected readonly getExtension = inject(GetExtension);
+  protected readonly listingUrl = STORE_LISTING_URL;
   protected readonly version = APP_VERSION_VALUE;
   /** What was typed in the menu's search box. */
   protected readonly query = signal('');

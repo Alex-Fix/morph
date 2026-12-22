@@ -48,6 +48,18 @@ export function requestFor(id: string): { v: 1; type: 'morph.take'; id: string }
   return { v: PROTOCOL_VERSION, type: 'morph.take', id };
 }
 
+/** The content-free question whether the extension is there (docs/design/2026-12-22-get-extension.md). */
+export function pingRequest(): { v: 1; type: 'morph.ping' } {
+  return { v: PROTOCOL_VERSION, type: 'morph.ping' };
+}
+
+/** Any well-formed answer means the extension is there: one that does not know the ping says `unsupported`. */
+export function isPresenceAnswer(raw: unknown): boolean {
+  if (typeof raw !== 'object' || raw === null) return false;
+  const r = raw as Record<string, unknown>;
+  return r['v'] === PROTOCOL_VERSION && typeof r['ok'] === 'boolean';
+}
+
 /** Decodes standard base64 strictly, refusing anything whose decoded size would pass `maxBytes`. Null when it is not valid base64. */
 export function decodeBase64(b64: string, maxBytes: number): Uint8Array<ArrayBuffer> | 'too_large' | null {
   if (b64.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(b64)) return null;

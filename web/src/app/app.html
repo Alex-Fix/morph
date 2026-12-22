@@ -44,6 +44,7 @@
       <a class="item" routerLink="/feedback" routerLinkActive="active">{{ i18n.t('Feedback') }}</a>
       <a class="item" routerLink="/privacy" routerLinkActive="active">{{ i18n.t('Privacy') }}</a>
       <a class="item" href="https://github.com/Alex-Fix/morph" target="_blank" rel="noopener noreferrer">GitHub<span class="sr-only"> ({{ i18n.t('opens in a new tab') }})</span></a>
+      @if (getExtension.offered()) { <a class="item" [href]="listingUrl" target="_blank" rel="noopener noreferrer">{{ i18n.t('Browser extension') }}<span class="sr-only"> ({{ i18n.t('opens in a new tab') }})</span></a> }
       <span class="version num" [attr.aria-label]="i18n.t('App version')">Morph v{{ version }}</span>
     </div>
   </nav>
