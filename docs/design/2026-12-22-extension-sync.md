@@ -14,7 +14,7 @@ The right-click menu shows up to five "Open in <tool>" entries first, taken from
 
 ## How Morph tells the extension
 
-New v1 message, Morph to extension (`docs/design/extension/protocol.md`, "Pinned and recent tools"): `{ v: 1, type: 'morph.tools', pinned: string[], recent: string[] }`, answer `{ ok: true, v: 1 }` or `{ ok: false, v: 1, error: 'unsupported' }`. It carries tool ids only. Morph sends it 1.5 seconds after the lists changed (a burst of stars is one message) and once when it starts, only when it can reach an accepted extension (`chrome.runtime.sendMessage` exists); the extension ignores a message that changes nothing, so a page load does not rebuild the menu. An older Morph never sends it (the menu stays fixed); an older extension answers `unsupported` or nothing, and Morph ignores the answer.
+New v1 message, Morph to extension (`docs/design/extension/protocol.md`, "Pinned and recent tools"): `{ v: 1, type: 'morph.tools', pinned: string[], recent: string[] }`, answer `{ ok: true, v: 1 }` or `{ ok: false, v: 1, error: 'unsupported' }`. It carries tool ids only. Morph sends it 1.5 seconds after the lists changed (a burst of stars is one message) and once when it starts, only when it can reach an accepted extension (`chrome.runtime.sendMessage` exists) and the page was not loaded with shared text in its address (`/open?text=...`: the browser would pass that address on as `sender.url`, see "Shared text in the address" in `protocol.md`; the lists then go over on the next page load); the extension ignores a message that changes nothing, so a page load does not rebuild the menu. An older Morph never sends it (the menu stays fixed); an older extension answers `unsupported` or nothing, and Morph ignores the answer.
 
 ## Rules in the extension
 

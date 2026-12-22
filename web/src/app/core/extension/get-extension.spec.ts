@@ -1,28 +1,26 @@
-import { PlatformLocation } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { RouterTestingHarness } from '@angular/router/testing';
-import { OpenPage } from '../../pages/open/open-page';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHROME_RUNTIME, ChromeRuntime } from './extension-bridge';
 import { EXTENSION_IDS, STORE_LISTING_LIVE } from './extension-ids';
-import { EXTENSION_TIP_KEY, GetExtension, LISTING_SHOWN, USER_AGENT_DATA, UserAgentData, holdsSharedText, isDesktopChromium, listingShown } from './get-extension';
+import { EXTENSION_TIP_KEY, GetExtension, LISTING_SHOWN, USER_AGENT_DATA, UserAgentData, isDesktopChromium, listingShown } from './get-extension';
+import { SHARED_LOAD } from './shared-load';
 
 const A = 'a'.repeat(32);
 const B = 'b'.repeat(32);
 const CHROME: UserAgentData = { brands: [{ brand: 'Not=A?Brand' }, { brand: 'Chromium' }, { brand: 'Google Chrome' }], mobile: false, platform: 'Windows' };
 
-function make(o: { runtime?: ChromeRuntime | null; ua?: UserAgentData | null; shown?: boolean; url?: string } = {}) {
+function make(o: { runtime?: ChromeRuntime | null; ua?: UserAgentData | null; shown?: boolean; shared?: boolean } = {}) {
   TestBed.configureTestingModule({
     providers: [
-      provideRouter([{ path: '', children: [] }, { path: 'open', component: OpenPage }, { path: 'other', children: [] }]),
+      provideRouter([{ path: '', children: [] }, { path: 'other', children: [] }]),
       { provide: CHROME_RUNTIME, useValue: o.runtime ?? null },
       { provide: EXTENSION_IDS, useValue: [A, B] },
       { provide: USER_AGENT_DATA, useValue: o.ua === undefined ? CHROME : o.ua },
       { provide: LISTING_SHOWN, useValue: o.shown ?? true },
+      { provide: SHARED_LOAD, useValue: o.shared ?? false },
     ],
   });
-  if (o.url) TestBed.inject(PlatformLocation).replaceState(null, '', o.url); // the address the page was loaded with
   return TestBed.inject(GetExtension);
 }
 const flush = () => new Promise((r) => setTimeout(r));
@@ -54,13 +52,6 @@ describe('listingShown', () => {
     expect(listingShown(false, true)).toBe(true);
     expect(listingShown(true, false)).toBe(true);
     expect(listingShown(false)).toBe(STORE_LISTING_LIVE);
-  });
-});
-
-describe('holdsSharedText', () => {
-  it('sees only the filled share parameters', () => {
-    for (const s of ['?text=a', '?url=https%3A%2F%2Fa.b', '?title=a', '?x=1&text=a']) expect(holdsSharedText(s), s).toBe(true);
-    for (const s of ['', '?text=', '?x=1', '?context=a']) expect(holdsSharedText(s), s).toBe(false);
   });
 });
 
@@ -100,37 +91,26 @@ describe('GetExtension', () => {
     expect(vi.mocked(runtime.sendMessage).mock.calls.map((c) => [c[0], c[1]])).toEqual([[A, { v: 1, type: 'morph.ping' }], [B, { v: 1, type: 'morph.ping' }]]);
   });
 
-  it('asks nothing before the first page has opened, then once per page load', async () => {
+  it('asks once per page load', async () => {
     const sendMessage = vi.fn((_i: string, _m: unknown, cb: (r?: unknown) => void) => cb(undefined));
-    const g = make({ runtime: { sendMessage } });
-    await flush();
-    expect(sendMessage).not.toHaveBeenCalled();
-    expect(g.presence()).toBe('unknown');
+    make({ runtime: { sendMessage } });
     await go('/');
     await go('/other');
     expect(sendMessage).toHaveBeenCalledTimes(2); // one for each accepted id
   });
 
-  it('waits until the Open page has taken shared text out of the address', async () => {
-    const seen: string[] = [];
-    const g = make({ runtime: { sendMessage: (_i, _m, cb) => { seen.push(TestBed.inject(PlatformLocation).search); cb(undefined); } }, url: '/open?text=my%20secret&title=note' });
-    const urls: string[] = [];
-    TestBed.inject(Router).events.subscribe(() => urls.push(TestBed.inject(PlatformLocation).search));
-    await RouterTestingHarness.create('/open?text=my%20secret&title=note');
-    await flush();
-    await flush();
-    expect(urls.some((u) => u.includes('secret'))).toBe(true); // the text really was in the address
-    expect(g.presence()).toBe('absent');
-    expect(seen).toEqual(['', '']);
+  it('asks and offers nothing for the whole page load when the page was loaded with shared text', async () => {
+    const sendMessage = vi.fn();
+    const g = make({ runtime: { sendMessage }, shared: true });
+    await go('/');
+    await go('/other');
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(g.presence()).toBe('unknown');
+    expect(g.offered()).toBe(false);
   });
 
-  it('asks nothing while a page keeps shared text in the address', async () => {
-    const sendMessage = vi.fn();
-    make({ runtime: { sendMessage } });
-    await go('/other?text=my%20secret');
-    expect(sendMessage).not.toHaveBeenCalled();
-    await go('/other');
-    expect(sendMessage).toHaveBeenCalledTimes(2);
+  it('still offers the extension on such a page load where chrome.runtime is missing, which needs no question', () => {
+    expect(make({ shared: true }).offered()).toBe(true);
   });
 
   it('treats an error or a malformed answer as absent', async () => {

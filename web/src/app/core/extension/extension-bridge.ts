@@ -1,6 +1,7 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { EXTENSION_IDS } from './extension-ids';
 import { Parsed, PutbackParsed, isPresenceAnswer, pingRequest, putbackRequest, toolsRequest, requestFor, validatePutbackResponse, validateResponse } from './extension-protocol';
+import { SHARED_LOAD } from './shared-load';
 
 /** The part of `chrome.runtime` that Morph uses. Absent on pages that are not in the extension's `externally_connectable`. */
 export interface ChromeRuntime {
@@ -23,11 +24,17 @@ export type PutbackResult = { status: 'no-extension' } | { status: 'answered'; p
 
 const TIMEOUT_MS = 8000;
 
-/** Asks the extension for the content behind a one-time id. The content goes into memory only. */
+/**
+ * Everything Morph says to the extension goes through here. The content it gives goes into memory only. On a page that was loaded
+ * with shared text in its address no message is sent at all, because the browser would add that address to it (`SHARED_LOAD`).
+ */
 @Injectable({ providedIn: 'root' })
 export class ExtensionBridge {
   private readonly runtime = inject(CHROME_RUNTIME, { optional: true });
   private readonly ids = inject(EXTENSION_IDS);
+
+  /** True when nothing may be sent for the rest of this page load; every request then ends as if no extension were there. */
+  readonly silent = inject(SHARED_LOAD);
 
   get available(): boolean { return this.runtime !== null && this.ids.length > 0; }
 
@@ -83,8 +90,9 @@ export class ExtensionBridge {
     });
   }
 
-  /** The response, or undefined when this extension is not there (error, no answer, timeout). */
+  /** The only place that sends. The response, or undefined when this extension is not there (error, no answer, timeout) or must not be asked. */
   private ask(rt: ChromeRuntime, extId: string, message: unknown): Promise<unknown> {
+    if (this.silent) return Promise.resolve(undefined);
     return new Promise((resolve) => {
       const timer = setTimeout(() => resolve(undefined), TIMEOUT_MS);
       const done = (v: unknown) => { clearTimeout(timer); resolve(v); };

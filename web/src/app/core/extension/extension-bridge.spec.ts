@@ -2,12 +2,13 @@ import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { CHROME_RUNTIME, ChromeRuntime, ExtensionBridge } from './extension-bridge';
 import { CHROME_STORE_ID, DEV_EXTENSION_ID, EXTENSION_IDS, acceptedExtensionIds, defaultExtensionIds } from './extension-ids';
+import { SHARED_LOAD } from './shared-load';
 
 const A = 'abcdefghijklmnopabcdefghijklmnop';
 const B = 'ponmlkjihgfedcbaponmlkjihgfedcba';
 
-function bridge(runtime: ChromeRuntime | null, ids: string[] = [A, B]) {
-  TestBed.configureTestingModule({ providers: [{ provide: CHROME_RUNTIME, useValue: runtime }, { provide: EXTENSION_IDS, useValue: ids }] });
+function bridge(runtime: ChromeRuntime | null, ids: string[] = [A, B], shared = false) {
+  TestBed.configureTestingModule({ providers: [{ provide: CHROME_RUNTIME, useValue: runtime }, { provide: EXTENSION_IDS, useValue: ids }, { provide: SHARED_LOAD, useValue: shared }] });
   return TestBed.inject(ExtensionBridge);
 }
 
@@ -16,6 +17,17 @@ describe('ExtensionBridge', () => {
     const b = bridge(null);
     expect(b.available).toBe(false);
     expect(await b.take('abcDEF0123456789_-xyz')).toEqual({ status: 'no-extension' });
+  });
+
+  it('sends no message of any kind on a page loaded with shared text in its address', async () => {
+    const sendMessage = vi.fn((_id: string, _m: unknown, cb: (r?: unknown) => void) => cb({ ok: true, v: 1 }));
+    const b = bridge({ sendMessage }, [A, B], true);
+    expect(b.silent).toBe(true);
+    await b.syncTools(['json'], ['hash']);
+    expect(await b.isPresent()).toBe(false);
+    expect(await b.take('abcDEF0123456789_-xyz')).toEqual({ status: 'no-extension' });
+    expect(await b.putBack(A, 'abcDEF0123456789_-xyz', 'result')).toEqual({ status: 'no-extension' });
+    expect(sendMessage).not.toHaveBeenCalled();
   });
 
   it('sends the protocol request to the first id and validates the answer', async () => {

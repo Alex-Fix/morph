@@ -23,7 +23,7 @@ Date: 2026-12-22 · Issue #199 · Builds on `2026-12-21-browser-extension.md` an
 
 - Morph sends a content-free `{ v: 1, type: 'morph.ping' }` with `chrome.runtime.sendMessage`, only when `chrome.runtime` exists (the page is in the extension's `externally_connectable`) and at least one id is accepted.
 - Any valid answer means present. The current extension answers `unsupported` to an unknown type, which also means present; a later extension may answer the ping itself (an extension test covers it). No answer within 8 s means absent.
-- The browser adds the page's address to every message (`sender.url`), and a share to the installed app opens `/open?text=...`. So the ping waits until the first navigation is over, no navigation is running and the address holds no `title`, `text` or `url` value (the Open page removes them). While they stay in the address nothing is sent.
+- The browser adds the page's address to every message (`sender.url`), and a share to the installed app opens `/open?text=...`. Chrome keeps the address the page was **loaded** with, even after `history.replaceState` (seen with Chrome 159 and the real extension), so waiting until the Open page has cleaned the address does not help. When the page was loaded with a filled `title`, `text` or `url` parameter, Morph therefore sends the extension nothing at all until the next full page load: no ping, no tool lists, no take and no put-back. The rule sits in the one place that sends (`ExtensionBridge`, `SHARED_LOAD` in `shared-load.ts`). On such a page load the answer stays unknown, so neither the tile nor the menu entry shows.
 - If the answer is not known about 1 s after the home page opens, the tile does not appear on that visit (it would push the tools down); it shows on the next visit to the home page.
 - No stats: neither showing the tile nor clicking it is recorded. Nothing about the page, files or content is sent.
 
@@ -61,3 +61,4 @@ Date: 2026-12-22 · Issue #199 · Builds on `2026-12-21-browser-extension.md` an
 - A person who installs the extension while Morph is open sees the tile until the next reload, because Chrome adds `chrome.runtime` to a page only when it loads.
 - `morph.extension-tip` is in the settings backup; only the exact value `dismissed` is restored.
 - The German menu, home page and welcome dialog now use "Sie" (`lang/de/shell.ts`). The Guide, the tour and several tool pages still use "du".
+- `shared-load.ts` reads the address when the app's code is first evaluated, before the router runs. The tool lists (`morph.tools`, #196) had the same leak before this change; the shared rule in `ExtensionBridge` fixes both.
