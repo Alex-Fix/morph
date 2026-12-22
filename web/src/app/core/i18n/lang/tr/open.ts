@@ -40,6 +40,8 @@ export const open: Dict = {
   'Looks like a number with a unit': 'Birimli bir sayı gibi görünüyor',
   'Suggested first: {tool}': 'Önce önerilen: {tool}',
   'Selection · {n} characters': 'Seçim · {n} karakter',
+  'Page address': 'Sayfa adresi',
+  'Link address': 'Bağlantı adresi',
   'Image · {name} · {type} · {size}': 'Görsel · {name} · {type} · {size}',
   'Getting what you selected…': 'Seçtiğiniz içerik alınıyor…',
   'That selection is no longer available': 'Bu seçim artık kullanılamıyor',

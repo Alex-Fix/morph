@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { I18n } from '../../core/i18n/i18n.service';
@@ -8,6 +8,8 @@ import { buildQr, drawQr, QR_LEVELS, QrLevel, QrMatrix, toSvg } from './qr-forma
 
 /** The longest part of the text that is read out. */
 export const ARRIVED_MAX = 200;
+/** How long after the first render the announcement is filled in. */
+export const ANNOUNCE_DELAY_MS = 250;
 
 @Component({
   selector: 'app-qr-page',
@@ -27,8 +29,9 @@ export class QrPage {
   protected readonly level = signal<QrLevel>('M');
 
   /**
-   * Set only when the text came from another tool or the browser extension (a page or link address): read out politely
-   * once, because the code appears without the person typing anything. Not updated while they edit.
+   * Read out politely once, when text came from another tool or the browser extension (a page or link address) and a code
+   * was made: the code appears without the person typing anything. It is set after the first render (a live region that
+   * enters the page already filled is often not read) and cleared on the first edit.
    */
   protected readonly arrived = signal('');
 
@@ -36,9 +39,35 @@ export class QrPage {
     const h = this.handoff.take('qr');
     if (h) {
       this.text.set(h.text);
-      this.arrived.set(h.text.length > ARRIVED_MAX ? h.text.slice(0, ARRIVED_MAX) + '…' : h.text);
+      // After the first render, and a moment later still: the empty region has to be in the page (and seen by the screen reader) before it is filled.
+      afterNextRender(() => {
+        this.timer = setTimeout(() => {
+          if (this.result().matrix) this.arrived.set(h.text.length > ARRIVED_MAX ? h.text.slice(0, ARRIVED_MAX) + '…' : h.text);
+        }, ANNOUNCE_DELAY_MS);
+      });
+      inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
     }
   }
+
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  protected setText(v: string) {
+    clearTimeout(this.timer);
+    this.text.set(v);
+    this.arrived.set('');
+  }
+
+  /** The text is a web address with a user name or password in it: said once, plainly. Nothing is removed. */
+  protected readonly hasCredentials = computed(() => {
+    const t = this.text().trim();
+    if (!/^https?:\/\//i.test(t)) return false;
+    try {
+      const u = new URL(t);
+      return u.username !== '' || u.password !== '';
+    } catch {
+      return false;
+    }
+  });
 
   private readonly result = computed<{ matrix: QrMatrix | null; error: string | null }>(() => {
     try {

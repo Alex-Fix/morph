@@ -309,6 +309,6 @@
     "message": "On a link"
   },
   "optionsQrHelp": {
-    "message": "The two QR code entries send the address of the page, or of the link you right-click, to Morph exactly as it is, only when you click the entry. It stays on this device and is never uploaded. They are not offered on chrome://, file:// and other pages that are not web addresses."
+    "message": "“QR code of this page” and “QR code of this link” send the address of the page, or of the link you right-click, to Morph exactly as it is (it can contain a query or a password), only when you click the entry. It stays on this device and is never uploaded. Only http and https page and link addresses are ever sent; chrome://, file:// and other addresses are not offered. In a frame of a page, the address of the whole page is sent."
   }
 }

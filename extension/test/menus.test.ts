@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMenu, findEntry, MENU_ENTRIES, PARENT_ID } from "../src/menus.ts";
+import { buildMenu, findEntry, LINK_PARENT_ID, MENU_ENTRIES, PARENT_ID } from "../src/menus.ts";
 import { DEFAULT_SETTINGS } from "../src/settings.ts";
 import { routeOf } from "../src/tools.ts";
 
@@ -11,7 +11,7 @@ describe("menu", () => {
     expect(items[0]).toEqual({
       id: PARENT_ID,
       title: "[menuParent]",
-      contexts: ["image", "selection", "page", "link"],
+      contexts: ["image", "selection", "page"],
     });
     expect(items.slice(1).map((i) => [i.contexts[0], i.title])).toEqual([
       ["image", "[menuRemoveBackground]"],
@@ -28,9 +28,12 @@ describe("menu", () => {
       ["page", "[menuCaptureRegion]"],
       ["page", "[menuCaptureVisible]"],
       ["page", "[menuQrPage]"],
+      ["link", "[menuParent]"],
       ["link", "[menuQrLink]"],
     ]);
-    expect(items.slice(1).every((i) => i.parentId === PARENT_ID)).toBe(true);
+    expect(
+      items.slice(1).every((i) => i.parentId === PARENT_ID || i.id === LINK_PARENT_ID || i.parentId === LINK_PARENT_ID),
+    ).toBe(true);
   });
 
   it("never puts a selection in a title", () => {

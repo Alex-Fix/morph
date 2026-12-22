@@ -40,6 +40,8 @@ export const open: Dict = {
   'Looks like a number with a unit': 'Parece un número con unidad',
   'Suggested first: {tool}': 'Sugerida primero: {tool}',
   'Selection · {n} characters': 'Selección · {n} caracteres',
+  'Page address': 'Dirección de la página',
+  'Link address': 'Dirección del enlace',
   'Image · {name} · {type} · {size}': 'Imagen · {name} · {type} · {size}',
   'Getting what you selected…': 'Recogiendo lo que seleccionaste…',
   'That selection is no longer available': 'Esa selección ya no está disponible',

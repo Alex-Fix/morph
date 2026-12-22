@@ -13,7 +13,8 @@
 <div class="panes">
   <section [attr.aria-label]="i18n.t('Content')">
     <div class="pane-head"><span>{{ i18n.t('Text or link') }}</span></div>
-    <textarea [attr.aria-label]="i18n.t('Text or link')" spellcheck="false" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea>
+    <p class="note" role="status">@if (hasCredentials()) { {{ i18n.t('This address contains a user name or password.') }} }</p>
+    <textarea [attr.aria-label]="i18n.t('Text or link')" spellcheck="false" [ngModel]="text()" (ngModelChange)="setText($event)"></textarea>
   </section>
   <section [attr.aria-label]="i18n.t('QR code')">
     <div class="pane-head"><span>{{ i18n.t('Preview') }}</span>

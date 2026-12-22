@@ -309,6 +309,6 @@
     "message": "Auf einem Link"
   },
   "optionsQrHelp": {
-    "message": "Die beiden QR-Code-Einträge schicken die Adresse der Seite oder des angeklickten Links unverändert an Morph, nur wenn du den Eintrag anklickst. Sie bleibt auf diesem Gerät und wird nie hochgeladen. Auf chrome://-, file://- und anderen Seiten ohne Webadresse werden sie nicht angeboten."
+    "message": "„QR-Code dieser Seite“ und „QR-Code dieses Links“ schicken die Adresse der Seite oder des angeklickten Links unverändert an Morph (sie kann eine Abfrage oder ein Passwort enthalten), nur wenn Sie den Eintrag anklicken. Sie bleibt auf diesem Gerät und wird nie hochgeladen. Es werden nur http- und https-Adressen von Seiten und Links gesendet; chrome://, file:// und andere Adressen werden nicht angeboten. In einem Frame wird die Adresse der ganzen Seite gesendet."
   }
 }

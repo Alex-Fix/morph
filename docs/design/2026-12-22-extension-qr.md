@@ -8,21 +8,23 @@ Right-click an empty part of a page and choose Morph, then **QR code of this pag
 
 ## How it works
 
-1. Two menu entries (`page-qr`, context `page`, address from `info.pageUrl`; `link-qr`, context `link`, address from `info.linkUrl`). The parent "Morph" item now also lives in the `link` context. Both items can be switched off on the settings page ("On the page", "On a link"), like the other entries; they are not "always" entries. A short note under the groups says what is sent.
+1. Two menu entries (`page-qr`, context `page`, address from `info.pageUrl`; `link-qr`, context `link`, address from `info.linkUrl`). The link entry has its own parent "Morph" item (`morph-link`, context `link`, the same web-address pattern), created only while "On a link" is on, so there is no empty "Morph" item on mailto:, tel: or javascript: links or when the entry is off. The main parent keeps its old contexts. Limit: on a link whose text is also selected, Chrome can show both "Morph" items. Both items can be switched off on the settings page ("On the page", "On a link"), like the other entries; they are not "always" entries. A short note under the groups says what is sent.
 2. The click builds a text payload with `tool: 'qr'` and uses the existing one-time handoff: random 128-bit id, 2 minutes, taken once, `<morph>/open#x=<id>&tool=qr`. The address is never in Morph's address. `source.host` (the page's host name) shows "From the page you were on".
-3. Morph already maps `qr` to its QR tool and the QR page already takes text from `Handoff`, so no Morph routing change was needed. New on the QR page: a visually hidden polite live region (`role="status"`, always in the page) that says "QR code made for: <address>" once when text arrives from a handoff (the first 200 characters). It stays silent while the person types. The address is also visible as text in the box, and the code's `alt` is unchanged.
+3. Morph already maps `qr` to its QR tool and the QR page already takes text from `Handoff`, so no Morph routing change was needed. New on the QR page: a visually hidden polite live region (`role="status"`, always in the page, empty at first) that is filled 250 ms after the first render with "QR code made for: <address>" (the first 200 characters), only when a code was actually made (not when the address is too long). It is cleared on the first edit. The banner above the tool says "Page address · <host>" or "Link address" (the answer carries `via`), not "Selection · N characters". If the address has a user name or password (`user:pass@`), a one-line note says so; nothing is removed. The address is also visible as text in the box, and the code's `alt` is unchanged.
 
 ## Which addresses are sent
 
 - **Only `http:` and `https:`.** The menu items carry `documentUrlPatterns` and `targetUrlPatterns` (`http://*/*`, `https://*/*`), so the entries are not even offered on chrome://, file://, about:, data:, javascript:, blob: or extension pages, and not on mailto: or tel: links. The handler checks again (`isQrAddress`) in case a pattern is ever not honoured. Patterns need no permission.
 - **Capped at 8,192 characters, refused never cut.** A QR code holds about 2,900 bytes, so a longer address gets Morph's "too long for a QR code" message anyway; the cap only keeps a huge address (for example a page that keeps a document in its address) out of the handoff. Over the cap the extension answers `unsupported` ("Nothing came over"), because Morph's `too_large` card talks about the 5 MB limit.
-- **Not altered.** The address is exactly what the browser reports, including a query and a fragment. Nothing is stripped (no tracking parameters, no tokens) because a changed address could point somewhere else. The text of the privacy statements says so, since an address can contain a secret (a magic-link token, a session in the query): the person should know that the code contains all of it. The right-click only works on the page the person is looking at, and a link is the one they right-clicked.
+- **Not altered.** The address is what the browser reports, including a query and a fragment, written in the URL parser's own form (normally the same string). Nothing is stripped (no tracking parameters, no tokens) because a changed address could point somewhere else. The privacy statements say so, since an address can contain a secret (a magic-link token, a session in the query, a password): the person should know that the code contains all of it. The right-click only works on the page the person is looking at, and a link is the one they right-clicked.
 - Credentials in an address (`https://user:pass@host/`) are passed like the rest; same reasoning.
 
 ## Privacy
 
-- Sent only on the person's click, to Morph on this device, through the in-memory handoff. Not stored by Morph, not in storage, logs or stats. The stats event is the usual `{ tool: 'qr', converter: 'extension-handoff', txt, size band }`; the QR tool's own save events keep their shape (format and byte size).
-- The extension does not "remember the tool last used for text" after a QR click (so the keyboard shortcut does not start opening selections in the QR tool); it does count in the recent tools like any tool opened.
+- **Frames.** A click inside an iframe sends the address of the top page (`info.pageUrl`), not the frame's (`frameUrl`); a test pins it.
+
+- Sent only on the person's click, to Morph on this device, through the in-memory handoff. Not stored by Morph, not in storage, logs or stats. The stats event is the usual `{ tool: 'qr', converter: 'extension-handoff', txt, size band }`; the QR tool's own save events now send a size band instead of the exact byte length.
+- The extension does not "remember the tool last used for text" after a QR click (so the keyboard shortcut does not start opening selections in the QR tool); it does count in the recent tools like any tool opened, unless the address is refused (then no tool is named and nothing is remembered).
 - **No new permission, no host permission.** The address comes from the menu click event. The extension did not need to read the tab.
 - Privacy texts updated: the store privacy statement and listing, the extension README, the main README, and the website privacy page in all eight languages ("the page address is sent to Morph on your click"). The settings page note and the menu titles are in all nine extension locales.
 - No injected code, so there is no event to check for `isTrusted`.
@@ -35,6 +37,7 @@ Right-click an empty part of a page and choose Morph, then **QR code of this pag
 
 ## Decisions for the owner
 
+- Two "Morph" parents (one for links) instead of one: the only way to keep the item off mailto: links with a pattern. The alternative is one parent with the link context and a dead item on such links.
 - Only web addresses. Offering mailto: or tel: links as codes would be useful but sends an address or a number; a one-line change in `qr.ts` and the patterns.
 - 8,192 character cap (a larger number still ends in "too long" in Morph).
 - The address is not cleaned. A "strip tracking parameters" choice could be added later; it would change the address the code points to.

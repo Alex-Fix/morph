@@ -19,4 +19,5 @@ export const dict: Dict = {
   'This is too long for a QR code at this error correction level. Try a lower level.': 'C’est trop long pour un code QR avec ce niveau de correction d’erreurs. Essayez un niveau plus bas.',
   'Could not make a QR code.': 'Impossible de créer le code QR.',
   'QR code made for: {text}': 'Code QR créé pour : {text}',
+  'This address contains a user name or password.': 'Cette adresse contient un nom d\'utilisateur ou un mot de passe.',
 };

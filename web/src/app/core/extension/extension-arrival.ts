@@ -16,6 +16,8 @@ export interface Held {
   mime: string;
   size: number;
   host?: string;
+  /** Set when the text is the address of the page or of a link (the extension's QR entries): the banner says so instead of "Selection". */
+  via?: 'page' | 'link';
   /** The tool it was handed to; null while the person still has to pick one. */
   opened: Target | null;
   /** Text that was selected in an editable field of the page: the one-time id to write a result back, and the extension that gave it. In memory only. */
@@ -45,7 +47,7 @@ export class ExtensionArrival {
   receive(a: Arrival, extId?: string): Held {
     this._putback.set({ s: 'idle' });
     const h: Held = a.kind === 'text'
-      ? { kind: 'text', text: a.text, name: '', mime: 'text/plain', size: a.text.length, host: a.host, opened: null, ...(a.putback && extId ? { putback: { id: a.putback, extId } } : {}) }
+      ? { kind: 'text', text: a.text, name: '', mime: 'text/plain', size: a.text.length, host: a.host, opened: null, ...(a.via ? { via: a.via } : {}), ...(a.putback && extId ? { putback: { id: a.putback, extId } } : {}) }
       : { kind: 'image', file: new File([a.bytes], a.name, { type: a.mime }), name: a.name, mime: a.mime, size: a.bytes.length, host: a.host, opened: null };
     this._held.set(h);
     return h;

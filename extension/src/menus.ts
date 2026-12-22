@@ -6,6 +6,8 @@ import { QR_TOOL, WEB_PATTERNS } from "./qr.ts";
 import { findTool } from "./tools.ts";
 
 export const PARENT_ID = "morph";
+/** The parent of the link entry only: it carries the web-address pattern, so mailto:, tel: and javascript: links get no empty "Morph" item. */
+export const LINK_PARENT_ID = "morph-link";
 
 export type MenuKind = "image" | "text" | "page" | "link";
 
@@ -126,9 +128,7 @@ export function buildMenu(
   t: (key: string, substitution?: string) => string,
   synced?: SyncedTools,
 ): MenuItem[] {
-  const items: MenuItem[] = [
-    { id: PARENT_ID, title: t("menuParent"), contexts: ["image", "selection", "page", "link"] },
-  ];
+  const items: MenuItem[] = [{ id: PARENT_ID, title: t("menuParent"), contexts: ["image", "selection", "page"] }];
   if (settings.syncTools && synced !== undefined) {
     for (const id of syncedTools(synced)) {
       const name = findTool(id)?.name ?? id;
@@ -143,11 +143,18 @@ export function buildMenu(
   }
   for (const entry of MENU_ENTRIES) {
     if (!isEntryShown(entry, settings)) continue;
+    if (entry.kind === "link" && !items.some((item) => item.id === LINK_PARENT_ID))
+      items.push({
+        id: LINK_PARENT_ID,
+        title: t("menuParent"),
+        contexts: ["link"],
+        targetUrlPatterns: [...WEB_PATTERNS],
+      });
     const item: MenuItem = {
       id: entry.id,
       title: t(entry.title),
       contexts: [CONTEXT[entry.kind]],
-      parentId: PARENT_ID,
+      parentId: entry.kind === "link" ? LINK_PARENT_ID : PARENT_ID,
     };
     if (entry.qr === "page") item.documentUrlPatterns = [...WEB_PATTERNS];
     if (entry.qr === "link") item.targetUrlPatterns = [...WEB_PATTERNS];

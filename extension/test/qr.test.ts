@@ -1,8 +1,8 @@
 import { IDBFactory } from "fake-indexeddb";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { createHandlers, type Deps } from "../src/handlers.ts";
-import { buildMenu, findEntry, MAX_SYNCED_ENTRIES, MENU_ENTRIES, PARENT_ID } from "../src/menus.ts";
+import { createHandlers, type Deps, type MenuClick } from "../src/handlers.ts";
+import { buildMenu, findEntry, LINK_PARENT_ID, MAX_SYNCED_ENTRIES, MENU_ENTRIES, PARENT_ID } from "../src/menus.ts";
 import { isQrAddress, MAX_QR_ADDRESS } from "../src/qr.ts";
 import { DEFAULT_SETTINGS } from "../src/settings.ts";
 import { createPutbackStore } from "../src/putback-store.ts";
@@ -77,9 +77,15 @@ describe("QR menu entries", () => {
     const link = items.find((i) => i.id === "link-qr");
     expect(page).toMatchObject({ contexts: ["page"], title: "[menuQrPage]", parentId: PARENT_ID });
     expect(page?.documentUrlPatterns).toEqual(["http://*/*", "https://*/*"]);
-    expect(link).toMatchObject({ contexts: ["link"], title: "[menuQrLink]", parentId: PARENT_ID });
+    expect(link).toMatchObject({ contexts: ["link"], title: "[menuQrLink]", parentId: LINK_PARENT_ID });
     expect(link?.targetUrlPatterns).toEqual(["http://*/*", "https://*/*"]);
-    expect(items[0]?.contexts).toContain("link");
+    // The main parent is never offered on a link; the link parent only for web addresses (no empty item on mailto: links).
+    expect(items[0]?.contexts).not.toContain("link");
+    expect(items.find((i) => i.id === LINK_PARENT_ID)).toMatchObject({
+      contexts: ["link"],
+      targetUrlPatterns: ["http://*/*", "https://*/*"],
+    });
+    expect(items.find((i) => i.id === LINK_PARENT_ID)?.parentId).toBeUndefined();
     const ids = items.map((i) => i.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
@@ -102,6 +108,8 @@ describe("QR menu entries", () => {
     const ids = buildMenu(off, t).map((i) => i.id);
     expect(ids).not.toContain("page-qr");
     expect(ids).not.toContain("link-qr");
+    // With the link entry off there is no link parent either (no dead "Morph" item on links).
+    expect(ids).not.toContain(LINK_PARENT_ID);
     expect(ids).toContain("page-capture-region");
     expect(MENU_ENTRIES.filter((e) => e.qr !== undefined).every((e) => e.always !== true)).toBe(true);
   });
@@ -122,9 +130,35 @@ describe("QR click", () => {
       kind: "text",
       text: page,
       tool: "qr",
+      via: "page",
       source: { host: "shop.example.com" },
     });
     expect(await handlers.onExternalMessage(take, ORIGIN)).toEqual({ ok: false, v: 1, error: "gone" });
+  });
+
+  it("sends the top page's address, not the frame's, when the click was inside a frame", async () => {
+    const { handlers } = setup();
+    await handlers.onMenuClick(
+      {
+        menuItemId: "page-qr",
+        pageUrl: "https://top.example/page",
+        frameUrl: "https://ads.example/frame?x=1",
+        frameId: 7,
+      } as MenuClick,
+      4,
+    );
+    expect(await handlers.onExternalMessage(take, ORIGIN)).toMatchObject({ text: "https://top.example/page" });
+  });
+
+  it("marks the text as a page or a link address (via) and keeps the browser's form of the address", async () => {
+    const { handlers } = setup();
+    await handlers.onMenuClick(
+      { menuItemId: "link-qr", linkUrl: "https://Example.com", pageUrl: "https://p.example/" },
+      4,
+    );
+    expect(await handlers.onExternalMessage(take, ORIGIN)).toMatchObject({ text: "https://example.com/", via: "link" });
+    await handlers.onMenuClick({ menuItemId: "page-qr", pageUrl: "https://p.example/a" }, 4);
+    expect(await handlers.onExternalMessage(take, ORIGIN)).toMatchObject({ via: "page" });
   });
 
   it("sends the link, not the page", async () => {
@@ -144,8 +178,11 @@ describe("QR click", () => {
     ["link-qr", { linkUrl: "javascript:alert(1)", pageUrl: "https://page.example/" }],
     ["link-qr", { linkUrl: "https://x.example/" + "a".repeat(MAX_QR_ADDRESS), pageUrl: "https://page.example/" }],
   ])("%s with a refused address answers 'unsupported' and carries none of it", async (menuItemId, rest) => {
-    const { handlers } = setup();
+    const { handlers, remembered, opened } = setup();
     await handlers.onMenuClick({ menuItemId, ...rest }, 4);
+    // Nothing is counted as a recently used tool, and Morph's address names no tool.
+    expect(remembered).toEqual([]);
+    expect(opened[0]?.url).toBe(`${ORIGIN}/open#x=${ID}`);
     expect(await handlers.onExternalMessage(take, ORIGIN)).toMatchObject({ ok: false, v: 1, error: "unsupported" });
   });
 });

@@ -26,6 +26,8 @@ export interface TextResponse {
   source?: Source;
   /** Present when the selection came from an editable field: the one-time id for `morph.putback`. */
   putback?: { id: string };
+  /** QR entries only: whether the text is the address of the page or of a link (Morph labels it; an older Morph ignores it). */
+  via?: "page" | "link";
 }
 
 export interface ImageResponse {

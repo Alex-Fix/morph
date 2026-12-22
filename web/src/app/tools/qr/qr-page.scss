@@ -16,3 +16,5 @@ textarea { flex: 1; min-height: 260px; margin: 0; box-sizing: border-box; paddin
 .err { margin: 0; color: var(--bad); font-size: 14px; text-align: center; }
 .status { padding: 12px 16px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); font-size: 13px; color: var(--text-2); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+.note { margin: 0; font-size: 13px; color: var(--text-2); }
+.note:empty { display: none; }

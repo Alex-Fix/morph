@@ -309,6 +309,6 @@
     "message": "Bir bağlantıda"
   },
   "optionsQrHelp": {
-    "message": "İki QR kodu girişi, sayfanın ya da sağ tıkladığınız bağlantının adresini olduğu gibi, yalnızca girişe tıkladığınızda Morph'a gönderir. Adres bu cihazda kalır ve asla yüklenmez. chrome://, file:// ve web adresi olmayan diğer sayfalarda sunulmaz."
+    "message": "“Bu sayfanın QR kodu” ve “Bu bağlantının QR kodu” girişleri, sayfanın ya da sağ tıkladığınız bağlantının adresini olduğu gibi (sorgu ya da parola içerebilir), yalnızca girişe tıkladığınızda Morph'a gönderir. Adres bu cihazda kalır ve asla yüklenmez. Yalnızca sayfa ve bağlantıların http ve https adresleri gönderilir; chrome://, file:// ve diğerleri sunulmaz. Bir sayfanın çerçevesinde tüm sayfanın adresi gönderilir."
   }
 }

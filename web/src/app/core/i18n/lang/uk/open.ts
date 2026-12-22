@@ -40,6 +40,8 @@ export const open: Dict = {
   'Looks like a number with a unit': 'Схоже на число з одиницею виміру',
   'Suggested first: {tool}': 'Пропонується першим: {tool}',
   'Selection · {n} characters': 'Виділення · {n} символів',
+  'Page address': 'Адреса сторінки',
+  'Link address': 'Адреса посилання',
   'Image · {name} · {type} · {size}': 'Зображення · {name} · {type} · {size}',
   'Getting what you selected…': 'Отримуємо виділене…',
   'That selection is no longer available': 'Це виділення вже недоступне',

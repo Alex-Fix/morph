@@ -12,7 +12,7 @@ const MIME_EXT: Record<ImageMime, string> = { 'image/png': 'png', 'image/jpeg': 
 
 /** What came over, validated. Images are raw bytes; the page turns them into a File. */
 export type Arrival =
-  | { kind: 'text'; text: string; tool?: string; host?: string; putback?: string }
+  | { kind: 'text'; text: string; tool?: string; host?: string; putback?: string; via?: 'page' | 'link' }
   | { kind: 'image'; mime: ImageMime; bytes: Uint8Array<ArrayBuffer>; name: string; tool?: string; host?: string };
 
 export type Parsed = { ok: true; arrival: Arrival } | { ok: false; error: ExtensionError };
@@ -106,7 +106,7 @@ export function validateResponse(raw: unknown): Parsed {
     const text = r['text'];
     if (typeof text !== 'string' || text.length === 0) return { ok: false, error: 'unsupported' };
     if (text.length > MAX_TEXT_BYTES || (text.length * 3 > MAX_TEXT_BYTES && new TextEncoder().encode(text).length > MAX_TEXT_BYTES)) return { ok: false, error: 'too_large' };
-    return { ok: true, arrival: { kind: 'text', text, tool, host, putback: cleanPutbackId(r['putback']) } };
+    return { ok: true, arrival: { kind: 'text', text, tool, host, putback: cleanPutbackId(r['putback']), via: r['via'] === 'page' || r['via'] === 'link' ? r['via'] : undefined } };
   }
   if (r['kind'] === 'image') {
     const mime = r['mime'];

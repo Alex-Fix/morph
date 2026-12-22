@@ -12,7 +12,7 @@ import {
 import { OPEN_HOME_COMMAND, OPEN_SELECTION_COMMAND } from "./commands.ts";
 import { readImage, type ImageReaders } from "./image-read.ts";
 import { findEntry } from "./menus.ts";
-import { buildQrPayload } from "./qr.ts";
+import { buildQrPayload, isQrAddress } from "./qr.ts";
 import { parseInput } from "./omnibox.ts";
 import { isAllowedOrigin } from "./origins.ts";
 import { openUrl, type Opened } from "./open.ts";
@@ -402,12 +402,14 @@ export function createHandlers(deps: Deps) {
     }
     const settings = settingsCache ?? (await loadSettingsOnce());
     if (entry.qr !== undefined) {
-      // The address, unchanged, through the one-time handoff like any other text. Not remembered as "the tool last used
+      // The address (nothing stripped) through the one-time handoff like any other text. Not remembered as "the tool last used
       // for text" (the keyboard shortcut would then open a selection in the QR tool).
       const address = entry.qr === "link" ? info.linkUrl : (info.pageUrl ?? tab?.url);
+      // A refused address names no tool: nothing is remembered as "recently used" and Morph shows its plain error.
+      const tool = isQrAddress(address) ? entry.tool : undefined;
       await handoff(
-        () => Promise.resolve(buildQrPayload(address, { tool: entry.tool, pageUrl: info.pageUrl ?? tab?.url })),
-        entry.tool,
+        () => Promise.resolve(buildQrPayload(address, entry.qr ?? "page", { tool, pageUrl: info.pageUrl ?? tab?.url })),
+        tool,
         settings.openIn,
         tabId,
       );

@@ -1,6 +1,6 @@
 // "QR code of this page" and "QR code of this link": the address goes to Morph's QR tool as ordinary text through the
-// one-time handoff. Pure code. The address is passed on exactly as the browser gave it (nothing is stripped or changed);
-// it is only checked, and refused when it is not a web address or is far too long.
+// one-time handoff. Pure code. Nothing is stripped from the address (it is only put in the URL parser's own form, which
+// the browser's addresses already are); it is checked, and refused when it is not a web address or is far too long.
 import { buildTextPayload, errorPayload, type Context, type Stored } from "./payload.ts";
 
 /** The tool name sent to Morph (protocol.md; Morph's tool-map accepts it for text). */
@@ -25,7 +25,10 @@ export function isQrAddress(address: unknown): address is string {
   }
 }
 
-/** The payload for the QR tool, or the "unsupported" failure (Morph: "Nothing came over") for an address that is not sent. */
-export function buildQrPayload(address: string | undefined, ctx: Context): Stored {
-  return isQrAddress(address) ? buildTextPayload(address, ctx) : errorPayload("unsupported", ctx);
+/** The payload for the QR tool, or the "unsupported" failure (Morph: "Nothing came over") for an address that is not sent (it names no tool, so nothing is remembered). */
+export function buildQrPayload(address: string | undefined, via: "page" | "link", ctx: Context): Stored {
+  if (!isQrAddress(address)) return errorPayload("unsupported", { ...ctx, tool: undefined });
+  // The parser's own form (what the browser already reports for a page or link, so normally the same string).
+  const stored = buildTextPayload(new URL(address).href, ctx);
+  return stored.kind === "text" ? { ...stored, via } : stored;
 }

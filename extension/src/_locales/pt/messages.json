@@ -309,6 +309,6 @@
     "message": "Em um link"
   },
   "optionsQrHelp": {
-    "message": "As duas entradas de código QR enviam ao Morph o endereço da página, ou do link em que você clica com o botão direito, exatamente como está, só quando você clica na entrada. Ele fica neste dispositivo e nunca é enviado. Elas não aparecem em chrome://, file:// nem em outras páginas que não são endereços da web."
+    "message": "“Código QR desta página” e “Código QR deste link” enviam ao Morph o endereço da página, ou do link em que você clica com o botão direito, exatamente como está (pode conter uma consulta ou uma senha), só quando você clica na entrada. Ele fica neste dispositivo e nunca é enviado. Só são enviados endereços http e https de páginas e links; chrome://, file:// e outros não são oferecidos. Em um quadro de uma página, é enviado o endereço da página inteira."
   }
 }
