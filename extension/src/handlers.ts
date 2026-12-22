@@ -12,6 +12,7 @@ import {
 import { OPEN_HOME_COMMAND, OPEN_SELECTION_COMMAND } from "./commands.ts";
 import { readImage, type ImageReaders } from "./image-read.ts";
 import { findEntry } from "./menus.ts";
+import { buildQrPayload, isQrAddress } from "./qr.ts";
 import { parseInput } from "./omnibox.ts";
 import { isAllowedOrigin } from "./origins.ts";
 import { openUrl, type Opened } from "./open.ts";
@@ -111,6 +112,8 @@ export interface MenuClick {
   srcUrl?: string | undefined;
   selectionText?: string | undefined;
   pageUrl?: string | undefined;
+  /** The address of the link that was right-clicked. */
+  linkUrl?: string | undefined;
   frameId?: number | undefined;
   /** True when the click was on an editable element (a text field, a textarea, contentEditable). */
   editable?: boolean | undefined;
@@ -398,6 +401,20 @@ export function createHandlers(deps: Deps) {
       return;
     }
     const settings = settingsCache ?? (await loadSettingsOnce());
+    if (entry.qr !== undefined) {
+      // The address (nothing stripped) through the one-time handoff like any other text. Not remembered as "the tool last used
+      // for text" (the keyboard shortcut would then open a selection in the QR tool).
+      const address = entry.qr === "link" ? info.linkUrl : (info.pageUrl ?? tab?.url);
+      // A refused address names no tool: nothing is remembered as "recently used" and Morph shows its plain error.
+      const tool = isQrAddress(address) ? entry.tool : undefined;
+      await handoff(
+        () => Promise.resolve(buildQrPayload(address, entry.qr ?? "page", { tool, pageUrl: info.pageUrl ?? tab?.url })),
+        tool,
+        settings.openIn,
+        tabId,
+      );
+      return;
+    }
     // A synced tool on a plain page: open the tool itself, with no content.
     if (entry.kind === "page") {
       await openTool(entry.tool, "", tabId);

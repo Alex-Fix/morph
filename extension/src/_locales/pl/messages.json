@@ -298,5 +298,17 @@
   },
   "optionsSyncCleared": {
     "message": "Zapomniano. Menu nie pokazuje już Twoich narzędzi na początku."
+  },
+  "menuQrPage": {
+    "message": "Kod QR tej strony"
+  },
+  "menuQrLink": {
+    "message": "Kod QR tego linku"
+  },
+  "optionsOnLink": {
+    "message": "Na linku"
+  },
+  "optionsQrHelp": {
+    "message": "„Kod QR tej strony” i „Kod QR tego linku” wysyłają do Morph adres strony lub klikniętego prawym przyciskiem linku bez zmian (może zawierać zapytanie lub hasło), tylko po kliknięciu wpisu. Adres zostaje na tym urządzeniu i nigdy nie jest przesyłany. Wysyłane są tylko adresy http i https stron i linków; chrome://, file:// i inne nie są oferowane. W ramce strony wysyłany jest adres całej strony."
   }
 }

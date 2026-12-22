@@ -38,6 +38,18 @@ describe('ExtensionBanner', () => {
     expect(el.querySelector('.acts')).toBeNull(); // on the Open page the list is right there
   });
 
+  it('calls an address an address: no character count, and no page host for a link', async () => {
+    const { arrival, fixture, el } = await show();
+    arrival.receive({ kind: 'text', text: 'https://a.example/x', host: 'page.example', via: 'page' });
+    fixture.detectChanges();
+    expect(el.querySelector('.tx small')?.textContent).toBe('Page address · page.example');
+    expect(el.textContent).not.toContain('characters');
+    arrival.receive({ kind: 'text', text: 'https://a.example/x', host: 'page.example', via: 'link' });
+    fixture.detectChanges();
+    expect(el.querySelector('.tx small')?.textContent).toBe('Link address');
+    expect(el.textContent).not.toContain('page.example');
+  });
+
   it('dismiss forgets the content and moves focus to the main content', async () => {
     const { arrival, fixture, el } = await show();
     const main = document.createElement('main');

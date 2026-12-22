@@ -103,7 +103,11 @@ describe("synced menu", () => {
       ["tool:qr:text", "selection", "[menuOpenTool:QR code]"],
     ]);
     expect(items[6]?.id).toBe("image-bgremove");
-    expect(items.every((i) => i.id === PARENT_ID || i.parentId === PARENT_ID)).toBe(true);
+    expect(
+      items.every(
+        (i) => i.id === PARENT_ID || i.id === "morph-link" || i.parentId === PARENT_ID || i.parentId === "morph-link",
+      ),
+    ).toBe(true);
   });
 
   it("never repeats an id", () => {

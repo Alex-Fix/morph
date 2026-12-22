@@ -85,6 +85,9 @@ export class ExtensionBanner {
   protected readonly meta = computed(() => {
     const h = this.held();
     if (!h) return '';
+    // An address: no character count, and for a link not the page's host (the link may go elsewhere).
+    if (h.via === 'link') return this.i18n.t('Link address');
+    if (h.via === 'page') return h.host ? `${this.i18n.t('Page address')} · ${h.host}` : this.i18n.t('Page address');
     const what = h.kind === 'text'
       ? this.i18n.t('Selection · {n} characters', { n: h.size })
       : this.i18n.t('Image · {name} · {type} · {size}', { name: h.name, type: h.mime.slice(6).toUpperCase(), size: formatBytes(h.size) });

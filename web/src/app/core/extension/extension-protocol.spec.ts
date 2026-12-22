@@ -35,6 +35,14 @@ describe('decodeBase64', () => {
 });
 
 describe('validateResponse', () => {
+  it('takes via only as page or link', () => {
+    const arr = (via: unknown) => { const r = validateResponse(ok({ kind: 'text', text: 'https://a.example/', via })); return r.ok ? (r.arrival as { via?: string }).via : 'bad'; };
+    expect(arr('page')).toBe('page');
+    expect(arr('link')).toBe('link');
+    expect(arr('other')).toBeUndefined();
+    expect(arr({})).toBeUndefined();
+  });
+
   it('accepts text and keeps the host and tool', () => {
     const r = validateResponse(ok({ kind: 'text', text: '{"a":1}', tool: 'json', source: { host: 'example.com' } }));
     expect(r).toEqual({ ok: true, arrival: { kind: 'text', text: '{"a":1}', tool: 'json', host: 'example.com' } });

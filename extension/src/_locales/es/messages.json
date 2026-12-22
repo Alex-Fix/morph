@@ -298,5 +298,17 @@
   },
   "optionsSyncCleared": {
     "message": "Olvidado. El menú ya no muestra tus herramientas primero."
+  },
+  "menuQrPage": {
+    "message": "Código QR de esta página"
+  },
+  "menuQrLink": {
+    "message": "Código QR de este enlace"
+  },
+  "optionsOnLink": {
+    "message": "En un enlace"
+  },
+  "optionsQrHelp": {
+    "message": "«Código QR de esta página» y «Código QR de este enlace» envían a Morph la dirección de la página, o del enlace sobre el que haces clic derecho, tal cual (puede contener una consulta o una contraseña), solo cuando pulsas la entrada. Se queda en este dispositivo y nunca se sube. Solo se envían direcciones http y https de páginas y enlaces; chrome://, file:// y otras no se ofrecen. En un marco de una página se envía la dirección de la página completa."
   }
 }
