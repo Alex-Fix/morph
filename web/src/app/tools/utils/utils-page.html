@@ -16,14 +16,18 @@
         <button type="button" [attr.aria-pressed]="category() === c.id" (click)="setCategory(c.id)">{{ i18n.t(c.label) }}</button>
       }
     </div>
-    <section class="controls" [attr.aria-label]="i18n.t('Convert')">
-      <label class="field">{{ i18n.t('Amount') }}
-        <input type="number" inputmode="decimal" step="any" [ngModel]="amount()" (ngModelChange)="amount.set($event === '' ? null : $event)" /></label>
-      <label class="field">{{ i18n.t('From') }}
-        <select [ngModel]="from()" (ngModelChange)="from.set($event)">@for (u of units(); track u.id) { <option [value]="u.id">{{ i18n.t(u.label) }}</option> }</select></label>
-      <button type="button" class="btn" (click)="swapUnits()" [attr.aria-label]="i18n.t('Swap units')">⇄</button>
-      <label class="field">{{ i18n.t('To') }}
-        <select [ngModel]="to()" (ngModelChange)="to.set($event)">@for (u of units(); track u.id) { <option [value]="u.id">{{ i18n.t(u.label) }}</option> }</select></label>
+    <section class="swap-pane" [attr.aria-label]="i18n.t('Convert')">
+      <div class="swap-row">
+        <label class="field">{{ i18n.t('Amount') }}
+          <input type="number" inputmode="decimal" step="any" [ngModel]="amount()" (ngModelChange)="amount.set($event === '' ? null : $event)" /></label>
+        <div class="swap-pair">
+          <label class="field">{{ i18n.t('From') }}
+            <select [ngModel]="from()" (ngModelChange)="from.set($event)">@for (u of units(); track u.id) { <option [value]="u.id">{{ i18n.t(u.label) }}</option> }</select></label>
+          <button type="button" class="btn swap" (click)="swapUnits()" [attr.aria-label]="i18n.t('Swap units')" [attr.title]="i18n.t('Swap units')"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <label class="field">{{ i18n.t('To') }}
+            <select [ngModel]="to()" (ngModelChange)="to.set($event)">@for (u of units(); track u.id) { <option [value]="u.id">{{ i18n.t(u.label) }}</option> }</select></label>
+        </div>
+      </div>
     </section>
     <section [attr.aria-label]="i18n.t('Result')" aria-live="polite">
       @if (unitResult().error; as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
