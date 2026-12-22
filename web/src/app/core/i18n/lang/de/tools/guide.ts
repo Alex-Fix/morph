@@ -47,7 +47,7 @@ export const dict: Dict = {
   'Check what is shared': 'Prüfen, was geteilt wird',
   'Files and text never leave your browser. Morph can send anonymous usage numbers (no file names or content). You decide:': 'Dateien und Text verlassen nie deinen Browser. Morph kann anonyme Nutzungszahlen senden (keine Dateinamen oder Inhalte). Du entscheidest:',
   'Tell us what is missing': 'Sagen Sie uns, was fehlt',
-  'Found a bug or want a tool added? Send it from the feedback page.': 'Einen Fehler gefunden oder ein Werkzeug gewünscht? Schick es über die Feedback-Seite.',
+  'Found a bug or want a tool added? Send it from the feedback page.': 'Einen Fehler gefunden oder ein Werkzeug gewünscht? Schicken Sie es über die Feedback-Seite.',
   'Open feedback': 'Feedback öffnen',
   'Recipes': 'Rezepte',
   'Three steps each for common jobs. Everything happens on this device.': 'Je drei Schritte für häufige Aufgaben. Alles passiert auf diesem Gerät.',

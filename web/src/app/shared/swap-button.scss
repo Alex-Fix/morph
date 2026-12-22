@@ -25,13 +25,16 @@
  */
 .swap-pane { container-type: inline-size; }
 .swap-row { display: flex; gap: 12px; align-items: flex-end; }
-.swap-row > .field { flex: 0 100 auto; min-width: 96px; }
+.swap-row > .field { flex: 0 10000 auto; min-width: 96px; }
 .swap-row > .field input { width: 100%; }
 .swap-pair { display: flex; gap: 12px; align-items: flex-end; flex: 0 1 auto; min-width: 0; }
 .swap-pair > .field { flex: 0 1 auto; min-width: 0; }
 .swap-pair select { min-width: 0; }
-@container (max-width: 680px) {
+/* The longest unit names (Polish, 16 px touch text) need 794 px on one line; the rest is room for wider system fonts. */
+@container (max-width: 840px) {
   .swap-row { flex-direction: column; align-items: stretch; }
+  /* Ends where the dropdowns end: leaves out the swap button's column and gap. */
+  .swap-row > .field { margin-right: 56px; }
   .swap-pair { display: grid; grid-template-columns: minmax(0, 1fr) 44px; column-gap: 12px; row-gap: 12px; }
   .swap-pair > .field { grid-column: 1; }
   /* Centred on the gap between the two dropdowns: the span's centre plus half of the "to" label and its 4 px gap (labels are 13 px, line-height normal, like the button). */

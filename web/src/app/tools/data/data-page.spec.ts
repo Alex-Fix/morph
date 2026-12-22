@@ -38,4 +38,29 @@ describe('DataPage swap formats button', () => {
     fixture.detectChanges();
     expect([from.value, to.value]).toEqual(['yaml', 'json']);
   });
+
+  it('moves the result into the input, and resets a tab indent to 2 spaces when the target becomes YAML', async () => {
+    const { fixture, el } = await render();
+    const update = async () => { fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges(); };
+    const swap = async () => { el.querySelector<HTMLButtonElement>('button.swap')!.click(); await update(); };
+    const input = () => el.querySelector('textarea')!.value;
+    const result = () => el.querySelector('pre')!.textContent;
+    const indent = () => el.querySelector<HTMLSelectElement>('.opts select')!;
+
+    const yaml = result();
+    expect(yaml).toContain('name: Morph');
+    await swap();
+    expect(input()).toBe(yaml);
+
+    indent().value = '0';
+    indent().dispatchEvent(new Event('change'));
+    await update();
+    const json = result();
+    expect(json).toContain('\n\t"name": "Morph"');
+
+    await swap();
+    expect(input()).toBe(json);
+    expect(indent().value).toBe('2');
+    expect(result()).toBe(yaml);
+  });
 });
