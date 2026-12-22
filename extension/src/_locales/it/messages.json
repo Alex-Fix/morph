@@ -288,7 +288,7 @@
     "message": "I tuoi strumenti"
   },
   "optionsSyncHelp": {
-    "message": "Morph dice all’estensione quali strumenti hai fissato e usato di recente, e il menu ne mostra fino a cinque in cima. Vengono inviati solo i nomi degli strumenti, mai ciò su cui lavori. Morph li invia di nuovo a ogni caricamento, quindi per fermarlo deseleziona la casella qui sotto."
+    "message": "Morph dice all’estensione quali strumenti hai fissato e usato di recente, e il menu ne mostra fino a cinque in cima. Vengono inviati solo i nomi degli strumenti, mai ciò su cui lavori. Morph li invia di nuovo a ogni caricamento. Se deselezioni la casella qui sotto, Morph continua a inviarli, ma l’estensione li ignora e dimentica l’elenco."
   },
   "optionsSyncShow": {
     "message": "Mostra prima i miei strumenti fissati e recenti"

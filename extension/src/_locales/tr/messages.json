@@ -288,7 +288,7 @@
     "message": "Araçlarınız"
   },
   "optionsSyncHelp": {
-    "message": "Morph, uzantıya hangi araçları sabitlediğinizi ve son zamanlarda kullandığınızı bildirir; menü bunlardan en fazla beşini en üstte gösterir. Yalnızca araç adları gönderilir, üzerinde çalıştığınız içerik asla. Morph bunları her yüklendiğinde yeniden gönderir; durdurmak için aşağıdaki kutunun işaretini kaldırın."
+    "message": "Morph, uzantıya hangi araçları sabitlediğinizi ve son zamanlarda kullandığınızı bildirir; menü bunlardan en fazla beşini en üstte gösterir. Yalnızca araç adları gönderilir, üzerinde çalıştığınız içerik asla. Morph bunları her yüklendiğinde yeniden gönderir. Aşağıdaki kutunun işaretini kaldırırsanız Morph yine gönderir, ancak uzantı bunları yok sayar ve listeyi unutur."
   },
   "optionsSyncShow": {
     "message": "Sabitlediğim ve son kullandığım araçları önce göster"

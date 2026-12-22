@@ -288,7 +288,7 @@
     "message": "Vos outils"
   },
   "optionsSyncHelp": {
-    "message": "Morph indique à l’extension quels outils vous avez épinglés et utilisés récemment, et le menu en affiche jusqu’à cinq en premier. Seuls les noms d’outils sont envoyés, jamais ce sur quoi vous travaillez. Morph les renvoie à chaque chargement ; pour arrêter, décochez la case ci-dessous."
+    "message": "Morph indique à l’extension quels outils vous avez épinglés et utilisés récemment, et le menu en affiche jusqu’à cinq en premier. Seuls les noms d’outils sont envoyés, jamais ce sur quoi vous travaillez. Morph les renvoie à chaque chargement. Si vous décochez la case ci-dessous, Morph les envoie toujours, mais l’extension les ignore et oublie la liste."
   },
   "optionsSyncShow": {
     "message": "Afficher d’abord mes outils épinglés et récents"

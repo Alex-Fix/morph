@@ -288,7 +288,7 @@
     "message": "Your tools"
   },
   "optionsSyncHelp": {
-    "message": "Morph tells the extension which tools you pinned and used lately, and the menu shows up to five of them first. Only tool names are sent, never what you work on. Morph sends them again each time it loads, so to stop this, untick the box below."
+    "message": "Morph tells the extension which tools you pinned and used lately, and the menu shows up to five of them first. Only tool names are sent, never what you work on. Morph sends them again each time it loads. If you untick the box below, Morph still sends them, but the extension ignores them and forgets the list."
   },
   "optionsSyncShow": {
     "message": "Show my pinned and recent tools first"
