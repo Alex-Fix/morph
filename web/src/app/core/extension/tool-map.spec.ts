@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TOOLS } from '../tools/tool-registry';
-import { TEXT_TARGETS, pickerRows, resolveTool, rowName } from './tool-map';
+import { SUGGESTED, TEXT_TARGETS, pickerRows, resolveTool, rowName } from './tool-map';
 
 const text = { kind: 'text' as const };
 const png = { kind: 'image' as const, mime: 'image/png', name: 'a.png' };
@@ -33,6 +33,14 @@ describe('resolveTool', () => {
   });
 });
 
+describe('SUGGESTED', () => {
+  it('names a tool that takes the text for every kind, and has no UUID entry', () => {
+    expect(Object.keys(SUGGESTED)).not.toContain('uuid');
+    expect(Object.keys(SUGGESTED)).toHaveLength(11);
+    for (const t of Object.values(SUGGESTED)) expect(TOOLS.some((x) => x.id === t.tool && x.ready)).toBe(true);
+  });
+});
+
 describe('pickerRows', () => {
   const ids = (rows: { tool: string; mode?: string }[]) => rows.map((r) => r.tool + (r.mode ? ':' + r.mode : ''));
   it('puts the JSON formatter first for JSON, and the JWT reader first for a JWT, each only once', () => {
@@ -50,7 +58,6 @@ describe('pickerRows', () => {
       ['Hello%20World%21', 'encode:url-decode'],
       ['1700000000', 'time:time'],
       ['#0066cc', 'color'],
-      ['123e4567-e89b-12d3-a456-426614174000', 'ids'],
       ['*/5 * * * *', 'time:cron'],
       ['/^\\d+$/g', 'text:regex'],
       ['a,b,c\n1,2,3', 'data'],

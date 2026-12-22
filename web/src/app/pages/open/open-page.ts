@@ -36,6 +36,7 @@ export class OpenPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly doc = inject(DOCUMENT);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly bridge = inject(ExtensionBridge);
   private readonly arrival = inject(ExtensionArrival);
   protected readonly bytes = formatBytes;
@@ -70,8 +71,22 @@ export class OpenPage {
   /** The row Morph suggests for what arrived, if the text looks like something. */
   protected readonly suggestion = computed(() => this.rows().find((r) => r.hint) ?? null);
 
+  private focusedFor: string | null = null;
+
   constructor() {
     effect(() => { this.choose()?.nativeElement.focus(); });
+    effect(() => {
+      // Once the suggestion appears, move focus to its row (the first one), unless the person has already moved focus somewhere.
+      const key = this.suggestion() ? `${this.suggestion()!.tool}:${this.suggestion()!.mode ?? ''}:${this.suggestion()!.hint}` : null;
+      if (key === this.focusedFor) return;
+      this.focusedFor = key;
+      if (!key) return;
+      setTimeout(() => {
+        const active = this.doc.activeElement;
+        if (active && active !== this.doc.body && active.id !== 'main') return;
+        this.host.nativeElement.querySelector<HTMLElement>('ul.tools button.tool')?.focus();
+      });
+    });
     // Leaving the page forgets the files. A tool that was picked already has its own copy.
     inject(DestroyRef).onDestroy(() => {
       this.files.hold([]);

@@ -89,6 +89,25 @@ describe('OpenPage with the browser extension', () => {
     expect(rec).toHaveBeenCalledWith(expect.objectContaining({ tool: 'time', converter: 'extension-suggest-cron' }));
   });
 
+  it('moves focus to the suggested row once, unless the person already moved it', async () => {
+    const a = await render(HASH, { ok: true, v: 1, kind: 'text', text: '*/5 * * * *' });
+    document.body.append(a.el);
+    a.fixture.detectChanges();
+    await new Promise((r) => setTimeout(r));
+    expect(document.activeElement).toBe(a.el.querySelector('button.tool'));
+    expect(a.el.querySelector('button.tool')?.closest('li')?.classList.contains('wide')).toBe(true);
+    a.el.remove();
+    TestBed.resetTestingModule();
+    const b = await render(HASH, { ok: true, v: 1, kind: 'text', text: '*/5 * * * *' });
+    const other = document.createElement('button');
+    document.body.append(b.el, other);
+    other.focus();
+    b.fixture.detectChanges();
+    await new Promise((r) => setTimeout(r));
+    expect(document.activeElement).toBe(other);
+    other.remove(); b.el.remove();
+  });
+
   it('keeps an empty announcement and no label for text that looks like nothing', async () => {
     const { el } = await render(HASH, { ok: true, v: 1, kind: 'text', text: 'just some words' });
     expect(el.querySelector('[role=status].sr-only')?.textContent?.trim()).toBe('');

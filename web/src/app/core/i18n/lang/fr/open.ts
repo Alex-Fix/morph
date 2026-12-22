@@ -33,7 +33,6 @@ export const open: Dict = {
   'Looks like URL-encoded text': 'Ressemble à du texte encodé pour une URL',
   'Looks like a Unix timestamp': 'Ressemble à un horodatage Unix',
   'Looks like a color code': 'Ressemble à un code couleur',
-  'Looks like a UUID': 'Ressemble à un UUID',
   'Looks like a cron expression': 'Ressemble à une expression cron',
   'Looks like a regular expression': 'Ressemble à une expression régulière',
   'Looks like CSV': 'Ressemble à du CSV',

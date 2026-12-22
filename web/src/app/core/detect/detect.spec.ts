@@ -37,14 +37,13 @@ describe('detect', () => {
     no('#12', '#1234', '#ggg', 'rgb(300, 0, 0)', 'rgb(1,2)', 'red', '0066cc', 'hsl(210, 100, 40)', '#0066ccdd');
   });
 
-  it('UUID', () => {
-    yes('uuid', '123e4567-e89b-12d3-a456-426614174000', '123E4567-E89B-12D3-A456-426614174000');
-    no('123e4567-e89b-12d3-a456-42661417400', '123e4567e89b12d3a456426614174000', '123e4567-e89b-12d3-a456-42661417400g', 'not-a-uuid');
+  it('does not call a UUID anything (no tool reads one)', () => {
+    no('123e4567-e89b-12d3-a456-426614174000');
   });
 
   it('cron expression', () => {
-    yes('cron', '*/5 * * * *', '0 9 * * 1-5', '30 2 1 jan *', '0 0 12 * * ?', '@daily', '15 10 * * mon-fri');
-    no('1 2 3 4 5', 'the quick brown fox jumps', '60 * * * *', '* * * *', '99 99 * * *', '0 25 * * *', 'a b c d e');
+    yes('cron', '*/5 * * * *', '0 9 * * 1-5', '30 2 1 jan *', '@daily', '15 10 * * mon-fri');
+    no('0 0 12 * * ?', '0 0 12 * * * 2026', '1 2 3 4 5', 'the quick brown fox jumps', '60 * * * *', '* * * *', '99 99 * * *', '0 25 * * *', 'a b c d e');
   });
 
   it('regex', () => {
@@ -63,8 +62,8 @@ describe('detect', () => {
   });
 
   it('a number with units', () => {
-    yes('units', '5 km', '12.5kg', '3,5 l', '72 °F', '60 mph', '100 MB', '2 hr');
-    no('42', '5 apples', '5 kmx', 'km 5', '5 km and 6 mi', '10 PM', '1.2.3 km');
+    yes('units', '-40 C', '-40 °C', '5 km', '12.5kg', '3,5 l', '72 °F', '60 mph', '100 MB', '2 hr');
+    no('2024-01-15', '12 m/s', '1.5 m/s', '42', '5 apples', '5 kmx', 'km 5', '5 km and 6 mi', '10 PM', '1.2.3 km');
   });
 
   it('gives the first match for ambiguous text and null for empty text', () => {

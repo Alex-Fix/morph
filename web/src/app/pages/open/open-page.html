@@ -83,11 +83,10 @@
     <h2 id="tools-h">{{ i18n.t('Open it in') }}</h2>
     <ul class="tools">
       @for (r of rows(); track r.tool + (r.mode ?? '')) {
-        <li>
+        <li [class.wide]="r.hint">
           <button type="button" class="tool" (click)="open(r)">
             <span class="glyph" [style.background]="r.info.color" aria-hidden="true">{{ r.info.glyph }}</span>
-            <span class="name">{{ i18n.t(rowName(r)) }}</span>
-            @if (r.hint) { <span class="tag"><app-suggest-tag [kind]="r.hint" /></span> }
+            <span class="txt"><span class="name">{{ i18n.t(rowName(r)) }}</span>@if (r.hint) { <span class="tag"><app-suggest-tag [kind]="r.hint" /></span> }</span>
           </button>
         </li>
       }

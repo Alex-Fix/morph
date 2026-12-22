@@ -41,7 +41,7 @@ the `chrome.runtime` object is absent).
 ## Privacy rules
 
 No content in URLs, logs, stats or storage on the Morph side after the handoff; the fragment id is removed at once; stats record
-`tool`, `extension-handoff` (or `extension-suggest-<kind>` when the person took the tool Morph suggested for the text; `<kind>` is one of `json`, `jwt`, `base64`, `urlencoded`, `timestamp`, `color`, `uuid`, `cron`, `regex`, `csv`, `xml`, `units`), kind and size band only (content-free). The guess is made in Morph on the device; see `docs/design/2026-12-22-extension-suggest.md`.
+`tool`, `extension-handoff` (or `extension-suggest-<kind>` when the person took the tool Morph suggested for the text; `<kind>` is one of `json`, `jwt`, `base64`, `urlencoded`, `timestamp`, `color`, `cron`, `regex`, `csv`, `xml`, `units`), kind and size band only (content-free). The guess is made in Morph on the device; see `docs/design/2026-12-22-extension-suggest.md`.
 
 ## Tool ids (`tool`)
 

@@ -105,6 +105,16 @@ describe('parseQuantity', () => {
     expect(parseQuantity('2 hr')).toMatchObject({ category: 'time', from: 'h' });
     expect(parseQuantity('5 ms')).toMatchObject({ category: 'time', from: 'ms' });
   });
+  it('reads a comma as thousands only when exactly three digits follow', () => {
+    expect(parseQuantity('1,000 kg')?.amount).toBe(1000);
+    expect(parseQuantity('2,500 ft')?.amount).toBe(2500);
+    expect(parseQuantity('1,234 mi')?.amount).toBe(1234);
+    expect(parseQuantity('-1,500 m')?.amount).toBe(-1500);
+    expect(parseQuantity('1,5 kg')?.amount).toBe(1.5);
+    expect(parseQuantity('0,25 l')?.amount).toBe(0.25);
+    expect(parseQuantity('1,25 kg')?.amount).toBe(1.25);
+    expect(parseQuantity('-40 C')).toMatchObject({ amount: -40, from: 'C', to: 'F' });
+  });
   it('returns null for anything else', () => {
     for (const t of ['42', '5 apples', 'km 5', '']) expect(parseQuantity(t), t).toBeNull();
   });

@@ -4,7 +4,7 @@
  * quantifiers (so none can backtrack badly), and nothing here ever leaves the device or is stored.
  */
 
-export type DetectKind = 'json' | 'jwt' | 'base64' | 'urlencoded' | 'timestamp' | 'color' | 'uuid' | 'cron' | 'regex' | 'csv' | 'xml' | 'units';
+export type DetectKind = 'json' | 'jwt' | 'base64' | 'urlencoded' | 'timestamp' | 'color' | 'cron' | 'regex' | 'csv' | 'xml' | 'units';
 
 /** How much of the text is looked at (characters). Longer text is judged by its start. */
 export const SCAN_LIMIT = 20_000;
@@ -14,10 +14,9 @@ const SHORT = 300;
 const JSON_PARSE_LIMIT = 200_000;
 
 const JWT = /^eyJ[A-Za-z0-9_-]{3,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 const FN_COLOR = /^(?:rgb|hsl)a?\(\s*(-?\d+(?:\.\d+)?%?)(?:\s*,\s*|\s+)(-?\d+(?:\.\d+)?%?)(?:\s*,\s*|\s+)(-?\d+(?:\.\d+)?%?)\s*(?:[,/]\s*\d+(?:\.\d+)?%?\s*)?\)$/i;
-const UNIT = /^[-+]?\d+(?:[.,]\d+)?\s?(?:mm|cm|m|km|in|ft|yd|mi|mg|g|kg|lb|lbs|oz|ml|l|gal|mph|km\/h|kmh|kb|mb|gb|tb|kib|mib|gib|b|min|h|hr|kpa|pa|psi|bar|atm|kwh|kcal|cal|kw|hp|°\s?[cf])$/i;
+const UNIT = /^[-+]?\d+(?:[.,]\d+)?\s?(?:mm|cm|m|km|in|ft|yd|mi|mg|g|kg|lb|lbs|oz|ml|l|gal|mph|km\/h|kmh|kb|mb|gb|tb|kib|mib|gib|b|min|h|hr|kpa|pa|psi|bar|atm|kwh|kcal|cal|kw|hp|°?\s?[cf])$/i;
 const NAMES = /^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|sun|mon|tue|wed|thu|fri|sat)$/i;
 const CRON_NUM = /^(?:\*|\?|\d{1,2})(?:[/,-](?:\*|\d{1,2}))*$/;
 const CRON_NAME = /^[A-Za-z]{3}(?:[,-][A-Za-z]{3})*$/;
@@ -47,12 +46,12 @@ function isColor(t: string): boolean {
 
 function isCron(t: string): boolean {
   if (/^@(?:yearly|annually|monthly|weekly|daily|midnight|hourly|reboot)$/i.test(t)) return true;
+  // Exactly five fields (minute, hour, day, month, weekday); a sixth field (seconds, year) is a dialect Morph's tool does not read.
   const f = t.split(/\s+/);
-  if (f.length !== 5 && f.length !== 6) return false;
-  const base = f.length === 6 ? f.slice(1) : f;
+  if (f.length !== 5) return false;
   let special = false;
-  for (let i = 0; i < base.length; i++) {
-    const x = base[i];
+  for (let i = 0; i < 5; i++) {
+    const x = f[i];
     if (/[*?/]/.test(x)) special = true;
     if (CRON_NUM.test(x)) {
       if ((x.match(/\d+/g) ?? []).some((n) => Number(n) > CRON_MAX[i])) return false;
@@ -60,7 +59,7 @@ function isCron(t: string): boolean {
       special = true;
     } else return false;
   }
-  return special && (f.length === 5 || CRON_NUM.test(f[0]));
+  return special;
 }
 
 /** A `/pattern/flags` literal, or a pattern that is anchored with ^ and $, that the engine accepts. Compiling does not run it. */
@@ -159,7 +158,6 @@ export function detect(text: string): DetectKind | null {
   if (!truncated) {
     if (head.length < 8192 && JWT.test(head)) return 'jwt';
     if (head.length <= SHORT) {
-      if (UUID.test(head)) return 'uuid';
       if (isColor(head)) return 'color';
       if (isTimestamp(head)) return 'timestamp';
       if (UNIT.test(head)) return 'units';

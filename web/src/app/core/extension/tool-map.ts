@@ -49,7 +49,6 @@ export const SUGGESTED: Readonly<Record<DetectKind, Target>> = {
   urlencoded: { tool: 'encode', mode: 'url-decode' },
   timestamp: { tool: 'time', mode: 'time' },
   color: { tool: 'color' },
-  uuid: { tool: 'ids' },
   cron: { tool: 'time', mode: 'cron' },
   regex: { tool: 'text', mode: 'regex' },
   csv: { tool: 'data' },

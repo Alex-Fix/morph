@@ -20,7 +20,6 @@ export class SuggestTag {
       case 'urlencoded': return this.i18n.t('Looks like URL-encoded text');
       case 'timestamp': return this.i18n.t('Looks like a Unix timestamp');
       case 'color': return this.i18n.t('Looks like a color code');
-      case 'uuid': return this.i18n.t('Looks like a UUID');
       case 'cron': return this.i18n.t('Looks like a cron expression');
       case 'regex': return this.i18n.t('Looks like a regular expression');
       case 'csv': return this.i18n.t('Looks like CSV');

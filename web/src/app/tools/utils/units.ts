@@ -103,7 +103,8 @@ const SKIP = new Set(['speed']);
 export function parseQuantity(text: string): { category: string; amount: number; from: string; to: string } | null {
   const m = /^([-+]?\d+(?:[.,]\d+)?)\s?(.{1,8})$/.exec(text.trim().slice(0, 64));
   if (!m) return null;
-  const amount = Number(m[1].replace(',', '.'));
+  // "1,000" and "2,500" (one to three digits, then exactly three) are thousands; "1,5" and "0,25" are decimals.
+  const amount = Number(/^[-+]?\d{1,3},\d{3}$/.test(m[1]) ? m[1].replace(',', '') : m[1].replace(',', '.'));
   const word = m[2].replace(/\s+/g, '').toLowerCase();
   const id = UNIT_WORDS[word] ?? word;
   for (const c of CATEGORIES) {

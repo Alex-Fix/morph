@@ -62,8 +62,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0].replace(/^\/(pl|uk|de|es|fr
             <li>
               <button type="button" class="row" (click)="pick(r)">
                 <span class="glyph" [style.background]="info(r).color" aria-hidden="true">{{ info(r).glyph }}</span>
-                <span class="name">{{ i18n.t(name(r)) }}</span>
-                @if (r.hint) { <span class="tag"><app-suggest-tag [kind]="r.hint" /></span> }
+                <span class="txt"><span class="name">{{ i18n.t(name(r)) }}</span>@if (r.hint) { <span class="tag"><app-suggest-tag [kind]="r.hint" /></span> }</span>
               </button>
             </li>
           }
@@ -114,7 +113,8 @@ export class ExtensionBanner {
   });
 
   protected readonly announcement = computed(() => {
-    if (!this.held()) return '';
+    // On the Open page the page's own live region says what the text looks like, so this one stays quiet there.
+    if (!this.held() || this.onOpenPage()) return '';
     const st = this.status().s;
     const done = st === 'done' || st === 'sending' ? ` ${this.putbackMessage()}` : '';
     return `${this.i18n.t('From the page you were on. Nothing was uploaded')}. ${this.meta()}${done}`;
@@ -144,6 +144,8 @@ export class ExtensionBanner {
     const d = this.dlg().nativeElement;
     if (d.open) return;
     if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+    // The first row, not the scrolling list the browser would pick, so the focus ring frames one row.
+    d.querySelector<HTMLElement>('button.row')?.focus();
   }
 
   protected close() {
