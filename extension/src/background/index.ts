@@ -92,7 +92,6 @@ const deps: Deps = {
   pageTab: async (tabId) => {
     try {
       const tab = await chrome.tabs.get(tabId);
-      if (tab.windowId === undefined) return undefined;
       const window = await chrome.windows.get(tab.windowId);
       return { windowId: tab.windowId, active: tab.active, windowFocused: window.focused };
     } catch {

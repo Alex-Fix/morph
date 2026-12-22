@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-deprecated -- the tests stub the deprecated execCommand on purpose */
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
