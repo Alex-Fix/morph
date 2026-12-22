@@ -1,6 +1,6 @@
 # Morph agent team
 
-Two layers. Shared generic agents live in a local repository, `~/projects/claude-agents`, and are linked into `~/.claude/agents/` by its `install.sh`, so every project on this machine uses the same ones. Agents never edit that repository or `~/.claude`; check `git -C ~/projects/claude-agents status` now and then for changes nobody committed. Morph's own agents, skills and hook live here in `.claude/`. A project agent with the same name as a shared one overrides it, so Morph does not reuse the shared names. Project facts the shared agents need (checks, board ids, dev-site commands, ports, languages) are in the root `CLAUDE.md`.
+Two layers. Shared generic agents are plain files in `~/.claude/agents/`, so every project on this machine uses the same ones. Agents never edit `~/.claude`; only the owner changes those files. Morph's own agents, skills and hook live here in `.claude/`. A project agent with the same name as a shared one overrides it, so Morph does not reuse the shared names. Project facts the shared agents need (checks, board ids, dev-site commands, ports, languages) are in the root `CLAUDE.md`.
 
 ## Roster
 
@@ -39,7 +39,7 @@ Todo (owner) -> team-lead: In Progress, worktree ~/projects/morph-<slug>
 
 ## Rules every agent carries
 
-Worktree only (never edit or switch `~/projects/morph`, it serves the :4200 dev site; only release-ops pulls and runs `npm ci` there after a merge); never edit `~/projects/claude-agents` or `~/.claude`; lint, typecheck and tests before each commit; report as what was built / files / test results / untested paths / owner decisions; never push to main, merge or force-push unless `release-ops` was told "merge"; no attribution lines; never read or commit `.env` files; temp files in the scratchpad.
+Worktree only (never edit or switch `~/projects/morph`, it serves the :4200 dev site; only release-ops pulls and runs `npm ci` there after a merge); never edit anything under `~/.claude`; lint, typecheck and tests before each commit; report as what was built / files / test results / untested paths / owner decisions; never push to main, merge or force-push unless `release-ops` was told "merge"; no attribution lines; never read or commit `.env` files; temp files in the scratchpad.
 
 ## Guard rails
 
