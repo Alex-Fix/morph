@@ -298,5 +298,17 @@
   },
   "optionsSyncCleared": {
     "message": "Zapomniano. Menu nie pokazuje już Twoich narzędzi na początku."
+  },
+  "menuQrPage": {
+    "message": "Kod QR tej strony"
+  },
+  "menuQrLink": {
+    "message": "Kod QR tego linku"
+  },
+  "optionsOnLink": {
+    "message": "Na linku"
+  },
+  "optionsQrHelp": {
+    "message": "Oba wpisy z kodem QR wysyłają do Morph adres strony lub klikniętego prawym przyciskiem linku bez żadnych zmian, tylko po kliknięciu wpisu. Adres zostaje na tym urządzeniu i nigdy nie jest przesyłany. Wpisów nie ma na stronach chrome://, file:// ani innych, które nie są adresami internetowymi."
   }
 }

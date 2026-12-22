@@ -298,5 +298,17 @@
   },
   "optionsSyncCleared": {
     "message": "Oublié. Le menu n’affiche plus vos outils en premier."
+  },
+  "menuQrPage": {
+    "message": "Code QR de cette page"
+  },
+  "menuQrLink": {
+    "message": "Code QR de ce lien"
+  },
+  "optionsOnLink": {
+    "message": "Sur un lien"
+  },
+  "optionsQrHelp": {
+    "message": "Les deux entrées de code QR envoient à Morph l'adresse de la page, ou du lien sur lequel vous faites un clic droit, telle quelle, uniquement quand vous cliquez sur l'entrée. Elle reste sur cet appareil et n'est jamais envoyée en ligne. Elles ne sont pas proposées sur chrome://, file:// ni sur les autres pages qui ne sont pas des adresses web."
   }
 }

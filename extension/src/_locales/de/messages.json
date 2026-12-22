@@ -298,5 +298,17 @@
   },
   "optionsSyncCleared": {
     "message": "Vergessen. Das Menü zeigt Ihre Werkzeuge nicht mehr zuerst."
+  },
+  "menuQrPage": {
+    "message": "QR-Code dieser Seite"
+  },
+  "menuQrLink": {
+    "message": "QR-Code dieses Links"
+  },
+  "optionsOnLink": {
+    "message": "Auf einem Link"
+  },
+  "optionsQrHelp": {
+    "message": "Die beiden QR-Code-Einträge schicken die Adresse der Seite oder des angeklickten Links unverändert an Morph, nur wenn du den Eintrag anklickst. Sie bleibt auf diesem Gerät und wird nie hochgeladen. Auf chrome://-, file://- und anderen Seiten ohne Webadresse werden sie nicht angeboten."
   }
 }

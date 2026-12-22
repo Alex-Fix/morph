@@ -8,7 +8,11 @@ const t = (key: string) => `[${key}]`;
 describe("menu", () => {
   it("has one parent and the mockup's entries in order", () => {
     const items = buildMenu(DEFAULT_SETTINGS, t);
-    expect(items[0]).toEqual({ id: PARENT_ID, title: "[menuParent]", contexts: ["image", "selection", "page"] });
+    expect(items[0]).toEqual({
+      id: PARENT_ID,
+      title: "[menuParent]",
+      contexts: ["image", "selection", "page", "link"],
+    });
     expect(items.slice(1).map((i) => [i.contexts[0], i.title])).toEqual([
       ["image", "[menuRemoveBackground]"],
       ["image", "[menuExtractText]"],
@@ -23,6 +27,8 @@ describe("menu", () => {
       ["selection", "[menuOpenInMorph]"],
       ["page", "[menuCaptureRegion]"],
       ["page", "[menuCaptureVisible]"],
+      ["page", "[menuQrPage]"],
+      ["link", "[menuQrLink]"],
     ]);
     expect(items.slice(1).every((i) => i.parentId === PARENT_ID)).toBe(true);
   });
@@ -43,7 +49,7 @@ describe("menu", () => {
   });
 
   it("has a region and a visible-area capture entry on the page, none naming a tool", () => {
-    const capture = MENU_ENTRIES.filter((e) => e.kind === "page");
+    const capture = MENU_ENTRIES.filter((e) => e.kind === "page" && e.qr === undefined);
     expect(capture.map((e) => e.capture)).toEqual(["region", "visible"]);
     expect(capture.every((e) => e.tool === undefined)).toBe(true);
   });

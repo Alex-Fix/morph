@@ -27,7 +27,8 @@ describe("tool names sent to Morph", () => {
   });
 
   it("entries that differ only by mode send different names", () => {
-    const names = MENU_ENTRIES.filter((e) => e.tool !== undefined).map((e) => e.tool);
+    // The two QR entries share a tool: they differ in what is sent (the page or the link), not in the mode.
+    const names = MENU_ENTRIES.filter((e) => e.tool !== undefined && e.qr === undefined).map((e) => e.tool);
     expect(new Set(names).size).toBe(names.length);
   });
 });

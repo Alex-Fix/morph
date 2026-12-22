@@ -18,4 +18,5 @@ export const dict: Dict = {
   'This is too long for a QR code.': 'Bu, bir QR kodu için çok uzun.',
   'This is too long for a QR code at this error correction level. Try a lower level.': 'Bu, bu hata düzeltme düzeyinde bir QR kodu için çok uzun. Daha düşük bir düzey deneyin.',
   'Could not make a QR code.': 'QR kodu oluşturulamadı.',
+  'QR code made for: {text}': 'QR kodu şunun için oluşturuldu: {text}',
 };

@@ -59,6 +59,7 @@ when the name is unknown or the tool cannot take the content, so a wrong or new 
 | Remove background | `bgremove` | Background remover |
 | Extract text (OCR) | `ocr` | Image toolkit in OCR mode |
 | Compress or convert | `photo` | Image toolkit, default mode |
+| QR code of this page / of this link | `qr` | QR code tool, the address as the text (see below) |
 | Open in Morph... (no tool) | none | the picker |
 | Capture visible area / Capture a region (a screenshot, an image) | the person's choice in the settings or popup: `ocr`, `bgremove`, `photo`, or none | OCR, Background remover, Image toolkit, or the picker |
 
@@ -89,6 +90,10 @@ Response: `{ ok: true, v: 1 }` or `{ ok: false, v: 1, error: 'gone' | 'changed' 
 - Which answers keep the id: `inactive`, `too_large`, and `unsupported` when it comes from message validation. `ok`, `gone` and `changed` use it up (the id is taken once, before the page is touched; the page-side mark is also deleted at that moment).
 
 Rules: the extension answers only a sender whose `sender.origin` is an allowed Morph origin (no answer at all otherwise); the id is taken once from the extension's IndexedDB; Morph holds the id only in memory, sends the result only to the extension that gave it, and never writes the id or the text to an address, storage or stats. Residual trust: any script running in an allowed Morph origin that holds the id can write once into that field, so the id never leaves Morph's memory; this is the same trust as for the content handed over. Morph waits at most 8 seconds for an answer; a slow worker could still write after Morph has shown a failure, so "Nothing was changed" is exact only for answers the extension actually sent. An older Morph ignores `putback`; an older extension sends none, so Morph shows no button.
+
+## QR code of a page or link
+
+Design: `docs/design/2026-12-22-extension-qr.md`. No new message or field: the address is an ordinary `kind: 'text'` payload with `tool: 'qr'`, and `source.host` is the host of the page. The text is the address exactly as the browser reported it (`info.pageUrl` or `info.linkUrl`; nothing is stripped or cut). The extension sends only `http:` and `https:` addresses of at most 8,192 characters; anything else is answered `{ ok: false, error: 'unsupported' }` (Morph: "Nothing came over"). Morph's QR tool shows the text and, when the address is too long for a code, its own "too long" message. The address never goes in the fragment or in any other address.
 
 ## Pinned and recent tools
 

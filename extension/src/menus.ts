@@ -2,11 +2,12 @@
 // the list cannot adapt to the selection; Morph checks the fit after the click.
 import type { CaptureMode } from "./capture.ts";
 import type { Settings, SyncedTools } from "./settings.ts";
+import { QR_TOOL, WEB_PATTERNS } from "./qr.ts";
 import { findTool } from "./tools.ts";
 
 export const PARENT_ID = "morph";
 
-export type MenuKind = "image" | "text" | "page";
+export type MenuKind = "image" | "text" | "page" | "link";
 
 export interface MenuEntry {
   /** The context-menu item id, and the key in Settings.entries. */
@@ -18,6 +19,8 @@ export interface MenuEntry {
   title: string;
   /** A page entry that takes a screenshot (kind "page"). */
   capture?: CaptureMode;
+  /** A QR entry: the address of the page, or of the link that was clicked (qr.ts), opened in Morph's QR tool. */
+  qr?: "page" | "link";
   /** Always shown ("Open in Morph…" is the way in that cannot be switched off). */
   always?: boolean;
 }
@@ -36,9 +39,11 @@ export const MENU_ENTRIES: readonly MenuEntry[] = [
   { id: "text-open", kind: "text", title: "menuOpenInMorph", always: true },
   { id: "page-capture-region", kind: "page", capture: "region", title: "menuCaptureRegion" },
   { id: "page-capture-visible", kind: "page", capture: "visible", title: "menuCaptureVisible" },
+  { id: "page-qr", kind: "page", tool: QR_TOOL, qr: "page", title: "menuQrPage" },
+  { id: "link-qr", kind: "link", tool: QR_TOOL, qr: "link", title: "menuQrLink" },
 ];
 
-const CONTEXT = { image: "image", text: "selection", page: "page" } as const;
+const CONTEXT = { image: "image", text: "selection", page: "page", link: "link" } as const;
 
 /** Most "Open in <tool>" entries from Morph's pinned and recent tools (pinned first). */
 export const MAX_SYNCED_ENTRIES = 5;
@@ -95,11 +100,17 @@ export function syncedTools(synced: SyncedTools): string[] {
   return out.slice(0, MAX_SYNCED_ENTRIES);
 }
 
+type MenuContext = "image" | "selection" | "page" | "link";
+
 export interface MenuItem {
   id: string;
   title: string;
-  contexts: ["image" | "selection" | "page", ...("image" | "selection" | "page")[]];
+  contexts: [MenuContext, ...MenuContext[]];
   parentId?: string;
+  /** Only on pages with these addresses (the QR entry of a page is not offered on chrome:// or file:// pages). */
+  documentUrlPatterns?: string[];
+  /** Only for links to these addresses. */
+  targetUrlPatterns?: string[];
 }
 
 export function isEntryShown(entry: MenuEntry, settings: Settings): boolean {
@@ -115,7 +126,9 @@ export function buildMenu(
   t: (key: string, substitution?: string) => string,
   synced?: SyncedTools,
 ): MenuItem[] {
-  const items: MenuItem[] = [{ id: PARENT_ID, title: t("menuParent"), contexts: ["image", "selection", "page"] }];
+  const items: MenuItem[] = [
+    { id: PARENT_ID, title: t("menuParent"), contexts: ["image", "selection", "page", "link"] },
+  ];
   if (settings.syncTools && synced !== undefined) {
     for (const id of syncedTools(synced)) {
       const name = findTool(id)?.name ?? id;
@@ -130,12 +143,15 @@ export function buildMenu(
   }
   for (const entry of MENU_ENTRIES) {
     if (!isEntryShown(entry, settings)) continue;
-    items.push({
+    const item: MenuItem = {
       id: entry.id,
       title: t(entry.title),
       contexts: [CONTEXT[entry.kind]],
       parentId: PARENT_ID,
-    });
+    };
+    if (entry.qr === "page") item.documentUrlPatterns = [...WEB_PATTERNS];
+    if (entry.qr === "link") item.targetUrlPatterns = [...WEB_PATTERNS];
+    items.push(item);
   }
   return items;
 }

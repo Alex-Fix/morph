@@ -7,6 +7,9 @@
   </label>
 </header>
 
+<!-- Always in the page, so a screen reader announces it when it is filled in. -->
+<p class="sr-only" role="status">@if (arrived(); as a) { {{ i18n.t('QR code made for: {text}', { text: a }) }} }</p>
+
 <div class="panes">
   <section [attr.aria-label]="i18n.t('Content')">
     <div class="pane-head"><span>{{ i18n.t('Text or link') }}</span></div>

@@ -6,6 +6,9 @@ import { Handoff } from '../../core/handoff/handoff';
 import { QrToolService } from './qr-tool.service';
 import { buildQr, drawQr, QR_LEVELS, QrLevel, QrMatrix, toSvg } from './qr-format';
 
+/** The longest part of the text that is read out. */
+export const ARRIVED_MAX = 200;
+
 @Component({
   selector: 'app-qr-page',
   imports: [FormsModule],
@@ -23,9 +26,18 @@ export class QrPage {
   protected readonly text = signal('https://example.com');
   protected readonly level = signal<QrLevel>('M');
 
+  /**
+   * Set only when the text came from another tool or the browser extension (a page or link address): read out politely
+   * once, because the code appears without the person typing anything. Not updated while they edit.
+   */
+  protected readonly arrived = signal('');
+
   constructor() {
     const h = this.handoff.take('qr');
-    if (h) this.text.set(h.text);
+    if (h) {
+      this.text.set(h.text);
+      this.arrived.set(h.text.length > ARRIVED_MAX ? h.text.slice(0, ARRIVED_MAX) + '…' : h.text);
+    }
   }
 
   private readonly result = computed<{ matrix: QrMatrix | null; error: string | null }>(() => {

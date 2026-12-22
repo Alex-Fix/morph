@@ -46,6 +46,14 @@ describe('OpenPage with the browser extension', () => {
     expect(TestBed.inject(ExtensionArrival).held()?.host).toBe('example.com');
   });
 
+  it('opens the QR tool with a page address from the extension, never in the address bar', async () => {
+    const url = 'https://shop.example.com/cart?token=s3cret#frag';
+    const { navigate } = await render(HASH + '&tool=qr', { ok: true, v: 1, kind: 'text', text: url, tool: 'qr', source: { host: 'shop.example.com' } });
+    expect(navigate).toHaveBeenCalledWith(['/', 'qr'], { replaceUrl: true });
+    expect(location.href).not.toContain('s3cret');
+    expect(TestBed.inject(Handoff).take('qr')?.text).toBe(url);
+  });
+
   it('lets the response name the tool (jwt opens Hash, Base64 & JWT in JWT mode)', async () => {
     const { navigate } = await render(HASH, { ok: true, v: 1, kind: 'text', text: 'a.b.c', tool: 'jwt' });
     expect(navigate).toHaveBeenCalledWith(['/', 'hash'], { replaceUrl: true });
