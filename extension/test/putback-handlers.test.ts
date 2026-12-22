@@ -75,6 +75,7 @@ function setup(over: Over = {}) {
     remember: () => Promise.resolve(),
     loadSynced: () => Promise.resolve({ pinned: [], recent: [] }),
     saveSynced: () => Promise.resolve(),
+    clearSynced: () => Promise.resolve(),
     rebuildMenus: () => Promise.resolve(),
     newId: () => ids.shift() ?? "Z".repeat(22),
   };

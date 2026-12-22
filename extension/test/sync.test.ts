@@ -26,19 +26,56 @@ import {
   type SyncedTools,
 } from "../src/settings.ts";
 import { createPayloadStore } from "../src/store.ts";
-import { findTool } from "../src/tools.ts";
+import { findTool, TOOLS } from "../src/tools.ts";
 import { readFileSync } from "node:fs";
 
 const ORIGIN = "https://morph.alexfix.dev";
 const t = (key: string, sub?: string) => (sub === undefined ? `[${key}]` : `[${key}:${sub}]`);
 const msg = (pinned: unknown, recent: unknown = []) => ({ v: 1, type: "morph.tools", pinned, recent });
 
+const webFile = (path: string): string => {
+  const url = new URL(`../../web/src/app/${path}`, import.meta.url);
+  try {
+    return readFileSync(url, "utf8");
+  } catch {
+    throw new Error(`this test reads ${url.pathname}: run it from the monorepo checkout (extension/ next to web/)`);
+  }
+};
+
 describe("tool kinds", () => {
-  it("only names tools that exist, and Morph's tool-map takes the text and image ones", () => {
-    const toolMap = readFileSync(new URL("../../web/src/app/core/extension/tool-map.ts", import.meta.url), "utf8");
+  const toolMap = webFile("core/extension/tool-map.ts");
+  const registry = webFile("core/tools/tool-registry.ts");
+  const ready = new Set(
+    [...registry.matchAll(/\{ id: '([^']+)'[^\n]*?ready: (true|false)/g)]
+      .filter((m) => m[2] === "true")
+      .map((m) => m[1] ?? ""),
+  );
+  const block = (name: string): string => {
+    const start = toolMap.indexOf(`const ${name}`);
+    expect(start, name).toBeGreaterThan(-1);
+    // A list ends at "];", a table at "};".
+    return toolMap.slice(start, toolMap.indexOf(name === "TEXT_TARGETS" ? "];" : "};", start));
+  };
+  const toolsIn = (name: string) => [...block(name).matchAll(/tool: '(\w+)'/g)].map((m) => m[1] ?? "");
+
+  it("reads the registry and the tool map", () => {
+    expect(ready.size).toBeGreaterThan(30);
+    expect(toolsIn("TEXT_TARGETS")).toContain("json");
+    expect(toolsIn("IMAGE_ALIASES")).toContain("bgremove");
+  });
+
+  it("TEXT_TOOLS is exactly the ready tools of Morph's text targets, and IMAGE_TOOLS the ready image names", () => {
+    const text = [...new Set(toolsIn("TEXT_TARGETS"))].filter((id) => ready.has(id));
+    const image = [...new Set(toolsIn("IMAGE_ALIASES"))].filter((id) => ready.has(id));
+    expect([...TEXT_TOOLS].sort()).toEqual(text.sort());
+    expect([...IMAGE_TOOLS].sort()).toEqual(image.sort());
+    // Names Morph accepts for text through its alias table are the same tools.
+    for (const id of toolsIn("TEXT_ALIASES")) expect(TEXT_TOOLS, id).toContain(id);
+  });
+
+  it("lists only tools that are ready in Morph, so a menu entry never opens an unfinished tool", () => {
+    for (const tool of TOOLS) expect(ready.has(tool.id), tool.id).toBe(true);
     for (const id of [...TEXT_TOOLS, ...IMAGE_TOOLS]) expect(findTool(id), id).toBeDefined();
-    for (const id of TEXT_TOOLS) expect(toolMap, id).toContain(`{ tool: '${id}'`);
-    for (const id of ["image", "photo", "bgremove"]) expect(toolMap, id).toContain(`${id}: { tool: '${id}' }`);
   });
   it("offers a tool that takes neither only on the page", () => {
     expect(syncedKinds("json")).toEqual(["text"]);
@@ -133,6 +170,7 @@ describe("storage and settings", () => {
 });
 
 function handlers(over: { settings?: Settings; stored?: SyncedTools } = {}) {
+  let settings = over.settings ?? DEFAULT_SETTINGS;
   let stored: SyncedTools = over.stored ?? { pinned: [], recent: [] };
   const rebuilds: SyncedTools[] = [];
   const opened: string[] = [];
@@ -141,7 +179,11 @@ function handlers(over: { settings?: Settings; stored?: SyncedTools } = {}) {
     morphOrigin: ORIGIN,
     store: createPayloadStore(new IDBFactory()),
     putbacks: createPutbackStore(new IDBFactory()),
-    loadSettings: () => Promise.resolve(over.settings ?? DEFAULT_SETTINGS),
+    loadSettings: () => Promise.resolve(settings),
+    clearSynced: () => {
+      stored = { pinned: [], recent: [] };
+      return Promise.resolve();
+    },
     loadSynced: () => Promise.resolve(stored),
     saveSynced: async (next: SyncedTools) => {
       await new Promise((resolve) => setTimeout(resolve, 2));
@@ -169,6 +211,9 @@ function handlers(over: { settings?: Settings; stored?: SyncedTools } = {}) {
     h: createHandlers(deps),
     rebuilds,
     opened,
+    setStored: (next: Settings) => {
+      settings = next;
+    },
     get stored() {
       return stored;
     },
@@ -227,6 +272,39 @@ describe("onExternalMessage morph.tools", () => {
     ]);
     expect(x.stored).toEqual({ pinned: ["qr"], recent: [] });
     expect(x.rebuilds.map((r) => r.pinned)).toEqual([["json"], ["hash"], ["qr"]]);
+  });
+});
+
+describe("turning the setting off", () => {
+  const OFF = { ...DEFAULT_SETTINGS, syncTools: false };
+
+  it("writes nothing when the cache is stale (on) but the stored setting is already off", async () => {
+    const x = handlers();
+    await x.h.onExternalMessage(msg(["json"]), ORIGIN); // fills the cache with "on"
+    x.setStored(OFF); // the page saved "off"; its message has not reached the worker yet
+    expect(await x.h.onExternalMessage(msg(["hash"]), ORIGIN)).toEqual({ ok: true, v: 1 });
+    expect(x.stored).toEqual({ pinned: ["json"], recent: [] });
+  });
+
+  it("clears the list when the settings change to off, after a message that was already running", async () => {
+    const x = handlers();
+    await x.h.onExternalMessage(msg(["json"]), ORIGIN);
+    const running = x.h.onExternalMessage(msg(["hash"]), ORIGIN); // read the setting as on, is writing
+    await new Promise((resolve) => setTimeout(resolve, 0)); // it has checked the setting and is mid-write
+    x.setStored(OFF);
+    const changed = x.h.onSettingsChanged();
+    await Promise.all([running, changed]);
+    expect(x.stored).toEqual({ pinned: [], recent: [] });
+    // And later messages are ignored.
+    await x.h.onExternalMessage(msg(["qr"]), ORIGIN);
+    expect(x.stored).toEqual({ pinned: [], recent: [] });
+  });
+
+  it("keeps the list when the settings change with the setting on", async () => {
+    const x = handlers();
+    await x.h.onExternalMessage(msg(["json"]), ORIGIN);
+    await x.h.onSettingsChanged();
+    expect(x.stored).toEqual({ pinned: ["json"], recent: [] });
   });
 });
 

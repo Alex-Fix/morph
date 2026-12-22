@@ -99,6 +99,8 @@ export interface Deps {
   loadSynced(): Promise<SyncedTools>;
   /** Stores the tool ids Morph sent (already checked against the tool list). */
   saveSynced(synced: SyncedTools): Promise<void>;
+  /** Forgets the stored tool ids. */
+  clearSynced(): Promise<void>;
   /** Rebuilds the context menu (serialised with every other rebuild). */
   rebuildMenus(): Promise<void>;
   newId(): string;
@@ -482,9 +484,29 @@ export function createHandlers(deps: Deps) {
       const next = normalizeSynced(request);
       const before = await deps.loadSynced().catch((): SyncedTools => ({ pinned: [], recent: [] }));
       if (JSON.stringify(before) === JSON.stringify(next)) return toolsOk;
+      // The cache can be stale (the settings page saved "off" and its message has not arrived yet): the stored
+      // setting is read again right before the write, and nothing is written when it is off.
+      if (!(await deps.loadSettings()).syncTools) return toolsOk;
       await deps.saveSynced(next);
       await deps.rebuildMenus().catch(() => undefined);
       return toolsOk;
+    });
+    toolsChain = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  /**
+   * The settings page saved. Refreshes the cached settings; when the tools setting is off, the stored list is cleared
+   * in the same queue as the messages, so a message that read the setting earlier cannot write after the clear.
+   */
+  function onSettingsChanged(): Promise<void> {
+    const run = toolsChain.then(async () => {
+      const settings = await deps.loadSettings();
+      settingsCache = settings;
+      if (!settings.syncTools) await deps.clearSynced();
     });
     toolsChain = run.then(
       () => undefined,
@@ -538,5 +560,6 @@ export function createHandlers(deps: Deps) {
     onExternalMessage,
     openTool,
     setSettings,
+    onSettingsChanged,
   };
 }

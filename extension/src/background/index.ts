@@ -20,6 +20,7 @@ import {
   rememberKind,
   rememberTool,
   saveSynced,
+  clearSynced,
   type Settings,
 } from "../settings.ts";
 import { readSelection } from "../selection-page.ts";
@@ -142,6 +143,7 @@ const deps: Deps = {
   remember: rememberTool,
   loadSynced,
   saveSynced,
+  clearSynced,
   rebuildMenus: () => applyAll(true),
   newId,
 };
@@ -219,8 +221,12 @@ chrome.runtime.onMessage.addListener((message: unknown, sender) => {
     return false;
   }
   if (typeof message === "object" && message !== null && (message as { type?: unknown }).type === "settings-changed") {
-    void refreshSettings().catch(() => undefined);
-    void applyAll(true).catch(() => undefined);
+    // The setting is read again and, when off, the list is cleared before the menu is rebuilt.
+    void handlers
+      .onSettingsChanged()
+      .catch(() => undefined)
+      .then(() => applyAll(true))
+      .catch(() => undefined);
   }
   return false;
 });

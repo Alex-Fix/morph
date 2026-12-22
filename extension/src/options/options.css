@@ -69,6 +69,7 @@ input[type="checkbox"] {
   width: 20px;
   height: 20px;
   margin: 2px 0 0;
+  flex: none;
   accent-color: var(--link);
 }
 .entry {
@@ -141,4 +142,7 @@ code {
 #sync-section > h2,
 #sync-section > p {
   margin: 0;
+}
+#sync-status {
+  min-height: 1.5em;
 }

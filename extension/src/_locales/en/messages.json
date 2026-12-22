@@ -288,12 +288,15 @@
     "message": "Your tools"
   },
   "optionsSyncHelp": {
-    "message": "Morph tells the extension which tools you pinned and used lately, and the menu shows up to five of them first. Only tool names are sent, never what you work on. They are kept on this device until you clear them. Tool names are shown in English."
+    "message": "Morph tells the extension which tools you pinned and used lately, and the menu shows up to five of them first. Only tool names are sent, never what you work on. Morph sends them again each time it loads, so to stop this, untick the box below."
   },
   "optionsSyncShow": {
     "message": "Show my pinned and recent tools first"
   },
   "optionsSyncClear": {
     "message": "Forget the tools Morph sent"
+  },
+  "optionsSyncCleared": {
+    "message": "Forgotten. The menu no longer shows your tools first."
   }
 }

@@ -146,15 +146,18 @@ async function main(): Promise<void> {
   syncBox().addEventListener("change", (event) => {
     const on = (event.target as HTMLInputElement).checked;
     settings = { ...settings, syncTools: on };
+    $("#sync-status").textContent = on ? "" : t("optionsSyncCleared");
     void (on ? Promise.resolve() : clearSynced().catch(() => undefined)).then(save);
   });
   $("#sync-clear").addEventListener("click", () => {
+    $("#sync-status").textContent = t("optionsSyncCleared");
     void clearSynced()
       .catch(() => undefined)
       .then(save);
   });
   $("#reset").addEventListener("click", () => {
     settings = DEFAULT_SETTINGS;
+    $("#sync-status").textContent = "";
     sync();
     // The tool names remembered per kind of content and the ids Morph sent (never content) go with the settings. They
     // are cleared first, so the menu the worker rebuilds after the save is the default one.

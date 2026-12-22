@@ -285,15 +285,18 @@
     }
   },
   "optionsSync": {
-    "message": "Deine Werkzeuge"
+    "message": "Ihre Werkzeuge"
   },
   "optionsSyncHelp": {
-    "message": "Morph teilt der Erweiterung mit, welche Werkzeuge du angeheftet und zuletzt benutzt hast, und das Menü zeigt bis zu fünf davon zuerst. Es werden nur Werkzeugnamen gesendet, nie, woran du arbeitest. Sie bleiben auf diesem Gerät, bis du sie löschst. Werkzeugnamen erscheinen auf Englisch."
+    "message": "Morph teilt der Erweiterung mit, welche Werkzeuge Sie angeheftet und zuletzt benutzt haben, und das Menü zeigt bis zu fünf davon zuerst. Es werden nur Werkzeugnamen gesendet, nie, woran Sie arbeiten. Morph sendet sie bei jedem Laden erneut. Um das zu beenden, entfernen Sie unten das Häkchen."
   },
   "optionsSyncShow": {
     "message": "Meine angehefteten und letzten Werkzeuge zuerst zeigen"
   },
   "optionsSyncClear": {
     "message": "Von Morph gesendete Werkzeuge vergessen"
+  },
+  "optionsSyncCleared": {
+    "message": "Vergessen. Das Menü zeigt Ihre Werkzeuge nicht mehr zuerst."
   }
 }

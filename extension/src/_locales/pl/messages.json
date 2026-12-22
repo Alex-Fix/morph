@@ -288,12 +288,15 @@
     "message": "Twoje narzędzia"
   },
   "optionsSyncHelp": {
-    "message": "Morph informuje rozszerzenie, które narzędzia przypiąłeś i ostatnio używałeś, a menu pokazuje do pięciu z nich na początku. Wysyłane są tylko nazwy narzędzi, nigdy to, nad czym pracujesz. Są przechowywane na tym urządzeniu, dopóki ich nie usuniesz. Nazwy narzędzi są po angielsku."
+    "message": "Morph informuje rozszerzenie, które narzędzia przypiąłeś i ostatnio używałeś, a menu pokazuje do pięciu z nich na początku. Wysyłane są tylko nazwy narzędzi, nigdy to, nad czym pracujesz. Morph wysyła je ponownie przy każdym załadowaniu, więc aby to zatrzymać, odznacz pole poniżej."
   },
   "optionsSyncShow": {
     "message": "Pokazuj najpierw moje przypięte i ostatnie narzędzia"
   },
   "optionsSyncClear": {
     "message": "Zapomnij narzędzia wysłane przez Morph"
+  },
+  "optionsSyncCleared": {
+    "message": "Zapomniano. Menu nie pokazuje już Twoich narzędzi na początku."
   }
 }

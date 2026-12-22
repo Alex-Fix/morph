@@ -288,12 +288,15 @@
     "message": "I tuoi strumenti"
   },
   "optionsSyncHelp": {
-    "message": "Morph dice all’estensione quali strumenti hai fissato e usato di recente, e il menu ne mostra fino a cinque in cima. Vengono inviati solo i nomi degli strumenti, mai ciò su cui lavori. Restano su questo dispositivo finché non li cancelli. I nomi degli strumenti sono in inglese."
+    "message": "Morph dice all’estensione quali strumenti hai fissato e usato di recente, e il menu ne mostra fino a cinque in cima. Vengono inviati solo i nomi degli strumenti, mai ciò su cui lavori. Morph li invia di nuovo a ogni caricamento, quindi per fermarlo deseleziona la casella qui sotto."
   },
   "optionsSyncShow": {
     "message": "Mostra prima i miei strumenti fissati e recenti"
   },
   "optionsSyncClear": {
     "message": "Dimentica gli strumenti inviati da Morph"
+  },
+  "optionsSyncCleared": {
+    "message": "Dimenticato. Il menu non mostra più i tuoi strumenti per primi."
   }
 }

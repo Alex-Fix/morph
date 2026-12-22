@@ -91,6 +91,7 @@ function setup(
     },
     loadSynced: () => Promise.resolve({ pinned: [], recent: [] }),
     saveSynced: () => Promise.resolve(),
+    clearSynced: () => Promise.resolve(),
     rebuildMenus: () => Promise.resolve(),
     newId: over.newId ?? (() => "A".repeat(22)),
   };
