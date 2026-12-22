@@ -11,7 +11,7 @@ description: Conventions for the Morph Angular app in web/. Use when adding or c
 - Components: standalone, `ChangeDetectionStrategy.OnPush`, signals and `computed` for state, `inject()` for DI, new control flow (`@if`, `@for` with `track`).
 - Accessibility: real `<button>`/`<label>`, `aria-sort`/`aria-pressed`/`role="alert"` where relevant, visible focus, keyboard operable. Follow the Apple HIG look used by the existing pages (light theme first).
 - Stats: record only content-free events through `StatsService` (tool, converter, ext, size, status). Never file names, content or text.
-- Tests: Vitest (`npx ng test --no-watch`). Unit-test domain logic. Build must pass: `npm run build` (ng build plus the SEO pages, see the seo-discoverability skill; plain `npx ng build` is fine for a quick check).
+- Tests: Vitest (`npx ng test --no-watch`). Unit-test domain logic. Cover, as relevant: valid, invalid and large inputs, also through the `ToolRunner` port; stats events queue in IndexedDB while offline and flush once, idempotently, when back online; a tool's code and wasm load only when its route opens. Build must pass: `npm run build` (ng build plus the SEO pages, see the seo-discoverability skill; plain `npx ng build` is fine for a quick check).
 - Node is not on PATH here: `export PATH=$HOME/.local/node/bin:$PATH`. dotnet: `export DOTNET_ROOT=$HOME/.dotnet PATH=$HOME/.dotnet:$PATH`.
 - Never run `npm ci` while `ng serve` is running (it deletes node_modules under the watcher).
 - PWA: large lazily needed assets go in a lazy `assetGroups` entry in `ngsw-config.json`, not in the eager prefetch group.
