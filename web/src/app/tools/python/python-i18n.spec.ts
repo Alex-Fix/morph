@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { HELP } from '../../core/help/help-data';
 import { ERR } from './python-engine';
 import { EXAMPLES } from './python-examples';
-import { TIME_LIMITS } from './python-time-limit';
+import { TIME_LIMITS } from '../../core/sandbox/time-limit';
 
 // The page passes these texts to i18n.t as variables, so the general dictionary test (which reads literals) cannot see them.
 type Fs = { readFileSync(p: string, enc?: string): any; readdirSync(p: string): any };

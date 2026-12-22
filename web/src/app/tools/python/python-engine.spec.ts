@@ -3,7 +3,8 @@ import type { PyodideInterface } from 'pyodide';
 import { PythonEngine } from './python-engine';
 import { PythonJob } from './python-job';
 import { safeGlobals } from './python-lockdown';
-import { OutputEvent, PhaseEvent, RunResult } from './python-model';
+import { OutputEvent, PhaseEvent } from '../../core/sandbox/sandbox-model';
+import { RunResult } from './python-model';
 
 // These tests run the real Pyodide (the Node build of the same package the browser serves). Tests run from web/.
 let engine: PythonEngine | null = null;

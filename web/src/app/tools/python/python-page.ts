@@ -5,17 +5,18 @@ import { Handoff } from '../../core/handoff/handoff';
 import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
+import { acceptDataFiles, dataFileName } from '../../core/sandbox/sandbox-files';
+import { formatBytes, formatSeconds } from '../../core/sandbox/sandbox-format';
+import { OutFile, utf8Length } from '../../core/sandbox/sandbox-model';
+import { OutputLog, parseWorkerEvent } from '../../core/sandbox/sandbox-output';
+import { DEFAULT_TIME_LIMIT, parseTimeLimit, TIME_LIMITS } from '../../core/sandbox/time-limit';
 import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
 import { PYODIDE_BASE, PYODIDE_TOTAL_BYTES } from './python-assets';
 import { missingModule } from './python-errors';
 import { EXAMPLES } from './python-examples';
-import { acceptDataFiles, dataFileName } from './python-files';
-import { formatBytes, formatSeconds } from './python-format';
 import { PythonJob, PythonResult } from './python-job';
-import { LIMITS, OutFile, RunResult, utf8Length } from './python-model';
-import { OutputLog, parseWorkerEvent } from './python-output';
+import { LIMITS, RunResult } from './python-model';
 import { PYTHON_RUNNER } from './python-runner';
-import { DEFAULT_TIME_LIMIT, parseTimeLimit, TIME_LIMITS } from './python-time-limit';
 
 type Phase = 'idle' | 'loading' | 'running';
 type Outcome =

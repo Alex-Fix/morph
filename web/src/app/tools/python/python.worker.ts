@@ -4,7 +4,8 @@ import { serveTool } from '../../core/tool-runner/worker-host';
 import { PYODIDE_BASE, PYODIDE_FILES, PYODIDE_TOTAL_BYTES } from './python-assets';
 import { asEngineFailure, PythonEngine } from './python-engine';
 import { PythonJob, PythonResult } from './python-job';
-import { lockdownScope, safeGlobals } from './python-lockdown';
+import { lockdownScope } from '../../core/sandbox/scope-lockdown';
+import { safeGlobals } from './python-lockdown';
 import { PythonError } from './python-model';
 
 /** Reads each runtime file once so the browser (and the service worker) has it, and reports how much is done. */
