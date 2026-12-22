@@ -34,6 +34,16 @@ export function buildManifest(version: string, options: { store: boolean; origin
       default_title: "__MSG_actionTitle__",
       default_icon: { "16": "icons/icon-16.png", "32": "icons/icon-32.png" },
     },
+    commands: {
+      "capture-region": {
+        suggested_key: { default: "Alt+Shift+R" },
+        description: "__MSG_commandCaptureRegion__",
+      },
+      "capture-visible": {
+        suggested_key: { default: "Alt+Shift+V" },
+        description: "__MSG_commandCaptureVisible__",
+      },
+    },
     options_page: "options.html",
     background: { service_worker: "background.js", type: "module" },
     omnibox: { keyword: "m" },

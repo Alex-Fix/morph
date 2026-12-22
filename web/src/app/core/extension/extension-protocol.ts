@@ -5,7 +5,8 @@ export const MAX_TEXT_BYTES = 5_000_000;
 export const MAX_IMAGE_BYTES = 25_000_000;
 export const IMAGE_MIMES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif', 'image/bmp'] as const;
 export type ImageMime = (typeof IMAGE_MIMES)[number];
-export type ExtensionError = 'gone' | 'too_large' | 'unreadable' | 'unsupported';
+/** `blocked`: a screenshot of a page the browser does not let extensions capture (chrome://, the Web Store). */
+export type ExtensionError = 'gone' | 'too_large' | 'unreadable' | 'unsupported' | 'blocked';
 
 const MIME_EXT: Record<ImageMime, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif', 'image/bmp': 'bmp' };
 
@@ -82,7 +83,7 @@ export function imageName(name: unknown, mime: ImageMime): string {
   return okExt.test(base) ? base : `${base.replace(/\.[A-Za-z0-9]{1,5}$/, '')}.${ext}`;
 }
 
-const ERRORS: readonly string[] = ['gone', 'too_large', 'unreadable', 'unsupported'];
+const ERRORS: readonly string[] = ['gone', 'too_large', 'unreadable', 'unsupported', 'blocked'];
 
 /** Strict check of one response from the extension. Anything unexpected is `unsupported`; a damaged image is `unreadable`. */
 export function validateResponse(raw: unknown): Parsed {

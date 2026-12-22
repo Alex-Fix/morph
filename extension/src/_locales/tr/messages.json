@@ -209,5 +209,56 @@
   },
   "optionsReset": {
     "message": "Varsayılanlara sıfırla"
+  },
+  "menuCaptureRegion": {
+    "message": "Bir bölgeyi yakala…"
+  },
+  "menuCaptureVisible": {
+    "message": "Görünen alanı yakala"
+  },
+  "commandCaptureRegion": {
+    "message": "Sayfanın bir bölgesini yakala ve Morph'ta aç"
+  },
+  "commandCaptureVisible": {
+    "message": "Sayfanın görünen alanını yakala ve Morph'ta aç"
+  },
+  "pickerHint": {
+    "message": "Bir alan seçmek için sürükleyin. İptal etmek için Esc'ye basın."
+  },
+  "pickerLabel": {
+    "message": "Yakalanacak alanı seçin"
+  },
+  "popupCapture": {
+    "message": "Bu sayfayı yakala"
+  },
+  "popupCaptureRegion": {
+    "message": "Bir bölge seç"
+  },
+  "popupCaptureVisible": {
+    "message": "Görünen alan"
+  },
+  "popupCaptureTo": {
+    "message": "Görüntüyü şuraya gönder"
+  },
+  "optionsOnPage": {
+    "message": "Sayfada"
+  },
+  "optionsCapture": {
+    "message": "Ekran görüntüleri"
+  },
+  "optionsCaptureHelp": {
+    "message": "Geçerli sayfanın görünen alanını veya sürükleyerek seçtiğiniz bir bölgesini yakalayıp bir Morph aracında açın. Görüntü, bu cihazda sayfadan Morph'a geçer ve hiçbir zaman yüklenmez. chrome:// sayfaları ve Web Store gibi tarayıcının koruduğu sayfalar yakalanamaz."
+  },
+  "optionsCaptureTo": {
+    "message": "Görüntüyü şuraya gönder"
+  },
+  "optionsCaptureAsk": {
+    "message": "Morph'ta bana sor"
+  },
+  "optionsShortcuts": {
+    "message": "Kısayolları değiştir"
+  },
+  "optionsShortcutsHelp": {
+    "message": "Varsayılan kısayollar: bölge için Alt+Shift+R, görünen alan için Alt+Shift+V. Bunları tarayıcının kısayol ayarlarından değiştirebilirsiniz."
   }
 }

@@ -17,13 +17,25 @@ describe("settings", () => {
       entries: { b: false },
     });
   });
+  it("accepts only the known capture tools", () => {
+    expect(normalizeSettings({ captureTool: "bgremove" }).captureTool).toBe("bgremove");
+    expect(normalizeSettings({ captureTool: "json" }).captureTool).toBe("");
+    expect(normalizeSettings({ captureTool: 4 }).captureTool).toBe("");
+  });
   it("saves and loads", async () => {
     expect(await loadSettings()).toEqual(DEFAULT_SETTINGS);
-    await saveSettings({ openIn: "tab", toolbar: "popup", theme: "dark", entries: { "text-json": false } });
+    await saveSettings({
+      openIn: "tab",
+      toolbar: "popup",
+      theme: "dark",
+      captureTool: "ocr",
+      entries: { "text-json": false },
+    });
     expect(await loadSettings()).toEqual({
       openIn: "tab",
       toolbar: "popup",
       theme: "dark",
+      captureTool: "ocr",
       entries: { "text-json": false },
     });
   });

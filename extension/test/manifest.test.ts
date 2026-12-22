@@ -30,6 +30,15 @@ describe("manifest", () => {
     }
   });
 
+  it("declares the two capture shortcuts and nothing that needs a new permission", () => {
+    for (const manifest of [dev, store]) {
+      expect(manifest.commands).toEqual({
+        "capture-region": { suggested_key: { default: "Alt+Shift+R" }, description: "__MSG_commandCaptureRegion__" },
+        "capture-visible": { suggested_key: { default: "Alt+Shift+V" }, description: "__MSG_commandCaptureVisible__" },
+      });
+    }
+  });
+
   it("is Manifest V3 with localised name and description and an omnibox keyword", () => {
     expect(store).toMatchObject({
       manifest_version: 3,

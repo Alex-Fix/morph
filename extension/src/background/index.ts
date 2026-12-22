@@ -1,5 +1,8 @@
 // The service worker: registers the listeners and builds the real browser dependencies for handlers.ts.
 import { createApplier } from "../apply.ts";
+import { MIN_REGION_PX, PICKER_TIMEOUT_MS, REGION_MESSAGE, type CaptureMode } from "../capture.ts";
+import { pickRegion } from "../picker.ts";
+import { captureVisible, crop } from "./capture-canvas.ts";
 import { createHandlers, type Deps } from "../handlers.ts";
 import { fetchBytes, pageReadImage, type ImageReaders, type ReadResult } from "../image-read.ts";
 import { newId } from "../ids.ts";
@@ -55,6 +58,17 @@ const deps: Deps = {
   store,
   loadSettings,
   readers,
+  captureVisible,
+  crop,
+  // Only after the person chose "Capture a region": activeTab (granted by that click) lets one function run in the top
+  // frame of that tab. It reads nothing; it draws the overlay and reports six numbers.
+  startPicker: async (tabId) => {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      func: pickRegion,
+      args: [{ hint: t("pickerHint"), label: t("pickerLabel") }, MIN_REGION_PX, PICKER_TIMEOUT_MS, REGION_MESSAGE],
+    });
+  },
   open: (url, openIn, tabId) => openMorph(chrome, url, openIn, tabId),
   resetPanel: (tabId) => resetPanel(chrome, __MORPH_ORIGIN__, tabId),
   remember: rememberTool,
@@ -120,6 +134,18 @@ chrome.runtime.onStartup.addListener(() => {
 // The settings page tells the worker to rebuild the menu and the toolbar behaviour.
 chrome.runtime.onMessage.addListener((message: unknown, sender) => {
   if (sender.id !== chrome.runtime.id) return false;
+  const type = typeof message === "object" && message !== null ? (message as { type?: unknown }).type : undefined;
+  // From the picker that this extension put in a tab: the dragged rectangle.
+  if (type === REGION_MESSAGE) {
+    void handlers.onRegionMessage(message, { tab: sender.tab, frameId: sender.frameId }).catch(() => undefined);
+    return false;
+  }
+  // From the popup (an extension page, so no tab): capture the active tab.
+  if (type === "capture" && sender.tab === undefined) {
+    const mode = (message as { mode?: unknown }).mode;
+    if (mode === "visible" || mode === "region") void captureActive(mode).catch(() => undefined);
+    return false;
+  }
   if (typeof message === "object" && message !== null && (message as { type?: unknown }).type === "settings-changed") {
     void refreshSettings().catch(() => undefined);
     void applyAll(true).catch(() => undefined);
@@ -127,8 +153,22 @@ chrome.runtime.onMessage.addListener((message: unknown, sender) => {
   return false;
 });
 
+/** The tab the person is looking at (activeTab was granted to it by the popup or the shortcut). */
+async function captureActive(mode: CaptureMode): Promise<void> {
+  const [active] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  if (active !== undefined) await handlers.capture(mode, active);
+}
+
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-  void handlers.onMenuClick(info, tab?.id);
+  void handlers.onMenuClick(info, tab?.id, tab);
+});
+
+// Keyboard shortcuts (manifest `commands`): a shortcut grants activeTab like a click does.
+chrome.commands.onCommand.addListener((command, tab) => {
+  void (async () => {
+    const target = tab ?? (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
+    await handlers.onCommand(command, target);
+  })().catch(() => undefined);
 });
 
 chrome.action.onClicked.addListener((tab) => {

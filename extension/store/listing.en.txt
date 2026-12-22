@@ -21,6 +21,7 @@ Select some text or right-click an image, choose Morph in the menu, and the righ
 What you can do
 - Format JSON, decode Base64 and JWT tokens, encode or decode a URL, compute a hash, compare two texts.
 - Remove the background of an image, read the text in an image (OCR), compress an image or convert it to another format.
+- Take a picture of the visible area of a tab, or of a rectangle you drag, and open it in OCR, the background remover or the image tools (right-click menu, toolbar popup or a keyboard shortcut).
 - Type "m" and a space in the address bar, then a tool name, to jump straight to a tool.
 - Use the toolbar button to search all tools.
 
@@ -35,7 +36,7 @@ Morph is open source: github.com/Alex-Fix/morph
 
 Single purpose
 --------------
-Open the text or image the user selects on a web page in the Morph tools (morph.alexfix.dev), from the right-click menu, the side panel, the toolbar button and the address-bar keyword.
+Open the text or image the user selects on a web page, or a screenshot of it that the user takes, in the Morph tools (morph.alexfix.dev), from the right-click menu, the side panel, the toolbar button, keyboard shortcuts and the address-bar keyword.
 
 Permission justifications
 -------------------------
@@ -46,10 +47,13 @@ sidePanel
 Shows Morph in the browser's side panel, next to the page the user is reading, so they can use a tool without leaving the page.
 
 activeTab
-When the user clicks a Morph menu entry, gives access to that one tab, once, so the extension can read the image that was clicked. It gives no access to other tabs and none at any other time.
+When the user clicks a Morph menu entry, gives access to that one tab, once, so the extension can read the image that was clicked. It gives no access to other tabs and none at any other time. It is also what lets the extension take the screenshot the user asks for (tabs.captureVisibleTab): only when the user clicks "Capture a region" or "Capture visible area" (menu, popup or shortcut), only for that tab.
 
 scripting
-Used only together with activeTab, right after the user clicks a Morph menu entry on an image: it runs one small function in that tab to read the clicked image (for example a blob: image or one behind a login), and nothing else. It never injects anything into a page on its own and never reads page text.
+Used only together with activeTab, right after the user clicks a Morph menu entry on an image: it runs one small function in that tab to read the clicked image (for example a blob: image or one behind a login), and nothing else. When the user asks to capture a region, it also shows a selection overlay in that tab (drag a rectangle, Escape cancels); the overlay reads nothing from the page and only reports the rectangle's size and position. It never injects anything into a page on its own and never reads page text.
+
+commands (manifest key, no permission)
+Two optional keyboard shortcuts for "Capture a region" and "Capture visible area".
 
 Host permissions
 ----------------

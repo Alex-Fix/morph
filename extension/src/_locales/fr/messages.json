@@ -209,5 +209,56 @@
   },
   "optionsReset": {
     "message": "Rétablir les valeurs par défaut"
+  },
+  "menuCaptureRegion": {
+    "message": "Capturer une région…"
+  },
+  "menuCaptureVisible": {
+    "message": "Capturer la zone visible"
+  },
+  "commandCaptureRegion": {
+    "message": "Capturer une région de la page et l'ouvrir dans Morph"
+  },
+  "commandCaptureVisible": {
+    "message": "Capturer la zone visible de la page et l'ouvrir dans Morph"
+  },
+  "pickerHint": {
+    "message": "Faites glisser pour sélectionner une zone. Appuyez sur Échap pour annuler."
+  },
+  "pickerLabel": {
+    "message": "Sélectionner une zone à capturer"
+  },
+  "popupCapture": {
+    "message": "Capturer cette page"
+  },
+  "popupCaptureRegion": {
+    "message": "Sélectionner une région"
+  },
+  "popupCaptureVisible": {
+    "message": "Zone visible"
+  },
+  "popupCaptureTo": {
+    "message": "Envoyer l'image vers"
+  },
+  "optionsOnPage": {
+    "message": "Sur la page"
+  },
+  "optionsCapture": {
+    "message": "Captures d'écran"
+  },
+  "optionsCaptureHelp": {
+    "message": "Capturez la zone visible ou une région sélectionnée de la page actuelle et ouvrez-la dans un outil Morph. L'image passe de la page à Morph sur cet appareil et n'est jamais envoyée. Les pages protégées par le navigateur, comme les pages chrome:// et le Web Store, ne peuvent pas être capturées."
+  },
+  "optionsCaptureTo": {
+    "message": "Envoyer l'image vers"
+  },
+  "optionsCaptureAsk": {
+    "message": "Me demander dans Morph"
+  },
+  "optionsShortcuts": {
+    "message": "Modifier les raccourcis"
+  },
+  "optionsShortcutsHelp": {
+    "message": "Raccourcis par défaut : Alt+Maj+R pour une région et Alt+Maj+V pour la zone visible. Vous pouvez les modifier dans les réglages de raccourcis du navigateur."
   }
 }

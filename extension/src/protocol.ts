@@ -10,7 +10,8 @@ export const PAYLOAD_TTL_MS = 2 * 60 * 1000;
 
 export const IMAGE_MIMES = ["image/png", "image/jpeg", "image/webp", "image/gif", "image/avif", "image/bmp"] as const;
 export type ImageMime = (typeof IMAGE_MIMES)[number];
-export type FailureReason = "gone" | "too_large" | "unreadable" | "unsupported";
+/** `blocked`: the page cannot be captured (chrome:// pages, the Web Store, other extensions, a refused capture). */
+export type FailureReason = "gone" | "too_large" | "unreadable" | "unsupported" | "blocked";
 
 export interface Source {
   host: string;

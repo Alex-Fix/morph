@@ -21,6 +21,10 @@
           <h2>{{ i18n.t('Morph could not read this image') }}</h2>
           <p>{{ i18n.t('The site that hosts it does not let other sites read it, and this extension has no access to that site. Save the image, then drop it here.') }}</p>
         }
+        @case ('blocked') {
+          <h2>{{ i18n.t('Morph could not capture this page') }}</h2>
+          <p>{{ i18n.t('The browser does not let extensions capture this page, for example chrome:// pages, the Web Store or the built-in PDF viewer. Open the page you want in a normal tab and try again, or drop an image here.') }}</p>
+        }
         @case ('no-extension') {
           <h2>{{ i18n.t('Morph could not reach the browser extension') }}</h2>
           <p>{{ i18n.t('This page only receives what the Morph browser extension sends. Install or turn on the extension, then choose a Morph entry on the page again. You can also open a tool and paste your text.') }}</p>
@@ -30,7 +34,7 @@
           <p>{{ i18n.t('The page did not give Morph anything it can use. Some pages block selection menus, and PDF or Chrome pages (chrome://) are not open to extensions. Copy the text and paste it in a tool.') }}</p>
         }
       }
-      @if (a.error === 'unreadable') {
+      @if (a.error === 'unreadable' || a.error === 'blocked') {
         <div class="drop" (dragover)="$event.preventDefault()" (drop)="onDropImage($event)">
           <p class="big">{{ i18n.t('Drop the image here') }}</p>
           <label class="btn">{{ i18n.t('Choose a file') }}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp" (change)="onPickImage($event)" /></label>

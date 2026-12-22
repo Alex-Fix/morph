@@ -209,5 +209,56 @@
   },
   "optionsReset": {
     "message": "Przywróć domyślne"
+  },
+  "menuCaptureRegion": {
+    "message": "Przechwyć obszar…"
+  },
+  "menuCaptureVisible": {
+    "message": "Przechwyć widoczny obszar"
+  },
+  "commandCaptureRegion": {
+    "message": "Przechwyć obszar strony i otwórz go w Morph"
+  },
+  "commandCaptureVisible": {
+    "message": "Przechwyć widoczny obszar strony i otwórz go w Morph"
+  },
+  "pickerHint": {
+    "message": "Przeciągnij, aby zaznaczyć obszar. Naciśnij Esc, aby anulować."
+  },
+  "pickerLabel": {
+    "message": "Zaznacz obszar do przechwycenia"
+  },
+  "popupCapture": {
+    "message": "Przechwyć tę stronę"
+  },
+  "popupCaptureRegion": {
+    "message": "Zaznacz obszar"
+  },
+  "popupCaptureVisible": {
+    "message": "Widoczny obszar"
+  },
+  "popupCaptureTo": {
+    "message": "Wyślij obraz do"
+  },
+  "optionsOnPage": {
+    "message": "Na stronie"
+  },
+  "optionsCapture": {
+    "message": "Zrzuty ekranu"
+  },
+  "optionsCaptureHelp": {
+    "message": "Przechwyć widoczny obszar lub zaznaczony fragment bieżącej strony i otwórz go w narzędziu Morph. Obraz trafia ze strony do Morph na tym urządzeniu i nigdy nie jest wysyłany. Stron chronionych przez przeglądarkę, takich jak chrome:// i Chrome Web Store, nie można przechwycić."
+  },
+  "optionsCaptureTo": {
+    "message": "Wyślij obraz do"
+  },
+  "optionsCaptureAsk": {
+    "message": "Zapytaj mnie w Morph"
+  },
+  "optionsShortcuts": {
+    "message": "Zmień skróty"
+  },
+  "optionsShortcutsHelp": {
+    "message": "Domyślne skróty: Alt+Shift+R dla obszaru i Alt+Shift+V dla widocznego obszaru. Możesz je zmienić w ustawieniach skrótów przeglądarki."
   }
 }

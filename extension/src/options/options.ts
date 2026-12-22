@@ -51,7 +51,7 @@ function entryRow(entry: MenuEntry): HTMLElement {
   return label;
 }
 
-const RADIOS = ["openIn", "toolbar", "theme"] as const;
+const RADIOS = ["openIn", "toolbar", "theme", "captureTool"] as const;
 
 /** Shows the stored settings in the controls. */
 function sync(): void {
@@ -80,7 +80,7 @@ async function showImagePermission(): Promise<void> {
 }
 
 function render(): void {
-  for (const entry of MENU_ENTRIES) $(entry.kind === "image" ? "#menu-image" : "#menu-text").append(entryRow(entry));
+  for (const entry of MENU_ENTRIES) $(`#menu-${entry.kind}`).append(entryRow(entry));
   for (const name of RADIOS) bindRadios(name);
   sync();
 }
@@ -100,6 +100,10 @@ async function main(): Promise<void> {
   });
   $("#stop-images").addEventListener("click", () => {
     void chrome.permissions.remove({ origins }).then(showImagePermission);
+  });
+  // chrome:// pages cannot be linked to; an extension page may open this one.
+  $("#shortcuts").addEventListener("click", () => {
+    void chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
   });
   $("#reset").addEventListener("click", () => {
     settings = DEFAULT_SETTINGS;

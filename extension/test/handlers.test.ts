@@ -5,7 +5,10 @@ import { LOCAL_ORIGIN } from "../src/origins.ts";
 import type { ImageReaders } from "../src/image-read.ts";
 import { DEFAULT_SETTINGS, type Settings } from "../src/settings.ts";
 import { createPayloadStore } from "../src/store.ts";
+import type { Region } from "../src/capture.ts";
 import { PNG, toBase64 } from "./helpers.ts";
+
+const JPEG_OR_PNG = PNG;
 
 const ORIGIN = "https://morph.alexfix.dev";
 
@@ -16,12 +19,30 @@ function setup(
     readers?: Partial<ImageReaders>;
     newId?: () => string;
     openFails?: boolean;
+    captureVisible?: Deps["captureVisible"];
+    crop?: Deps["crop"];
+    startPicker?: Deps["startPicker"];
   } = {},
 ) {
   const opened: { url: string; openIn: string; tabId: number | undefined }[] = [];
   const remembered: string[] = [];
   const resets: number[] = [];
+  const crops: { region: Region; format: string }[] = [];
+  const pickers: number[] = [];
   const deps: Deps = {
+    captureVisible: over.captureVisible ?? (() => Promise.resolve(PNG)),
+    crop:
+      over.crop ??
+      ((_image, region, format) => {
+        crops.push({ region, format });
+        return Promise.resolve(JPEG_OR_PNG);
+      }),
+    startPicker:
+      over.startPicker ??
+      ((tabId) => {
+        pickers.push(tabId);
+        return Promise.resolve();
+      }),
     localMorph: over.dev === true ? LOCAL_ORIGIN : undefined,
     morphOrigin: ORIGIN,
     store: createPayloadStore(new IDBFactory()),
@@ -47,7 +68,7 @@ function setup(
     },
     newId: over.newId ?? (() => "A".repeat(22)),
   };
-  return { deps, handlers: createHandlers(deps), opened, remembered, resets };
+  return { deps, handlers: createHandlers(deps), opened, remembered, resets, crops, pickers };
 }
 
 const take = (id: string) => ({ v: 1, type: "morph.take", id });
@@ -343,4 +364,149 @@ import { IMAGE_READ_TIMEOUT_MS } from "../src/handlers.ts";
 
 beforeEach(() => {
   vi.useRealTimers();
+});
+
+describe("screenshots", () => {
+  const region: Region = { x: 10, y: 20, w: 100, h: 50, vw: 800, vh: 600 };
+  const picked = { type: "morph.region", ...region };
+  const tab = { id: 5, windowId: 2, url: "https://shop.example.com/cart?token=secret" };
+
+  it("captures the visible area from a page menu entry and hands it to Morph once", async () => {
+    const { handlers, opened } = setup({ settings: { ...DEFAULT_SETTINGS, captureTool: "ocr" } });
+    await handlers.onMenuClick({ menuItemId: "page-capture-visible", pageUrl: tab.url }, 5, tab);
+    expect(opened).toEqual([{ url: `${ORIGIN}/open#x=${"A".repeat(22)}&tool=ocr`, openIn: "panel", tabId: 5 }]);
+    expect(opened[0]?.url).not.toContain("secret");
+    expect(await handlers.onExternalMessage(take("A".repeat(22)), ORIGIN)).toEqual({
+      ok: true,
+      v: 1,
+      kind: "image",
+      mime: "image/png",
+      base64: toBase64(PNG),
+      name: "screenshot.png",
+      tool: "ocr",
+      source: { host: "shop.example.com" },
+    });
+    expect(await handlers.onExternalMessage(take("A".repeat(22)), ORIGIN)).toEqual({ ok: false, v: 1, error: "gone" });
+  });
+
+  it("names no tool by default, so Morph shows its picker", async () => {
+    const { handlers, opened, remembered } = setup();
+    await handlers.capture("visible", tab);
+    expect(opened[0]?.url).toBe(`${ORIGIN}/open#x=${"A".repeat(22)}`);
+    expect(remembered).toEqual([]);
+  });
+
+  it("takes the picture before it opens Morph (an opening side panel would change the layout)", async () => {
+    const order: string[] = [];
+    const { handlers, deps } = setup({
+      captureVisible: () => {
+        order.push("capture");
+        return Promise.resolve(PNG);
+      },
+    });
+    const open = deps.open.bind(deps);
+    deps.open = (...args) => {
+      order.push("open");
+      return open(...args);
+    };
+    await handlers.capture("visible", tab);
+    expect(order).toEqual(["capture", "open"]);
+  });
+
+  it("starts the region picker for a shortcut or the popup, and opens nothing until a region comes back", async () => {
+    const { handlers, opened, pickers } = setup();
+    await handlers.onCommand("capture-region", tab);
+    expect(pickers).toEqual([5]);
+    expect(opened).toEqual([]);
+  });
+
+  it("maps the visible-area shortcut and ignores unknown commands", async () => {
+    const { handlers, opened } = setup();
+    await handlers.onCommand("capture-visible", tab);
+    await handlers.onCommand("toString", tab);
+    await handlers.onCommand("other", tab);
+    expect(opened).toHaveLength(1);
+  });
+
+  it("crops the picked region and hands over that image", async () => {
+    const { handlers, opened, crops } = setup();
+    expect(await handlers.onRegionMessage(picked, { tab, frameId: 0 })).toBe(true);
+    expect(crops).toEqual([{ region, format: "png" }]);
+    expect(opened).toHaveLength(1);
+    expect((await handlers.onExternalMessage(take("A".repeat(22)), ORIGIN))?.ok).toBe(true);
+  });
+
+  it("refuses a malformed region, a message without a tab and one from a sub-frame", async () => {
+    const { handlers, opened, crops } = setup();
+    expect(await handlers.onRegionMessage({ ...picked, w: Number.NaN }, { tab })).toBe(false);
+    expect(await handlers.onRegionMessage({ ...picked, type: "other" }, { tab })).toBe(false);
+    expect(await handlers.onRegionMessage(picked, {})).toBe(false);
+    expect(await handlers.onRegionMessage(picked, { tab: {}, frameId: 0 })).toBe(false);
+    expect(await handlers.onRegionMessage(picked, { tab, frameId: 3 })).toBe(false);
+    expect(opened).toEqual([]);
+    expect(crops).toEqual([]);
+  });
+
+  it("answers 'blocked' on a page the browser will not capture (chrome://, the Web Store)", async () => {
+    const { handlers, opened } = setup({
+      captureVisible: () => Promise.reject(new Error("Cannot access contents of the page")),
+    });
+    await handlers.capture("visible", { id: 5, windowId: 2, url: "chrome://extensions" });
+    expect(opened).toHaveLength(1);
+    expect(await handlers.onExternalMessage(take("A".repeat(22)), ORIGIN)).toEqual({
+      ok: false,
+      v: 1,
+      error: "blocked",
+    });
+  });
+
+  it("answers 'blocked' when the picker cannot be injected", async () => {
+    const { handlers } = setup({ startPicker: () => Promise.reject(new Error("Cannot access a chrome:// URL")) });
+    await handlers.capture("region", { id: 5, windowId: 2, url: "https://chromewebstore.google.com/" });
+    expect(await handlers.onExternalMessage(take("A".repeat(22)), ORIGIN)).toEqual({
+      ok: false,
+      v: 1,
+      error: "blocked",
+    });
+  });
+
+  it("answers 'blocked' when the crop fails", async () => {
+    const { handlers } = setup({ crop: () => Promise.resolve(undefined) });
+    await handlers.onRegionMessage(picked, { tab, frameId: 0 });
+    expect(await handlers.onExternalMessage(take("A".repeat(22)), ORIGIN)).toMatchObject({ error: "blocked" });
+  });
+
+  it("falls back to JPEG when the PNG is over the image limit, and answers too_large if that is too big as well", async () => {
+    const big = new Uint8Array(25_000_001);
+    big.set(PNG);
+    const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46]);
+    const formats: string[] = [];
+    const first = setup({
+      captureVisible: (_w, format) => {
+        formats.push(format);
+        return Promise.resolve(format === "png" ? big : jpeg);
+      },
+    });
+    await first.handlers.capture("visible", tab);
+    expect(formats).toEqual(["png", "jpeg"]);
+    expect(await first.handlers.onExternalMessage(take("A".repeat(22)), ORIGIN)).toMatchObject({
+      ok: true,
+      mime: "image/jpeg",
+      name: "screenshot.jpg",
+    });
+
+    const second = setup({ captureVisible: () => Promise.resolve(big) });
+    await second.handlers.capture("visible", tab);
+    expect(await second.handlers.onExternalMessage(take("A".repeat(22)), ORIGIN)).toMatchObject({
+      error: "too_large",
+    });
+  });
+
+  it("does nothing without a tab", async () => {
+    const { handlers, opened, pickers } = setup();
+    await handlers.capture("region", {});
+    await handlers.capture("visible", {});
+    expect(opened).toEqual([]);
+    expect(pickers).toEqual([]);
+  });
 });

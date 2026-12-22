@@ -72,7 +72,7 @@ describe('validateResponse', () => {
     expect(validateResponse(ok({ kind: 'image', mime: 'image/png', base64: 'A'.repeat(Math.ceil(((MAX_IMAGE_BYTES + 3) / 3)) * 4) }))).toEqual({ ok: false, error: 'too_large' });
   });
   it('passes the extension errors through and treats everything else as unsupported', () => {
-    for (const error of ['gone', 'too_large', 'unreadable', 'unsupported'] as const) expect(validateResponse({ ok: false, v: 1, error })).toEqual({ ok: false, error });
+    for (const error of ['gone', 'too_large', 'unreadable', 'unsupported', 'blocked'] as const) expect(validateResponse({ ok: false, v: 1, error })).toEqual({ ok: false, error });
     expect(validateResponse({ ok: false, v: 1, error: 'boom' })).toEqual({ ok: false, error: 'unsupported' });
     for (const bad of [null, undefined, 'x', 5, [], {}, { ok: true }, { ok: true, v: 2, kind: 'text', text: 'x' }, ok({ kind: 'html', text: 'x' }), ok({ kind: 'text', text: '' }), ok({ kind: 'text', text: 5 }), { ok: 'yes', v: 1 }]) {
       expect(validateResponse(bad), JSON.stringify(bad)).toEqual({ ok: false, error: 'unsupported' });

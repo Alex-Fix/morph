@@ -99,12 +99,12 @@ export function imageName(srcUrl: string, mime: ImageMime): string {
 }
 
 /** Bytes to a Stored image, with the size and type checks. */
-export function buildImagePayload(bytes: Uint8Array, srcUrl: string, ctx: Context): Stored {
+export function buildImagePayload(bytes: Uint8Array, srcUrl: string, ctx: Context, name?: string): Stored {
   if (bytes.length > MAX_IMAGE_BYTES) return errorPayload("too_large", ctx);
   const mime = sniffImageMime(bytes);
   if (mime === undefined) return errorPayload("unsupported", ctx);
   const copy = bytes.slice().buffer;
-  return withContext({ kind: "image" as const, mime, bytes: copy, name: imageName(srcUrl, mime) }, ctx);
+  return withContext({ kind: "image" as const, mime, bytes: copy, name: name ?? imageName(srcUrl, mime) }, ctx);
 }
 
 export function base64Encode(bytes: Uint8Array): string {

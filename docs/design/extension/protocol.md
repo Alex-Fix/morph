@@ -23,8 +23,10 @@ Request: `{ v: 1, type: 'morph.take', id: string }`
 Response, one of:
 - `{ ok: true, v: 1, kind: 'text', text: string, tool?: string, source?: { host: string } }`
 - `{ ok: true, v: 1, kind: 'image', mime: 'image/png'|'image/jpeg'|'image/webp'|'image/gif'|'image/avif'|'image/bmp', base64: string, name?: string, tool?: string, source?: { host: string } }`
-- `{ ok: false, v: 1, error: 'gone' | 'too_large' | 'unreadable' | 'unsupported' }` (`unreadable`: the image could not be read without
-  host permission; Morph then shows the drop-zone state from mockup 09)
+- `{ ok: false, v: 1, error: 'gone' | 'too_large' | 'unreadable' | 'unsupported' | 'blocked' }` (`unreadable`: the image could not be read without
+  host permission; Morph then shows the drop-zone state from mockup 09. `blocked`: a screenshot was asked for on a page the browser does
+  not let extensions capture (chrome:// pages, the Web Store, other extensions' pages, the built-in PDF viewer); Morph says so and shows
+  the same drop zone. An older Morph does not know `blocked` and shows "Nothing came over", which is still correct)
 
 Limits (decimal, the same numbers in the extension and in Morph): text 5 MB = 5,000,000 bytes, image 25 MB = 25,000,000 bytes decoded (about 33.4 MB as base64, under the 64 MiB message limit). `source.host` is only the page's host name (never the URL,
 the page title or the selection's surroundings) and is shown to the user, never stored or sent to stats.
@@ -58,12 +60,20 @@ when the name is unknown or the tool cannot take the content, so a wrong or new 
 | Extract text (OCR) | `ocr` | Image toolkit in OCR mode |
 | Compress or convert | `photo` | Image toolkit, default mode |
 | Open in Morph... (no tool) | none | the picker |
+| Capture visible area / Capture a region (a screenshot, an image) | the person's choice in the settings or popup: `ocr`, `bgremove`, `photo`, or none | OCR, Background remover, Image toolkit, or the picker |
 
 - Text names: `json`, `hash`, `base64`, `jwt`, `url`, `diff`, plus any Morph tool id that takes text (`yaml`, `data`, `query`, `format`, `types`, `encode`, `qr`, `text`).
 - Image names: `image`, `photo`, `bgremove`, `ocr`, plus other ready Morph image tools (`datauri`).
 - One name means one tool and mode; entries that differ only by mode have their own name. The omnibox sends registry ids (`m jwt` finds the tool by name).
 - Failure responses carry no `tool`; Morph uses the `&tool=` of the fragment for the error states and for the drop zone after `unreadable`.
 - Tests: `extension/test/tool-ids.test.ts` reads `web/.../tool-map.ts` as text and fails if a name the extension sends is not accepted there.
+
+## Screenshots
+
+A capture is an ordinary `kind: 'image'` payload (PNG, or JPEG when the PNG would pass 25 MB), named `screenshot.png` or `screenshot.jpg`;
+`source.host` is the host of the captured tab. The `tool` is the one set under "Send the picture to" (default: none, so the picker). A page that cannot be
+captured gives `{ ok: false, error: 'blocked' }` with the same `tool` hint. There is no new message and no new field. The region picker's own
+message (`{ type: 'morph.region', x, y, w, h, vw, vh }`, six numbers, from the picker in the tab to the extension's worker) never reaches Morph.
 
 ## Morph side notes
 

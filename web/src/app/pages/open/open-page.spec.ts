@@ -109,6 +109,13 @@ describe('OpenPage with the browser extension', () => {
     expect(nav).toHaveBeenCalledWith(['/', 'bgremove'], { replaceUrl: true });
   });
 
+  it('explains a blocked page and still offers the drop zone', async () => {
+    const { el } = await render(HASH + '&tool=ocr', { ok: false, v: 1, error: 'blocked' });
+    expect(el.textContent).toContain('Morph could not capture this page');
+    expect(el.textContent).toContain('chrome:// pages');
+    expect(el.querySelector('input[type=file]')).toBeTruthy();
+  });
+
   it('rejects a damaged response and says nothing came over / unreadable, without opening a tool', async () => {
     const { el, navigate } = await render(HASH, { ok: true, v: 1, kind: 'image', mime: 'image/svg+xml', base64: PNG });
     expect(el.textContent).toContain('Morph could not read this image');

@@ -209,5 +209,56 @@
   },
   "optionsReset": {
     "message": "Ripristina predefiniti"
+  },
+  "menuCaptureRegion": {
+    "message": "Cattura un'area…"
+  },
+  "menuCaptureVisible": {
+    "message": "Cattura l'area visibile"
+  },
+  "commandCaptureRegion": {
+    "message": "Cattura un'area della pagina e aprila in Morph"
+  },
+  "commandCaptureVisible": {
+    "message": "Cattura l'area visibile della pagina e aprila in Morph"
+  },
+  "pickerHint": {
+    "message": "Trascina per selezionare un'area. Premi Esc per annullare."
+  },
+  "pickerLabel": {
+    "message": "Seleziona un'area da catturare"
+  },
+  "popupCapture": {
+    "message": "Cattura questa pagina"
+  },
+  "popupCaptureRegion": {
+    "message": "Seleziona un'area"
+  },
+  "popupCaptureVisible": {
+    "message": "Area visibile"
+  },
+  "popupCaptureTo": {
+    "message": "Invia l'immagine a"
+  },
+  "optionsOnPage": {
+    "message": "Nella pagina"
+  },
+  "optionsCapture": {
+    "message": "Schermate"
+  },
+  "optionsCaptureHelp": {
+    "message": "Cattura l'area visibile o un'area selezionata della pagina corrente e aprila in uno strumento di Morph. L'immagine passa dalla pagina a Morph su questo dispositivo e non viene mai caricata. Le pagine protette dal browser, come quelle chrome:// e il Web Store, non possono essere catturate."
+  },
+  "optionsCaptureTo": {
+    "message": "Invia l'immagine a"
+  },
+  "optionsCaptureAsk": {
+    "message": "Chiedimi in Morph"
+  },
+  "optionsShortcuts": {
+    "message": "Cambia scorciatoie"
+  },
+  "optionsShortcutsHelp": {
+    "message": "Scorciatoie predefinite: Alt+Maiusc+R per un'area e Alt+Maiusc+V per l'area visibile. Puoi cambiarle nelle impostazioni delle scorciatoie del browser."
   }
 }

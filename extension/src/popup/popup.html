@@ -31,6 +31,22 @@
       <p id="empty" class="muted" data-i18n="popupNoResults" hidden></p>
       <p id="count" class="visually-hidden" role="status"></p>
     </main>
+    <section class="capture" aria-labelledby="capture-h">
+      <h2 id="capture-h" data-i18n="popupCapture"></h2>
+      <div class="buttons">
+        <button type="button" id="capture-region" data-i18n="popupCaptureRegion"></button>
+        <button type="button" id="capture-visible" data-i18n="popupCaptureVisible"></button>
+      </div>
+      <label class="field">
+        <span data-i18n="popupCaptureTo"></span>
+        <select id="capture-tool">
+          <option value="" data-i18n="optionsCaptureAsk"></option>
+          <option value="ocr" data-i18n="menuExtractText"></option>
+          <option value="bgremove" data-i18n="menuRemoveBackground"></option>
+          <option value="photo" data-i18n="menuCompressConvert"></option>
+        </select>
+      </label>
+    </section>
     <footer>
       <div class="buttons">
         <button type="button" id="panel" class="primary" data-i18n="popupOpenPanel"></button>
