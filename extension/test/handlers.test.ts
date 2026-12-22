@@ -81,6 +81,10 @@ function setup(
       opened.push({ url, openIn, tabId });
       return Promise.resolve(openIn === "panel" ? "panel" : "tab");
     },
+    openLater: () => Promise.resolve("tab"),
+    readSelection: () => Promise.resolve(undefined),
+    lastTool: () => Promise.resolve(undefined),
+    rememberKind: () => Promise.resolve(),
     remember: (id) => {
       remembered.push(id);
       return Promise.resolve();

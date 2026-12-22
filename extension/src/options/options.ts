@@ -1,7 +1,7 @@
 import { t, translatePage } from "../i18n.ts";
 import { MENU_ENTRIES, type MenuEntry } from "../menus.ts";
 import { OPTIONAL_HOST_PERMISSIONS } from "../permissions.ts";
-import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from "../settings.ts";
+import { DEFAULT_SETTINGS, clearLastTools, loadSettings, saveSettings, type Settings } from "../settings.ts";
 
 declare const __MORPH_ORIGIN__: string;
 
@@ -72,6 +72,29 @@ function bindRadios(name: (typeof RADIOS)[number]): void {
   }
 }
 
+/** The shortcuts with their current keys (empty when the person or a conflict left one unassigned). */
+async function showShortcuts(): Promise<void> {
+  const list = $("#keys");
+  const commands = await chrome.commands.getAll().catch(() => []);
+  list.replaceChildren(
+    ...commands
+      .filter((command) => command.name !== undefined && command.name !== "_execute_action")
+      .map((command) => {
+        const item = document.createElement("li");
+        const name = document.createElement("span");
+        name.textContent = command.description ?? command.name ?? "";
+        const assigned = command.shortcut !== undefined && command.shortcut !== "";
+        // Same pill for both; only a real key is a <kbd>.
+        const keys = document.createElement(assigned ? "kbd" : "span");
+        keys.className = "pill";
+        keys.textContent = assigned ? (command.shortcut ?? "") : t("optionsKeysUnset");
+        if (!assigned) keys.classList.add("unset");
+        item.append(name, keys);
+        return item;
+      }),
+  );
+}
+
 async function showImagePermission(): Promise<void> {
   const allowed = await chrome.permissions.contains({ origins });
   $("#images-state").textContent = t(allowed ? "optionsImagesOn" : "optionsImagesOff");
@@ -109,8 +132,12 @@ async function main(): Promise<void> {
     settings = DEFAULT_SETTINGS;
     sync();
     void save();
+    // The tool names remembered per kind of content (never content) go with the settings.
+    void clearLastTools().catch(() => undefined);
   });
-  await showImagePermission();
+  // Shortcuts are changed on the browser's page; show the new keys when the person comes back.
+  window.addEventListener("focus", () => void showShortcuts());
+  await Promise.all([showImagePermission(), showShortcuts()]);
 }
 
 void main();

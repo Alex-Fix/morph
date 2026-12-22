@@ -258,7 +258,22 @@
   "optionsShortcuts": {
     "message": "Kısayolları değiştir"
   },
-  "optionsShortcutsHelp": {
-    "message": "Varsayılan kısayollar: bölge için Alt+Shift+R, görünen alan için Alt+Shift+V. Bunları tarayıcının kısayol ayarlarından değiştirebilirsiniz."
+  "commandOpenSelection": {
+    "message": "Morph’u seçili metin veya görselle aç"
+  },
+  "commandOpenHome": {
+    "message": "Morph ana sayfasını aç"
+  },
+  "optionsKeys": {
+    "message": "Klavye kısayolları"
+  },
+  "optionsKeysHelp": {
+    "message": "Bir metin veya görsel seçiliyken ilk kısayol, onu Morph’ta bu içerik türü için en son kullandığınız araçla açar (ya da seçmenizi sağlar). Seçim yoksa içeriksiz en son kullandığınız aracı veya ana sayfayı açar. Morph yalnızca bu araç adlarını hatırlar, seçtiğiniz içeriği asla."
+  },
+  "optionsKeysUnset": {
+    "message": "Ayarlanmadı"
+  },
+  "optionsKeysConflict": {
+    "message": "Bir kısayol hiçbir şey yapmıyorsa tarayıcı veya başka bir eklenti onu zaten kullanıyor olabilir (örneğin Alt+M bazı klavyelerde bir karakter yazar). Tarayıcının kısayol ayarlarından başka bir tane seçin."
   }
 }

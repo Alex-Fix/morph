@@ -38,6 +38,46 @@ export async function openMorph(api: OpenApi, url: string, openIn: OpenIn, tabId
 }
 
 /**
+ * Like openMorph, for a page that is only known after something slow (reading the selection). `sidePanel.open` is called
+ * first, in the same turn as the shortcut (it needs the user gesture and must not wait for anything); the address is
+ * set when it is known, and the panel follows it. Without a panel (or if the browser refuses), a tab: creating a tab
+ * needs no gesture, so it can wait for the address.
+ */
+export async function openMorphLater(
+  api: OpenApi,
+  address: Promise<string>,
+  openIn: OpenIn,
+  tabId: number | undefined,
+): Promise<Opened> {
+  if (openIn === "panel" && tabId !== undefined) {
+    let opened: Promise<void>;
+    try {
+      opened = api.sidePanel.open({ tabId });
+    } catch {
+      opened = Promise.reject(new Error("unsupported"));
+    }
+    // Waiting for the address must not leave a rejected open unhandled.
+    const refused = opened.then(
+      () => false,
+      () => true,
+    );
+    const path = await address;
+    if (!(await refused)) {
+      try {
+        await api.sidePanel.setOptions({ tabId, path, enabled: true });
+      } catch {
+        // The panel is open on Morph's home page; a second window of Morph would only duplicate it.
+      }
+      return "panel";
+    }
+    await api.tabs.create({ url: path });
+    return "tab";
+  }
+  await api.tabs.create({ url: await address });
+  return "tab";
+}
+
+/**
  * Puts the tab's panel back on Morph's home. The per-tab path carried a one-time id; once it is taken (or expired) it
  * must not stay as the panel's address, or the next time the panel opens it would show "no longer available".
  */

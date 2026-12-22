@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { openMorph, resetPanel, type OpenApi } from "../src/open.ts";
+import { openMorph, openMorphLater, resetPanel, type OpenApi } from "../src/open.ts";
 
 function api(over: { setOptions?: () => Promise<void>; open?: () => Promise<void> } = {}) {
   const calls: string[] = [];
@@ -76,5 +76,52 @@ describe("resetPanel", () => {
   it("ignores a closed tab", async () => {
     const { impl } = api({ setOptions: () => Promise.reject(new Error("No tab with id")) });
     await expect(resetPanel(impl, "https://m.test", 9)).resolves.toBeUndefined();
+  });
+});
+
+describe("openMorphLater", () => {
+  it("calls sidePanel.open in the same turn, before the address is known", async () => {
+    const { impl, mocks, calls } = api();
+    let resolve: (url: string) => void = () => undefined;
+    const address = new Promise<string>((r) => (resolve = r));
+    const result = openMorphLater(impl, address, "panel", 4);
+    expect(calls).toEqual(["open"]);
+    resolve("https://m.test/open#x=1");
+    expect(await result).toBe("panel");
+    expect(calls).toEqual(["open", "setOptions"]);
+    expect(mocks.sidePanel.setOptions).toHaveBeenCalledWith({
+      tabId: 4,
+      path: "https://m.test/open#x=1",
+      enabled: true,
+    });
+  });
+
+  it("falls back to a tab with the address when the panel is refused", async () => {
+    const { impl, mocks } = api({ open: () => Promise.reject(new Error("no user gesture")) });
+    expect(await openMorphLater(impl, Promise.resolve("https://m.test/"), "panel", 4)).toBe("tab");
+    expect(mocks.tabs.create).toHaveBeenCalledWith({ url: "https://m.test/" });
+  });
+
+  it("opens a tab, never the panel, when the setting is tab or there is no tab id", async () => {
+    const { impl, mocks } = api();
+    expect(await openMorphLater(impl, Promise.resolve("https://m.test/a"), "tab", 4)).toBe("tab");
+    expect(await openMorphLater(impl, Promise.resolve("https://m.test/b"), "panel", undefined)).toBe("tab");
+    expect(mocks.sidePanel.open).not.toHaveBeenCalled();
+  });
+});
+
+describe("openMorphLater, a failing setOptions", () => {
+  it("does not open a second window when the panel did open", async () => {
+    const { impl, mocks } = api({ setOptions: () => Promise.reject(new Error("no")) });
+    expect(await openMorphLater(impl, Promise.resolve("https://m.test/x"), "panel", 4)).toBe("panel");
+    expect(mocks.tabs.create).not.toHaveBeenCalled();
+  });
+  it("falls back to a tab when open throws at once", async () => {
+    const { impl, mocks } = api();
+    mocks.sidePanel.open.mockImplementation(() => {
+      throw new Error("unsupported");
+    });
+    expect(await openMorphLater(impl, Promise.resolve("https://m.test/y"), "panel", 4)).toBe("tab");
+    expect(mocks.tabs.create).toHaveBeenCalledWith({ url: "https://m.test/y" });
   });
 });

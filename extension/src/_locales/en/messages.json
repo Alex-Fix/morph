@@ -258,7 +258,22 @@
   "optionsShortcuts": {
     "message": "Change shortcuts"
   },
-  "optionsShortcutsHelp": {
-    "message": "Default shortcuts: Alt+Shift+R for a region and Alt+Shift+V for the visible area. You can change them in the browser's shortcut settings."
+  "commandOpenSelection": {
+    "message": "Open Morph on the selected text or image"
+  },
+  "commandOpenHome": {
+    "message": "Open Morph’s home page"
+  },
+  "optionsKeys": {
+    "message": "Keyboard shortcuts"
+  },
+  "optionsKeysHelp": {
+    "message": "With text or an image selected, the first shortcut opens it in Morph in the tool you used last for that kind of content (or lets you pick one). Without a selection it opens the tool you last used without content, or the home page. Morph remembers only those tool names, never what you selected."
+  },
+  "optionsKeysUnset": {
+    "message": "Not set"
+  },
+  "optionsKeysConflict": {
+    "message": "If a shortcut does nothing, the browser or another extension may already use it (Alt+M, for example, types a character on some keyboards). Choose a different one in the browser’s shortcut settings."
   }
 }

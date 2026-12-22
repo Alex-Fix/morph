@@ -30,9 +30,11 @@ describe("manifest", () => {
     }
   });
 
-  it("declares the two capture shortcuts and nothing that needs a new permission", () => {
+  it("declares the capture and open shortcuts and nothing that needs a new permission", () => {
     for (const manifest of [dev, store]) {
       expect(manifest.commands).toEqual({
+        "open-selection": { suggested_key: { default: "Alt+M" }, description: "__MSG_commandOpenSelection__" },
+        "open-home": { suggested_key: { default: "Alt+Shift+M" }, description: "__MSG_commandOpenHome__" },
         "capture-region": { suggested_key: { default: "Alt+Shift+R" }, description: "__MSG_commandCaptureRegion__" },
         "capture-visible": { suggested_key: { default: "Alt+Shift+V" }, description: "__MSG_commandCaptureVisible__" },
       });

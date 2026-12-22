@@ -48,4 +48,4 @@ Select text in a text box on a page (an input, a textarea or a rich editor), rig
 - **No new permission.** If the owner prefers not to inject on the menu click for editable fields, the feature can be dropped without touching anything else; the id is simply never issued.
 - **Morph as a tab.** In a tab, the active tab is Morph itself, not the page, so the rule is "the page tab is in front, or the sender is the tab in front in the same window" and the page tab is activated after the write. Strictly requiring the page tab to be in front would make the tab mode need a second switch of tabs and click.
 - **Hash puts back SHA-256 only**, not the other algorithms; the JWT view and Compare offer nothing.
-- Not built: replacing the whole field when nothing was selected, putting a result back into a field in a closed shadow root, and a keyboard shortcut.
+- Not built: replacing the whole field when nothing was selected, putting a result back into a field in a closed shadow root, and a keyboard shortcut (see `2026-12-22-extension-shortcut.md`; put-back is not offered for it).
