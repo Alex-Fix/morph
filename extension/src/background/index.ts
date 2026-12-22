@@ -9,10 +9,11 @@ import { fetchBytes, pageReadImage, type ImageReaders, type ReadResult } from ".
 import { newId } from "../ids.ts";
 import { buildSuggestions, escapeXml } from "../omnibox.ts";
 import { LOCAL_ORIGIN } from "../origins.ts";
-import { openMorph, resetPanel } from "../open.ts";
+import { openMorph, openMorphLater, resetPanel } from "../open.ts";
 import { base64Decode } from "../payload.ts";
-import { MAX_IMAGE_BYTES, PUTBACK_TTL_MS } from "../protocol.ts";
-import { loadRecent, loadSettings, rememberTool, type Settings } from "../settings.ts";
+import { MAX_IMAGE_BYTES, MAX_TEXT_BYTES, PUTBACK_TTL_MS } from "../protocol.ts";
+import { loadLastTools, loadRecent, loadSettings, rememberKind, rememberTool, type Settings } from "../settings.ts";
+import { readSelection } from "../selection-page.ts";
 import { applyPutback, markTarget } from "../putback-page.ts";
 import { createPutbackStore, MAX_PUTBACKS } from "../putback-store.ts";
 import { createPayloadStore } from "../store.ts";
@@ -114,6 +115,20 @@ const deps: Deps = {
     });
   },
   open: (url, openIn, tabId) => openMorph(chrome, url, openIn, tabId),
+  openLater: (address, openIn, tabId) => openMorphLater(chrome, address, openIn, tabId),
+  // Only after the "open on the selection" shortcut (activeTab): one function that returns the selected text or the
+  // address of a selected image, in every frame the browser allows. Frames it refuses are skipped.
+  readSelection: async (tabId) => {
+    const results = await chrome.scripting.executeScript({
+      target: { tabId, allFrames: true },
+      func: readSelection,
+      args: [MAX_TEXT_BYTES],
+    });
+    const found = results.flatMap((r) => (r.result == null ? [] : [{ ...r.result, frameId: r.frameId }]));
+    return found.find((r) => r.focused) ?? found[0];
+  },
+  lastTool: async (kind) => (await loadLastTools())[kind],
+  rememberKind,
   resetPanel: (tabId) => resetPanel(chrome, __MORPH_ORIGIN__, tabId),
   remember: rememberTool,
   newId,

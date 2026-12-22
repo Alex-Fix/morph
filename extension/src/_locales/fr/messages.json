@@ -258,7 +258,22 @@
   "optionsShortcuts": {
     "message": "Modifier les raccourcis"
   },
-  "optionsShortcutsHelp": {
-    "message": "Raccourcis par défaut : Alt+Maj+R pour une région et Alt+Maj+V pour la zone visible. Vous pouvez les modifier dans les réglages de raccourcis du navigateur."
+  "commandOpenSelection": {
+    "message": "Ouvrir Morph avec le texte ou l’image sélectionnés"
+  },
+  "commandOpenHome": {
+    "message": "Ouvrir la page d’accueil de Morph"
+  },
+  "optionsKeys": {
+    "message": "Raccourcis clavier"
+  },
+  "optionsKeysHelp": {
+    "message": "Avec un texte ou une image sélectionnés, le premier raccourci les ouvre dans Morph avec l’outil que vous avez utilisé en dernier pour ce type de contenu (ou vous laisse en choisir un). Sans sélection, il ouvre le dernier outil utilisé sans contenu, ou la page d’accueil. Morph ne retient que ces noms d’outils, jamais ce que vous avez sélectionné."
+  },
+  "optionsKeysUnset": {
+    "message": "Non définie"
+  },
+  "optionsKeysConflict": {
+    "message": "Si un raccourci ne fait rien, le navigateur ou une autre extension l’utilise peut-être déjà (Alt+M, par exemple, saisit un caractère sur certains claviers). Choisissez-en un autre dans les réglages de raccourcis du navigateur."
   }
 }

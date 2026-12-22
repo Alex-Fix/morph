@@ -258,7 +258,22 @@
   "optionsShortcuts": {
     "message": "Cambia scorciatoie"
   },
-  "optionsShortcutsHelp": {
-    "message": "Scorciatoie predefinite: Alt+Maiusc+R per un'area e Alt+Maiusc+V per l'area visibile. Puoi cambiarle nelle impostazioni delle scorciatoie del browser."
+  "commandOpenSelection": {
+    "message": "Apri Morph con il testo o l’immagine selezionati"
+  },
+  "commandOpenHome": {
+    "message": "Apri la pagina iniziale di Morph"
+  },
+  "optionsKeys": {
+    "message": "Scorciatoie da tastiera"
+  },
+  "optionsKeysHelp": {
+    "message": "Con un testo o un’immagine selezionati, la prima scorciatoia li apre in Morph con lo strumento usato per ultimo per quel tipo di contenuto (o te ne fa scegliere uno). Senza selezione apre l’ultimo strumento usato senza contenuto, oppure la pagina iniziale. Morph ricorda solo questi nomi di strumento, mai ciò che hai selezionato."
+  },
+  "optionsKeysUnset": {
+    "message": "Non impostata"
+  },
+  "optionsKeysConflict": {
+    "message": "Se una scorciatoia non fa nulla, forse la usa già il browser o un’altra estensione (Alt+M, ad esempio, scrive un carattere su alcune tastiere). Scegline un’altra nelle impostazioni delle scorciatoie del browser."
   }
 }

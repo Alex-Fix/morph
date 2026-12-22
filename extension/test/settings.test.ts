@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SETTINGS,
+  clearLastTools,
+  loadLastTools,
   loadRecent,
   loadSettings,
+  normalizeLastTools,
   normalizeSettings,
   pushRecent,
+  rememberKind,
   rememberTool,
   saveSettings,
 } from "../src/settings.ts";
@@ -50,5 +54,24 @@ describe("recent tools", () => {
     await rememberTool("json");
     await rememberTool("hash");
     expect(await loadRecent()).toEqual(["hash", "json"]);
+  });
+});
+
+describe("tool last used per kind", () => {
+  it("keeps a tool name per kind and nothing else", async () => {
+    await rememberKind("text", "json");
+    await rememberKind("image", "ocr");
+    await rememberKind("none", "hash");
+    await rememberKind("text", "not-a-tool");
+    expect(await loadLastTools()).toEqual({ text: "json", image: "ocr", none: "hash" });
+  });
+  it("drops unknown names, kinds and values read from storage", () => {
+    expect(normalizeLastTools({ text: "json", image: 5, none: "<script>", other: "json" })).toEqual({ text: "json" });
+    expect(normalizeLastTools(null)).toEqual({});
+  });
+  it("is forgotten on request", async () => {
+    await rememberKind("text", "json");
+    await clearLastTools();
+    expect(await loadLastTools()).toEqual({});
   });
 });

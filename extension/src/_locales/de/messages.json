@@ -258,7 +258,22 @@
   "optionsShortcuts": {
     "message": "Tastenkürzel ändern"
   },
-  "optionsShortcutsHelp": {
-    "message": "Standardkürzel: Alt+Umschalt+R für einen Bereich und Alt+Umschalt+V für den sichtbaren Bereich. Sie lassen sich in den Tastenkürzel-Einstellungen des Browsers ändern."
+  "commandOpenSelection": {
+    "message": "Morph mit dem markierten Text oder Bild öffnen"
+  },
+  "commandOpenHome": {
+    "message": "Startseite von Morph öffnen"
+  },
+  "optionsKeys": {
+    "message": "Tastenkürzel"
+  },
+  "optionsKeysHelp": {
+    "message": "Ist ein Text oder ein Bild markiert, öffnet das erste Kürzel es in Morph im Werkzeug, das Sie zuletzt für diese Art von Inhalt genutzt haben (oder Sie wählen eines aus). Ohne Markierung öffnet es das Werkzeug, das Sie zuletzt ohne Inhalt genutzt haben, oder die Startseite. Morph merkt sich nur diese Werkzeugnamen, nie, was Sie markiert haben."
+  },
+  "optionsKeysUnset": {
+    "message": "Nicht festgelegt"
+  },
+  "optionsKeysConflict": {
+    "message": "Tut ein Kürzel nichts, belegt es vielleicht schon der Browser oder eine andere Erweiterung (Alt+M erzeugt auf manchen Tastaturen z. B. ein Zeichen). Wählen Sie in den Tastenkürzel-Einstellungen des Browsers ein anderes."
   }
 }

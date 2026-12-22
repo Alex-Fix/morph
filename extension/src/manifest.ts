@@ -35,6 +35,16 @@ export function buildManifest(version: string, options: { store: boolean; origin
       default_icon: { "16": "icons/icon-16.png", "32": "icons/icon-32.png" },
     },
     commands: {
+      // Chrome allows four suggested keys. Alt+M may be taken (or typed as a character on some layouts): the person
+      // can change both at chrome://extensions/shortcuts; an unassigned shortcut is simply off.
+      "open-selection": {
+        suggested_key: { default: "Alt+M" },
+        description: "__MSG_commandOpenSelection__",
+      },
+      "open-home": {
+        suggested_key: { default: "Alt+Shift+M" },
+        description: "__MSG_commandOpenHome__",
+      },
       "capture-region": {
         suggested_key: { default: "Alt+Shift+R" },
         description: "__MSG_commandCaptureRegion__",

@@ -1,5 +1,6 @@
 // Settings and the "recent" list, in the extension's IndexedDB (no `storage` permission, nothing synced to an account).
 import { KV, openDb, transact, wrap } from "./db.ts";
+import { routeOf } from "./tools.ts";
 
 export type OpenIn = "panel" | "tab" | "app";
 export type Toolbar = "panel" | "popup";
@@ -85,4 +86,34 @@ export async function loadRecent(): Promise<string[]> {
 /** Records a tool id (never text or an image). */
 export async function rememberTool(id: string): Promise<void> {
   await writeKey("recent", pushRecent(await loadRecent(), id));
+}
+
+/** What a selection is: text, an image, or nothing (Morph opened without content). */
+export type Kind = "text" | "image" | "none";
+export const KINDS: readonly Kind[] = ["text", "image", "none"];
+export type LastTools = Partial<Record<Kind, string>>;
+
+/** Anything read from storage is checked: only known tool names, only the three kinds. */
+export function normalizeLastTools(raw: unknown): LastTools {
+  const value = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
+  const out: LastTools = {};
+  for (const kind of KINDS) {
+    const name = value[kind];
+    if (typeof name === "string" && routeOf(name) !== undefined) out[kind] = name;
+  }
+  return out;
+}
+
+export async function loadLastTools(): Promise<LastTools> {
+  return normalizeLastTools(await readKey("lastTools"));
+}
+
+/** The tool most recently used for a kind of content: a tool name only, never text or an image. */
+export async function rememberKind(kind: Kind, tool: string): Promise<void> {
+  if (routeOf(tool) === undefined) return;
+  await writeKey("lastTools", { ...(await loadLastTools()), [kind]: tool });
+}
+
+export async function clearLastTools(): Promise<void> {
+  await writeKey("lastTools", {});
 }

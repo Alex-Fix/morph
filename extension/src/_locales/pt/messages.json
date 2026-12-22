@@ -258,7 +258,22 @@
   "optionsShortcuts": {
     "message": "Alterar atalhos"
   },
-  "optionsShortcutsHelp": {
-    "message": "Atalhos padrão: Alt+Shift+R para uma região e Alt+Shift+V para a área visível. Você pode alterá-los nas configurações de atalhos do navegador."
+  "commandOpenSelection": {
+    "message": "Abrir o Morph com o texto ou a imagem selecionados"
+  },
+  "commandOpenHome": {
+    "message": "Abrir a página inicial do Morph"
+  },
+  "optionsKeys": {
+    "message": "Atalhos de teclado"
+  },
+  "optionsKeysHelp": {
+    "message": "Com um texto ou uma imagem selecionados, o primeiro atalho os abre no Morph na ferramenta usada por último para esse tipo de conteúdo (ou deixa você escolher uma). Sem seleção, abre a última ferramenta usada sem conteúdo ou a página inicial. O Morph lembra apenas esses nomes de ferramenta, nunca o que você selecionou."
+  },
+  "optionsKeysUnset": {
+    "message": "Não definido"
+  },
+  "optionsKeysConflict": {
+    "message": "Se um atalho não faz nada, o navegador ou outra extensão pode já usá-lo (Alt+M, por exemplo, digita um caractere em alguns teclados). Escolha outro nas configurações de atalhos do navegador."
   }
 }

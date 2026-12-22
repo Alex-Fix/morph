@@ -258,7 +258,22 @@
   "optionsShortcuts": {
     "message": "Cambiar atajos"
   },
-  "optionsShortcutsHelp": {
-    "message": "Atajos predeterminados: Alt+Mayús+R para una región y Alt+Mayús+V para el área visible. Puede cambiarlos en los ajustes de atajos del navegador."
+  "commandOpenSelection": {
+    "message": "Abrir Morph con el texto o la imagen seleccionados"
+  },
+  "commandOpenHome": {
+    "message": "Abrir la página de inicio de Morph"
+  },
+  "optionsKeys": {
+    "message": "Atajos de teclado"
+  },
+  "optionsKeysHelp": {
+    "message": "Con un texto o una imagen seleccionados, el primer atajo los abre en Morph con la herramienta que usó por última vez para ese tipo de contenido (o le deja elegir una). Sin selección abre la última herramienta usada sin contenido, o la página de inicio. Morph recuerda solo esos nombres de herramienta, nunca lo que seleccionó."
+  },
+  "optionsKeysUnset": {
+    "message": "Sin asignar"
+  },
+  "optionsKeysConflict": {
+    "message": "Si un atajo no hace nada, puede que el navegador u otra extensión ya lo use (Alt+M, por ejemplo, escribe un carácter en algunos teclados). Elija otro en los ajustes de atajos del navegador."
   }
 }

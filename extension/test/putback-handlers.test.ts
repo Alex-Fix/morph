@@ -68,6 +68,10 @@ function setup(over: Over = {}) {
       focused.push({ tabId, windowId });
       return Promise.resolve();
     },
+    openLater: () => Promise.resolve("tab"),
+    readSelection: () => Promise.resolve(undefined),
+    lastTool: () => Promise.resolve(undefined),
+    rememberKind: () => Promise.resolve(),
     remember: () => Promise.resolve(),
     newId: () => ids.shift() ?? "Z".repeat(22),
   };

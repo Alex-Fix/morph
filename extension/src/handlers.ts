@@ -9,11 +9,13 @@ import {
   type CaptureMode,
   type Region,
 } from "./capture.ts";
+import { OPEN_HOME_COMMAND, OPEN_SELECTION_COMMAND } from "./commands.ts";
 import { readImage, type ImageReaders } from "./image-read.ts";
 import { findEntry } from "./menus.ts";
 import { parseInput } from "./omnibox.ts";
 import { isAllowedOrigin } from "./origins.ts";
 import { openUrl, type Opened } from "./open.ts";
+import type { SelectionSnapshot } from "./selection-page.ts";
 import { buildImagePayload, buildTextPayload, errorPayload, type Context, type Stored, toResponse } from "./payload.ts";
 import {
   PAYLOAD_TTL_MS,
@@ -29,7 +31,7 @@ import {
 import type { ApplyOutcome } from "./putback-page.ts";
 import type { PutbackStore } from "./putback-store.ts";
 import type { PayloadStore } from "./store.ts";
-import type { OpenIn, Settings } from "./settings.ts";
+import type { Kind, OpenIn, Settings } from "./settings.ts";
 import { TOOLS } from "./tools.ts";
 
 /** An image that takes longer than this to read is reported as unreadable instead of keeping Morph waiting. */
@@ -52,6 +54,21 @@ export interface Deps {
   captureVisible(windowId: number | undefined): Promise<Uint8Array>;
   /** Encodes that PNG in `format`, cut to `region` when given (cropBox does the maths); undefined if it cannot. */
   render(image: Uint8Array, region: Region | undefined, format: CaptureFormat): Promise<Uint8Array | undefined>;
+  /**
+   * Like `open`, for an address that is known later: the panel is opened first (inside the shortcut's gesture) and
+   * pointed at the address once it resolves; a tab waits for it. The address promise never rejects.
+   */
+  openLater(address: Promise<string>, openIn: OpenIn, tabId: number | undefined): Promise<Opened>;
+  /**
+   * Only after the "open on the selection" shortcut: runs readSelection in the tab's frames (activeTab, granted by the
+   * shortcut) and returns the frame that has a selection (the focused one first); undefined when there is none or the
+   * page is blocked. Called before the panel opens so the page's selection and focus are as the person left them.
+   */
+  readSelection(tabId: number): Promise<(SelectionSnapshot & { frameId: number }) | undefined>;
+  /** The tool name last used for a kind of content (a name only), or undefined. */
+  lastTool(kind: Kind): Promise<string | undefined>;
+  /** Remembers a tool name for a kind of content (never content). */
+  rememberKind(kind: Kind, tool: string): Promise<void>;
   /** The id of the active tab of a window. */
   activeTabId(windowId: number | undefined): Promise<number | undefined>;
   /** Records a live picker in a tab, valid until the given time (ms). */
@@ -129,19 +146,9 @@ export function createHandlers(deps: Deps) {
     void deps.resetPanel(tabId).catch(() => undefined);
   }
 
-  /**
-   * Starts reading and opens Morph at once (the click's gesture is short), without waiting for the payload: a take
-   * that arrives early waits for it.
-   */
-  async function handoff(
-    build: () => Promise<Stored>,
-    toolId: string | undefined,
-    openIn: OpenIn,
-    tabId: number | undefined,
-  ): Promise<void> {
-    const id = deps.newId();
-    const panelTab = openIn === "panel" ? tabId : undefined;
-    const ready = build()
+  /** Keeps a payload for Morph's take, for its lifetime; the panel of that tab goes back to the home page afterwards. */
+  function stash(id: string, built: Promise<Stored>, panelTab: number | undefined): Promise<void> {
+    return built
       .catch((): Stored => errorPayload("unreadable", {}))
       .then((stored) => deps.store.put(id, panelTab === undefined ? stored : { ...stored, panelTabId: panelTab }))
       .then(() => {
@@ -153,10 +160,32 @@ export function createHandlers(deps: Deps) {
         }, PAYLOAD_TTL_MS + 1000);
       })
       .catch(() => undefined);
+  }
+
+  /**
+   * Starts reading and opens Morph at once (the click's gesture is short), without waiting for the payload: a take
+   * that arrives early waits for it.
+   */
+  async function handoff(
+    build: () => Promise<Stored>,
+    toolId: string | undefined,
+    openIn: OpenIn,
+    tabId: number | undefined,
+    kind?: Kind,
+  ): Promise<void> {
+    const id = deps.newId();
+    const panelTab = openIn === "panel" ? tabId : undefined;
+    const ready = stash(id, build(), panelTab);
     pending.set(id, ready);
     if (panelTab !== undefined) panelTabs.set(id, panelTab);
     try {
-      const remembered = toolId === undefined ? undefined : deps.remember(toolId).catch(() => undefined);
+      const remembered =
+        toolId === undefined
+          ? undefined
+          : Promise.all([
+              deps.remember(toolId),
+              kind === undefined ? undefined : deps.rememberKind(kind, toolId),
+            ]).catch(() => undefined);
       const opened = await deps.open(openUrl(deps.morphOrigin, id, toolId), openIn, tabId);
       if (opened !== "panel") panelTabs.delete(id);
       await Promise.all([ready, remembered]);
@@ -231,10 +260,70 @@ export function createHandlers(deps: Deps) {
     return true;
   }
 
+  /**
+   * "Open Morph on the selection" (a shortcut, so activeTab is granted for this tab). Order matters:
+   * 1. the selection is read first (queued in the browser before anything else: opening a panel could move focus),
+   * 2. the panel is opened in the same turn, before waiting for the selection (sidePanel.open needs the gesture),
+   * 3. when the selection is known the panel is pointed at it: a text or image selection goes through the usual
+   *    one-time id and the tool is the one last used for that kind (the response's `tool` wins over the address);
+   *    no selection opens the tool last used without content, or the home page.
+   * A page the browser blocks (chrome://, the Web Store) has no readable selection and opens the home page.
+   */
+  async function openOnSelection(tab: CaptureTab): Promise<void> {
+    const tabId = tab.id;
+    if (tabId === undefined) return;
+    const reading = deps.readSelection(tabId).catch(() => undefined);
+    const settings = settingsCache ?? (await loadSettingsOnce());
+    const id = deps.newId();
+    const panelTab = settings.openIn === "panel" ? tabId : undefined;
+    const held: { ready?: Promise<void> } = {};
+    const address = (async (): Promise<string> => {
+      try {
+        const selection = await reading;
+        const kind: Kind = selection === undefined ? "none" : selection.text !== "" ? "text" : "image";
+        const tool = await deps.lastTool(kind).catch(() => undefined);
+        if (selection === undefined) return openUrl(deps.morphOrigin, undefined, tool);
+        const ctx: Context = { tool, pageUrl: tab.url };
+        const build =
+          selection.text !== ""
+            ? Promise.resolve(buildTextPayload(selection.text, ctx))
+            : readImageWithTimeout(selection.imageSrc ?? "", ctx, tabId, selection.frameId);
+        held.ready = stash(id, build, panelTab);
+        pending.set(id, held.ready);
+        return openUrl(deps.morphOrigin, id, undefined);
+      } catch {
+        return openUrl(deps.morphOrigin);
+      }
+    })();
+    try {
+      const opened = await deps.openLater(address, settings.openIn, tabId);
+      if (opened !== "panel") panelTabs.delete(id);
+      else if (held.ready !== undefined) panelTabs.set(id, tabId);
+      await held.ready;
+    } catch (error) {
+      await address;
+      await held.ready;
+      panelTabs.delete(id);
+      await deps.store.discard(id).catch(() => undefined);
+      throw error;
+    } finally {
+      pending.delete(id);
+    }
+  }
+
   /** A shortcut from the manifest's `commands`. */
   async function onCommand(command: string, tab: CaptureTab | undefined): Promise<void> {
+    if (tab === undefined) return;
+    if (command === OPEN_SELECTION_COMMAND) {
+      await openOnSelection(tab);
+      return;
+    }
+    if (command === OPEN_HOME_COMMAND) {
+      await onActionClicked(tab.id);
+      return;
+    }
     const mode = Object.hasOwn(CAPTURE_COMMANDS, command) ? CAPTURE_COMMANDS[command] : undefined;
-    if (mode !== undefined && tab !== undefined) await capture(mode, tab);
+    if (mode !== undefined) await capture(mode, tab);
   }
 
   /**
@@ -264,6 +353,29 @@ export function createHandlers(deps: Deps) {
     return stored;
   }
 
+  async function readImageWithTimeout(
+    srcUrl: string,
+    ctx: Context,
+    tabId: number | undefined,
+    frameId: number | undefined,
+  ): Promise<Stored> {
+    // The timeout aborts the request itself, not only the wait for it; so does leaving with an answer.
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<Stored>((resolve) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        resolve(errorPayload("unreadable", ctx));
+      }, IMAGE_READ_TIMEOUT_MS);
+    });
+    try {
+      return await Promise.race([readImage(srcUrl, ctx, deps.readers(tabId, frameId), controller.signal), timeout]);
+    } finally {
+      clearTimeout(timer);
+      controller.abort();
+    }
+  }
+
   async function onMenuClick(info: MenuClick, tabId: number | undefined, tab?: CaptureTab): Promise<void> {
     const entry = findEntry(info.menuItemId);
     if (entry === undefined) return;
@@ -279,32 +391,14 @@ export function createHandlers(deps: Deps) {
         entry.tool,
         settings.openIn,
         tabId,
+        "text",
       );
       return;
     }
     const srcUrl = info.srcUrl;
     if (srcUrl === undefined) return;
-    const read = async (): Promise<Stored> => {
-      // The timeout aborts the request itself, not only the wait for it; so does leaving with an answer.
-      const controller = new AbortController();
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const timeout = new Promise<Stored>((resolve) => {
-        timer = setTimeout(() => {
-          controller.abort();
-          resolve(errorPayload("unreadable", ctx));
-        }, IMAGE_READ_TIMEOUT_MS);
-      });
-      try {
-        return await Promise.race([
-          readImage(srcUrl, ctx, deps.readers(tabId, info.frameId), controller.signal),
-          timeout,
-        ]);
-      } finally {
-        clearTimeout(timer);
-        controller.abort();
-      }
-    };
-    await handoff(read, entry.tool, settings.openIn, tabId);
+    const read = (): Promise<Stored> => readImageWithTimeout(srcUrl, ctx, tabId, info.frameId);
+    await handoff(read, entry.tool, settings.openIn, tabId, "image");
   }
 
   /** The toolbar button (no popup set): Morph's home. */
@@ -318,11 +412,14 @@ export function createHandlers(deps: Deps) {
     const settings = settingsCache ?? (await loadSettingsOnce());
     const openIn: OpenIn = forceTab ? "tab" : settings.openIn;
     if (text === "") {
-      if (toolId !== undefined) await deps.remember(toolId).catch(() => undefined);
+      if (toolId !== undefined) {
+        await deps.remember(toolId).catch(() => undefined);
+        await deps.rememberKind("none", toolId).catch(() => undefined);
+      }
       await deps.open(openUrl(deps.morphOrigin, undefined, toolId), openIn, tabId);
       return;
     }
-    await handoff(() => Promise.resolve(buildTextPayload(text, { tool: toolId })), toolId, openIn, tabId);
+    await handoff(() => Promise.resolve(buildTextPayload(text, { tool: toolId })), toolId, openIn, tabId, "text");
   }
 
   /** onInputEntered: `<tool> [text]`; a new-tab disposition (Shift or Alt+Enter) opens a tab. */

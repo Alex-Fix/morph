@@ -258,7 +258,22 @@
   "optionsShortcuts": {
     "message": "Zmień skróty"
   },
-  "optionsShortcutsHelp": {
-    "message": "Domyślne skróty: Alt+Shift+R dla obszaru i Alt+Shift+V dla widocznego obszaru. Możesz je zmienić w ustawieniach skrótów przeglądarki."
+  "commandOpenSelection": {
+    "message": "Otwórz Morph z zaznaczonym tekstem lub obrazem"
+  },
+  "commandOpenHome": {
+    "message": "Otwórz stronę główną Morph"
+  },
+  "optionsKeys": {
+    "message": "Skróty klawiszowe"
+  },
+  "optionsKeysHelp": {
+    "message": "Gdy zaznaczono tekst lub obraz, pierwszy skrót otwiera go w Morph w narzędziu użytym ostatnio dla tego rodzaju treści (albo pozwala wybrać narzędzie). Bez zaznaczenia otwiera narzędzie użyte ostatnio bez treści albo stronę główną. Morph zapamiętuje tylko nazwy tych narzędzi, nigdy tego, co zaznaczono."
+  },
+  "optionsKeysUnset": {
+    "message": "Nie ustawiono"
+  },
+  "optionsKeysConflict": {
+    "message": "Jeśli skrót nic nie robi, może go już używać przeglądarka lub inne rozszerzenie (np. Alt+M wpisuje znak na niektórych klawiaturach). Wybierz inny w ustawieniach skrótów przeglądarki."
   }
 }
