@@ -93,7 +93,7 @@ export const dict: Dict = {
   'There is no result to export. Run a query that returns rows first.': 'No hay ningún resultado que exportar. Ejecuta antes una consulta que devuelva filas.',
   'This SQL text is longer than 1,000,000 characters.': 'Este texto SQL tiene más de 1.000.000 de caracteres.',
   'Choose or drop a .db, .sqlite or .sqlite3 file, or create an empty database.': 'Elige o suelta un archivo .db, .sqlite o .sqlite3, o crea una base de datos vacía.',
-  'Pick a table to browse, sort and filter its rows, or switch to SQL and run a query.': 'Elige una tabla para explorar, ordenar y filtrar sus filas, o cambia a SQL y ejecuta una consulta.',
+  'Pick a table to browse, sort and filter its rows, or switch to SQL and run a query (Ctrl+Enter). In the SQL editor, Tab indents; press Esc, then Tab to move on.': 'Elige una tabla para explorar, ordenar y filtrar sus filas, o cambia a SQL y ejecuta una consulta (Ctrl+Intro). En el editor SQL, Tab sangra; pulsa Esc y luego Tab para seguir.',
   'Edit rows if you like, then download the database or export a table or result as CSV or JSON.': 'Edita filas si quieres, luego descarga la base de datos o exporta una tabla o un resultado como CSV o JSON.',
   'Stopping ends the engine. The changes made since the last saved copy (the opened file or the last "Download database") will be lost. Stop anyway? A download is not possible while the engine is busy.': 'Detener cierra el motor. Los cambios hechos desde la última copia guardada (el archivo abierto o la última «Descargar base de datos») se perderán. ¿Detener de todos modos? No se puede descargar mientras el motor está ocupado.',
   'The filter text is too long (at most 200 characters).': 'El texto del filtro es demasiado largo (máximo 200 caracteres).',

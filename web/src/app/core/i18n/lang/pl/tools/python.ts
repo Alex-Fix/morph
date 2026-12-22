@@ -8,7 +8,6 @@ export const dict: Dict = {
   'The first run loads the Python runtime (about {size}). It is kept for offline use afterwards. Only the standard library is included: other packages, such as numpy, are not available.': 'Pierwsze uruchomienie wczytuje środowisko Pythona (około {size}). Potem jest zapamiętane do pracy offline. Dołączona jest tylko biblioteka standardowa: inne pakiety, np. numpy, nie są dostępne.',
   'Code': 'Kod',
   'Python code': 'Kod Pythona',
-  'Press Ctrl+Enter (Cmd+Enter on a Mac) to run. Tab moves to the next control; it does not insert a tab.': 'Naciśnij Ctrl+Enter (Cmd+Enter na Macu), aby uruchomić. Tab przechodzi do następnej kontrolki i nie wstawia tabulacji.',
   'This code is longer than 200 KB, which is the most the sandbox runs.': 'Ten kod jest dłuższy niż 200 KB, a tyle maksymalnie uruchamia piaskownica.',
   'Time limit': 'Limit czasu',
   'Loading the Python runtime': 'Wczytywanie środowiska Pythona',
@@ -64,6 +63,6 @@ export const dict: Dict = {
   '5 minutes': '5 minut',
   'No limit': 'Bez limitu',
   'Write or paste Python code, or pick an example. The first run loads the Python runtime once (about 13 MB).': 'Napisz lub wklej kod Pythona albo wybierz przykład. Pierwsze uruchomienie jednorazowo wczytuje środowisko Pythona (około 13 MB).',
-  'Press Run (Ctrl+Enter). Use the Input box for input(), and Stop if the code runs too long.': 'Naciśnij Uruchamiaj (Ctrl+Enter). Pole wejścia zasila input(); użyj Zatrzymaj, gdy kod działa za długo.',
+  'Press Run (Ctrl+Enter). In the editor, Tab indents; press Esc, then Tab to move on. Use the Input box for input(), and Stop if the code runs too long.': 'Naciśnij Uruchamiaj (Ctrl+Enter). W edytorze Tab wstawia wcięcie; naciśnij Esc, a potem Tab, aby przejść dalej. Pole wejścia zasila input(); użyj Zatrzymaj, gdy kod działa za długo.',
   'Read the output and errors below, then copy or download them. Nothing is uploaded or saved.': 'Przeczytaj wynik i błędy poniżej, potem skopiuj je lub pobierz. Nic nie jest wysyłane ani zapisywane.',
 };

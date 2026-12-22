@@ -93,7 +93,7 @@ export const dict: Dict = {
   'There is no result to export. Run a query that returns rows first.': 'Немає результату для експорту. Спершу виконайте запит, що повертає рядки.',
   'This SQL text is longer than 1,000,000 characters.': 'Цей текст SQL довший за 1 000 000 символів.',
   'Choose or drop a .db, .sqlite or .sqlite3 file, or create an empty database.': 'Виберіть або перетягніть файл .db, .sqlite чи .sqlite3, або створіть порожню базу даних.',
-  'Pick a table to browse, sort and filter its rows, or switch to SQL and run a query.': 'Виберіть таблицю, щоб переглядати, сортувати й фільтрувати її рядки, або перейдіть до SQL і запустіть запит.',
+  'Pick a table to browse, sort and filter its rows, or switch to SQL and run a query (Ctrl+Enter). In the SQL editor, Tab indents; press Esc, then Tab to move on.': 'Виберіть таблицю, щоб переглядати, сортувати й фільтрувати її рядки, або перейдіть до SQL і запустіть запит (Ctrl+Enter). У редакторі SQL Tab додає відступ; натисніть Esc, а потім Tab, щоб перейти далі.',
   'Edit rows if you like, then download the database or export a table or result as CSV or JSON.': 'За бажання відредагуйте рядки, потім завантажте базу або експортуйте таблицю чи результат як CSV або JSON.',
   'Stopping ends the engine. The changes made since the last saved copy (the opened file or the last "Download database") will be lost. Stop anyway? A download is not possible while the engine is busy.': 'Зупинка завершує рушій. Зміни після останньої збереженої копії (відкритого файлу або останнього «Завантажити базу даних») буде втрачено. Усе одно зупинити? Завантаження неможливе, поки рушій зайнятий.',
   'The filter text is too long (at most 200 characters).': 'Текст фільтра задовгий (щонайбільше 200 символів).',

@@ -8,7 +8,6 @@ export const dict: Dict = {
   'The first run loads the Python runtime (about {size}). It is kept for offline use afterwards. Only the standard library is included: other packages, such as numpy, are not available.': 'A primeira execução carrega o ambiente do Python (cerca de {size}). Depois ele fica guardado para uso offline. Só a biblioteca padrão está incluída: outros pacotes, como o numpy, não estão disponíveis.',
   'Code': 'Código',
   'Python code': 'Código Python',
-  'Press Ctrl+Enter (Cmd+Enter on a Mac) to run. Tab moves to the next control; it does not insert a tab.': 'Pressione Ctrl+Enter (Cmd+Enter no Mac) para executar. Tab vai para o próximo controle e não insere tabulação.',
   'This code is longer than 200 KB, which is the most the sandbox runs.': 'Este código tem mais de 200 KB, o máximo que a sandbox executa.',
   'Time limit': 'Limite de tempo',
   'Loading the Python runtime': 'Carregando o ambiente do Python',
@@ -64,6 +63,6 @@ export const dict: Dict = {
   '5 minutes': '5 minutos',
   'No limit': 'Sem limite',
   'Write or paste Python code, or pick an example. The first run loads the Python runtime once (about 13 MB).': 'Escreva ou cole código Python, ou escolha um exemplo. A primeira execução carrega o ambiente do Python uma vez (cerca de 13 MB).',
-  'Press Run (Ctrl+Enter). Use the Input box for input(), and Stop if the code runs too long.': 'Clique em Executar (Ctrl+Enter). A caixa de entrada alimenta o input(); use Parar se o código demorar demais.',
+  'Press Run (Ctrl+Enter). In the editor, Tab indents; press Esc, then Tab to move on. Use the Input box for input(), and Stop if the code runs too long.': 'Clique em Executar (Ctrl+Enter). No editor, Tab indenta; pressione Esc e depois Tab para continuar. A caixa de entrada alimenta o input(); use Parar se o código demorar demais.',
   'Read the output and errors below, then copy or download them. Nothing is uploaded or saved.': 'Leia a saída e os erros abaixo e depois copie ou baixe. Nada é enviado nem salvo.',
 };

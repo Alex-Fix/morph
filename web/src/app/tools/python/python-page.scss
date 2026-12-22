@@ -1,6 +1,5 @@
 @use '../../shared/tool-page.scss';
 .note { margin: 0; padding: 12px 16px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); font-size: 13px; line-height: 1.5; }
-textarea.code { min-height: 280px; width: 100%; tab-size: 4; white-space: pre; overflow: auto; }
 textarea.small { min-height: 80px; width: 100%; box-sizing: border-box; }
 textarea:focus-visible, pre:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .bad { color: var(--bad); }

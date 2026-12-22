@@ -8,7 +8,6 @@ export const dict: Dict = {
   'The first run loads the Python runtime (about {size}). It is kept for offline use afterwards. Only the standard library is included: other packages, such as numpy, are not available.': 'Beim ersten Ausführen wird die Python-Laufzeit geladen (etwa {size}). Danach bleibt sie für die Offline-Nutzung gespeichert. Enthalten ist nur die Standardbibliothek: andere Pakete wie numpy gibt es nicht.',
   'Code': 'Code',
   'Python code': 'Python-Code',
-  'Press Ctrl+Enter (Cmd+Enter on a Mac) to run. Tab moves to the next control; it does not insert a tab.': 'Mit Strg+Eingabe (auf dem Mac Cmd+Eingabe) ausführen. Tab springt zum nächsten Element und fügt keinen Tabulator ein.',
   'This code is longer than 200 KB, which is the most the sandbox runs.': 'Dieser Code ist länger als 200 KB, mehr führt die Sandbox nicht aus.',
   'Time limit': 'Zeitlimit',
   'Loading the Python runtime': 'Python-Laufzeit wird geladen',
@@ -64,6 +63,6 @@ export const dict: Dict = {
   '5 minutes': '5 Minuten',
   'No limit': 'Kein Limit',
   'Write or paste Python code, or pick an example. The first run loads the Python runtime once (about 13 MB).': 'Schreibe oder füge Python-Code ein oder wähle ein Beispiel. Beim ersten Ausführen wird die Python-Laufzeit einmal geladen (etwa 13 MB).',
-  'Press Run (Ctrl+Enter). Use the Input box for input(), and Stop if the code runs too long.': 'Drücke auf Ausführen (Strg+Eingabe). Das Eingabefeld füttert input(); mit Stopp beendest du Code, der zu lange läuft.',
+  'Press Run (Ctrl+Enter). In the editor, Tab indents; press Esc, then Tab to move on. Use the Input box for input(), and Stop if the code runs too long.': 'Drücken Sie auf Ausführen (Strg+Eingabe). Im Editor rückt Tab ein; drücken Sie Esc und dann Tab, um weiterzugehen. Das Eingabefeld füttert input(); mit Stopp beenden Sie Code, der zu lange läuft.',
   'Read the output and errors below, then copy or download them. Nothing is uploaded or saved.': 'Lies unten die Ausgabe und Fehler, dann kopiere oder lade sie herunter. Nichts wird hochgeladen oder gespeichert.',
 };

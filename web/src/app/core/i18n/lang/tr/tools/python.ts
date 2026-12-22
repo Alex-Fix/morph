@@ -8,7 +8,6 @@ export const dict: Dict = {
   'The first run loads the Python runtime (about {size}). It is kept for offline use afterwards. Only the standard library is included: other packages, such as numpy, are not available.': 'İlk çalıştırma Python çalışma ortamını yükler (yaklaşık {size}). Sonrasında çevrimdışı kullanım için saklanır. Yalnızca standart kitaplık dahildir: numpy gibi diğer paketler kullanılamaz.',
   'Code': 'Kod',
   'Python code': 'Python kodu',
-  'Press Ctrl+Enter (Cmd+Enter on a Mac) to run. Tab moves to the next control; it does not insert a tab.': 'Çalıştırmak için Ctrl+Enter (Mac’te Cmd+Enter) tuşlarına basın. Tab bir sonraki denetime geçer; sekme karakteri eklemez.',
   'This code is longer than 200 KB, which is the most the sandbox runs.': 'Bu kod 200 KB’tan uzun; korumalı alan en fazla bu kadarını çalıştırır.',
   'Time limit': 'Süre sınırı',
   'Loading the Python runtime': 'Python çalışma ortamı yükleniyor',
@@ -64,6 +63,6 @@ export const dict: Dict = {
   '5 minutes': '5 dakika',
   'No limit': 'Sınırsız',
   'Write or paste Python code, or pick an example. The first run loads the Python runtime once (about 13 MB).': 'Python kodu yazın veya yapıştırın ya da bir örnek seçin. İlk çalıştırma Python çalışma ortamını bir kez yükler (yaklaşık 13 MB).',
-  'Press Run (Ctrl+Enter). Use the Input box for input(), and Stop if the code runs too long.': 'Çalıştır’a basın (Ctrl+Enter). Girdi kutusu input() işlevini besler; kod çok uzun sürerse Durdur’u kullanın.',
+  'Press Run (Ctrl+Enter). In the editor, Tab indents; press Esc, then Tab to move on. Use the Input box for input(), and Stop if the code runs too long.': 'Çalıştır’a basın (Ctrl+Enter). Düzenleyicide Tab girinti ekler; devam etmek için Esc’ye, ardından Tab’a basın. Girdi kutusu input() işlevini besler; kod çok uzun sürerse Durdur’u kullanın.',
   'Read the output and errors below, then copy or download them. Nothing is uploaded or saved.': 'Çıktıyı ve hataları aşağıda okuyun, sonra kopyalayın veya indirin. Hiçbir şey yüklenmez veya kaydedilmez.',
 };

@@ -1,6 +1,9 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { CodeEditor } from '../../core/code-editor/code-editor';
+import { CodeView } from '../../core/code-editor/code-view';
+import { EditorPrefs } from '../../core/code-editor/editor-prefs.service';
 import { Handoff } from '../../core/handoff/handoff';
 import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
@@ -40,12 +43,13 @@ const OUTPUT_NAME = 'python-output.txt';
 @Component({
   selector: 'app-python-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule],
+  imports: [FormsModule, CodeEditor, CodeView],
   templateUrl: './python-page.html',
   styleUrl: './python-page.scss',
 })
 export class PythonPage {
   protected readonly i18n = inject(I18n);
+  protected readonly prefs = inject(EditorPrefs);
   private readonly stats = inject(StatsService);
   private readonly runner = inject(PYTHON_RUNNER);
   private readonly doc = inject(DOCUMENT);

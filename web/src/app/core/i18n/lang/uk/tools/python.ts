@@ -8,7 +8,6 @@ export const dict: Dict = {
   'The first run loads the Python runtime (about {size}). It is kept for offline use afterwards. Only the standard library is included: other packages, such as numpy, are not available.': 'Під час першого запуску завантажується середовище Python (близько {size}). Після цього воно зберігається для роботи офлайн. Є лише стандартна бібліотека: інші пакети, як-от numpy, недоступні.',
   'Code': 'Код',
   'Python code': 'Код Python',
-  'Press Ctrl+Enter (Cmd+Enter on a Mac) to run. Tab moves to the next control; it does not insert a tab.': 'Натисніть Ctrl+Enter (на Mac Cmd+Enter), щоб запустити. Tab переходить до наступного елемента й не вставляє табуляцію.',
   'This code is longer than 200 KB, which is the most the sandbox runs.': 'Цей код довший за 200 КБ — це максимум, який запускає пісочниця.',
   'Time limit': 'Ліміт часу',
   'Loading the Python runtime': 'Завантаження середовища Python',
@@ -64,6 +63,6 @@ export const dict: Dict = {
   '5 minutes': '5 хвилин',
   'No limit': 'Без ліміту',
   'Write or paste Python code, or pick an example. The first run loads the Python runtime once (about 13 MB).': 'Напишіть або вставте код Python чи виберіть приклад. Під час першого запуску один раз завантажується середовище Python (близько 13 МБ).',
-  'Press Run (Ctrl+Enter). Use the Input box for input(), and Stop if the code runs too long.': 'Натисніть «Запустити» (Ctrl+Enter). Поле введення живить input(); якщо код працює надто довго, натисніть «Зупинити».',
+  'Press Run (Ctrl+Enter). In the editor, Tab indents; press Esc, then Tab to move on. Use the Input box for input(), and Stop if the code runs too long.': 'Натисніть «Запустити» (Ctrl+Enter). У редакторі Tab додає відступ; натисніть Esc, а потім Tab, щоб перейти далі. Поле введення живить input(); якщо код працює надто довго, натисніть «Зупинити».',
   'Read the output and errors below, then copy or download them. Nothing is uploaded or saved.': 'Прочитайте вивід і помилки нижче, потім скопіюйте або завантажте їх. Нічого не надсилається й не зберігається.',
 };
