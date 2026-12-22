@@ -59,6 +59,22 @@ describe("manifest", () => {
     });
   });
 
+  it("adds a LAN Morph (MORPH_ORIGIN) to the development build only", () => {
+    const lan = buildManifest("1.2.3", { store: false, origin: "https://192.168.0.111:4200" });
+    expect(lan.externally_connectable).toEqual({
+      matches: ["https://morph.alexfix.dev/*", "http://127.0.0.1/*", "http://localhost/*", "https://192.168.0.111/*"],
+    });
+    expect(lan.key).toBe(DEV_KEY);
+    const noOrigin = buildManifest("1.2.3", { store: false, origin: "https://morph.alexfix.dev" });
+    expect(noOrigin).toEqual(dev);
+  });
+
+  it("leaves no trace of a LAN origin in the store build", () => {
+    const storeWithOrigin = buildManifest("1.2.3", { store: true, origin: "https://192.168.0.111:4200" });
+    expect(storeWithOrigin).toEqual(store);
+    expect(JSON.stringify(storeWithOrigin)).not.toContain("192.168");
+  });
+
   it("has the key only in the development build", () => {
     expect(dev.key).toBe(DEV_KEY);
     expect(store).not.toHaveProperty("key");

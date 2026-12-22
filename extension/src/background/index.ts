@@ -50,6 +50,7 @@ function readers(tabId: number | undefined, frameId: number | undefined): ImageR
 
 const deps: Deps = {
   localMorph: __DEV__ ? LOCAL_ORIGIN : undefined,
+  devMorph: __DEV__ ? __MORPH_ORIGIN__ : undefined,
   morphOrigin: __MORPH_ORIGIN__,
   store,
   loadSettings,

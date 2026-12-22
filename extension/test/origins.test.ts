@@ -58,6 +58,39 @@ describe("sender.origin", () => {
     }
   });
 
+  describe("a development build told about a LAN Morph (MORPH_ORIGIN)", () => {
+    const lan = "https://192.168.0.111:4200";
+    const accepts = (origin: unknown) => isAllowed(origin, LOCAL_ORIGIN, lan);
+
+    it("accepts exactly that origin", () => {
+      expect(accepts(lan)).toBe(true);
+      expect(accepts("https://morph.alexfix.dev")).toBe(true);
+      expect(accepts("http://localhost:4200")).toBe(true);
+    });
+
+    it.each([
+      "https://192.168.0.111.evil.com",
+      "https://192.168.0.111.evil.com:4200",
+      "https://192.168.0.111",
+      "https://192.168.0.111:4201",
+      "https://192.168.0.111:42000",
+      "http://192.168.0.111:4200",
+      "https://192.168.0.11:4200",
+      "https://192.168.0.1111:4200",
+      "https://192.168.0.111:4200/",
+      "https://192.168.0.111:4200@evil.com",
+      "https://evil.com@192.168.0.111:4200",
+      "https://x.192.168.0.111:4200",
+    ])("rejects %s", (origin) => {
+      expect(accepts(origin)).toBe(false);
+    });
+
+    it("is not accepted without it (store build, or no MORPH_ORIGIN)", () => {
+      expect(isAllowed(lan, undefined, undefined)).toBe(false);
+      expect(isAllowed(lan, LOCAL_ORIGIN)).toBe(false);
+    });
+  });
+
   it("matches the manifest patterns per build", () => {
     expect(connectableMatches(false)).toEqual(["https://morph.alexfix.dev/*"]);
     expect(connectableMatches(true)).toEqual([
@@ -65,6 +98,30 @@ describe("sender.origin", () => {
       "http://127.0.0.1/*",
       "http://localhost/*",
     ]);
+  });
+
+  it("adds the pattern of a LAN origin to the development build only (the pattern ignores the port)", () => {
+    expect(connectableMatches(true, "https://192.168.0.111:4200")).toEqual([
+      "https://morph.alexfix.dev/*",
+      "http://127.0.0.1/*",
+      "http://localhost/*",
+      "https://192.168.0.111/*",
+    ]);
+    expect(connectableMatches(true, "http://morph.lan")).toContain("http://morph.lan/*");
+    expect(connectableMatches(false, "https://192.168.0.111:4200")).toEqual(["https://morph.alexfix.dev/*"]);
+  });
+
+  it("adds nothing for the production or a local origin", () => {
+    const base = connectableMatches(true);
+    expect(connectableMatches(true, "https://morph.alexfix.dev")).toEqual(base);
+    expect(connectableMatches(true, "http://localhost:4200")).toEqual(base);
+    expect(connectableMatches(true, "http://127.0.0.1:4200")).toEqual(base);
+  });
+
+  it("refuses something that is not an origin", () => {
+    for (const bad of ["192.168.0.111", "https://a.b/path", "https://user@a.b", "ftp://a.b", "https://*.a.b"]) {
+      expect(() => connectableMatches(true, bad)).toThrow();
+    }
   });
 });
 

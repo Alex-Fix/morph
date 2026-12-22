@@ -16,7 +16,7 @@ export const MINIMUM_CHROME_VERSION = "116";
 
 export type Manifest = Record<string, unknown>;
 
-export function buildManifest(version: string, options: { store: boolean }): Manifest {
+export function buildManifest(version: string, options: { store: boolean; origin?: string }): Manifest {
   const manifest: Manifest = {
     manifest_version: 3,
     name: "__MSG_extName__",
@@ -39,7 +39,7 @@ export function buildManifest(version: string, options: { store: boolean }): Man
     omnibox: { keyword: "m" },
     permissions: [...PERMISSIONS],
     optional_host_permissions: [...OPTIONAL_HOST_PERMISSIONS],
-    externally_connectable: { matches: connectableMatches(!options.store) },
+    externally_connectable: { matches: connectableMatches(!options.store, options.origin) },
   };
   if (!options.store) manifest.key = DEV_KEY;
   return manifest;
