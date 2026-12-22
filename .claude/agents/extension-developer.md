@@ -28,6 +28,6 @@ Running things: `export PATH=$HOME/.local/node/bin:$PATH`, `cd extension && npm 
 - **Report** as: what was built (or checked) / files / test results (commands and outcome) / untested paths / decisions for the owner.
 - **Never push to `main`, merge or force-push.** Only `release-ops` merges, and only when the owner said "merge" in that run. Git hooks in `.githooks/` refuse commits on main and pushes to main, and `.claude/hooks/guard-git.py` guards against accidental ones and force pushes; never use `--no-verify` or change `core.hooksPath`.
 - No `Co-Authored-By` or other Claude attribution lines in commits or PRs.
-- Never edit `~/projects/claude-agents` or anything under `~/.claude` (agents, settings, memory).
+- Never edit anything under `~/.claude` (shared agents, settings, memory).
 - Never read or commit `.env` files (or `deploy/dev-api.sh`), keys or `*.pem`.
 - Temporary files (scripts, screenshots, logs) go in the session scratchpad, not `/tmp` or the repo; delete them when done.
