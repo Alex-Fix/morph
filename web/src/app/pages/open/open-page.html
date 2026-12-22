@@ -1,6 +1,8 @@
 <header>
   <h1>{{ i18n.t('Open with…') }}</h1>
-  <p>{{ i18n.t('Pick a tool for it. Nothing is uploaded: the file or text stays on this device.') }}</p>
+  @if (ask()?.state !== 'error') {
+    <p>{{ i18n.t('Pick a tool for it. Nothing is uploaded: the file or text stays on this device.') }}</p>
+  }
 </header>
 
 @if (ask(); as a) {
@@ -21,6 +23,10 @@
           <h2>{{ i18n.t('Morph could not read this image') }}</h2>
           <p>{{ i18n.t('The site that hosts it does not let other sites read it, and this extension has no access to that site. Save the image, then drop it here.') }}</p>
         }
+        @case ('blocked') {
+          <h2>{{ i18n.t('Morph could not capture this page') }}</h2>
+          <p>{{ i18n.t('The browser does not let extensions capture this page, for example chrome:// pages, the Web Store or the built-in PDF viewer. Open the page you want in a normal tab and try again, or drop an image here.') }}</p>
+        }
         @case ('no-extension') {
           <h2>{{ i18n.t('Morph could not reach the browser extension') }}</h2>
           <p>{{ i18n.t('This page only receives what the Morph browser extension sends. Install or turn on the extension, then choose a Morph entry on the page again. You can also open a tool and paste your text.') }}</p>
@@ -30,12 +36,13 @@
           <p>{{ i18n.t('The page did not give Morph anything it can use. Some pages block selection menus, and PDF or Chrome pages (chrome://) are not open to extensions. Copy the text and paste it in a tool.') }}</p>
         }
       }
-      @if (a.error === 'unreadable') {
+      @if (a.error === 'unreadable' || a.error === 'blocked') {
         <div class="drop" (dragover)="$event.preventDefault()" (drop)="onDropImage($event)">
           <p class="big">{{ i18n.t('Drop the image here') }}</p>
-          <label class="btn">{{ i18n.t('Choose a file') }}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp" (change)="onPickImage($event)" /></label>
+          <label class="btn" tabindex="0" #choose (keydown.enter)="file.click(); $event.preventDefault()" (keydown.space)="file.click(); $event.preventDefault()">{{ i18n.t('Choose a file') }}<input #file type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp" (change)="onPickImage($event)" /></label>
           <p class="note">{{ i18n.t('Images, up to {max}', { max: limits.image }) }}</p>
         </div>
+        <a class="back" routerLink="/">{{ i18n.t('Choose a tool') }}</a>
       } @else {
         @if (a.error === 'gone' || a.error === 'no-extension') {
           <a class="back" routerLink="/">{{ i18n.t('Back to all tools') }}</a>

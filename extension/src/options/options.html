@@ -41,6 +41,31 @@
         <fieldset id="menu-text">
           <legend data-i18n="optionsOnText"></legend>
         </fieldset>
+        <fieldset id="menu-page">
+          <legend data-i18n="optionsOnPage"></legend>
+        </fieldset>
+      </section>
+
+      <section aria-labelledby="capture-h">
+        <h2 id="capture-h" data-i18n="optionsCapture"></h2>
+        <p class="muted" data-i18n="optionsCaptureHelp"></p>
+        <fieldset id="capture-tool">
+          <legend data-i18n="optionsCaptureTo"></legend>
+          <label class="inline"
+            ><input type="radio" name="captureTool" value="" /><span data-i18n="optionsCaptureAsk"></span
+          ></label>
+          <label class="inline"
+            ><input type="radio" name="captureTool" value="ocr" /><span data-i18n="menuExtractText"></span
+          ></label>
+          <label class="inline"
+            ><input type="radio" name="captureTool" value="bgremove" /><span data-i18n="menuRemoveBackground"></span
+          ></label>
+          <label class="inline"
+            ><input type="radio" name="captureTool" value="photo" /><span data-i18n="menuCompressConvert"></span
+          ></label>
+        </fieldset>
+        <p class="muted" data-i18n="optionsShortcutsHelp"></p>
+        <p><button type="button" id="shortcuts" data-i18n="optionsShortcuts"></button></p>
       </section>
 
       <fieldset id="toolbar">

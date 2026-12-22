@@ -57,6 +57,25 @@ li[aria-selected="true"] {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
+.capture {
+  margin-top: 4px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+select {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
 footer {
   margin-top: 12px;
 }

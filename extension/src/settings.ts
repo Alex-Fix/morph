@@ -4,16 +4,27 @@ import { KV, openDb, transact, wrap } from "./db.ts";
 export type OpenIn = "panel" | "tab" | "app";
 export type Toolbar = "panel" | "popup";
 export type Theme = "system" | "light" | "dark";
+/** Where a screenshot goes: "" lets Morph's picker ask, else the tool name the protocol knows (protocol.md). */
+export const CAPTURE_TOOLS = ["", "ocr", "bgremove", "photo"] as const;
+export type CaptureTool = (typeof CAPTURE_TOOLS)[number];
 
 export interface Settings {
   openIn: OpenIn;
   toolbar: Toolbar;
   theme: Theme;
+  /** The tool a screenshot or a region opens in (a tool name only, never content). */
+  captureTool: CaptureTool;
   /** Menu entry id to shown; missing means shown. */
   entries: Record<string, boolean>;
 }
 
-export const DEFAULT_SETTINGS: Settings = { openIn: "panel", toolbar: "panel", theme: "system", entries: {} };
+export const DEFAULT_SETTINGS: Settings = {
+  openIn: "panel",
+  toolbar: "panel",
+  theme: "system",
+  captureTool: "",
+  entries: {},
+};
 export const MAX_RECENT = 5;
 
 const pick = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>
@@ -30,6 +41,7 @@ export function normalizeSettings(raw: unknown): Settings {
     openIn: pick(value.openIn, ["panel", "tab", "app"], DEFAULT_SETTINGS.openIn),
     toolbar: pick(value.toolbar, ["panel", "popup"], DEFAULT_SETTINGS.toolbar),
     theme: pick(value.theme, ["system", "light", "dark"], DEFAULT_SETTINGS.theme),
+    captureTool: pick(value.captureTool, CAPTURE_TOOLS, DEFAULT_SETTINGS.captureTool),
     entries,
   };
 }

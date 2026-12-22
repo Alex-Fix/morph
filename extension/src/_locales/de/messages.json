@@ -209,5 +209,56 @@
   },
   "optionsReset": {
     "message": "Auf Standard zurücksetzen"
+  },
+  "menuCaptureRegion": {
+    "message": "Bereich aufnehmen…"
+  },
+  "menuCaptureVisible": {
+    "message": "Sichtbaren Bereich aufnehmen"
+  },
+  "commandCaptureRegion": {
+    "message": "Einen Bereich der Seite aufnehmen und in Morph öffnen"
+  },
+  "commandCaptureVisible": {
+    "message": "Den sichtbaren Bereich der Seite aufnehmen und in Morph öffnen"
+  },
+  "pickerHint": {
+    "message": "Ziehen, um einen Bereich auszuwählen. Mit Esc abbrechen."
+  },
+  "pickerLabel": {
+    "message": "Bereich zum Aufnehmen auswählen"
+  },
+  "popupCapture": {
+    "message": "Diese Seite aufnehmen"
+  },
+  "popupCaptureRegion": {
+    "message": "Bereich auswählen"
+  },
+  "popupCaptureVisible": {
+    "message": "Sichtbarer Bereich"
+  },
+  "popupCaptureTo": {
+    "message": "Bild senden an"
+  },
+  "optionsOnPage": {
+    "message": "Auf der Seite"
+  },
+  "optionsCapture": {
+    "message": "Screenshots"
+  },
+  "optionsCaptureHelp": {
+    "message": "Nehmen Sie den sichtbaren Bereich oder einen aufgezogenen Bereich der aktuellen Seite auf und öffnen Sie ihn in einem Morph-Werkzeug. Das Bild geht auf diesem Gerät von der Seite zu Morph und wird nie hochgeladen. Vom Browser geschützte Seiten wie chrome://-Seiten und der Web Store können nicht aufgenommen werden."
+  },
+  "optionsCaptureTo": {
+    "message": "Bild senden an"
+  },
+  "optionsCaptureAsk": {
+    "message": "In Morph fragen"
+  },
+  "optionsShortcuts": {
+    "message": "Tastenkürzel ändern"
+  },
+  "optionsShortcutsHelp": {
+    "message": "Standardkürzel: Alt+Umschalt+R für einen Bereich und Alt+Umschalt+V für den sichtbaren Bereich. Sie lassen sich in den Tastenkürzel-Einstellungen des Browsers ändern."
   }
 }

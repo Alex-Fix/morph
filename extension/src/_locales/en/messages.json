@@ -209,5 +209,56 @@
   },
   "optionsReset": {
     "message": "Reset to defaults"
+  },
+  "menuCaptureRegion": {
+    "message": "Capture a region…"
+  },
+  "menuCaptureVisible": {
+    "message": "Capture visible area"
+  },
+  "commandCaptureRegion": {
+    "message": "Capture a region of the page and open it in Morph"
+  },
+  "commandCaptureVisible": {
+    "message": "Capture the visible area of the page and open it in Morph"
+  },
+  "pickerHint": {
+    "message": "Drag to select an area. Press Esc to cancel."
+  },
+  "pickerLabel": {
+    "message": "Select an area to capture"
+  },
+  "popupCapture": {
+    "message": "Capture this page"
+  },
+  "popupCaptureRegion": {
+    "message": "Select a region"
+  },
+  "popupCaptureVisible": {
+    "message": "Visible area"
+  },
+  "popupCaptureTo": {
+    "message": "Send the picture to"
+  },
+  "optionsOnPage": {
+    "message": "On the page"
+  },
+  "optionsCapture": {
+    "message": "Screenshots"
+  },
+  "optionsCaptureHelp": {
+    "message": "Capture the visible area or a dragged region of the current page and open it in a Morph tool. The picture goes from the page to Morph on this device and is never uploaded. Pages the browser protects, such as chrome:// pages and the Web Store, cannot be captured."
+  },
+  "optionsCaptureTo": {
+    "message": "Send the picture to"
+  },
+  "optionsCaptureAsk": {
+    "message": "Ask me in Morph"
+  },
+  "optionsShortcuts": {
+    "message": "Change shortcuts"
+  },
+  "optionsShortcutsHelp": {
+    "message": "Default shortcuts: Alt+Shift+R for a region and Alt+Shift+V for the visible area. You can change them in the browser's shortcut settings."
   }
 }

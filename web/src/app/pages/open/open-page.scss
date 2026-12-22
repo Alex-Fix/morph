@@ -12,6 +12,7 @@ pre { margin: 0; max-height: 120px; overflow: auto; font: 13px/1.5 ui-monospace,
 .tool { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border: 0; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); font: 600 15px var(--font); color: var(--text); text-align: left; cursor: pointer; }
 .tool:hover { box-shadow: 0 0 0 1px var(--link); }
 .glyph { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; color: #fff; font-size: 12px; font-weight: 700; }
+.drop { min-height: 140px; }
 .back { color: var(--link); }
 .card h2 { margin: 0; }
 .tool .name { flex: 1; min-width: 0; }

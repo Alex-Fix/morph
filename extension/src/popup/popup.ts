@@ -1,6 +1,14 @@
 import { t, translatePage } from "../i18n.ts";
 import { openMorph, openUrl } from "../open.ts";
-import { loadRecent, loadSettings, rememberTool, type OpenIn } from "../settings.ts";
+import {
+  CAPTURE_TOOLS,
+  loadRecent,
+  loadSettings,
+  normalizeSettings,
+  rememberTool,
+  saveSettings,
+  type OpenIn,
+} from "../settings.ts";
 import { TOOLS, type Tool } from "../tools.ts";
 import { popupView } from "./model.ts";
 
@@ -61,6 +69,31 @@ async function open(tool: Tool | undefined, where: OpenIn): Promise<void> {
   window.close();
 }
 
+/** Takes the picture in the worker (the popup's click gave it activeTab for this tab), then closes the popup. */
+function capture(mode: "visible" | "region"): void {
+  void chrome.runtime
+    .sendMessage({ type: "capture", mode })
+    .catch(() => undefined)
+    .then(() => {
+      window.close();
+    });
+}
+const captureTool = el("capture-tool", HTMLSelectElement);
+captureTool.addEventListener("change", () => {
+  void (async () => {
+    const current = await loadSettings();
+    const picked = CAPTURE_TOOLS.find((tool) => tool === captureTool.value) ?? "";
+    await saveSettings(normalizeSettings({ ...current, captureTool: picked }));
+    await chrome.runtime.sendMessage({ type: "settings-changed" }).catch(() => undefined);
+  })();
+});
+document.querySelector("#capture-region")?.addEventListener("click", () => {
+  capture("region");
+});
+document.querySelector("#capture-visible")?.addEventListener("click", () => {
+  capture("visible");
+});
+
 query.addEventListener("input", () => {
   active = 0;
   render();
@@ -88,6 +121,7 @@ document.querySelector("#settings")?.addEventListener("click", () => {
 void Promise.all([loadSettings(), loadRecent()]).then(([settings, recentIds]) => {
   openIn = settings.openIn;
   recent = recentIds;
+  captureTool.value = settings.captureTool;
   if (settings.theme !== "system") document.documentElement.dataset.theme = settings.theme;
   render();
   query.focus();

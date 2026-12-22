@@ -29,6 +29,8 @@ export const open: Dict = {
   'Morph takes up to {text} of text and {image} for an image from a page. Copy it and paste it into a tool, or save it as a file and drop the file in a tool.': 'Morph bir sayfadan en çok {text} metin ve görsel için {image} kabul eder. Kopyalayıp bir araca yapıştırın ya da dosya olarak kaydedip dosyayı bir araca bırakın.',
   'Morph could not read this image': 'Morph bu görseli okuyamadı',
   'The site that hosts it does not let other sites read it, and this extension has no access to that site. Save the image, then drop it here.': 'Görseli barındıran site diğer sitelerin onu okumasına izin vermiyor ve bu uzantının o siteye erişimi yok. Görseli kaydedin, sonra buraya bırakın.',
+  'Morph could not capture this page': 'Morph bu sayfayı yakalayamadı',
+  'The browser does not let extensions capture this page, for example chrome:// pages, the Web Store or the built-in PDF viewer. Open the page you want in a normal tab and try again, or drop an image here.': 'Tarayıcı, uzantıların bu sayfayı yakalamasına izin vermiyor; örneğin chrome:// sayfaları, Web Store veya yerleşik PDF görüntüleyici. İstediğiniz sayfayı normal bir sekmede açıp yeniden deneyin ya da buraya bir görüntü bırakın.',
   'Morph could not reach the browser extension': 'Morph tarayıcı uzantısına ulaşamadı',
   'This page only receives what the Morph browser extension sends. Install or turn on the extension, then choose a Morph entry on the page again. You can also open a tool and paste your text.': 'Bu sayfa yalnızca Morph tarayıcı uzantısının gönderdiğini alır. Uzantıyı yükleyin veya açın, sonra sayfada yeniden bir Morph girişi seçin. Bir araç açıp metninizi de yapıştırabilirsiniz.',
   'Nothing came over': 'Hiçbir şey gelmedi',

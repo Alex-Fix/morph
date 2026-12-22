@@ -1,10 +1,20 @@
 // The service worker's behaviour, with every browser dependency passed in (see background/index.ts for the wiring).
+import {
+  CAPTURE_COMMANDS,
+  PICKER_TIMEOUT_MS,
+  captureName,
+  encodeWithinLimit,
+  parseRegionMessage,
+  type CaptureFormat,
+  type CaptureMode,
+  type Region,
+} from "./capture.ts";
 import { readImage, type ImageReaders } from "./image-read.ts";
 import { findEntry } from "./menus.ts";
 import { parseInput } from "./omnibox.ts";
 import { isAllowedOrigin } from "./origins.ts";
 import { openUrl, type Opened } from "./open.ts";
-import { buildTextPayload, errorPayload, type Context, type Stored, toResponse } from "./payload.ts";
+import { buildImagePayload, buildTextPayload, errorPayload, type Context, type Stored, toResponse } from "./payload.ts";
 import { PAYLOAD_TTL_MS, failure, isFailure, parseTakeRequest, type TakeResponse } from "./protocol.ts";
 import type { PayloadStore } from "./store.ts";
 import type { OpenIn, Settings } from "./settings.ts";
@@ -24,6 +34,18 @@ export interface Deps {
   loadSettings(): Promise<Settings>;
   readers(tabId: number | undefined, frameId: number | undefined): ImageReaders;
   open(url: string, openIn: OpenIn, tabId: number | undefined): Promise<Opened>;
+  /** The visible area of the window's active tab as a PNG, taken once and not size-limited here; throws on a blocked page. */
+  captureVisible(windowId: number | undefined): Promise<Uint8Array>;
+  /** Encodes that PNG in `format`, cut to `region` when given (cropBox does the maths); undefined if it cannot. */
+  render(image: Uint8Array, region: Region | undefined, format: CaptureFormat): Promise<Uint8Array | undefined>;
+  /** The id of the active tab of a window. */
+  activeTabId(windowId: number | undefined): Promise<number | undefined>;
+  /** Records a live picker in a tab, valid until the given time (ms). */
+  armPicker(tabId: number, until: number): Promise<void>;
+  /** True once for a tab with a live picker, then forgets it. */
+  takePicker(tabId: number): Promise<boolean>;
+  /** Injects the region picker into the tab (only after the person asked for it); throws on a page the browser blocks. */
+  startPicker(tabId: number): Promise<void>;
   /** Puts the tab's side panel back on Morph's home once its one-time id is used up or expired. */
   resetPanel(tabId: number): Promise<void>;
   remember(toolId: string): Promise<void>;
@@ -36,6 +58,13 @@ export interface MenuClick {
   selectionText?: string | undefined;
   pageUrl?: string | undefined;
   frameId?: number | undefined;
+}
+
+/** The parts of a tab the capture needs. The address is only ever reduced to its host name. */
+export interface CaptureTab {
+  id?: number | undefined;
+  windowId?: number | undefined;
+  url?: string | undefined;
 }
 
 export function createHandlers(deps: Deps) {
@@ -109,9 +138,79 @@ export function createHandlers(deps: Deps) {
     }
   }
 
-  async function onMenuClick(info: MenuClick, tabId: number | undefined): Promise<void> {
+  /**
+   * Takes the picture first and only then opens Morph: a side panel that opened first would narrow the page and the
+   * capture would show a different layout. A page the browser blocks gives the "blocked" state, not an error.
+   */
+  async function deliverCapture(tab: CaptureTab, region: Region | undefined): Promise<void> {
+    const settings = settingsCache ?? (await loadSettingsOnce());
+    const tool = settings.captureTool === "" ? undefined : settings.captureTool;
+    const ctx: Context = { tool, pageUrl: tab.url };
+    let stored: Stored;
+    try {
+      // One capture (the call is rate-limited and a second one could show another frame); JPEG is made from the same image.
+      const shot = await deps.captureVisible(tab.windowId);
+      const encoded = await encodeWithinLimit((format) => deps.render(shot, region, format));
+      stored =
+        encoded === undefined
+          ? errorPayload("blocked", ctx)
+          : buildImagePayload(encoded.bytes, "", ctx, captureName(encoded.format));
+    } catch {
+      stored = errorPayload("blocked", ctx);
+    }
+    await handoff(() => Promise.resolve(stored), tool, settings.openIn, tab.id);
+  }
+
+  /** "Capture visible area" or "Capture a region" from a menu entry, the popup or a shortcut. */
+  async function capture(mode: CaptureMode, tab: CaptureTab): Promise<void> {
+    if (tab.id === undefined) return;
+    if (mode === "visible") {
+      await deliverCapture(tab, undefined);
+      return;
+    }
+    try {
+      await deps.armPicker(tab.id, Date.now() + PICKER_TIMEOUT_MS + 5000);
+      await deps.startPicker(tab.id);
+    } catch {
+      const settings = settingsCache ?? (await loadSettingsOnce());
+      const tool = settings.captureTool === "" ? undefined : settings.captureTool;
+      await handoff(
+        () => Promise.resolve(errorPayload("blocked", { tool, pageUrl: tab.url })),
+        tool,
+        settings.openIn,
+        tab.id,
+      );
+    }
+  }
+
+  /** The picker's message from the page: only from this extension's own script in a tab's top frame. */
+  async function onRegionMessage(
+    message: unknown,
+    sender: { tab?: CaptureTab | undefined; frameId?: number | undefined },
+  ): Promise<boolean> {
+    const region = parseRegionMessage(message);
+    if (region === undefined || sender.tab?.id === undefined) return false;
+    if (sender.frameId !== undefined && sender.frameId !== 0) return false;
+    // Only a tab we put a picker into, once; and only if it is still the tab the person is looking at.
+    if (!(await deps.takePicker(sender.tab.id))) return false;
+    if ((await deps.activeTabId(sender.tab.windowId)) !== sender.tab.id) return false;
+    await deliverCapture(sender.tab, region);
+    return true;
+  }
+
+  /** A shortcut from the manifest's `commands`. */
+  async function onCommand(command: string, tab: CaptureTab | undefined): Promise<void> {
+    const mode = Object.hasOwn(CAPTURE_COMMANDS, command) ? CAPTURE_COMMANDS[command] : undefined;
+    if (mode !== undefined && tab !== undefined) await capture(mode, tab);
+  }
+
+  async function onMenuClick(info: MenuClick, tabId: number | undefined, tab?: CaptureTab): Promise<void> {
     const entry = findEntry(info.menuItemId);
     if (entry === undefined) return;
+    if (entry.capture !== undefined) {
+      await capture(entry.capture, { id: tabId, windowId: tab?.windowId, url: info.pageUrl ?? tab?.url });
+      return;
+    }
     const settings = settingsCache ?? (await loadSettingsOnce());
     const ctx: Context = { tool: entry.tool, pageUrl: info.pageUrl };
     if (entry.kind === "text") {
@@ -187,5 +286,15 @@ export function createHandlers(deps: Deps) {
     return stored === undefined ? failure("gone") : toResponse(stored);
   }
 
-  return { onMenuClick, onActionClicked, onOmniboxEntered, onExternalMessage, openTool, setSettings };
+  return {
+    capture,
+    onCommand,
+    onRegionMessage,
+    onMenuClick,
+    onActionClicked,
+    onOmniboxEntered,
+    onExternalMessage,
+    openTool,
+    setSettings,
+  };
 }

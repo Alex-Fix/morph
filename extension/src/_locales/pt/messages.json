@@ -209,5 +209,56 @@
   },
   "optionsReset": {
     "message": "Restaurar padrões"
+  },
+  "menuCaptureRegion": {
+    "message": "Capturar uma região…"
+  },
+  "menuCaptureVisible": {
+    "message": "Capturar a área visível"
+  },
+  "commandCaptureRegion": {
+    "message": "Capturar uma região da página e abri-la no Morph"
+  },
+  "commandCaptureVisible": {
+    "message": "Capturar a área visível da página e abri-la no Morph"
+  },
+  "pickerHint": {
+    "message": "Arraste para selecionar uma área. Pressione Esc para cancelar."
+  },
+  "pickerLabel": {
+    "message": "Selecione uma área para capturar"
+  },
+  "popupCapture": {
+    "message": "Capturar esta página"
+  },
+  "popupCaptureRegion": {
+    "message": "Selecionar uma região"
+  },
+  "popupCaptureVisible": {
+    "message": "Área visível"
+  },
+  "popupCaptureTo": {
+    "message": "Enviar a imagem para"
+  },
+  "optionsOnPage": {
+    "message": "Na página"
+  },
+  "optionsCapture": {
+    "message": "Capturas de tela"
+  },
+  "optionsCaptureHelp": {
+    "message": "Capture a área visível ou uma região selecionada da página atual e abra-a em uma ferramenta do Morph. A imagem vai da página para o Morph neste dispositivo e nunca é enviada. Páginas protegidas pelo navegador, como as chrome:// e a Chrome Web Store, não podem ser capturadas."
+  },
+  "optionsCaptureTo": {
+    "message": "Enviar a imagem para"
+  },
+  "optionsCaptureAsk": {
+    "message": "Perguntar no Morph"
+  },
+  "optionsShortcuts": {
+    "message": "Alterar atalhos"
+  },
+  "optionsShortcutsHelp": {
+    "message": "Atalhos padrão: Alt+Shift+R para uma região e Alt+Shift+V para a área visível. Você pode alterá-los nas configurações de atalhos do navegador."
   }
 }

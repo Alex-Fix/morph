@@ -36,7 +36,8 @@ legend {
   margin-bottom: 4px;
 }
 fieldset fieldset legend,
-#theme legend {
+#theme legend,
+#capture-tool legend {
   font-size: 14px;
 }
 .card {

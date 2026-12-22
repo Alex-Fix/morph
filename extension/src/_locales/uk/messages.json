@@ -209,5 +209,56 @@
   },
   "optionsReset": {
     "message": "Скинути до типових"
+  },
+  "menuCaptureRegion": {
+    "message": "Захопити область…"
+  },
+  "menuCaptureVisible": {
+    "message": "Захопити видиму область"
+  },
+  "commandCaptureRegion": {
+    "message": "Захопити область сторінки й відкрити її в Morph"
+  },
+  "commandCaptureVisible": {
+    "message": "Захопити видиму область сторінки й відкрити її в Morph"
+  },
+  "pickerHint": {
+    "message": "Перетягніть, щоб вибрати область. Натисніть Esc, щоб скасувати."
+  },
+  "pickerLabel": {
+    "message": "Виберіть область для захоплення"
+  },
+  "popupCapture": {
+    "message": "Захопити цю сторінку"
+  },
+  "popupCaptureRegion": {
+    "message": "Вибрати область"
+  },
+  "popupCaptureVisible": {
+    "message": "Видима область"
+  },
+  "popupCaptureTo": {
+    "message": "Надіслати зображення до"
+  },
+  "optionsOnPage": {
+    "message": "На сторінці"
+  },
+  "optionsCapture": {
+    "message": "Знімки екрана"
+  },
+  "optionsCaptureHelp": {
+    "message": "Захопіть видиму область або виділену область поточної сторінки й відкрийте її в інструменті Morph. Зображення переходить зі сторінки до Morph на цьому пристрої й ніколи не завантажується. Сторінки, захищені браузером, як-от chrome:// і Web Store, захопити не можна."
+  },
+  "optionsCaptureTo": {
+    "message": "Надіслати зображення до"
+  },
+  "optionsCaptureAsk": {
+    "message": "Запитати в Morph"
+  },
+  "optionsShortcuts": {
+    "message": "Змінити скорочення"
+  },
+  "optionsShortcutsHelp": {
+    "message": "Типові скорочення: Alt+Shift+R для області та Alt+Shift+V для видимої області. Їх можна змінити в налаштуваннях скорочень браузера."
   }
 }
