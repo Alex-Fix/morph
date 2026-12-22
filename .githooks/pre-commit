@@ -1,0 +1,10 @@
+#!/bin/sh
+# Refuse commits on main or master. Work happens on a ticket branch in its own worktree.
+# Installed with scripts/install-git-hooks.sh (sets core.hooksPath to .githooks).
+branch=$(git symbolic-ref --short -q HEAD)
+case "$branch" in
+  main|master)
+    echo "pre-commit: refusing to commit on $branch. Use a ticket branch in its worktree (~/projects/morph-<slug>)." >&2
+    exit 1 ;;
+esac
+exit 0

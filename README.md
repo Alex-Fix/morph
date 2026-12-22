@@ -100,16 +100,21 @@ The Background remover (`/bgremove`) runs **U-2-Net small** ("u2netp", 4.4 MB) w
 
 Morph is developed with [Claude Code](https://claude.com/claude-code). The project-specific helpers live in `.claude/` and are part of this repository.
 
-**Agents** (`.claude/agents/`):
+**Agents.** Two layers: Morph's own agents in `.claude/agents/` and generic agents shared by the owner's projects (kept in a separate local repository and installed into `~/.claude/agents/`; anyone else can use Claude Code's built-in agents instead). Roster, flow and review gates on one page: [.claude/README.md](.claude/README.md); project rules for Claude: [CLAUDE.md](CLAUDE.md).
 
-| Agent | Role |
-| --- | --- |
-| `team-lead` | breaks a feature into small tasks, hands them to the other agents and checks the result against `docs/design` |
-| `developer` | implements one task in the Angular app (`web/`) or the .NET API (`server/`), following clean architecture with vertical slices |
-| `code-reviewer` | reviews the diff for correctness bugs, security issues and missing tests before a pull request; read-only |
-| `tester` | writes and runs tests (unit, component, API integration, offline and stats-privacy checks) and drives the app in a real browser with Playwright |
+| Agent | Layer | Role |
+| --- | --- | --- |
+| `team-lead` | Morph | takes a ticket from Todo to a merge-ready PR through the gates below |
+| `web-developer` | Morph | implements a task in the Angular app (`web/`) |
+| `api-developer` | Morph | implements a task in the .NET API (`server/`) |
+| `extension-developer` | Morph | implements a task in the browser extension (`extension/`) |
+| `architect` | shared | drafts the design note with options and owner decisions; read-only by instruction |
+| `code-reviewer`, `security-reviewer`, `ui-reviewer` | shared | review the change (correctness and docs; threat model; the UI in a real browser); read-only by instruction |
+| `tester` | shared | writes missing tests, runs every suite and Playwright end-to-end tests |
+| `i18n-docs` | shared | translations into the eight other languages, privacy page, READMEs, store text, design notes |
+| `debugger`, `release-ops` | shared | root-causes failures; watches CI and merges only on the owner's "merge" |
 
-`code-reviewer` and `tester` run on every non-trivial change. Claude Code's built-in general-purpose subagents are used too (for example the machine-assisted translations into the eight other languages, which still need a native speaker's review).
+Gates: the owner approves the design note, the reviews run in parallel and every must-fix is fixed, CI is green, then the owner says "merge". Git hooks in `.githooks/` refuse commits on `main` and pushes that update or delete `main` (run `scripts/install-git-hooks.sh` once per clone); a Claude Code hook (`.claude/hooks/guard-git.py`) guards against accidental commits, pushes and force pushes before they run, backed by those git hooks. The machine-assisted translations still need a native speaker's review.
 
 **Skills** (`.claude/skills/`), loaded when the work touches that area:
 
@@ -117,9 +122,9 @@ Morph is developed with [Claude Code](https://claude.com/claude-code). The proje
 | --- | --- |
 | `angular-conventions` | tool slices, workers behind a typed runner, signals and OnPush, PWA and service-worker config |
 | `dotnet-conventions` | API endpoints, validation, repositories, rate limiting and tests |
-| `ux-ui-review` | layout, states, touch targets, contrast, themes, motion and copy of every page |
+| `ux-ui-review` | layout, states, touch targets, contrast, themes, motion and copy of every page, and how to serve and drive the app for a review |
 | `seo-discoverability` | metadata, sitemap, llms.txt, structured data and per-tool pages |
-| `security-privacy-review` | checklist for stats, API, file handling, service worker, dependencies and deploy config |
+| `security-privacy-review` | checklist for stats, API, file handling, service worker, the extension, dependencies and deploy config, and the tests that prove it |
 | `icon-design` | the logo, app icon, favicon and social image |
 
 The security audit of the API and the web app was run with the open-source [`security-audit` skill](https://github.com/cloudflare/security-audit-skill) (MIT, Cloudflare; version 3073158). It is not copied into this repository: install it into your own `~/.claude/skills/` to repeat the audit.
@@ -133,7 +138,7 @@ extension/ Chromium browser extension (Manifest V3, TypeScript): see "Browser ex
 deploy/   DEVELOPMENT ONLY: docker compose for dev dependencies (Postgres, Grafana), and the model fetch script. The production deployment config lives in a separate repository (see deploy/README.md)
 server/Dockerfile, web/Dockerfile, web/docker/   container images (API and nginx with the built UI), see docs/docker-images.md
 docs/     design notes
-.claude/  project agents and skills
+.claude/  project agents, skills and the git guard hook (see .claude/README.md)
 ```
 
 ## Search and AI-agent discoverability

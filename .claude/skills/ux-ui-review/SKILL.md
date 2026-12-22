@@ -52,6 +52,14 @@ Morph's feel: quiet, fast, Apple-HIG-like, private. A person arrives with a file
 - First paint is instant; heavy libraries load on first use and the UI says so ("loads the first time you use it").
 - Typing never janks: debounce expensive work, cap output rendering (preview 60 lines, 600 diff rows), run heavy work in a worker.
 
+## Running the review in this repo
+
+- Serve from the ticket's worktree on a port of your own, never 4200 (the owner's dev site): 4330 to 4339 for UI reviews. From `web/`: `export PATH=$HOME/.local/node/bin:$PATH`, then `npx ng serve --host 127.0.0.1 --port <port>` in the background; stop only that pid. Do not run `npm ci` while a server runs.
+- Playwright: `playwright-core` from `web/node_modules`, Chrome at `/usr/bin/google-chrome`. Before loading a page set `localStorage` keys `morph.tour=done` and `morph.tour-banner=dismissed` so the welcome dialog does not cover it.
+- Matrix for each changed page: widths 1280, 768, 390 and 320, plus 400x800 for the browser-extension side panel; the five themes; German (long words) and Ukrainian (not Latin). Shared tokens are in `web/src/styles.scss`.
+- `web/scripts/ui-sweep.mjs <base-url> <out-dir>` gives a quick overflow sweep of every page at 1280 and 390 in light and dark.
+- Never read or touch `.env` files or `deploy/dev-api.sh`. Never deploy anything.
+
 ## Output
 
 A short list: Must fix / Should fix / Nice to have, each with page, theme/viewport, evidence and a suggested change. If everything passes, say so and list what was checked.

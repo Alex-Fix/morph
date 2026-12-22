@@ -1,0 +1,14 @@
+#!/bin/sh
+# Refuse any push that updates, force-updates or deletes main or master.
+# git passes one line per ref on stdin: <local ref> <local sha> <remote ref> <remote sha>.
+# Merging to main happens on GitHub (gh pr merge), never by pushing. Other branches are not
+# checked here (feature branches may be rebased); guard-git.py stops agents' force pushes.
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/master)
+      echo "pre-push: refusing to update or delete ${remote_ref#refs/heads/}. Open a PR instead." >&2
+      status=1 ;;
+  esac
+done
+exit $status
