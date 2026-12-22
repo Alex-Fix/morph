@@ -11,8 +11,23 @@ import { InjectionToken, isDevMode } from '@angular/core';
  */
 export const DEV_EXTENSION_ID = 'ndmgkmeiackklakhpkofebmjhapeffej';
 
-/** Chrome Web Store and Edge Add-ons ids go here once the listings exist (they get their own ids). */
-export const STORE_EXTENSION_IDS: readonly string[] = [];
+/** The id the Chrome Web Store gave the Morph extension (the store holds the item's key; the store build carries no `key`). */
+export const CHROME_STORE_ID = 'mhjaaekinpgomcahnpajockmnbookajk';
+
+/** Ids of the published extension: the only ids a production build accepts. An Edge Add-ons id goes here once that listing exists. */
+export const STORE_EXTENSION_IDS: readonly string[] = [CHROME_STORE_ID];
+
+/** The public Chrome Web Store page of the extension. */
+export const STORE_LISTING_URL = 'https://chromewebstore.google.com/detail/' + CHROME_STORE_ID;
+
+/**
+ * Whether production Morph may point people to the store listing (docs/design/2026-12-22-get-extension.md).
+ * Flip to true in a one-line PR once the listing is public; development builds ignore it.
+ */
+export const STORE_LISTING_LIVE: boolean = false;
+
+/** Production Morph's origin; the same as MORPH_ORIGIN in extension/src/origins.ts (extension-ids.spec.ts checks it). */
+export const MORPH_ORIGIN = 'https://morph.alexfix.dev';
 
 export const EXTENSION_ID_PATTERN = /^[a-p]{32}$/;
 

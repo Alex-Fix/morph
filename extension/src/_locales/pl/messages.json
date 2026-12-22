@@ -288,7 +288,7 @@
     "message": "Twoje narzędzia"
   },
   "optionsSyncHelp": {
-    "message": "Morph informuje rozszerzenie, które narzędzia przypiąłeś i ostatnio używałeś, a menu pokazuje do pięciu z nich na początku. Wysyłane są tylko nazwy narzędzi, nigdy to, nad czym pracujesz. Morph wysyła je ponownie przy każdym załadowaniu, więc aby to zatrzymać, odznacz pole poniżej."
+    "message": "Morph informuje rozszerzenie, które narzędzia przypiąłeś i ostatnio używałeś, a menu pokazuje do pięciu z nich na początku. Wysyłane są tylko nazwy narzędzi, nigdy to, nad czym pracujesz. Morph wysyła je ponownie przy każdym załadowaniu. Jeśli odznaczysz pole poniżej, Morph nadal będzie je wysyłać, ale rozszerzenie je zignoruje i zapomni listę."
   },
   "optionsSyncShow": {
     "message": "Pokazuj najpierw moje przypięte i ostatnie narzędzia"

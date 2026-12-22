@@ -1,0 +1,52 @@
+# Get the extension: store id and a "Get the extension" tile (design note)
+
+Date: 2026-12-22 · Issue #199 · Builds on `2026-12-21-browser-extension.md` and `extension/protocol.md`. The mockup of the tile is not in the repo yet; the owner approves it before PR 2.
+
+**Status:** PR 1 implements the ids only (`web/src/app/core/extension/extension-ids.ts`, its spec and the docs). The tile, the menu entry, the presence check and the ping come in PR 2, after the owner approves a mockup.
+
+## The store id
+
+- The Chrome Web Store gave the extension the id `mhjaaekinpgomcahnpajockmnbookajk` (`CHROME_STORE_ID`). It becomes the only id a production build of Morph accepts: `STORE_EXTENSION_IDS = [CHROME_STORE_ID]`. Before, the production list was empty, so the store build could not hand anything over on morph.alexfix.dev.
+- Development builds try the dev id (`ndmgkmeiackklakhpkofebmjhapeffej`) first, then the store id. The production list never holds the dev id.
+- The same file holds `STORE_LISTING_URL` (`https://chromewebstore.google.com/detail/<id>`), `STORE_LISTING_LIVE` and `MORPH_ORIGIN` (`https://morph.alexfix.dev`). `STORE_LISTING_URL` and `STORE_LISTING_LIVE` are for PR 2; no app code uses them or `MORPH_ORIGIN` yet (only the specs read them).
+- Specs check: the exact store list; that every id matches `EXTENSION_ID_PATTERN`; that the production list equals the store list and holds no dev id; that the dev list is the dev id followed by the store id; that `STORE_LISTING_LIVE` implies a non-empty production list; that `MORPH_ORIGIN` equals `MORPH_ORIGIN` in `extension/src/origins.ts`; and that the store item's public key (a string constant in the spec, not a `.pem` file and not in the manifest) derives `CHROME_STORE_ID`, the same way the dev key derives the dev id.
+- The extension needs no change: `origins.ts` and the store manifest's `externally_connectable` already match only `https://morph.alexfix.dev`.
+
+## The tile and the menu entry (PR 2)
+
+- A "Get the extension" tile on the home page and an entry in the menu, shown only on desktop Chromium when the extension does not answer. Feature check through `navigator.userAgentData` (brands, `mobile`, `platform`); no user-agent string parsing. Browsers without `userAgentData` see nothing.
+- Hidden once the extension answers or the person dismisses the tile. Dismiss is stored as `localStorage` `morph.extension-tip = 'dismissed'`: validated in `BACKUP_KEYS` like the other keys, and listed on the privacy page in all languages. The menu entry stays after a dismiss.
+- The link opens `STORE_LISTING_URL` with `rel="noopener noreferrer"` and `target="_blank"`. A link is not a fetch, so there is no new CSP origin.
+- Production shows the tile only when `STORE_LISTING_LIVE` is true; it stays false until the owner flips it in a one-line PR once the listing is public. Development builds ignore the flag.
+
+## Presence check (PR 2)
+
+- Morph sends a content-free `{ v: 1, type: 'morph.ping' }` with `chrome.runtime.sendMessage`, only when `chrome.runtime` exists (the page is in the extension's `externally_connectable`) and at least one id is accepted.
+- Any valid answer means present. The current extension answers `unsupported` to an unknown type, which also means present; a later extension may answer the ping itself (an extension test covers it). No answer within 8 s means absent.
+- No stats: neither showing the tile nor clicking it is recorded. Nothing about the page, files or content is sent.
+
+## Security
+
+- The store id widens whom production Morph trusts: before, no extension; now the store item.
+- Residual risk: an id derives from a public key, so an unpacked copy carrying that key gets the same id. It can only talk to Morph from a browser where someone installed it, and everything it sends is validated as before (`extension-protocol.ts`). Such a copy would also receive what Morph sends to that id: the one-time id, put-back text and the pinned and recent tool lists.
+- A hijacked publisher account could ship an update that sends crafted content (validated, shown only as text or as a checked image) and receives put-back text and tool lists. Protect the Google account behind the listing with 2-step verification.
+
+## Build split
+
+1. PR 1: ids, specs and docs (this PR).
+2. PR 2: tile, menu entry, presence service and ping, the storage key in `BACKUP_KEYS`, the privacy page, i18n in all languages, the extension ping test.
+3. Later: the one-line PR that sets `STORE_LISTING_LIVE = true` once the listing is public.
+
+## Owner decisions (approved 2026-12-22)
+
+1. Flag approach A: `STORE_LISTING_LIVE` in code, false in production until the listing is public; development builds ignore it.
+2. The id goes first, as its own PR.
+3. Keep the menu entry after the tile is dismissed.
+4. No stats for shows or clicks.
+5. Show on all desktop Chromium browsers.
+6. "Open in side panel" and the settings link move to a new Backlog ticket: a page cannot call `sidePanel.open`, and a web-accessible options page would be a fingerprinting surface.
+7. Commit the store item's public key so a spec derives the id: done. The owner supplied the key from the dashboard's Package tab; it lives only as `STORE_PUBLIC_KEY` in `extension-ids.spec.ts`.
+
+## Implementation notes
+
+- PR 1: `CHROME_STORE_ID`, `STORE_EXTENSION_IDS`, `STORE_LISTING_URL`, `STORE_LISTING_LIVE` (typed `boolean` so later checks are not narrowed to a constant) and `MORPH_ORIGIN` in `extension-ids.ts`; the specs listed above in `extension-ids.spec.ts`. README, `extension/README.md` and `protocol.md` updated.

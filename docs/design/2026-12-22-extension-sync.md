@@ -23,7 +23,7 @@ New v1 message, Morph to extension (`docs/design/extension/protocol.md`, "Pinned
 - Storage: IndexedDB `kv` key `synced`: `{ pinned: [...], recent: [...] }`, validated again on read. Ids only: no content, host or file name; never sent anywhere and never in stats.
 - Rebuilds: one queue (`applyAll`) runs removeAll and the creates one rebuild at a time; ids are unique by construction (`tool:<id>:<kind>`, each tool once). Messages are handled one after another, so the last one wins. A click is checked again: only a tool in the list and a kind it takes (`findEntry`).
 - Settings page, section "Your tools": a checkbox "Show my pinned and recent tools first" (default on) and "Forget the tools Morph sent", with a status line that says when the list was forgotten. Turning the checkbox off also forgets the list, and while it is off the extension stores nothing: the worker re-reads the stored setting right before every write, and when the settings page reports a change it clears the list in the same queue as the messages, so a message that checked the setting earlier cannot write after the clear. "Reset to defaults" clears the list as well.
-- Forget and Reset are undone by Morph's next send (Morph sends at every load and change), so the checkbox is the way to stop it; the settings text and the privacy texts say so. Turning the setting back on refreshes the list on Morph's next load or change; the extension does not ask open Morph tabs (that would need a new message in the other direction and tab access for no real gain).
+- Forget and Reset are undone by Morph's next send (Morph sends at every load and change), so the checkbox is the way to keep the list from coming back. It does not stop Morph sending: the extension ignores what arrives while it is off. The settings text and the privacy texts say so. Turning the setting back on refreshes the list on Morph's next load or change; the extension does not ask open Morph tabs (that would need a new message in the other direction and tab access for no real gain).
 - Titles are not translated tool names, and the German texts use "Sie", as the rest of the extension's and the website's German does.
 - No new permission and no host permission.
 
@@ -33,4 +33,4 @@ New v1 message, Morph to extension (`docs/design/extension/protocol.md`, "Pinned
 - Five entries at most, so the menu stays short; pinned before recent.
 - English tool names in the titles.
 - The list is not shared between browser profiles or devices; each extension follows the Morph it talks to.
-- Not tested: a real Morph page talking to the installed extension in a store build (the store extension id is not set yet in `extension-ids.ts`; only the dev id sends).
+- Not tested: a real Morph page talking to the installed extension in a store build (the store extension id is in `extension-ids.ts` since #199, so a production Morph sends to it, but this has not been run).

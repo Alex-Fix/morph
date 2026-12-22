@@ -33,8 +33,11 @@ the page title or the selection's surroundings) and is shown to the user, never 
 
 ## Ids
 
-The extension id is stable through the manifest `key`. Morph keeps a list of accepted extension ids in one place
-(`web/src/app/core/extension/extension-ids.ts`): dev id (from the repo key), later the Chrome Web Store and Edge Add-ons ids.
+The development build's extension id is stable through the manifest `key`; the store build carries no `key`, and the Chrome Web Store holds the item's key, so its id is stable too. Morph keeps a list of accepted extension ids in one place
+(`web/src/app/core/extension/extension-ids.ts`): the dev id `ndmgkmeiackklakhpkofebmjhapeffej` (from the repo key) and the
+Chrome Web Store id `mhjaaekinpgomcahnpajockmnbookajk` (`CHROME_STORE_ID`, in `STORE_EXTENSION_IDS`; an Edge Add-ons id would join it).
+A production build of Morph accepts exactly the store ids, never the dev id; a development build tries the dev id first, then the store id.
+Specs derive both ids from their public keys.
 Morph feature-detects: `typeof chrome !== 'undefined' && chrome.runtime?.sendMessage` (on pages that are not in `externally_connectable`
 the `chrome.runtime` object is absent).
 
@@ -103,7 +106,7 @@ Request (Morph to the extension, no one-time id): `{ v: 1, type: 'morph.tools', 
 
 Response: `{ ok: true, v: 1 }` or `{ ok: false, v: 1, error: 'unsupported' }` (a wrong version, type or list type, or more than 100 entries in a list; nothing was stored). `ok` does not say whether the list was kept: with the setting off the extension keeps nothing and still answers `ok`.
 
-Rules: the extension answers only a sender whose `sender.origin` is an allowed Morph origin (no answer at all otherwise). Entries that are not plain id strings, are not in the extension's tool list, or repeat are dropped; each list is cut to 24. The extension keeps the lists in its own storage and shows at most five entries. Morph sends the message after a change (debounced) and once at start, only when `chrome.runtime.sendMessage` exists, and ignores the answer. An older Morph never sends it; an older extension does not know the type and answers `unsupported` (or nothing), which Morph ignores. Because Morph sends the lists at every start, clearing the extension's stored list is undone by the next send; the extension's "off" setting is what stops it (the extension then stores nothing).
+Rules: the extension answers only a sender whose `sender.origin` is an allowed Morph origin (no answer at all otherwise). Entries that are not plain id strings, are not in the extension's tool list, or repeat are dropped; each list is cut to 24. The extension keeps the lists in its own storage and shows at most five entries. Morph sends the message after a change (debounced) and once at start, only when `chrome.runtime.sendMessage` exists, and ignores the answer. An older Morph never sends it; an older extension does not know the type and answers `unsupported` (or nothing), which Morph ignores. Because Morph sends the lists at every start, clearing the extension's stored list is undone by the next send; while the extension's setting is off, Morph still sends them and the extension ignores them and stores nothing.
 
 ## Morph side notes
 

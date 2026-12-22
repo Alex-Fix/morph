@@ -288,7 +288,7 @@
     "message": "Tus herramientas"
   },
   "optionsSyncHelp": {
-    "message": "Morph le dice a la extensión qué herramientas fijaste y usaste hace poco, y el menú muestra hasta cinco al principio. Solo se envían nombres de herramientas, nunca en qué trabajas. Morph las envía de nuevo cada vez que se carga, así que para detenerlo, desmarca la casilla de abajo."
+    "message": "Morph le dice a la extensión qué herramientas fijaste y usaste hace poco, y el menú muestra hasta cinco al principio. Solo se envían nombres de herramientas, nunca en qué trabajas. Morph las envía de nuevo cada vez que se carga. Si desmarcas la casilla de abajo, Morph sigue enviándolas, pero la extensión las ignora y olvida la lista."
   },
   "optionsSyncShow": {
     "message": "Mostrar primero mis herramientas fijadas y recientes"
