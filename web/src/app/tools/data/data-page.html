@@ -6,7 +6,7 @@
         @for (f of formats; track f) { <option [value]="f">{{ label[f] }}</option> }
       </select>
     </label>
-    <button type="button" class="btn swap" [attr.aria-label]="i18n.t('Swap formats')" [attr.title]="i18n.t('Swap formats')" (click)="swap()">⇄</button>
+    <button type="button" class="btn swap" [attr.aria-label]="i18n.t('Swap formats')" [attr.title]="i18n.t('Swap formats')" (click)="swap()"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <label class="field row-field">{{ i18n.t('Convert to') }}
       <select [ngModel]="to()" (ngModelChange)="setTo($event)">
         @for (f of formats; track f) { <option [value]="f">{{ label[f] }}</option> }
