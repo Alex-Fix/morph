@@ -84,10 +84,11 @@ Request (Morph to the extension that answered the take): `{ v: 1, type: 'morph.p
 Response: `{ ok: true, v: 1 }` or `{ ok: false, v: 1, error: 'gone' | 'changed' | 'inactive' | 'too_large' | 'unsupported' }`. Nothing was written in any failure.
 - `gone`: the id is unknown, used or expired (30 minutes), or the tab, frame or field is no longer there or can no longer be edited.
 - `changed`: the field is there, but the text that was selected is not what it was.
-- `inactive`: the page tab is not the one in front (and the sender is not the tab in front in the same window). The id is **kept**; the person goes back to the page and tries again. Every other answer uses the id up.
-- `too_large` / `unsupported`: the text is over 5 MB, or the message is malformed or a different version.
+- `inactive`: the page tab is not the one in front (it is not the active tab of the window it is in now and focused, and the sender is not the front tab of that same focused window). The id is **kept**; the person goes back to the page and tries again.
+- `too_large` / `unsupported`: the text is over 5 MB, or the message is malformed or a different version. These are decided **before** the id is taken, so the extension keeps the id. Morph also keeps it after `too_large` (a shorter result may follow), but treats `unsupported` as final (no button, the same text of failure message).
+- Which answers keep the id: `inactive`, `too_large`, and `unsupported` when it comes from message validation. `ok`, `gone` and `changed` use it up (the id is taken once, before the page is touched; the page-side mark is also deleted at that moment).
 
-Rules: the extension answers only a sender whose `sender.origin` is an allowed Morph origin (no answer at all otherwise); the id is taken once from the extension's IndexedDB; Morph holds the id only in memory, sends the result only to the extension that gave it, and never writes the id or the text to an address, storage or stats. An older Morph ignores `putback`; an older extension sends none, so Morph shows no button.
+Rules: the extension answers only a sender whose `sender.origin` is an allowed Morph origin (no answer at all otherwise); the id is taken once from the extension's IndexedDB; Morph holds the id only in memory, sends the result only to the extension that gave it, and never writes the id or the text to an address, storage or stats. Residual trust: any script running in an allowed Morph origin that holds the id can write once into that field, so the id never leaves Morph's memory; this is the same trust as for the content handed over. Morph waits at most 8 seconds for an answer; a slow worker could still write after Morph has shown a failure, so "Nothing was changed" is exact only for answers the extension actually sent. An older Morph ignores `putback`; an older extension sends none, so Morph shows no button.
 
 ## Morph side notes
 

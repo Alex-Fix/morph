@@ -14,7 +14,7 @@ import { base64Decode } from "../payload.ts";
 import { MAX_IMAGE_BYTES, PUTBACK_TTL_MS } from "../protocol.ts";
 import { loadRecent, loadSettings, rememberTool, type Settings } from "../settings.ts";
 import { applyPutback, markTarget } from "../putback-page.ts";
-import { createPutbackStore } from "../putback-store.ts";
+import { createPutbackStore, MAX_PUTBACKS } from "../putback-store.ts";
 import { createPayloadStore } from "../store.ts";
 import { TOOLS } from "../tools.ts";
 import { t } from "../i18n.ts";
@@ -65,11 +65,11 @@ const deps: Deps = {
   readers,
   // Only after the click on a Morph entry for a selection in an editable field: activeTab (granted by that click) lets
   // one function run in the clicked frame. It looks at the focused field only and returns true or false.
-  markTarget: async (tabId, frameId, id) => {
+  markTarget: async (tabId, frameId, id, selectionText) => {
     const [injection] = await chrome.scripting.executeScript({
       target: { tabId, frameIds: [frameId] },
       func: markTarget,
-      args: [id, PUTBACK_TTL_MS, 20],
+      args: [id, PUTBACK_TTL_MS, MAX_PUTBACKS, selectionText],
     });
     return injection?.result === true;
   },
@@ -89,6 +89,16 @@ const deps: Deps = {
   },
   captureVisible,
   render,
+  pageTab: async (tabId) => {
+    try {
+      const tab = await chrome.tabs.get(tabId);
+      if (tab.windowId === undefined) return undefined;
+      const window = await chrome.windows.get(tab.windowId);
+      return { windowId: tab.windowId, active: tab.active, windowFocused: window.focused };
+    } catch {
+      return undefined;
+    }
+  },
   activeTabId: async (windowId) => {
     const [active] = await chrome.tabs.query({ active: true, ...(windowId === undefined ? {} : { windowId }) });
     return active?.id;

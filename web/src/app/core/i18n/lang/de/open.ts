@@ -20,6 +20,7 @@ export const open: Dict = {
   'Choose another tool': 'Anderes Werkzeug wählen',
   'Put result back': 'Ergebnis zurückschreiben',
   'Replaces the text you selected in the page with the result.': 'Ersetzt den auf der Seite markierten Text durch das Ergebnis.',
+  'Putting back…': 'Wird zurückgeschrieben…',
   'Put back into the page.': 'In die Seite zurückgeschrieben.',
   'The field is no longer on the page, so nothing was changed. Copy the result instead.': 'Das Feld ist nicht mehr auf der Seite, daher wurde nichts geändert. Kopieren Sie stattdessen das Ergebnis.',
   'The text in the field changed since you selected it, so nothing was replaced.': 'Der Text im Feld hat sich seit der Auswahl geändert, daher wurde nichts ersetzt.',

@@ -20,6 +20,7 @@ export const open: Dict = {
   'Choose another tool': 'Elegir otra herramienta',
   'Put result back': 'Devolver el resultado',
   'Replaces the text you selected in the page with the result.': 'Sustituye el texto que seleccionaste en la página por el resultado.',
+  'Putting back…': 'Devolviendo…',
   'Put back into the page.': 'Devuelto a la página.',
   'The field is no longer on the page, so nothing was changed. Copy the result instead.': 'El campo ya no está en la página, así que no se cambió nada. Copia el resultado en su lugar.',
   'The text in the field changed since you selected it, so nothing was replaced.': 'El texto del campo cambió desde que lo seleccionaste, así que no se sustituyó nada.',

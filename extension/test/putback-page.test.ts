@@ -1,10 +1,20 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
-import { applyPutback, markTarget } from "../src/putback-page.ts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { applyPutback, markTarget as markWith } from "../src/putback-page.ts";
 
 const TTL = 60_000;
+
+/** What the browser would report as the selection text: the focused field's selected part, or the page selection. */
+function selected(): string {
+  const el = document.activeElement;
+  if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement)
+    return el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0);
+  return getSelection()?.toString() ?? "";
+}
+const markTarget = (id: string, ttl: number, max: number, text: string = selected()): boolean =>
+  markWith(id, ttl, max, text);
 
 function field(html: string): HTMLInputElement | HTMLTextAreaElement {
   document.body.innerHTML = html;
@@ -12,6 +22,10 @@ function field(html: string): HTMLInputElement | HTMLTextAreaElement {
   element.focus();
   return element;
 }
+
+afterEach(() => {
+  Reflect.deleteProperty(document, "execCommand");
+});
 
 beforeEach(() => {
   document.body.innerHTML = "";
@@ -154,6 +168,130 @@ describe("applyPutback", () => {
     expect(applyPutback("a", "X")).toBe("ok");
     expect(first?.value).toBe("X");
     expect(second?.value).toBe("two");
+  });
+});
+
+describe("markTarget refuses a different selection", () => {
+  it("refuses when the field's selection is not the text the browser reported", () => {
+    const area = field("<textarea>hello world</textarea>");
+    area.setSelectionRange(0, 5);
+    expect(markTarget("a", TTL, 20, "world")).toBe(false);
+    expect(markTarget("a", TTL, 20, "hello")).toBe(true);
+  });
+
+  it("treats line ends and no-break spaces as the same", () => {
+    const area = field("<textarea>a\nb c</textarea>");
+    area.setSelectionRange(0, 5);
+    expect(markTarget("a", TTL, 20, "a\r\nb\u00a0c")).toBe(true);
+  });
+
+  it("a refused mark evicts nothing", () => {
+    const area = field("<textarea>hello world</textarea>");
+    area.setSelectionRange(0, 5);
+    expect(markTarget("a", TTL, 2)).toBe(true);
+    expect(markTarget("b", TTL, 2)).toBe(true);
+    expect(markTarget("c", TTL, 2, "nope")).toBe(false);
+    const marks = (globalThis as unknown as { __morphPutback: Map<string, unknown> }).__morphPutback;
+    expect([...marks.keys()]).toEqual(["a", "b"]);
+  });
+
+  it("expired marks are swept when another is taken", () => {
+    const area = field("<textarea>abc</textarea>");
+    area.setSelectionRange(0, 3);
+    markTarget("old", -1, 20);
+    markTarget("live", TTL, 20);
+    const marks = (globalThis as unknown as { __morphPutback: Map<string, unknown> }).__morphPutback;
+    marks.set("old2", { until: 0 });
+    expect(applyPutback("live", "x")).toBe("ok");
+    expect([...marks.keys()]).toEqual([]);
+  });
+});
+
+describe("applyPutback in a contentEditable host", () => {
+  function editable(): HTMLElement {
+    document.body.innerHTML = "<div>pre {x} post</div>";
+    const el = document.body.firstElementChild as HTMLElement;
+    Object.defineProperty(el, "isContentEditable", { value: true });
+    el.tabIndex = 0;
+    el.focus();
+    const range = document.createRange();
+    range.setStart(el.firstChild as Text, 4);
+    range.setEnd(el.firstChild as Text, 7);
+    getSelection()?.removeAllRanges();
+    getSelection()?.addRange(range);
+    return el;
+  }
+
+  it("leaves the edit to the browser when insertText works", () => {
+    const el = editable();
+    const exec = vi.fn(() => true);
+    document.execCommand = exec;
+    expect(markTarget("a", TTL, 20)).toBe(true);
+    expect(applyPutback("a", "NEW")).toBe("ok");
+    expect(exec).toHaveBeenCalledWith("insertText", false, "NEW");
+    // The stub did no edit, and nothing else did: no double write.
+    expect(el.textContent).toBe("pre {x} post");
+  });
+
+  it("falls back to a range edit and an input event when insertText is refused", () => {
+    const el = editable();
+    document.execCommand = vi.fn(() => false);
+    let inputs = 0;
+    el.addEventListener("input", () => {
+      inputs++;
+    });
+    expect(markTarget("a", TTL, 20)).toBe(true);
+    expect(applyPutback("a", "NEW")).toBe("ok");
+    expect(el.textContent).toBe("pre NEW post");
+    expect(inputs).toBe(1);
+  });
+
+  it("falls back when execCommand does not exist or throws", () => {
+    const el = editable();
+    document.execCommand = vi.fn(() => {
+      throw new Error("nope");
+    });
+    markTarget("a", TTL, 20);
+    expect(applyPutback("a", "NEW")).toBe("ok");
+    expect(el.textContent).toBe("pre NEW post");
+  });
+
+  it("says changed when the selected text was edited, gone when the host is removed", () => {
+    const el = editable();
+    markTarget("a", TTL, 20);
+    (el.firstChild as Text).data = "pre {y} post";
+    expect(applyPutback("a", "NEW")).toBe("changed");
+    const again = editable();
+    markTarget("b", TTL, 20);
+    again.remove();
+    expect(applyPutback("b", "NEW")).toBe("gone");
+  });
+});
+
+describe("applyPutback edge cases of fields", () => {
+  it("trusts a browser edit that was cut short (maxlength): no second write", () => {
+    const input = field('<input type="text" maxlength="5" value="ab cd">');
+    input.setSelectionRange(0, 2);
+    markTarget("a", TTL, 20);
+    document.execCommand = vi.fn(() => true);
+    expect(applyPutback("a", "123456789")).toBe("ok");
+    expect(input.value).toBe("ab cd");
+  });
+
+  it("a single-line input never ends up with a line break through the fallback", () => {
+    const input = field('<input type="text" value="x=ab y">');
+    input.setSelectionRange(2, 4);
+    markTarget("a", TTL, 20);
+    expect(applyPutback("a", "1\n2")).toBe("ok");
+    expect(input.value).not.toContain("\n");
+  });
+
+  it("a textarea keeps line breaks", () => {
+    const area = field("<textarea>x=ab y</textarea>");
+    area.setSelectionRange(2, 4);
+    markTarget("a", TTL, 20);
+    expect(applyPutback("a", "1\n2")).toBe("ok");
+    expect(area.value).toBe("x=1\n2 y");
   });
 });
 

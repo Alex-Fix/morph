@@ -16,11 +16,15 @@ interface Over {
   markThrows?: boolean;
   outcome?: ApplyOutcome | "throw";
   active?: number | undefined;
+  /** The window the page tab is in now (it was in 2 at the click). */
+  window?: number;
+  focused?: boolean;
+  tabGone?: boolean;
 }
 
 function setup(over: Over = {}) {
   const ids = [TAKE_ID, BACK_ID];
-  const marks: { tabId: number; frameId: number; id: string }[] = [];
+  const marks: { tabId: number; frameId: number; id: string; selectionText: string }[] = [];
   const applies: { tabId: number; frameId: number; id: string; text: string }[] = [];
   const focused: { tabId: number; windowId: number }[] = [];
   const deps: Deps = {
@@ -42,8 +46,18 @@ function setup(over: Over = {}) {
     takePicker: () => Promise.resolve(false),
     startPicker: () => Promise.resolve(),
     resetPanel: () => Promise.resolve(),
-    markTarget: (tabId, frameId, id) => {
-      marks.push({ tabId, frameId, id });
+    pageTab: (tabId) =>
+      Promise.resolve(
+        over.tabGone === true
+          ? undefined
+          : {
+              windowId: over.window ?? 2,
+              active: ("active" in over ? over.active : 7) === tabId,
+              windowFocused: over.focused ?? true,
+            },
+      ),
+    markTarget: (tabId, frameId, id, selectionText) => {
+      marks.push({ tabId, frameId, id, selectionText });
       return over.markThrows === true ? Promise.reject(new Error("blocked")) : Promise.resolve(over.mark ?? true);
     },
     applyPutback: (tabId, frameId, id, text) => {
@@ -68,7 +82,7 @@ describe("marking the field at the click", () => {
   it("sends a one-time put-back id with the text when the selection is in an editable field", async () => {
     const { handlers, marks } = setup();
     await handlers.onMenuClick(click, 7, { id: 7, windowId: 2 });
-    expect(marks).toEqual([{ tabId: 7, frameId: 3, id: BACK_ID }]);
+    expect(marks).toEqual([{ tabId: 7, frameId: 3, id: BACK_ID, selectionText: "{}" }]);
     expect(await handlers.onExternalMessage(take, ORIGIN)).toMatchObject({
       ok: true,
       kind: "text",
@@ -221,6 +235,39 @@ describe("putting the result back", () => {
 
   it("says gone when the tab or frame cannot be reached any more", async () => {
     const { handlers } = await ready({ outcome: "throw" });
+    expect(await handlers.onExternalMessage(back(), ORIGIN)).toEqual({ ok: false, v: 1, error: "gone" });
+  });
+
+  it("looks up the page tab's window now: Morph in a tab of another window than the one at the click is refused", async () => {
+    // The page tab was dragged to window 5; Morph's tab is the front tab of window 2.
+    const { handlers, applies } = await ready({ active: 99, window: 5 });
+    expect(await handlers.onExternalMessage(back(), ORIGIN, { id: 99, windowId: 2 })).toEqual({
+      ok: false,
+      v: 1,
+      error: "inactive",
+    });
+    expect(applies).toEqual([]);
+  });
+
+  it("follows the page tab to its new window", async () => {
+    const { handlers, focused } = await ready({ active: 99, window: 5 });
+    expect(await handlers.onExternalMessage(back(), ORIGIN, { id: 99, windowId: 5 })).toEqual({ ok: true, v: 1 });
+    expect(focused).toEqual([{ tabId: 7, windowId: 5 }]);
+  });
+
+  it("refuses when the page tab is the front tab of a window that is not the focused one", async () => {
+    const { handlers, applies } = await ready({ focused: false });
+    expect(await handlers.onExternalMessage(back(), ORIGIN)).toEqual({ ok: false, v: 1, error: "inactive" });
+    expect(await handlers.onExternalMessage(back(), ORIGIN, { id: 7, windowId: 2 })).toEqual({
+      ok: false,
+      v: 1,
+      error: "inactive",
+    });
+    expect(applies).toEqual([]);
+  });
+
+  it("says gone when the page tab is closed", async () => {
+    const { handlers } = await ready({ tabGone: true });
     expect(await handlers.onExternalMessage(back(), ORIGIN)).toEqual({ ok: false, v: 1, error: "gone" });
   });
 });

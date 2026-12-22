@@ -18,17 +18,27 @@ type Mark =
   | { until: number; kind: "field"; ref: WeakRef<HTMLElement>; start: number; end: number; text: string }
   | { until: number; kind: "editable"; ref: WeakRef<HTMLElement>; range: Range; text: string };
 
-export function markTarget(id: string, ttlMs: number, maxEntries: number): boolean {
+export function markTarget(id: string, ttlMs: number, maxEntries: number, selectionText: string): boolean {
   const slot = "__morphPutback";
   const root = globalThis as unknown as Record<string, unknown>;
   const entries = (root[slot] ??= new Map<string, Mark>()) as Map<string, Mark>;
   const now = Date.now();
-  for (const [key, entry] of entries) if (entry.until <= now) entries.delete(key);
-  while (entries.size >= maxEntries) {
-    const oldest = entries.keys().next();
-    if (oldest.done === true) break;
-    entries.delete(oldest.value);
-  }
+  // The browser's selection text and the field's text may differ only in line ends and no-break spaces.
+  const same = (a: string, b: string): boolean => {
+    const clean = (text: string): string => text.replaceAll("\r\n", "\n").replaceAll("\u00a0", " ");
+    return clean(a) === clean(b);
+  };
+  // Only now (a mark that is refused evicts nothing): drop expired marks, then the oldest past the cap.
+  const keep = (id2: string, mark: Mark): true => {
+    for (const [key, entry] of entries) if (entry.until <= now) entries.delete(key);
+    while (entries.size >= maxEntries) {
+      const oldest = entries.keys().next();
+      if (oldest.done === true) break;
+      entries.delete(oldest.value);
+    }
+    entries.set(id2, mark);
+    return true;
+  };
 
   // The focused element, through open shadow roots. A right-click keeps focus where it was.
   let element: Element | null = document.activeElement;
@@ -42,29 +52,25 @@ export function markTarget(id: string, ttlMs: number, maxEntries: number): boole
     const start = element.selectionStart;
     const end = element.selectionEnd;
     if (start === null || end === null || start === end) return false;
-    entries.set(id, {
-      until: now + ttlMs,
-      kind: "field",
-      ref: new WeakRef(element),
-      start,
-      end,
-      text: element.value.slice(start, end),
-    });
-    return true;
+    const text = element.value.slice(start, end);
+    // The field must still hold the very selection the person right-clicked.
+    if (!same(text, selectionText)) return false;
+    return keep(id, { until: now + ttlMs, kind: "field", ref: new WeakRef(element), start, end, text });
   }
   if (element instanceof HTMLElement && element.isContentEditable) {
     const selection = element.ownerDocument.getSelection();
     if (selection === null || selection.rangeCount === 0 || selection.isCollapsed) return false;
     const range = selection.getRangeAt(0);
     if (!element.contains(range.commonAncestorContainer)) return false;
-    entries.set(id, {
+    const text = range.toString();
+    if (!same(text, selectionText)) return false;
+    return keep(id, {
       until: now + ttlMs,
       kind: "editable",
       ref: new WeakRef(element),
       range: range.cloneRange(),
-      text: range.toString(),
+      text,
     });
-    return true;
   }
   return false;
 }
@@ -74,8 +80,9 @@ export function applyPutback(id: string, text: string): ApplyOutcome {
   const root = globalThis as unknown as Record<string, unknown>;
   const entries = root[slot] as Map<string, Mark> | undefined;
   const mark = entries?.get(id);
-  // One use: whatever happens next, this id is finished.
+  // One use: whatever happens next, this id is finished. Expired marks go too.
   entries?.delete(id);
+  if (entries !== undefined) for (const [key, entry] of entries) if (entry.until <= Date.now()) entries.delete(key);
   if (mark === undefined || mark.until <= Date.now()) return "gone";
   const element = mark.ref.deref();
   if (!element?.isConnected) return "gone";

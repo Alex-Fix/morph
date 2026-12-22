@@ -41,7 +41,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0].replace(/^\/(pl|uk|de|es|fr
         @if (h.opened && !onOpenPage()) {
           <div class="acts">
             @if (canPutBack()) {
-              <button type="button" class="btn primary" aria-describedby="putback-hint" [disabled]="status().s === 'sending'" (click)="putBack()">{{ i18n.t('Put result back') }}</button>
+              <button type="button" id="putback-btn" class="btn primary" aria-describedby="putback-hint" [attr.aria-disabled]="status().s === 'sending' ? 'true' : null" (click)="putBack()">{{ i18n.t('Put result back') }}</button>
             }
             <button type="button" class="btn" (click)="show()">{{ i18n.t('Choose another tool') }}</button>
           </div>
@@ -100,6 +100,7 @@ export class ExtensionBanner {
   protected readonly canPutBack = computed(() => this.result() !== '');
   protected readonly putbackMessage = computed(() => {
     const st = this.status();
+    if (st.s === 'sending') return this.i18n.t('Putting back…');
     if (st.s === 'done') return this.i18n.t('Put back into the page.');
     if (st.s !== 'error') return '';
     switch (st.error) {
@@ -113,7 +114,8 @@ export class ExtensionBanner {
 
   protected readonly announcement = computed(() => {
     if (!this.held()) return '';
-    const done = this.status().s === 'done' ? ` ${this.putbackMessage()}` : '';
+    const st = this.status().s;
+    const done = st === 'done' || st === 'sending' ? ` ${this.putbackMessage()}` : '';
     return `${this.i18n.t('From the page you were on. Nothing was uploaded')}. ${this.meta()}${done}`;
   });
 
@@ -160,9 +162,14 @@ export class ExtensionBanner {
   }
 
   protected async putBack() {
+    // aria-disabled keeps focus on the button while sending, so a click then is ignored here.
+    if (this.status().s === 'sending') return;
     await this.arrival.putBack(this.result());
-    // The button is gone once the id is used up; keep keyboard and screen reader users on the outcome, not on <body>.
-    setTimeout(() => document.getElementById('putback-msg')?.focus({ preventScroll: true }));
+    // Wrong tab: the button stays, so focus stays on it. Otherwise the button is gone once the id is used up; keep keyboard
+    // and screen reader users on the outcome, not on <body>.
+    const st = this.status();
+    const keep = st.s === 'error' && (st.error === 'inactive' || st.error === 'too_large');
+    setTimeout(() => document.getElementById(keep ? 'putback-btn' : 'putback-msg')?.focus({ preventScroll: true }));
   }
 
   protected dismiss() {

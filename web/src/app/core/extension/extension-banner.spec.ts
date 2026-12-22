@@ -127,5 +127,43 @@ describe('ExtensionBanner', () => {
       expect(alert?.textContent).toContain('The field is no longer on the page');
       expect(arrival.held()).not.toBeNull();
     });
+
+    it('while sending: aria-disabled (not disabled, so focus stays), a second click is ignored, and the status says so', async () => {
+      let release: (v: unknown) => void = () => undefined;
+      const slow = new Promise((r) => { release = r; });
+      const putBack = vi.fn(() => slow);
+      TestBed.overrideProvider(ExtensionBridge, { useValue: { putBack } });
+      const ctx = await show();
+      await ctx.router.navigateByUrl('/json');
+      ctx.arrival.receive({ kind: 'text', text: 'abc', putback: PB }, EXT);
+      ctx.arrival.open({ tool: 'json' });
+      TestBed.runInInjectionContext(() => TestBed.inject(ResultOffer).offer('json', () => 'x'));
+      ctx.fixture.detectChanges();
+      const b = button(ctx.el)!;
+      b.focus();
+      b.click();
+      b.click();
+      ctx.fixture.detectChanges();
+      expect(putBack).toHaveBeenCalledTimes(1);
+      expect(b.getAttribute('aria-disabled')).toBe('true');
+      expect(b.disabled).toBe(false);
+      expect(ctx.el.textContent).toContain('Putting back…');
+      release({ status: 'answered', parsed: { ok: true } });
+      await ctx.fixture.whenStable();
+    });
+
+    it('wrong tab: the button stays and keeps focus', async () => {
+      const { el, fixture } = await onTool(() => 'x', { status: 'answered', parsed: { ok: false, error: 'inactive' } });
+      document.body.append(el);
+      const b = button(el)!;
+      b.focus();
+      b.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      await new Promise((r) => setTimeout(r));
+      expect(el.querySelector('[role=alert]')?.textContent).toContain('Go back to the tab');
+      expect(document.activeElement).toBe(button(el));
+      el.remove();
+    });
   });
 });

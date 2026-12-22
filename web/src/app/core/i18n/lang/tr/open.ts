@@ -20,6 +20,7 @@ export const open: Dict = {
   'Choose another tool': 'Başka bir araç seç',
   'Put result back': 'Sonucu geri koy',
   'Replaces the text you selected in the page with the result.': 'Sayfada seçtiğiniz metni sonuçla değiştirir.',
+  'Putting back…': 'Geri konuyor…',
   'Put back into the page.': 'Sayfaya geri konuldu.',
   'The field is no longer on the page, so nothing was changed. Copy the result instead.': 'Alan artık sayfada değil, bu yüzden hiçbir şey değiştirilmedi. Bunun yerine sonucu kopyalayın.',
   'The text in the field changed since you selected it, so nothing was replaced.': 'Alandaki metin siz seçtikten sonra değişti, bu yüzden hiçbir şey değiştirilmedi.',

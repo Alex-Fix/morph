@@ -20,6 +20,7 @@ export const open: Dict = {
   'Choose another tool': 'Обрати інший інструмент',
   'Put result back': 'Повернути результат',
   'Replaces the text you selected in the page with the result.': 'Замінює виділений на сторінці текст результатом.',
+  'Putting back…': 'Повертаю…',
   'Put back into the page.': 'Повернуто на сторінку.',
   'The field is no longer on the page, so nothing was changed. Copy the result instead.': 'Поля вже немає на сторінці, тому нічого не змінено. Скопіюйте результат.',
   'The text in the field changed since you selected it, so nothing was replaced.': 'Текст у полі змінився після виділення, тому нічого не замінено.',

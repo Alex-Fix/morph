@@ -66,7 +66,9 @@ export interface Deps {
    * Only after the click on a Morph entry for a selection in an editable field: remembers that field in the page under
    * `id` (see putback-page.ts). True when the focused element was an editable field with a selection.
    */
-  markTarget(tabId: number, frameId: number, id: string): Promise<boolean>;
+  markTarget(tabId: number, frameId: number, id: string, selectionText: string): Promise<boolean>;
+  /** The page tab as it is now (it may have been dragged to another window); undefined when it is gone. */
+  pageTab(tabId: number): Promise<{ windowId: number; active: boolean; windowFocused: boolean } | undefined>;
   /** Replaces the marked selection with `text` in the page; throws when the tab or frame cannot be reached. */
   applyPutback(tabId: number, frameId: number, id: string, text: string): Promise<ApplyOutcome>;
   /** Brings the tab (and its window) to the front, best effort. */
@@ -250,8 +252,11 @@ export function createHandlers(deps: Deps) {
     const frameId = info.frameId ?? 0;
     const id = deps.newId();
     try {
+      // The injection is the first thing queued, before Morph opens (an opening panel can move focus), and it refuses a
+      // field whose selection is not the text the browser reported.
+      const marked = deps.markTarget(tabId, frameId, id, info.selectionText ?? "").catch(() => false);
       await deps.putbacks.put(id, { tabId, windowId, frameId });
-      if (await deps.markTarget(tabId, frameId, id)) return { ...stored, putback: id };
+      if (await marked) return { ...stored, putback: id };
     } catch {
       // no put-back for this one
     }
@@ -357,11 +362,15 @@ export function createHandlers(deps: Deps) {
     if (!isPutbackRequest(request)) return request;
     const record = await deps.putbacks.take(request.id);
     if (record === undefined) return putbackFailure("gone");
-    const active = await deps.activeTabId(record.windowId).catch(() => undefined);
-    const onPage = active === record.tabId;
-    // Morph in a tab of the same window: that tab is the one in front, and the page tab is brought back afterwards.
-    const fromMorphTab =
-      senderTab?.id !== undefined && senderTab.id === active && senderTab.windowId === record.windowId;
+    // Where the page tab is now, not where it was: it may have been dragged to another window.
+    const page = await deps.pageTab(record.tabId).catch(() => undefined);
+    if (page === undefined) return putbackFailure("gone");
+    const onPage = page.active && page.windowFocused;
+    // Morph in a tab of that same window: that tab is the one in front, and the page tab is brought back afterwards.
+    let fromMorphTab = false;
+    if (!onPage && senderTab?.id !== undefined && senderTab.windowId === page.windowId && page.windowFocused) {
+      fromMorphTab = (await deps.activeTabId(page.windowId).catch(() => undefined)) === senderTab.id;
+    }
     if (!onPage && !fromMorphTab) {
       // Nothing was written: the person can go back to the page and try again with the same id.
       await deps.putbacks.restore(request.id, record).catch(() => undefined);
@@ -374,7 +383,7 @@ export function createHandlers(deps: Deps) {
       return putbackFailure("gone");
     }
     if (outcome !== "ok") return putbackFailure(outcome);
-    if (!onPage) await deps.focusTab(record.tabId, record.windowId).catch(() => undefined);
+    if (!onPage) await deps.focusTab(record.tabId, page.windowId).catch(() => undefined);
     return { ok: true, v: 1 };
   }
 

@@ -62,6 +62,7 @@ function setup(
     store: createPayloadStore(new IDBFactory()),
     putbacks: createPutbackStore(new IDBFactory()),
     markTarget: () => Promise.resolve(false),
+    pageTab: () => Promise.resolve({ windowId: 1, active: true, windowFocused: true }),
     applyPutback: () => Promise.resolve("gone"),
     focusTab: () => Promise.resolve(),
     loadSettings: () => Promise.resolve(over.settings ?? DEFAULT_SETTINGS),
