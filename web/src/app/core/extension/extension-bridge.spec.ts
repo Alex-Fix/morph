@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { CHROME_RUNTIME, ChromeRuntime, ExtensionBridge } from './extension-bridge';
-import { EXTENSION_IDS } from './extension-ids';
+import { CHROME_STORE_ID, DEV_EXTENSION_ID, EXTENSION_IDS, acceptedExtensionIds, defaultExtensionIds } from './extension-ids';
 
 const A = 'abcdefghijklmnopabcdefghijklmnop';
 const B = 'ponmlkjihgfedcbaponmlkjihgfedcba';
@@ -124,6 +124,25 @@ describe('ExtensionBridge', () => {
       TestBed.resetTestingModule();
       const dead: ChromeRuntime = { sendMessage: (_i, _m, cb) => { dead.lastError = { message: 'gone' }; cb(undefined); } };
       await expect(bridge(dead).syncTools(['json'], [])).resolves.toBeUndefined();
+    });
+  });
+
+  describe('with the ids of a production build', () => {
+    it('asks only the store id to take, to put back and to keep the tool lists, never the development id', async () => {
+      const asked: string[] = [];
+      const sendMessage = vi.fn((id: string, _m: unknown, cb: (r?: unknown) => void) => {
+        asked.push(id);
+        cb({ ok: false, v: 1, error: 'gone' });
+      });
+      const b = bridge({ sendMessage }, acceptedExtensionIds(defaultExtensionIds(false)));
+      expect(b.available).toBe(true);
+      await b.take('abcDEF0123456789_-xyz');
+      await b.putBack(CHROME_STORE_ID, 'abcDEF0123456789_-xyz', 'result');
+      await b.syncTools(['json'], []);
+      expect(asked).toEqual([CHROME_STORE_ID, CHROME_STORE_ID, CHROME_STORE_ID]);
+      // A put-back aimed at the development id sends nothing at all.
+      expect(await b.putBack(DEV_EXTENSION_ID, 'abcDEF0123456789_-xyz', 'result')).toEqual({ status: 'no-extension' });
+      expect(sendMessage).toHaveBeenCalledTimes(3);
     });
   });
 });
