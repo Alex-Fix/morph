@@ -32,7 +32,7 @@ export const codeEditor: Dict = {
   'replaced $ matches': '$ corrispondenze sostituite',
   'replaced match on line $': 'corrispondenza sostituita alla riga $',
   'Selection deleted': 'Selezione eliminata',
-  'Code editor (Python and SQLite)': 'Editor di codice (Python e SQLite)',
+  'Code editor (Python, JavaScript and SQLite)': 'Editor di codice (Python, JavaScript e SQLite)',
   'Indent or outdent the line or the selected lines': 'Aumenta o riduci il rientro della riga o delle righe selezionate',
   'Close find, or let the next Tab or Shift+Tab leave the code editor': 'Chiudere la ricerca o far uscire dall’editor di codice con il prossimo Tab o Maiusc+Tab',
   'Switch Tab between indenting and moving to the next control': 'Alterna Tab tra rientro e passaggio al controllo successivo',

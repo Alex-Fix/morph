@@ -32,7 +32,7 @@ export const codeEditor: Dict = {
   'replaced $ matches': '$ eşleşme değiştirildi',
   'replaced match on line $': '$. satırdaki eşleşme değiştirildi',
   'Selection deleted': 'Seçim silindi',
-  'Code editor (Python and SQLite)': 'Kod düzenleyici (Python ve SQLite)',
+  'Code editor (Python, JavaScript and SQLite)': 'Kod düzenleyici (Python, JavaScript ve SQLite)',
   'Indent or outdent the line or the selected lines': 'Satırın veya seçili satırların girintisini artırır ya da azaltır',
   'Close find, or let the next Tab or Shift+Tab leave the code editor': 'Aramayı kapatır veya sonraki Tab ya da Shift+Tab ile kod düzenleyiciden çıkılır',
   'Switch Tab between indenting and moving to the next control': 'Tab’ı girinti ekleme ile sonraki denetime geçme arasında değiştirir',
