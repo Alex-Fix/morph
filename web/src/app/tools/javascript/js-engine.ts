@@ -4,7 +4,7 @@ import { dataFileName } from '../../core/sandbox/sandbox-files';
 import { DataFile, OutputEvent, PhaseEvent, Stream, utf8Length } from '../../core/sandbox/sandbox-model';
 import { OutputBatcher } from '../../core/sandbox/sandbox-output';
 import { StdinFeeder } from '../../core/sandbox/stdin';
-import { clip, isImportError, isMemoryError, isStackOverflow, trimStack } from './js-errors';
+import { clip, isEngineTrap, isImportError, isMemoryError, isStackOverflow, moduleErrorIsReal, trimStack } from './js-errors';
 import { JsRunJob } from './js-job';
 import { ERR, JsError, LIMITS, RunResult, WrittenFile } from './js-model';
 import { MAIN_FILE, PRELUDE_FILE, preludeSource, WRITE_REFUSED } from './js-prelude';
@@ -73,6 +73,8 @@ export class JsEngine {
     let skippedFiles = 0;
     let interrupted = false;
     let overflowed = false;
+    /** A trap of the engine during a host call. The bridge would hand it to the code as an ordinary error; the run ends instead. */
+    const trap: { error: unknown } = { error: null };
 
     const extensions: ExtensionDescriptor[] = [
       { name: 'encoding', wasm: this.modules.encoding },
@@ -96,7 +98,7 @@ export class JsEngine {
       maxStackSize: LIMITS.stackBytes,
       interruptHandler: () => {
         if (this.now() >= deadline) interrupted = true;
-        return interrupted;
+        return interrupted || trap.error !== null;
       },
       onUnhandledRejection: (promise, reason, isHandled) => {
         if (isHandled) forget(promise);
@@ -131,6 +133,7 @@ export class JsEngine {
         },
         timerSet: (id, delay, repeat) => timers.add(id, delay, repeat, this.now()),
         timerClear: (id) => timers.clear(id),
+        trapped: (e) => (trap.error ??= e),
       });
 
       // 1. Compile as a script; on a syntax error, try a module (top-level await, import, export).
@@ -142,8 +145,9 @@ export class JsEngine {
         const moduleError = this.attempt(() => vm.evalCode(source, MAIN_FILE, EvalFlags.TYPE_MODULE | EvalFlags.COMPILE_ONLY).dispose());
         if (moduleError) {
           // A module that compiles but imports something fails here already ("could not load module"): that is the error to show.
-          const imports = isImportError(this.describe(vm, hooks, moduleError));
-          uncaught = imports ? moduleError : scriptError;
+          const text = this.describe(vm, hooks, moduleError);
+          const imports = isImportError(text);
+          uncaught = imports || moduleErrorIsReal(this.describe(vm, hooks, scriptError), text) ? moduleError : scriptError;
           result.module = imports;
         } else result.module = true;
       }
@@ -159,21 +163,19 @@ export class JsEngine {
 
       // 3. The event loop: jobs first, then the earliest timer, until nothing is left or the deadline passes.
       let reported = 0;
-      while (!uncaught && !interrupted) {
+      while (!uncaught && !interrupted && !trap.error) {
         uncaught = this.attempt(() => {
-          while (!interrupted && vm.executePendingJob()) if (this.now() >= deadline) interrupted = true;
+          while (!interrupted && !trap.error && vm.executePendingJob()) if (this.now() >= deadline) interrupted = true;
         });
-        if (uncaught || interrupted) break;
+        if (uncaught || interrupted || trap.error) break;
         const pending = awaited.promise;
         if (pending && pending.promiseState !== 0) {
           // The rejection of a module is its uncaught error. That of a script's last value is reported below, like any other.
           if (result.module) forget(pending);
           const settled = await vm.resolvePromise(pending);
           if ('error' in settled) {
-            if (result.module) {
-              uncaught = settled.error;
-              break;
-            }
+            // It ends the run below, after the other promise errors so far are printed.
+            if (result.module) uncaught = settled.error;
           } else if (!result.module) result.value = this.show(vm, hooks, settled.value);
           awaited.promise = null;
         }
@@ -186,6 +188,7 @@ export class JsEngine {
           else if (reported === LIMITS.maxRejections + 1) post(batcher.write('err', '… more unhandled promise errors are not shown\n'));
           forget(r.promise);
         }
+        if (uncaught) break;
         const at = timers.nextAt();
         if (at === null) {
           // Reporting an error formats it in the engine, which may have queued new jobs.
@@ -215,6 +218,7 @@ export class JsEngine {
       }
 
       // 4. The outcome.
+      if (trap.error) throw trap.error;
       if (interrupted) result.status = 'timeout';
       else if (uncaught) {
         result.status = 'error';
@@ -229,6 +233,7 @@ export class JsEngine {
         if (result.module) result.unfinished = true;
         else result.value = this.show(vm, hooks, awaited.promise);
       }
+      if (trap.error) throw trap.error;
     } catch (e) {
       if (!isStackOverflow(e)) throw e;
       // Deep recursion in the engine's native code (JSON, toString) can use up the browser's stack before the engine's
@@ -371,6 +376,7 @@ export class JsEngine {
         } catch (e) {
           // Out of memory inside the engine stays that error. Anything else: a plain text, so no host stack gets in.
           if (e instanceof JSException) throw e;
+          if (isEngineTrap(e)) host.trapped(e);
           throw 'The sandbox could not do this.';
         }
       });
@@ -399,4 +405,6 @@ interface HostImpl {
   store(name: string, bytes: Uint8Array): void;
   timerSet(id: number, delay: number, repeat: boolean): boolean;
   timerClear(id: number): void;
+  /** The engine failed inside a host call: the run must end. */
+  trapped(e: unknown): void;
 }

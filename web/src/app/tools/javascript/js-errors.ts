@@ -32,7 +32,31 @@ export function isMemoryError(error: string): boolean {
 
 /** The engine's error for an import (static or import()): no module loader is set, so every import fails like this. */
 export function isImportError(error: string): boolean {
-  return /could not load module '/.test(error);
+  return /^ReferenceError: could not load module '/.test(error);
+}
+
+/** Line and column of the first stack frame in the code itself, or null. */
+function errorPosition(error: string): [number, number] | null {
+  const m = /^\s+at <main>:(\d+):(\d+)/m.exec(error);
+  return m ? [Number(m[1]), Number(m[2])] : null;
+}
+
+/**
+ * Code that compiles neither as a script nor as a module has two syntax errors, and one of them may only say that the
+ * code is of the other kind (a script stops at the first top-level `await` or `export`). A mistake stops both, so the
+ * error further on is the real one. On the same line, "unexpected 'await' keyword" says more than the script's error.
+ */
+export function moduleErrorIsReal(scriptError: string, moduleError: string): boolean {
+  const s = errorPosition(scriptError);
+  const m = errorPosition(moduleError);
+  if (!s || !m) return false;
+  if (s[0] !== m[0]) return m[0] > s[0];
+  return m[1] > s[1] || /^SyntaxError: unexpected 'await' keyword/.test(moduleError);
+}
+
+/** A failure of the engine itself (a WebAssembly trap or the browser's stack running out), after which the instance cannot be trusted. */
+export function isEngineTrap(e: unknown): boolean {
+  return e instanceof WebAssembly.RuntimeError || isStackOverflow(e);
 }
 
 /** The browser's own error when its stack ran out (Chrome and Safari: a RangeError; Firefox: an InternalError, "too much recursion"). */

@@ -55,7 +55,7 @@
 
     <div class="controls">
       <label class="btn" [attr.aria-disabled]="phase() !== 'idle' ? 'true' : null">{{ i18n.t('Add files') }}
-        <input #addFiles type="file" multiple aria-describedby="files-help" (change)="onPick($event)" />
+        <input #addFiles type="file" multiple [disabled]="phase() !== 'idle'" aria-describedby="files-help" (change)="onPick($event)" />
       </label>
       <span class="hint" id="files-help">{{ i18n.t('Read them with files.text(name) or files.bytes(name). Files your code saves with files.write(name, data) can be downloaded.') }}</span>
     </div>
@@ -78,20 +78,20 @@
     <h2 class="pane-title" id="out-label">{{ i18n.t('Output') }}</h2>
     <span class="controls">
       <button type="button" class="btn" [attr.aria-disabled]="hasAnyOutput() ? null : 'true'" (click)="clearOutput()">{{ i18n.t('Clear output') }}</button>
-      <button type="button" class="btn" [attr.aria-disabled]="hasAnyOutput() ? null : 'true'" (click)="copy()">{{ i18n.t('Copy output') }}</button>
+      <button type="button" class="btn" [attr.aria-disabled]="hasAnyOutput() ? null : 'true'" (click)="copy()"><span class="swap"><span [class.off]="copied()">{{ i18n.t('Copy output') }}</span><span [class.off]="!copied()">{{ i18n.t('Copied') }}</span></span></button>
       <button type="button" class="btn" [attr.aria-disabled]="hasAnyOutput() ? null : 'true'" (click)="downloadOutput()">{{ i18n.t('Download .txt') }}</button>
-      <span class="copied" role="status">{{ copied() ? i18n.t('Copied') : '' }}</span>
+      <span class="sr-only" role="status">{{ copied() ? i18n.t('Copied') : '' }}</span>
     </span>
   </div>
   <pre #outBox class="out" role="log" aria-live="off" aria-labelledby="out-label" tabindex="0" (scroll)="onScroll($event)">@for (s of segments(); track $index) {<span [class.errtext]="s.stream === 'err'">{{ s.text }}</span>}@if (failure(); as f) {<span class="errtext">{{ f }}</span>}</pre>
-  <p class="hint live" role="status">{{ truncated() ? i18n.t('The output was cut at 1,000,000 characters.') : '' }}</p>
+  <p class="hint live" role="status">{{ cutNote() }}</p>
   @if (value(); as v) {
     <div class="result"><span class="key">{{ i18n.t('Value of the last line') }}</span><code class="value">{{ v }}</code></div>
   }
   @if (ranAsModule()) { <p class="hint">{{ i18n.t('This code uses top-level await, import or export, so it ran as a module. The value of the last line is not shown for modules.') }}</p> }
   <p class="hint live" role="status">{{ unfinished() ? i18n.t('The code ended while a top-level await was still waiting, so the lines after it did not run.') : '' }}</p>
-  @if (importFailed()) { <p class="hint">{{ i18n.t('Imports are not available in this sandbox. Nothing is loaded from this site or the internet.') }}</p> }
-  @if (memory()) { <p class="hint">{{ i18n.t('The code used more memory than the sandbox allows (256 MB).') }}</p> }
+  <p class="hint live" role="status">{{ importFailed() ? i18n.t('Imports are not available in this sandbox. Nothing is loaded from this site or the internet.') : '' }}</p>
+  <p class="hint live" role="status">{{ memory() ? i18n.t('The code used more memory than the sandbox allows (256 MB).') : '' }}</p>
   @if (downloads().length > 0) {
     <ul class="list" [attr.aria-label]="i18n.t('Files saved by the code')">
       @for (d of downloads(); track d.url) {

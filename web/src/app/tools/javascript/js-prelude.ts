@@ -175,9 +175,16 @@ var indent = '';
 function out(stream, text) {
   var left = h.budget();
   // One character more than the room, so the host sees the overflow and says the output was cut.
-  if (text.length > left + 1) text = sSlice(text, 0, left + 1 > 0 ? left + 1 : 1);
-  if (indent) text = sReplace(text, /^(?=.)/gm, indent);
+  var max = left + 1 > 0 ? left + 1 : 1;
+  if (text.length > max) text = sSlice(text, 0, max);
+  // The indent of a group makes the text longer, so it is cut again: the host drops anything longer than its limit.
+  if (indent) { text = sReplace(text, /^(?=.)/gm, indent); if (text.length > max) text = sSlice(text, 0, max); }
   h.write(stream, text);
+}
+// The number for %d, %i and %f. A symbol, or an object that cannot be converted, is NaN: printing never throws.
+function toNum(m, a) {
+  if (typeof a === 'bigint' && m !== '%f') return S(a) + 'n';
+  try { return S(m === '%d' ? +a : m === '%i' ? parseInt(a) : parseFloat(a)); } catch (e) { return 'NaN'; }
 }
 function format(args) {
   var left = h.budget() + 1;
@@ -191,8 +198,7 @@ function format(args) {
       var a = args[i++];
       if (m === '%c') return '';
       if (m === '%s') return typeof a === 'string' ? a : inspect(a, left, false);
-      if (m === '%d' || m === '%i') { var nn = typeof a === 'bigint' ? a : m === '%i' ? parseInt(a) : +a; return typeof nn === 'bigint' ? S(nn) + 'n' : S(nn); }
-      if (m === '%f') return S(parseFloat(a));
+      if (m === '%d' || m === '%i' || m === '%f') return toNum(m, a);
       return inspect(a, left, false);
     });
     aPush(parts, s);

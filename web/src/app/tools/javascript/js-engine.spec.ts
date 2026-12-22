@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { OutputEvent, PhaseEvent } from '../../core/sandbox/sandbox-model';
-import { JsEngine, JsEngineModules } from './js-engine';
+import { asEngineFailure, JsEngine, JsEngineModules } from './js-engine';
 import { JsRunJob } from './js-job';
 import { LIMITS, RunResult } from './js-model';
 
@@ -106,6 +106,20 @@ console.log('still here');
     expect(r.result.error).toMatch(/^SyntaxError: .*\n\s+at <main>:2:\d+/);
   });
 
+  it('reports the real syntax error of code with top-level await, export or import', async () => {
+    for (const [code, line] of [
+      ['const x = await f();\nlet b = (;', 2],
+      ['export const a = 1;\n\nlet b = (;', 3],
+      ['import x from "y";\nlet b = (;', 2],
+      ['x = 010;\nlet b = (;', 2],
+    ] as const) {
+      const r = await run(code);
+      expect(r.result.error, code).toMatch(new RegExp(`^SyntaxError: unexpected token in expression: ';'\\n\\s+at <main>:${line}:`));
+      expect(r.result.importFailed, code).toBe(false);
+    }
+    expect((await run('function f() { await g() }')).result.error).toContain("unexpected 'await' keyword");
+  });
+
   it('reports an uncaught error with a trimmed stack and keeps earlier output', async () => {
     const r = await run('console.log("before");\nfunction g() { throw new TypeError("boom") }\ng()');
     expect(r.out).toBe('before\n');
@@ -185,6 +199,26 @@ console.log('sync');
     expect(r.result.status).toBe('error');
     expect(r.result.error).toContain('TypeError: top');
     expect(r.err).toBe('');
+  });
+
+  it('keeps the promise errors from before a module throws', async () => {
+    const r = await run('Promise.reject(new Error("first"));\nawait 0;\nPromise.reject("second");\nthrow new TypeError("top")');
+    expect(r.result.error).toContain('TypeError: top');
+    expect(r.err).toMatch(/^Uncaught \(in promise\) Error: first/);
+    expect(r.err).toContain("Uncaught (in promise) 'second'\n");
+    expect(r.err).not.toContain('top');
+  });
+
+  it('ends the run when the engine fails inside a host call, even when the code catches the error', async () => {
+    const events: string[] = [];
+    const job: JsRunJob = { op: 'run', source: 'try { console.log("x") } catch {}\nawait 0;\nfiles.write("a", "b")', stdin: '', files: [], limitMs: 5_000 };
+    const failing = new JsEngine(mod).run(job, (e) => {
+      events.push(e.type);
+      if (e.type === 'output') throw new WebAssembly.RuntimeError('unreachable');
+    });
+    await expect(failing).rejects.toBeInstanceOf(WebAssembly.RuntimeError);
+    expect(events).toEqual(['phase', 'output']);
+    expect(asEngineFailure(new WebAssembly.RuntimeError('unreachable')).kind).toBe('engine_crash');
   });
 
   it('says when a top-level await never finished', async () => {
@@ -368,6 +402,23 @@ try { files.write('obj.txt', { a: 1 }) } catch (e) { console.log(e.name) }
     const r = await run('for (let i = 0; i < 30; i++) console.log("x".repeat(100000))');
     expect(r.result.truncated).toBe(true);
     expect(r.out.length).toBe(LIMITS.maxOutputChars);
+  });
+
+  it('cuts the output inside a group too, and says so', async () => {
+    for (const code of ['console.group("g"); console.log("y".repeat(2 ** 21))', 'console.group(); console.group(); console.log("a\\n".repeat(400000)); console.log("after")']) {
+      const r = await run(code);
+      expect(r.result.truncated, code).toBe(true);
+      expect(r.out.length, code).toBe(LIMITS.maxOutputChars);
+    }
+    const fits = await run('console.group("g"); console.log("a\\nb")');
+    expect(fits.out).toBe('g\n  a\n  b\n');
+    expect(fits.result.truncated).toBe(false);
+  });
+
+  it('prints NaN for a value that %d, %i and %f cannot convert', async () => {
+    const r = await run('console.log("%d %i %f", Symbol(), Symbol("a"), Symbol()); console.log("%d", Object.create(null)); console.log("%d %i %f", 5n, "7.5", "1.5")');
+    expect(r.result.status, r.result.error).toBe('ok');
+    expect(r.out).toBe('NaN NaN NaN\nNaN\n5n 7 1.5\n');
   });
 
   it('caps one huge string before it leaves the realm', async () => {

@@ -62,6 +62,72 @@ describe('JavascriptPage', () => {
     expect(record.mock.calls[0][0]['error']).toMatchObject({ kind: 'js_error', message: 'js_error' });
   });
 
+  it('copies the output, the error and the value of the last line', async () => {
+    const writeText = vi.fn((_t: string) => Promise.resolve());
+    const before = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    try {
+      const copy = async () => {
+        const p = await runPage();
+        const button = [...p.el.querySelectorAll('button')].find((b) => b.textContent!.includes('Copy output'))!;
+        button.click();
+        await p.settle();
+        expect(p.el.querySelector('.sr-only[role=status]')!.textContent).toBe('Copied');
+        return writeText.mock.lastCall![0];
+      };
+      answer = () => ({ op: 'done', result: { ...OK, value: '2' } });
+      expect(await copy()).toBe('2\n');
+      answer = (emit) => { emit({ type: 'output', stream: 'out', text: 'no newline' }); return { op: 'done', result: { ...OK, value: '2' } }; };
+      expect(await copy()).toBe('no newline\n2\n');
+      answer = (emit) => { emit({ type: 'output', stream: 'out', text: 'a\n' }); return { op: 'done', result: { ...OK, status: 'error', error: 'Error: x' } }; };
+      expect(await copy()).toBe('a\nError: x\n');
+    } finally {
+      if (before) Object.defineProperty(navigator, 'clipboard', before);
+      else Reflect.deleteProperty(navigator, 'clipboard');
+    }
+  });
+
+  it('takes no files while code runs', async () => {
+    let end!: () => void;
+    answer = () => new Promise((r) => (end = () => r({ op: 'done', result: OK })));
+    const p = await runPage();
+    const input = p.el.querySelector<HTMLInputElement>('input[type=file]')!;
+    expect(input.disabled).toBe(true);
+    end();
+    await p.settle();
+    expect(input.disabled).toBe(false);
+  });
+
+  it('names an added file that cannot be read, and does not count or restart the engine', async () => {
+    answer = () => ({ op: 'done', result: OK });
+    const p = await runPage();
+    vi.clearAllMocks();
+    const bad = new File(['x'], 'gone.txt');
+    bad.arrayBuffer = () => Promise.reject(new DOMException('gone', 'NotReadableError'));
+    const input = p.el.querySelector<HTMLInputElement>('input[type=file]')!;
+    Object.defineProperty(input, 'files', { value: [bad], configurable: true });
+    input.dispatchEvent(new Event('change'));
+    await p.settle();
+    p.el.querySelector<HTMLButtonElement>('button.primary')!.click();
+    await p.settle();
+    expect(p.status()).toBe('gone.txt: This file could not be read.');
+    expect(record).not.toHaveBeenCalled();
+    expect(dispose).not.toHaveBeenCalled();
+  });
+
+  it('says when the output was cut because it changed streams too often', async () => {
+    answer = (emit) => { for (let i = 0; i < 5_001; i++) emit({ type: 'output', stream: i % 2 ? 'err' : 'out', text: 'x' }); return { op: 'done', result: OK }; };
+    const p = await runPage();
+    expect(p.el.textContent).toContain('it switched between normal and error output too many times');
+  });
+
+  it('shows only the import hint after an import error', async () => {
+    answer = () => ({ op: 'done', result: { ...OK, status: 'error', error: 'ReferenceError: x', module: true, importFailed: true } });
+    const p = await runPage();
+    expect(p.el.textContent).toContain('Imports are not available in this sandbox');
+    expect(p.el.textContent).not.toContain('so it ran as a module');
+  });
+
   it('says when a top-level await was still waiting', async () => {
     answer = () => ({ op: 'done', result: { ...OK, module: true, unfinished: true } });
     const p = await runPage();

@@ -36,6 +36,13 @@ const OUTPUT_NAME = 'javascript-output.txt';
 /** Thrown when the page's own time limit ends a run (the worker is terminated). */
 class HardTimeout extends Error {}
 
+/** An added file the browser can no longer read (moved, deleted or changed since it was added). Not a failure of the engine. */
+class UnreadableFile extends Error {
+  constructor(readonly fileName: string) {
+    super('unreadable_file');
+  }
+}
+
 /**
  * JavaScript sandbox: run a snippet in QuickJS-ng (compiled to WebAssembly) in a Web Worker on this device. The code
  * runs in its own realm with no DOM, no network and no access to the worker. Every message from the worker is checked
@@ -94,6 +101,12 @@ export class JavascriptPage {
   protected readonly segments = computed(() => (this.version(), [...this.log.list]));
   protected readonly hasOutput = computed(() => (this.version(), this.log.length > 0));
   protected readonly hasAnyOutput = computed(() => this.hasOutput() || this.failure() !== null || this.value() !== null);
+  /** Why the output was cut, or nothing. The worker reports its own limit; the log also cuts, and does so for a stopped run too. */
+  protected readonly cutNote = computed(() => {
+    this.version();
+    if (this.log.tooManySegments) return this.i18n.t('The output was cut: it switched between normal and error output too many times.');
+    return this.truncated() || this.log.truncated ? this.i18n.t('The output was cut at 1,000,000 characters.') : '';
+  });
 
   protected readonly sourceBytes = computed(() => utf8Length(this.code()));
   protected readonly tooBig = computed(() => this.sourceBytes() > LIMITS.maxSourceBytes);
@@ -239,7 +252,10 @@ export class JavascriptPage {
         if (!isReady(ready)) throw new ToolError('', 'unexpected');
         this.loaded.set(true);
       }
-      const files = await Promise.all(this.attached().map(async (a) => ({ name: a.name, data: await a.file.arrayBuffer() })));
+      const files = await Promise.all(this.attached().map(async (a) => ({
+        name: a.name,
+        data: await a.file.arrayBuffer().catch(() => { throw new UnreadableFile(a.name); }),
+      })));
       if (abort.signal.aborted) throw new ToolAbortedError();
       this.phase.set('running');
       const job: JsJob = { op: 'run', source, stdin: this.stdin(), files, limitMs };
@@ -258,6 +274,11 @@ export class JavascriptPage {
         this.outcome.set(timedOut ? { kind: 'timeout', seconds: limitMs / 1000 } : { kind: 'stopped' });
         // A stop is the visitor's own choice; only the time limit is counted.
         if (timedOut) this.record(sizeBytes, 'timeout');
+      } else if (e instanceof UnreadableFile) {
+        // Nothing ran, and the engine is fine: the next run uses the same worker, and nothing is counted.
+        const message = `${e.fileName}: ${this.i18n.t('This file could not be read.')}`;
+        this.outcome.set({ kind: 'failed', message });
+        this.error.set(message);
       } else {
         const kind = failureKind(e instanceof ToolError ? e.kind : undefined);
         if (needsFreshWorker(kind)) {
@@ -314,7 +335,8 @@ export class JavascriptPage {
     this.truncated.set(r.truncated);
     if (r.truncated) this.log.markTruncated();
     this.value.set(r.value ?? null);
-    this.ranAsModule.set(r.module);
+    // After an import error the other hint says what matters.
+    this.ranAsModule.set(r.module && !r.importFailed);
     this.unfinished.set(r.unfinished);
     this.skipped.set(r.skippedFiles);
     if (r.files.length > 0) this.downloads.set(r.files.map((f) => this.toDownload(f)));
@@ -385,11 +407,14 @@ export class JavascriptPage {
     this.bump();
   }
 
-  /** The text that is copied or saved: the output, then the error. */
+  /** The text that is copied or saved, in the order of the page: the output, the error, then the value of the last line. */
   private outputText(): string {
-    const err = this.failure();
-    const text = this.log.text;
-    return text + (err ? (text && !text.endsWith('\n') ? '\n' : '') + err + '\n' : '');
+    let text = this.log.text;
+    for (const part of [this.failure(), this.value()]) {
+      if (part === null || part === '') continue;
+      text += (text && !text.endsWith('\n') ? '\n' : '') + part + '\n';
+    }
+    return text;
   }
 
   protected async copy() {

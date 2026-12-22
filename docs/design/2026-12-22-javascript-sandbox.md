@@ -32,7 +32,7 @@ APIs: `console` (`log`, `info`, `debug` to output; `warn`, `error`, `trace`, fai
 
 Limits: shared `SANDBOX_LIMITS` for code, output, input and files; time 5 s to 5 min (30 s default, or none); the page ends the worker 3 s after the limit; memory 256 MB; engine stack 256 KB; last value 10,000 and error text 20,000 characters.
 
-Isolation layers: the engine exposes only what Morph defines; `lockdownScope` removes network and storage functions (also `WebSocketStream`, `FontFace`, `fonts`, `fetchLater`) and the tool refuses to run if a removal fails; the CSP blocks `eval` in the worker and other origins (our own origin is allowed, so the first two layers protect `/api`); the page validates every worker message.
+Isolation layers: the engine exposes only what Morph defines; `lockdownScope` removes network and storage functions (also `navigator.storageBuckets`, Chromium's old `webkit…FileSystem…` functions, `WebSocketStream`, `FontFace`, `fonts`, `fetchLater`) and the tool refuses to run if a removal fails; the CSP blocks `eval` in the worker and other origins (our own origin is allowed, so the first two layers protect `/api`); the page validates every worker message.
 
 Serving: `/quickjs/<package>-<version>/` with `NOTICE.txt` (covering QuickJS-ng and linked runtime libraries), immutable, cached by a lazy service-worker group on first use. Build checks in `offline.mjs` and `check-ffmpeg-version.mjs` adapted.
 
@@ -80,6 +80,10 @@ TypeScript, imports or packages, DOM, `Intl`, `URL`, `crypto`, real `console.tab
 - **Unhandled rejections** are collected through the engine's callback and printed once the queued jobs are done, as `Uncaught (in promise) …`, at most 100 per run. A handler added in a later timer comes too late, as in a browser. A script whose last value is a rejected promise is treated the same way; a module that fails is an ordinary uncaught error and ends the run.
 - **Unfinished `await`.** The run ends "Finished" with the notice. A script whose last value is a pending promise shows `Promise { <pending> }`.
 - **Host errors.** A failure in a host function reaches the code as the engine's own error or a fixed text, never with a host stack.
+- **What the lockdown cannot remove.** `import()` is syntax, so it cannot be taken out of the worker, and the CSP allows scripts of our own origin: code that broke out of the engine into the worker could still load a file of this site that way (not another origin). Code inside the engine cannot, because no module loader is set.
+- **Syntax errors.** Code that fails as a script and as a module has two errors; the one further on is shown, since the script's error may only point at a valid top-level `await`.
+- **A trap inside a host call** ends the run as an engine failure. The bridge would otherwise hand it to the code as an ordinary error.
+- **An added file that can no longer be read** is named in the page; nothing runs and nothing is counted.
 - **A thrown object's `message`, `name` and `stack` getters run** (inside the engine) when it is reported; the loader reads them. Values that are only printed keep their getters unread.
 
 **Checked** in headless Chrome against the production build with the production headers and a server logging every request: list items 1 to 7, 9 and 10 above pass; item 8 (forged worker messages) is covered by unit tests with a fake worker, not in the browser (item 10 with the published proof of concept for GHSA-r6vf-p8wr-4vg9 and code written from the description of GHSA-m53g-qx47-3h38), plus engine file blocked and recovery, offline reload, `.mjs` hand-over, Ctrl+Enter, focus back on Run, and no overflow at 320 to 1280 px.

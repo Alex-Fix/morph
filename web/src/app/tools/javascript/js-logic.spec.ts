@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clip, isImportError, isMemoryError, isStackOverflow, trimStack } from './js-errors';
+import { clip, isImportError, isMemoryError, isStackOverflow, moduleErrorIsReal, trimStack } from './js-errors';
 import { EXAMPLES } from './js-examples';
 import { ERR, FAILURE_KINDS, LIMITS } from './js-model';
 import { failureKind, failureMessage, isArrayBuffer, isReady, needsFreshWorker, parseJob, parseRunResult, statsError } from './js-protocol';
@@ -31,6 +31,17 @@ describe('error kinds and clip', () => {
     expect(isMemoryError('Error: out of memory')).toBe(false);
     expect(isImportError("ReferenceError: could not load module 'lodash'")).toBe(true);
     expect(isImportError('ReferenceError: x is not defined')).toBe(false);
+    expect(isImportError("Error: could not load module 'mine'")).toBe(false);
+    expect(isImportError("Error: x\nReferenceError: could not load module 'mine'")).toBe(false);
+  });
+  it('picks the syntax error that is further on', () => {
+    const at = (l: number, c: number, text = 'x') => `SyntaxError: ${text}\n    at <main>:${l}:${c}`;
+    expect(moduleErrorIsReal(at(1, 17), at(2, 10))).toBe(true);
+    expect(moduleErrorIsReal(at(2, 10), at(1, 17))).toBe(false);
+    expect(moduleErrorIsReal(at(3, 5), at(3, 9))).toBe(true);
+    expect(moduleErrorIsReal(at(3, 5), at(3, 5))).toBe(false);
+    expect(moduleErrorIsReal(at(1, 21), at(1, 15, "unexpected 'await' keyword"))).toBe(true);
+    expect(moduleErrorIsReal('SyntaxError: x', at(1, 1))).toBe(false);
   });
   it('recognises the stack errors of the browsers, and no other failure', () => {
     expect(isStackOverflow(new RangeError('Maximum call stack size exceeded'))).toBe(true);
