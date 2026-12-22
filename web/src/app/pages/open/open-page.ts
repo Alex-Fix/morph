@@ -108,7 +108,7 @@ export class OpenPage {
     if (!r.parsed.ok) { this.ask.set({ state: 'error', error: r.parsed.error }); return; }
     const a = r.parsed.arrival;
     this.ask.set(null);
-    this.arrival.receive(a);
+    this.arrival.receive(a, r.extId);
     // The tool the extension named (in its answer, else in the address) opens at once; with none, or one that cannot take this, the person picks.
     const target = resolveTool(a.kind === 'text' ? { kind: 'text' } : { kind: 'image', mime: a.mime, name: a.name }, a.tool ?? frag.tool);
     if (target) this.arrival.open(target, true);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_IMAGE_BYTES, MAX_TEXT_BYTES, decodeBase64, imageName, looksLike, parseFragment, requestFor, sizeBand, validateResponse, withoutFragment } from './extension-protocol';
+import { cleanPutbackId, putbackRequest, validatePutbackResponse, MAX_IMAGE_BYTES, MAX_TEXT_BYTES, decodeBase64, imageName, looksLike, parseFragment, requestFor, sizeBand, validateResponse, withoutFragment } from './extension-protocol';
 
 const b64 = (bytes: number[]) => btoa(String.fromCharCode(...bytes));
 const PNG = [0x89, 0x50, 0x4e, 0x47, 1, 2, 3];
@@ -108,5 +108,26 @@ describe('sizeBand and looksLike', () => {
     expect(looksLike('{nope')).toBeNull();
     expect(looksLike('hello world')).toBeNull();
     expect(looksLike('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln')).toBe('jwt');
+  });
+});
+
+describe('put-back', () => {
+  const PB = 'Abc_-Abc_-Abc_-Abc_-12';
+  it('reads the one-time id of a text answer, and only if it is shaped like one', () => {
+    expect(validateResponse(ok({ kind: 'text', text: 'hi', putback: { id: PB } }))).toMatchObject({ ok: true, arrival: { putback: PB } });
+    for (const bad of [{ id: 'short' }, { id: 5 }, 'x', null, { id: PB + '!' }, { id: PB + 'A' }]) {
+      expect(validateResponse(ok({ kind: 'text', text: 'hi', putback: bad }))).toMatchObject({ ok: true, arrival: { putback: undefined } });
+    }
+    expect(cleanPutbackId(undefined)).toBeUndefined();
+  });
+
+  it('builds the request and checks the answer strictly', () => {
+    expect(putbackRequest(PB, 'x')).toEqual({ v: 1, type: 'morph.putback', id: PB, text: 'x' });
+    expect(validatePutbackResponse({ ok: true, v: 1 })).toEqual({ ok: true });
+    expect(validatePutbackResponse({ ok: false, v: 1, error: 'inactive' })).toEqual({ ok: false, error: 'inactive' });
+    expect(validatePutbackResponse({ ok: false, v: 1, error: 'nope' })).toEqual({ ok: false, error: 'unsupported' });
+    expect(validatePutbackResponse({ ok: true, v: 2 })).toEqual({ ok: false, error: 'unsupported' });
+    expect(validatePutbackResponse({ ok: 'yes', v: 1 })).toEqual({ ok: false, error: 'unsupported' });
+    expect(validatePutbackResponse(undefined)).toEqual({ ok: false, error: 'unsupported' });
   });
 });

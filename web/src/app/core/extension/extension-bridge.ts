@@ -1,6 +1,6 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { EXTENSION_IDS } from './extension-ids';
-import { Parsed, requestFor, validateResponse } from './extension-protocol';
+import { Parsed, PutbackParsed, putbackRequest, requestFor, validatePutbackResponse, validateResponse } from './extension-protocol';
 
 /** The part of `chrome.runtime` that Morph uses. Absent on pages that are not in the extension's `externally_connectable`. */
 export interface ChromeRuntime {
@@ -17,7 +17,9 @@ export const CHROME_RUNTIME = new InjectionToken<ChromeRuntime | null>('CHROME_R
   },
 });
 
-export type TakeResult = { status: 'no-extension' } | { status: 'answered'; parsed: Parsed };
+/** `extId` is the extension that answered with content (a later put-back goes to that one). */
+export type TakeResult = { status: 'no-extension' } | { status: 'answered'; parsed: Parsed; extId?: string };
+export type PutbackResult = { status: 'no-extension' } | { status: 'answered'; parsed: PutbackParsed };
 
 const TIMEOUT_MS = 8000;
 
@@ -44,9 +46,20 @@ export class ExtensionBridge {
       if (answer === undefined) continue;
       const parsed = validateResponse(answer);
       if (!parsed.ok && parsed.error === 'gone') { gone ??= { status: 'answered', parsed }; continue; }
-      return { status: 'answered', parsed };
+      return parsed.ok ? { status: 'answered', parsed, extId } : { status: 'answered', parsed };
     }
     return gone ?? { status: 'no-extension' };
+  }
+
+  /**
+   * Asks the extension that handed over the text to write `text` into the field it came from, with the one-time id that came
+   * with it. Only that extension is asked. The text goes to the extension on this device and nowhere else.
+   */
+  async putBack(extId: string, id: string, text: string): Promise<PutbackResult> {
+    const rt = this.runtime;
+    if (!rt || !this.ids.includes(extId)) return { status: 'no-extension' };
+    const answer = await this.ask(rt, extId, putbackRequest(id, text));
+    return answer === undefined ? { status: 'no-extension' } : { status: 'answered', parsed: validatePutbackResponse(answer) };
   }
 
   /** The response, or undefined when this extension is not there (error, no answer, timeout). */

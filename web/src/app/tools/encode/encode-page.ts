@@ -5,6 +5,7 @@ import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
 import { SendTo } from '../../shared/send-to';
 import { Handoff } from '../../core/handoff/handoff';
+import { ResultOffer } from '../../core/extension/result-offer';
 import { I18n } from '../../core/i18n/i18n.service';
 import { convert, Direction, EncodeError, Kind } from './encode';
 
@@ -34,6 +35,7 @@ export class EncodePage {
   constructor() {
     const h = this.handoff.take('encode');
     if (h) this.input.set(h.text);
+    inject(ResultOffer).offer('encode', () => { const r = this.result(); return r.error ? '' : r.text; });
   }
 
   protected readonly result = computed(() => {

@@ -21,7 +21,7 @@ Shared contract between the extension (`extension/`) and the Morph page (`/open`
 Request: `{ v: 1, type: 'morph.take', id: string }`
 
 Response, one of:
-- `{ ok: true, v: 1, kind: 'text', text: string, tool?: string, source?: { host: string } }`
+- `{ ok: true, v: 1, kind: 'text', text: string, tool?: string, source?: { host: string }, putback?: { id: string } }` (`putback`: the selection came from an editable field of the page; `id` is a one-time 128-bit id, 22 characters, for `morph.putback` below)
 - `{ ok: true, v: 1, kind: 'image', mime: 'image/png'|'image/jpeg'|'image/webp'|'image/gif'|'image/avif'|'image/bmp', base64: string, name?: string, tool?: string, source?: { host: string } }`
 - `{ ok: false, v: 1, error: 'gone' | 'too_large' | 'unreadable' | 'unsupported' | 'blocked' }` (`unreadable`: the image could not be read without
   host permission; Morph then shows the drop-zone state from mockup 09. `blocked`: a screenshot was asked for on a page the browser does
@@ -74,6 +74,20 @@ A capture is an ordinary `kind: 'image'` payload (PNG, or JPEG when the PNG woul
 `source.host` is the host of the captured tab. The `tool` is the one set under "Send the picture to" (default: none, so the picker). A page that cannot be
 captured gives `{ ok: false, error: 'blocked' }` with the same `tool` hint. There is no new message and no new field. The region picker's own
 message (`{ type: 'morph.region', x, y, w, h, vw, vh }`, six numbers, from the picker in the tab to the extension's worker) never reaches Morph.
+
+## Put the result back into the page field
+
+Only for text that came from a selection in an editable field (`putback` in the take answer). Design: `docs/design/2026-12-22-extension-putback.md`.
+
+Request (Morph to the extension that answered the take): `{ v: 1, type: 'morph.putback', id: string, text: string }`: `id` is the `putback.id` of the take answer, `text` is non-empty and at most 5,000,000 bytes.
+
+Response: `{ ok: true, v: 1 }` or `{ ok: false, v: 1, error: 'gone' | 'changed' | 'inactive' | 'too_large' | 'unsupported' }`. Nothing was written in any failure.
+- `gone`: the id is unknown, used or expired (30 minutes), or the tab, frame or field is no longer there or can no longer be edited.
+- `changed`: the field is there, but the text that was selected is not what it was.
+- `inactive`: the page tab is not the one in front (and the sender is not the tab in front in the same window). The id is **kept**; the person goes back to the page and tries again. Every other answer uses the id up.
+- `too_large` / `unsupported`: the text is over 5 MB, or the message is malformed or a different version.
+
+Rules: the extension answers only a sender whose `sender.origin` is an allowed Morph origin (no answer at all otherwise); the id is taken once from the extension's IndexedDB; Morph holds the id only in memory, sends the result only to the extension that gave it, and never writes the id or the text to an address, storage or stats. An older Morph ignores `putback`; an older extension sends none, so Morph shows no button.
 
 ## Morph side notes
 

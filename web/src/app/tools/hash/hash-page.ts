@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { SendTo } from '../../shared/send-to';
 import { Handoff } from '../../core/handoff/handoff';
+import { ResultOffer } from '../../core/extension/result-offer';
 import { HashToolService } from './hash-tool.service';
 import { CodecDirection, HASH_ALGORITHMS, HASH_MODES, HashAlgorithm, HashMode, parseJwt, ParsedJwt, transform, utf8 } from './hash-format';
 import { I18n } from '../../core/i18n/i18n.service';
@@ -47,6 +48,15 @@ export class HashPage {
       else this.mode.set(HASH_MODES.includes(h.mode as HashMode) ? (h.mode as HashMode) : 'hash');
       this.text.set(h.text);
     }
+    // Base64 and URL: the converted text; Hash: the SHA-256 of the text. The JWT view is a report, not a replacement.
+    inject(ResultOffer).offer('hash', () => {
+      if (this.error()) return '';
+      switch (this.mode()) {
+        case 'hash': return this.file() ? '' : (this.hashes()?.['SHA-256'] ?? '');
+        case 'jwt': return '';
+        default: return this.converted();
+      }
+    });
     effect(() => {
       const mode = this.mode();
       const direction = this.direction();

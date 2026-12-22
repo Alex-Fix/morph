@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatsService } from '../stats/stats.service';
 import { ExtensionArrival } from './extension-arrival';
 import { ExtensionBanner } from './extension-banner';
+import { ExtensionBridge } from './extension-bridge';
+import { ResultOffer } from './result-offer';
 
 describe('ExtensionBanner', () => {
   beforeEach(() => {
@@ -69,5 +71,61 @@ describe('ExtensionBanner', () => {
     await router.navigateByUrl('/uk/yaml');
     fixture.detectChanges();
     expect(arrival.held()).toBeNull();
+  });
+
+  describe('Put result back', () => {
+    const PB = 'P'.repeat(22);
+    const EXT = 'abcdefghijklmnopabcdefghijklmnop';
+
+    async function onTool(result: () => string, answer: unknown = { status: 'answered', parsed: { ok: true } }) {
+      const putBack = vi.fn(() => Promise.resolve(answer));
+      TestBed.overrideProvider(ExtensionBridge, { useValue: { putBack } });
+      const ctx = await show();
+      await ctx.router.navigateByUrl('/json');
+      vi.spyOn(ctx.router, 'navigate').mockResolvedValue(true);
+      ctx.arrival.receive({ kind: 'text', text: 'abc', putback: PB }, EXT);
+      ctx.arrival.open({ tool: 'json' });
+      TestBed.runInInjectionContext(() => TestBed.inject(ResultOffer).offer('json', result));
+      ctx.fixture.detectChanges();
+      return { ...ctx, putBack };
+    }
+    const button = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent?.includes('Put result back'));
+
+    it('shows the button only when the text came from a field and the tool has a result', async () => {
+      const { el, fixture } = await onTool(() => '{"a":1}');
+      expect(button(el)).toBeDefined();
+      expect(el.textContent).toContain('Replaces the text you selected in the page with the result.');
+      fixture.destroy();
+    });
+
+    it('has no button when the tool offers an empty result or the text did not come from a field', async () => {
+      const empty = await onTool(() => '');
+      expect(button(empty.el)).toBeUndefined();
+      empty.arrival.receive({ kind: 'text', text: 'abc' }, EXT);
+      empty.arrival.open({ tool: 'json' });
+      empty.fixture.detectChanges();
+      expect(button(empty.el)).toBeUndefined();
+    });
+
+    it('sends the tool\'s current result on click, then says so and drops the button', async () => {
+      const { el, fixture, putBack } = await onTool(() => 'NEW TEXT');
+      button(el)!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(putBack).toHaveBeenCalledWith(EXT, PB, 'NEW TEXT');
+      expect(el.textContent).toContain('Put back into the page.');
+      expect(el.querySelector('[role=status]')?.textContent).toContain('Put back into the page.');
+      expect(button(el)).toBeUndefined();
+    });
+
+    it('shows a clear alert when the field is gone, and keeps the content', async () => {
+      const { el, fixture, arrival } = await onTool(() => 'x', { status: 'answered', parsed: { ok: false, error: 'gone' } });
+      button(el)!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const alert = el.querySelector('[role=alert]');
+      expect(alert?.textContent).toContain('The field is no longer on the page');
+      expect(arrival.held()).not.toBeNull();
+    });
   });
 });

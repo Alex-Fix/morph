@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { Handoff } from '../../core/handoff/handoff';
+import { ResultOffer } from '../../core/extension/result-offer';
 import { StatsService } from '../../core/stats/stats.service';
 import { DiffError, diffLines, sideBySide, summary } from './diff';
 import { formatTable, parseTable, TableAlign, TableError, TableFormat } from './table';
@@ -137,6 +138,8 @@ export class TextPage {
       this.text.set(h.text);
       this.mode.set(h.mode === 'count' ? 'count' : 'case');
     }
+    // Only the case change is a replacement for the text; the other modes make reports or tables.
+    inject(ResultOffer).offer('text', () => (this.mode() === 'case' ? this.converted() : ''));
     // Debounce the heavy tools so typing stays responsive.
     effect((onCleanup) => {
       const l = this.left(), r = this.right();

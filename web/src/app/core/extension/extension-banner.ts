@@ -6,6 +6,7 @@ import { I18n } from '../i18n/i18n.service';
 import { formatBytes } from '../offline/offline';
 import { TOOLS } from '../tools/tool-registry';
 import { ExtensionArrival } from './extension-arrival';
+import { ResultOffer } from './result-offer';
 import { PickerRow, pickerRows, rowName } from './tool-map';
 
 /** The route the router is on, without a language prefix, query or fragment. */
@@ -38,7 +39,16 @@ const pathOf = (url: string) => url.split(/[?#]/)[0].replace(/^\/(pl|uk|de|es|fr
           </button>
         </div>
         @if (h.opened && !onOpenPage()) {
-          <div class="acts"><button type="button" class="btn" (click)="show()">{{ i18n.t('Choose another tool') }}</button></div>
+          <div class="acts">
+            @if (canPutBack()) {
+              <button type="button" class="btn primary" aria-describedby="putback-hint" [disabled]="status().s === 'sending'" (click)="putBack()">{{ i18n.t('Put result back') }}</button>
+            }
+            <button type="button" class="btn" (click)="show()">{{ i18n.t('Choose another tool') }}</button>
+          </div>
+          @if (canPutBack()) { <small id="putback-hint" class="hint">{{ i18n.t('Replaces the text you selected in the page with the result.') }}</small> }
+        }
+        @if (putbackMessage(); as m) {
+          <p id="putback-msg" class="put" tabindex="-1" [class.bad]="status().s === 'error'" [attr.role]="status().s === 'error' ? 'alert' : null">{{ m }}</p>
         }
       </div>
     }
@@ -65,6 +75,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0].replace(/^\/(pl|uk|de|es|fr
 export class ExtensionBanner {
   protected readonly i18n = inject(I18n);
   private readonly arrival = inject(ExtensionArrival);
+  private readonly offers = inject(ResultOffer);
   private readonly router = inject(Router);
   private readonly dlg = viewChild.required<ElementRef<HTMLDialogElement>>('dlg');
   protected readonly held = this.arrival.held;
@@ -80,7 +91,31 @@ export class ExtensionBanner {
     return h.host ? `${what} · ${h.host}` : what;
   });
 
-  protected readonly announcement = computed(() => this.held() ? `${this.i18n.t('From the page you were on. Nothing was uploaded')}. ${this.meta()}` : '');
+  protected readonly status = this.arrival.putbackStatus;
+  /** The tool's current result, when the text came from an editable field and the tool offers one. */
+  private readonly result = computed(() => {
+    const h = this.held();
+    return h?.putback && h.opened ? (this.offers.resultOf(h.opened.tool)?.() ?? '') : '';
+  });
+  protected readonly canPutBack = computed(() => this.result() !== '');
+  protected readonly putbackMessage = computed(() => {
+    const st = this.status();
+    if (st.s === 'done') return this.i18n.t('Put back into the page.');
+    if (st.s !== 'error') return '';
+    switch (st.error) {
+      case 'gone': return this.i18n.t('The field is no longer on the page, so nothing was changed. Copy the result instead.');
+      case 'changed': return this.i18n.t('The text in the field changed since you selected it, so nothing was replaced.');
+      case 'inactive': return this.i18n.t('Go back to the tab you selected the text in, then try again.');
+      case 'too_large': return this.i18n.t('The result is too large to put back.');
+      default: return this.i18n.t('Putting the result back did not work. Nothing was changed.');
+    }
+  });
+
+  protected readonly announcement = computed(() => {
+    if (!this.held()) return '';
+    const done = this.status().s === 'done' ? ` ${this.putbackMessage()}` : '';
+    return `${this.i18n.t('From the page you were on. Nothing was uploaded')}. ${this.meta()}${done}`;
+  });
 
   protected readonly rows = computed<PickerRow[]>(() => {
     const h = this.held();
@@ -122,6 +157,12 @@ export class ExtensionBanner {
   protected pick(r: PickerRow) {
     this.close();
     this.arrival.open({ tool: r.tool, mode: r.mode });
+  }
+
+  protected async putBack() {
+    await this.arrival.putBack(this.result());
+    // The button is gone once the id is used up; keep keyboard and screen reader users on the outcome, not on <body>.
+    setTimeout(() => document.getElementById('putback-msg')?.focus({ preventScroll: true }));
   }
 
   protected dismiss() {
