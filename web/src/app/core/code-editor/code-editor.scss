@@ -1,0 +1,20 @@
+/* The wrapper: toolbar, plain textarea (placeholder, fallback and plain mode) and the hint. The CodeMirror look itself is
+   in code-editor-host.scss (not encapsulated), because its DOM is outside Angular's style encapsulation. */
+:host { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+/* The shared .btn look from shared/tool-page.scss. */
+.btn { height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--control-border); background: var(--surface); font: 13px var(--font); color: var(--text); cursor: pointer; flex: none; }
+.btn[aria-pressed='true'] { background: var(--fill); box-shadow: inset 0 0 0 2px var(--focus); }
+.btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+textarea.plain {
+  display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 16px; border-radius: 14px;
+  border: 1px solid var(--control-border); background: var(--surface); color: var(--text);
+  font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  min-height: calc(var(--code-min-lines, 8) * 1.6em + 34px); resize: vertical; tab-size: 4; white-space: pre; overflow: auto;
+}
+textarea.plain.wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+textarea.plain:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.hint { margin: 0; font-size: 13px; color: var(--text-2); }
+.note { margin: 0; font-size: 13px; color: var(--text-2); }
+@media (hover: none) and (pointer: coarse) { .btn { min-height: 44px; min-width: 44px; } }
+@media (forced-colors: active) { .btn[aria-pressed='true'] { outline: 2px solid Highlight; outline-offset: -2px; } }

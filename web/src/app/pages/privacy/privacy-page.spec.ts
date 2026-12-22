@@ -7,4 +7,9 @@ describe('privacy page', () => {
     for (const f of STATS_FIELDS) expect(f.what.length).toBeGreaterThan(10);
     expect(STATS_FIELDS.map((f) => f.name).join(' ')).not.toMatch(/file name|content|ip/i);
   });
+  it('names the code editor choice and its key, and says code is never saved', () => {
+    const f = STATS_FIELDS.find((x) => x.name === 'Code editor choice');
+    expect(f?.what).toContain('morph.editor');
+    expect(f?.what).toMatch(/code is never saved/);
+  });
 });
