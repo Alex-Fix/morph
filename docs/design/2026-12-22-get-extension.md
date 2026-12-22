@@ -23,6 +23,7 @@ Date: 2026-12-22 · Issue #199 · Builds on `2026-12-21-browser-extension.md` an
 
 - Morph sends a content-free `{ v: 1, type: 'morph.ping' }` with `chrome.runtime.sendMessage`, only when `chrome.runtime` exists (the page is in the extension's `externally_connectable`) and at least one id is accepted.
 - Any valid answer means present. The current extension answers `unsupported` to an unknown type, which also means present; a later extension may answer the ping itself (an extension test covers it). No answer within 8 s means absent.
+- The browser adds the page's address to every message (`sender.url`), and a share to the installed app opens `/open?text=...`. So the ping waits until the first navigation is over, no navigation is running and the address holds no `title`, `text` or `url` value (the Open page removes them). While they stay in the address nothing is sent.
 - If the answer is not known about 1 s after the home page opens, the tile does not appear on that visit (it would push the tools down); it shows on the next visit to the home page.
 - No stats: neither showing the tile nor clicking it is recorded. Nothing about the page, files or content is sent.
 
@@ -53,7 +54,7 @@ Date: 2026-12-22 · Issue #199 · Builds on `2026-12-21-browser-extension.md` an
 ## Implementation notes
 
 - PR 1: `CHROME_STORE_ID`, `STORE_EXTENSION_IDS`, `STORE_LISTING_URL`, `STORE_LISTING_LIVE` (typed `boolean` so later checks are not narrowed to a constant) and `MORPH_ORIGIN` in `extension-ids.ts`; the specs listed above in `extension-ids.spec.ts`. README, `extension/README.md` and `protocol.md` updated.
-- PR 2: `get-extension.ts` (`isDesktopChromium`, `listingShown`, and the `GetExtension` service: one check per page load, dismissal), `extension-tip.ts/.scss` (the tile; a container query at 600 px; `:host` is `display: contents`, so a hidden tile leaves no gap), `ExtensionBridge.isPresent`, `pingRequest` and `isPresenceAnswer` in `extension-protocol.ts`, and the menu entry in `app.html`.
+- PR 2: `get-extension.ts` (`isDesktopChromium`, `listingShown`, and the `GetExtension` service: one check per page load, dismissal), `extension-tip.ts/.scss` (the tile; container queries: below 760 px of tile width the button moves under the text, with an 8 px right margin, because the text column got too narrow in windows around 930 px in fr, de and pt; below 360 px, a 320 px window, the text also runs under the close button; `:host` is `display: contents`, so a hidden tile leaves no gap), `ExtensionBridge.isPresent`, `pingRequest` and `isPresenceAnswer` in `extension-protocol.ts`, and the menu entry in `app.html`.
 - The platform is an allowlist (Windows, macOS, Linux, Chrome OS, Chromium OS), because an Android tablet reports `mobile: false`. A phone browser set to "Desktop site" can claim to be Linux and would see the tile.
 - The ping is sent only where the tile could show, so production sends none while `STORE_LISTING_LIVE` is false. All accepted ids are asked at the same time; the first valid answer (`v: 1` and a boolean `ok`) wins.
 - "Next visit" means the next time the home page opens in the same page load, because the result is not stored. After a full reload the check starts again.

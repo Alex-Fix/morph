@@ -12,11 +12,20 @@ p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
 .x { grid-area: x; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--text-2); cursor: pointer; }
 .get:hover, .x:hover { background: var(--hover); }
 .get:focus-visible, .x:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-@container (max-width: 600px) {
+/* Below this width the store button would squeeze the text into a narrow column (long labels in fr, de and pt), so it moves under it. */
+@container (max-width: 760px) {
   .tip { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'logo tx x' '. get get'; align-items: start; row-gap: 12px; padding: 14px 8px 14px 16px; }
   .logo { margin-top: 2px; }
   .x { margin-top: -6px; }
-  .get { padding: 8px 16px; white-space: normal; }
+  .get { margin-right: 8px; padding: 8px 16px; white-space: normal; }
+}
+/* Very narrow: the text also uses the space under the close button. */
+@container (max-width: 360px) {
+  .tip { grid-template-areas: 'logo title x' 'logo text text' '. get get'; row-gap: 4px; }
+  .tx { display: contents; }
+  h2 { grid-area: title; align-self: center; margin: 0; }
+  p { grid-area: text; padding-right: 8px; }
+  .get { margin-top: 8px; }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (forced-colors: active) { .tip { border: 1px solid CanvasText; } }

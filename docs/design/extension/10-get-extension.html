@@ -122,11 +122,18 @@ code{font:12.5px var(--mono)}
 .tip .x{grid-area:x;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--text-2);padding:0}
 .tip .x:hover{background:var(--hover)}
 .tip .get:focus-visible,.tip .x:focus-visible,.tip .fr{outline:3px solid var(--focus);outline-offset:2px}
-@container (max-width: 600px){
+@container (max-width: 760px){
  .tip{grid-template-columns:auto 1fr auto;grid-template-areas:"logo tx x" ". get get";align-items:start;row-gap:12px;padding:14px 8px 14px 16px}
  .tip .lg{margin-top:2px}
  .tip .x{margin:-6px 0 0}
- .tip .get{white-space:normal;text-align:left;padding:8px 16px}
+ .tip .get{white-space:normal;text-align:left;padding:8px 16px;margin-right:8px}
+}
+@container (max-width: 360px){
+ .tip{grid-template-areas:"logo title x" "logo text text" ". get get";row-gap:4px}
+ .tip .tx{display:contents}
+ .tip .tx>:first-child{grid-area:title;align-self:center;margin:0}
+ .tip .p-text{grid-area:text;padding-right:8px}
+ .tip .get{margin-top:8px}
 }
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .cmp{display:flex;flex-direction:column;gap:16px;width:792px;max-width:100%}
@@ -163,7 +170,7 @@ code{font:12.5px var(--mono)}
 <div class="tcard"><div class="ic44" style="background:#7a3fc9">IMG</div><div class="nm">Image converter</div><div class="ds">Convert between PNG, JPEG and WebP, right in your browser.</div></div></div></div></div></div></div></figure>
 
 <h2>2. Home page with the tile, 400 px wide window</h2>
-<figure><figcaption class="cap">A narrow desktop window (phones never see the tile, see the table). Below about 600 px of tile width the button moves under the text and can wrap; the close button stays top right. This is a container query on the tile, so the side-panel width and a narrow window behave the same.</figcaption>
+<figure><figcaption class="cap">A narrow desktop window (phones never see the tile, see the table). Below 760 px of tile width the button moves under the text and can wrap; the close button stays top right. Below 360 px (a 320 px window) the text also runs under the close button. This is a container query on the tile, so the side-panel width and a narrow window behave the same.</figcaption>
 <div class="variant s-light" data-s="light"><div class="lab">Light</div><div class="row"><div class="app-m" role="img" aria-label="Morph home page in a 400 px wide window with the extension tile"><div class="tb"><div class="brand"><svg class="logo" width="28" height="28" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#0E4F4A"/><path d="M112 246V112H168L256 170L344 112H400V246H344V188L256 246L168 188V246Z" fill="#F4F5F2"/><path d="M112 246V112H168L256 170L344 112H400V246H344V188L256 246L168 188V246Z" fill="#6FD9AE" transform="matrix(1 0 0 -1 0 512)"/></svg><span>Morph</span></div><span class="gl2"><span class="qm" aria-hidden="true">?</span>Guide</span><span class="menu">Menu</span></div><div class="mn"><header><h1>Morph</h1><p class="ld">Convert, edit and inspect files right in your browser. Nothing is uploaded: your files are processed on this device and never leave it.</p></header><section class="about" aria-label="About Morph"><div><div class="p-title">Private by design</div><div class="p-text">Conversion runs locally with WebAssembly and web workers. There are no accounts and no ads.</div></div><div><div class="p-title">Works offline</div><div class="p-text">Install Morph as an app. The tools you have used keep working without a connection. <a href="#">Set up offline use</a></div></div><div><div class="p-title">Everyday tools</div><div class="p-text">Images, PDFs, video, JSON, CSV, developer and text tools, with more to come.</div></div></section><div class="tipbox"><section class="tip" aria-labelledby="tip-h-en-3" lang="en"><svg class="lg" width="40" height="40" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#0E4F4A"/><path d="M112 246V112H168L256 170L344 112H400V246H344V188L256 246L168 188V246Z" fill="#F4F5F2"/><path d="M112 246V112H168L256 170L344 112H400V246H344V188L256 246L168 188V246Z" fill="#6FD9AE" transform="matrix(1 0 0 -1 0 512)"/></svg><div class="tx"><h2 class="p-title" id="tip-h-en-3" style="margin:0 0 3px;font-size:15px;letter-spacing:0">Get the Morph extension</h2><div class="p-text">Right-click text or an image on any page and open it here. It runs on this device and uploads nothing.</div></div><a class="get" href="#" target="_blank" rel="noopener noreferrer">Add from Chrome Web Store<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3H13v6.5M13 3L4 12"/></svg><span class="sr-only"> (opens in a new tab)</span></a><button type="button" class="x" aria-label="Hide the extension tip"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></section></div><section class="quick"><h2>Favorites</h2><ul class="chips"><li class="chip"><i style="background:#0064d2">{ }</i>JSON formatter</li><li class="chip"><i style="background:#7a3fc9">IMG</i>Image converter</li></ul></section><h2>All tools</h2><div class="srch">Search tools</div><div class="tgrid">
 <div class="tcard"><div class="ic44" style="background:#0064d2">{ }</div><div class="nm">JSON formatter</div><div class="ds">Pretty-print or minify JSON and catch syntax errors as you type.</div></div>
 <div class="tcard"><div class="ic44" style="background:#1e7f3e">CSV</div><div class="nm">CSV viewer and editor</div><div class="ds">Open a large CSV as a sortable, searchable table, then edit cells, rows and columns and download it.</div></div>
