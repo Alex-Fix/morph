@@ -18,7 +18,7 @@ Private, on-device browser toolbox. Repo `Alex-Fix/morph`. Details: `README.md`,
 
 ## Worktrees and git
 - One worktree per ticket: `git -C ~/projects/morph worktree add --no-track ~/projects/morph-<slug> -b <feat|fix|chore>/<slug> origin/main`. Never switch branches, edit or commit in `~/projects/morph` (exception: release-ops' post-merge pull and `npm ci`).
-- Never commit or push on `main`, never force-push. Git hooks in `.githooks/` refuse commits on main and pushes that update or delete main or rewrite a branch; **one-time step per clone**: `scripts/install-git-hooks.sh` (sets `core.hooksPath`, worktrees share it). `.claude/hooks/guard-git.py` guards against accidental commits, pushes and hook bypasses before they run, backed by the git hooks (tests: `python3 .claude/hooks/test_guard_git.py`). Never use `--no-verify` or change `core.hooksPath`.
+- Never commit or push on `main`, never force-push. Git hooks in `.githooks/` refuse commits on main and any push that updates, force-updates or deletes main (other branches may be rebased); **one-time step per clone**: `scripts/install-git-hooks.sh` (sets `core.hooksPath`, worktrees share it). `.claude/hooks/guard-git.py` guards against accidental commits, pushes and hook bypasses before they run, backed by the git hooks (tests: `python3 .claude/hooks/test_guard_git.py`). Never use `--no-verify` or change `core.hooksPath`.
 - Never edit `~/projects/claude-agents` or `~/.claude` from a ticket.
 - No `Co-Authored-By` or Claude attribution lines. Never read or commit `.env`, `deploy/dev-api.sh`, `extension/keys/` or `*.pem`.
 - Temp files go in the session scratchpad.
