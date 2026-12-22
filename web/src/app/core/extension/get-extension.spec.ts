@@ -1,25 +1,33 @@
+import { PlatformLocation } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { OpenPage } from '../../pages/open/open-page';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHROME_RUNTIME, ChromeRuntime } from './extension-bridge';
 import { EXTENSION_IDS, STORE_LISTING_LIVE } from './extension-ids';
-import { EXTENSION_TIP_KEY, GetExtension, LISTING_SHOWN, USER_AGENT_DATA, UserAgentData, isDesktopChromium, listingShown } from './get-extension';
+import { EXTENSION_TIP_KEY, GetExtension, LISTING_SHOWN, USER_AGENT_DATA, UserAgentData, holdsSharedText, isDesktopChromium, listingShown } from './get-extension';
 
 const A = 'a'.repeat(32);
 const B = 'b'.repeat(32);
 const CHROME: UserAgentData = { brands: [{ brand: 'Not=A?Brand' }, { brand: 'Chromium' }, { brand: 'Google Chrome' }], mobile: false, platform: 'Windows' };
 
-function make(o: { runtime?: ChromeRuntime | null; ua?: UserAgentData | null; shown?: boolean } = {}) {
+function make(o: { runtime?: ChromeRuntime | null; ua?: UserAgentData | null; shown?: boolean; url?: string } = {}) {
   TestBed.configureTestingModule({
     providers: [
+      provideRouter([{ path: '', children: [] }, { path: 'open', component: OpenPage }, { path: 'other', children: [] }]),
       { provide: CHROME_RUNTIME, useValue: o.runtime ?? null },
       { provide: EXTENSION_IDS, useValue: [A, B] },
       { provide: USER_AGENT_DATA, useValue: o.ua === undefined ? CHROME : o.ua },
       { provide: LISTING_SHOWN, useValue: o.shown ?? true },
     ],
   });
+  if (o.url) TestBed.inject(PlatformLocation).replaceState(null, '', o.url); // the address the page was loaded with
   return TestBed.inject(GetExtension);
 }
 const flush = () => new Promise((r) => setTimeout(r));
+/** Opens a page and waits until the router is idle again. */
+const go = async (url: string) => { await TestBed.inject(Router).navigateByUrl(url); await flush(); await flush(); };
 
 beforeEach(() => localStorage.removeItem(EXTENSION_TIP_KEY));
 afterEach(() => localStorage.removeItem(EXTENSION_TIP_KEY));
@@ -46,6 +54,13 @@ describe('listingShown', () => {
     expect(listingShown(false, true)).toBe(true);
     expect(listingShown(true, false)).toBe(true);
     expect(listingShown(false)).toBe(STORE_LISTING_LIVE);
+  });
+});
+
+describe('holdsSharedText', () => {
+  it('sees only the filled share parameters', () => {
+    for (const s of ['?text=a', '?url=https%3A%2F%2Fa.b', '?title=a', '?x=1&text=a']) expect(holdsSharedText(s), s).toBe(true);
+    for (const s of ['', '?text=', '?x=1', '?context=a']) expect(holdsSharedText(s), s).toBe(false);
   });
 });
 
@@ -78,17 +93,50 @@ describe('GetExtension', () => {
     const g = make({ runtime });
     expect(g.presence()).toBe('unknown');
     expect(g.offered()).toBe(false);
-    await flush();
+    await go('/');
     expect(g.presence()).toBe('present');
     expect(g.offered()).toBe(false);
     expect(g.tip()).toBe(false);
     expect(vi.mocked(runtime.sendMessage).mock.calls.map((c) => [c[0], c[1]])).toEqual([[A, { v: 1, type: 'morph.ping' }], [B, { v: 1, type: 'morph.ping' }]]);
   });
 
+  it('asks nothing before the first page has opened, then once per page load', async () => {
+    const sendMessage = vi.fn((_i: string, _m: unknown, cb: (r?: unknown) => void) => cb(undefined));
+    const g = make({ runtime: { sendMessage } });
+    await flush();
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(g.presence()).toBe('unknown');
+    await go('/');
+    await go('/other');
+    expect(sendMessage).toHaveBeenCalledTimes(2); // one for each accepted id
+  });
+
+  it('waits until the Open page has taken shared text out of the address', async () => {
+    const seen: string[] = [];
+    const g = make({ runtime: { sendMessage: (_i, _m, cb) => { seen.push(TestBed.inject(PlatformLocation).search); cb(undefined); } }, url: '/open?text=my%20secret&title=note' });
+    const urls: string[] = [];
+    TestBed.inject(Router).events.subscribe(() => urls.push(TestBed.inject(PlatformLocation).search));
+    await RouterTestingHarness.create('/open?text=my%20secret&title=note');
+    await flush();
+    await flush();
+    expect(urls.some((u) => u.includes('secret'))).toBe(true); // the text really was in the address
+    expect(g.presence()).toBe('absent');
+    expect(seen).toEqual(['', '']);
+  });
+
+  it('asks nothing while a page keeps shared text in the address', async () => {
+    const sendMessage = vi.fn();
+    make({ runtime: { sendMessage } });
+    await go('/other?text=my%20secret');
+    expect(sendMessage).not.toHaveBeenCalled();
+    await go('/other');
+    expect(sendMessage).toHaveBeenCalledTimes(2);
+  });
+
   it('treats an error or a malformed answer as absent', async () => {
     for (const answer of [undefined, null, 'yes', {}, { ok: true }, { v: 1 }, { v: 2, ok: true }]) {
       const g = make({ runtime: { sendMessage: (_i, _m, cb) => cb(answer) } });
-      await flush();
+      await go('/');
       expect(g.presence(), JSON.stringify(answer)).toBe('absent');
       TestBed.resetTestingModule();
     }
@@ -98,6 +146,8 @@ describe('GetExtension', () => {
     vi.useFakeTimers();
     try {
       const g = make({ runtime: { sendMessage: () => undefined } });
+      await TestBed.inject(Router).navigateByUrl('/');
+      await vi.advanceTimersByTimeAsync(0);
       await vi.advanceTimersByTimeAsync(7999);
       expect(g.presence()).toBe('unknown');
       await vi.advanceTimersByTimeAsync(1);

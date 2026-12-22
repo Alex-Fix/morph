@@ -116,7 +116,7 @@ Request (Morph to the extension, no one-time id): `{ v: 1, type: 'morph.ping' }`
 
 Response: any object with `v: 1` and a boolean `ok` means present. The extension has no handler for the ping and answers `{ ok: false, v: 1, error: 'unsupported' }`, as for every unknown type; a later version may answer `{ ok: true, v: 1 }`. An error, a malformed answer or no answer within 8 seconds means absent.
 
-Rules: the extension answers only an allowed Morph origin (no answer at all otherwise), and a ping uses up no one-time id and stores nothing. Morph sends it once per page load to each accepted id, only on desktop Chromium where `chrome.runtime.sendMessage` exists, and in production only when `STORE_LISTING_LIVE` is true. Morph keeps the answer in memory only.
+Rules: the extension answers only an allowed Morph origin (no answer at all otherwise), and a ping uses up no one-time id and stores nothing. Morph sends it once per page load to each accepted id, after the first navigation is over and any shared text has left the address (`sender.url` would carry it), only on desktop Chromium where `chrome.runtime.sendMessage` exists, and in production only when `STORE_LISTING_LIVE` is true. Morph keeps the answer in memory only.
 
 ## Morph side notes
 

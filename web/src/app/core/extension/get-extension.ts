@@ -1,5 +1,6 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, PlatformLocation } from '@angular/common';
 import { Injectable, InjectionToken, computed, inject, isDevMode, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { ExtensionBridge } from './extension-bridge';
 import { STORE_LISTING_LIVE } from './extension-ids';
 
@@ -29,6 +30,15 @@ export function listingShown(dev: boolean, live: boolean = STORE_LISTING_LIVE): 
   return dev || live;
 }
 
+/** What a share to the installed app puts in the address (`share_target` in manifest.webmanifest) until the Open page removes it. */
+const SHARE_PARAMS = ['title', 'text', 'url'] as const;
+
+/** Whether the address still holds something the person shared. */
+export function holdsSharedText(search: string): boolean {
+  const q = new URLSearchParams(search);
+  return SHARE_PARAMS.some((p) => !!q.get(p));
+}
+
 /** Override in tests. */
 export const USER_AGENT_DATA = new InjectionToken<UserAgentData | null>('USER_AGENT_DATA', {
   providedIn: 'root',
@@ -40,11 +50,15 @@ export const LISTING_SHOWN = new InjectionToken<boolean>('LISTING_SHOWN', { prov
 
 /**
  * Decides whether Morph offers its browser extension (docs/design/2026-12-22-get-extension.md). The extension is asked once per
- * page load, with a content-free message, and only where the offer could show at all. The answer stays in memory; nothing is counted.
+ * page load, with a content-free message, and only where the offer could show at all. The browser adds the page's address to every
+ * message (`sender.url`), so the question waits until the first navigation is over and no shared text is left in the address. The answer stays in memory; nothing is counted.
  */
 @Injectable({ providedIn: 'root' })
 export class GetExtension {
   private readonly win = inject(DOCUMENT).defaultView;
+  private readonly router = inject(Router);
+  /** The live address of the page (the browser's own, not the router's idea of it). */
+  private readonly address = inject(PlatformLocation);
   private readonly _presence = signal<'unknown' | 'present' | 'absent'>('unknown');
   readonly presence = this._presence.asReadonly();
   private readonly dismissed = signal(this.readDismissed());
@@ -58,7 +72,23 @@ export class GetExtension {
     const bridge = inject(ExtensionBridge);
     // Without chrome.runtime no installed extension lists this page, so the answer is known before the first paint.
     if (!bridge.available) this._presence.set('absent');
-    else void bridge.isPresent().then((there) => this._presence.set(there ? 'present' : 'absent'));
+    else this.whenAddressClean(() => void bridge.isPresent().then((there) => this._presence.set(there ? 'present' : 'absent')));
+  }
+
+  /** Runs `then` once, when no navigation is running, at least one has finished and the address holds no shared text. */
+  private whenAddressClean(then: () => void): void {
+    const ready = () => this.router.navigated && !this.router.currentNavigation() && !holdsSharedText(this.address.search);
+    if (ready()) return then();
+    let done = false;
+    const sub = this.router.events.subscribe(() => {
+      // The router reports the end of a navigation just before it is idle, and the Open page starts its clean-up while it opens.
+      setTimeout(() => {
+        if (done || !ready()) return;
+        done = true;
+        sub.unsubscribe();
+        then();
+      });
+    });
   }
 
   dismiss(): void {
