@@ -8,3 +8,8 @@ dist/
 .angular/
 /web/public/models/
 /web/public/ocr-lang/
+.env.*
+!.env.example
+deploy/dev-api.sh
+.claude/settings.local.json
+*.pem
