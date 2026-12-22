@@ -1,4 +1,5 @@
-import type { QuickJSContext, QuickJSHandle, QuickJSRuntime, QuickJSWASMModule } from 'quickjs-emscripten-core';
+import { EvalFlags, JSException, QuickJS } from 'quickjs-wasi';
+import type { ExtensionDescriptor, JSValueHandle } from 'quickjs-wasi';
 import { dataFileName } from '../../core/sandbox/sandbox-files';
 import { DataFile, OutputEvent, PhaseEvent, Stream, utf8Length } from '../../core/sandbox/sandbox-model';
 import { OutputBatcher } from '../../core/sandbox/sandbox-output';
@@ -16,24 +17,39 @@ export type Emit = (event: OutputEvent | PhaseEvent) => void;
 /** Waits in real time (the worker's own setTimeout); a test can hand in a fake. */
 export type Sleep = (ms: number) => Promise<void>;
 
+/** The compiled WebAssembly files: the engine and its two extensions (TextEncoder and TextDecoder, structuredClone). */
+export interface JsEngineModules { engine: WebAssembly.Module; encoding: WebAssembly.Module; structuredClone: WebAssembly.Module }
+
 /** What the worker reports for a failure of the engine itself. The code throwing is a result, not a failure. */
 export function asEngineFailure(e: unknown): JsError {
   return e instanceof JsError ? e : new JsError(ERR.engine_crash, 'engine_crash');
 }
 
-interface Hooks { fire: QuickJSHandle; inspect: QuickJSHandle; describe: QuickJSHandle }
+interface Hooks { fire: JSValueHandle; inspect: JSValueHandle; describe: JSValueHandle }
+interface Rejection { promise: JSValueHandle; reason: JSValueHandle }
+
+/** Engine messages (fd_write) are dropped: nothing the engine prints belongs in the worker's console. */
+const quietWasi = (memory: WebAssembly.Memory) => ({
+  fd_write: (_fd: number, iovs: number, count: number, written: number): number => {
+    const view = new DataView(memory.buffer);
+    let n = 0;
+    for (let i = 0; i < count; i++) n += view.getUint32(iovs + i * 8 + 4, true);
+    view.setUint32(written, n, true);
+    return 0;
+  },
+});
 
 /**
- * Runs code on a loaded QuickJS module. Each run gets a new runtime and context, disposed at the end, so nothing the
- * code changes (globals, prototypes, timers) reaches the next run. Everything that touches the page (events, the
- * clock, waiting) is handed in, so the engine test can run it in Node.
+ * Runs code on the compiled QuickJS modules. Each run gets a new WebAssembly instance with its own memory, dropped at
+ * the end, so nothing the code changes (globals, prototypes, timers, the engine's memory) reaches the next run.
+ * Everything that touches the page (events, the clock, waiting) is handed in, so the engine test can run it in Node.
  *
  * The bridge between the host and QuickJS passes only strings, numbers and byte buffers, through the fixed host
  * functions listed in js-prelude.ts. No host object goes into the VM and no host code walks a VM object.
  */
 export class JsEngine {
   constructor(
-    private readonly mod: QuickJSWASMModule,
+    private readonly modules: JsEngineModules,
     private readonly now: () => number = () => Date.now(),
     private readonly sleep: Sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
   ) {}
@@ -57,21 +73,40 @@ export class JsEngine {
     let skippedFiles = 0;
     let interrupted = false;
 
-    const rt: QuickJSRuntime = this.mod.newRuntime();
-    rt.setMemoryLimit(LIMITS.memoryBytes);
-    rt.setMaxStackSize(LIMITS.stackBytes);
-    rt.setInterruptHandler(() => {
-      if (this.now() >= deadline) interrupted = true;
-      return interrupted;
+    const extensions: ExtensionDescriptor[] = [
+      { name: 'encoding', wasm: this.modules.encoding },
+      { name: 'structured-clone', wasm: this.modules.structuredClone },
+    ];
+    /** Rejected promises nobody handles yet, by the promise's identity (each is kept alive here, so an identity is not reused). */
+    const rejections = new Map<number, Rejection>();
+    const forget = (promise: JSValueHandle) => {
+      const id = promise.identity;
+      const r = rejections.get(id);
+      if (!r) return;
+      rejections.delete(id);
+      r.promise.dispose();
+      r.reason.dispose();
+    };
+    const vm = await QuickJS.create({
+      wasm: this.modules.engine,
+      extensions,
+      wasi: quietWasi,
+      memoryLimit: LIMITS.memoryBytes,
+      maxStackSize: LIMITS.stackBytes,
+      interruptHandler: () => {
+        if (this.now() >= deadline) interrupted = true;
+        return interrupted;
+      },
+      onUnhandledRejection: (promise, reason, isHandled) => {
+        if (isHandled) forget(promise);
+        else rejections.set(promise.identity, { promise: promise.dup(), reason: reason.dup() });
+      },
     });
-    const ctx = rt.newContext();
-    const owned: QuickJSHandle[] = [];
-    const keep = (h: QuickJSHandle) => (owned.push(h), h);
 
-    const result: RunResult = { status: 'ok', module: false, importFailed: false, memory: false, truncated: false, files: [], skippedFiles: 0, ms: 0, restart: false };
+    const result: RunResult = { status: 'ok', module: false, unfinished: false, importFailed: false, memory: false, truncated: false, files: [], skippedFiles: 0, ms: 0, restart: false };
     emit({ type: 'phase', phase: 'running' });
     try {
-      const hooks = this.install(ctx, keep, {
+      const hooks = this.install(vm, {
         write: (stream, text) => post(batcher.write(stream, text)),
         budget: () => (batcher.truncated ? 0 : LIMITS.maxOutputChars - batcher.used),
         prompt: () => feeder.next(),
@@ -98,61 +133,64 @@ export class JsEngine {
       });
 
       // 1. Compile as a script; on a syntax error, try a module (top-level await, import, export).
-      let uncaught: QuickJSHandle | null = null;
-      let awaited: QuickJSHandle | null = null;
-      const asScript = ctx.evalCode(source, MAIN_FILE, { type: 'global', compileOnly: true });
-      if (asScript.error) {
-        const scriptError = keep(asScript.error);
-        const asModule = ctx.evalCode(source, MAIN_FILE, { type: 'module', compileOnly: true });
-        if (asModule.error) {
+      let uncaught: JSValueHandle | null = null;
+      /** The promise of a module, or of a script whose last value is one, until it settles. */
+      const awaited: { promise: JSValueHandle | null } = { promise: null };
+      const scriptError = this.attempt(() => vm.evalCode(source, MAIN_FILE, EvalFlags.TYPE_GLOBAL | EvalFlags.COMPILE_ONLY).dispose());
+      if (scriptError) {
+        const moduleError = this.attempt(() => vm.evalCode(source, MAIN_FILE, EvalFlags.TYPE_MODULE | EvalFlags.COMPILE_ONLY).dispose());
+        if (moduleError) {
           // A module that compiles but imports something fails here already ("could not load module"): that is the error to show.
-          const moduleError = keep(asModule.error);
-          const imports = isImportError(this.describe(ctx, hooks, moduleError));
+          const imports = isImportError(this.describe(vm, hooks, moduleError));
           uncaught = imports ? moduleError : scriptError;
           result.module = imports;
-        } else {
-          asModule.value.dispose();
-          result.module = true;
-        }
-      } else asScript.value.dispose();
+        } else result.module = true;
+      }
 
       // 2. Run it. A script gives its completion value (the last expression); a module gives a promise.
       if (!uncaught) {
-        const ran = ctx.evalCode(source, MAIN_FILE, { type: result.module ? 'module' : 'global' });
-        if (ran.error) uncaught = keep(ran.error);
-        else {
-          const v = keep(ran.value);
-          if (result.module || this.promiseState(ctx, v) >= 0) awaited = v;
-          else result.value = this.show(ctx, hooks, v);
-        }
+        uncaught = this.attempt(() => {
+          const v = vm.evalCode(source, MAIN_FILE, result.module ? EvalFlags.TYPE_MODULE : EvalFlags.TYPE_GLOBAL);
+          if (result.module || v.isPromise) awaited.promise = v;
+          else result.value = this.show(vm, hooks, v);
+        });
       }
 
       // 3. The event loop: jobs first, then the earliest timer, until nothing is left or the deadline passes.
+      let reported = 0;
       while (!uncaught && !interrupted) {
-        while (rt.hasPendingJob() && !interrupted) {
-          const jobs = rt.executePendingJobs();
-          if (jobs.error) {
-            uncaught = keep(jobs.error);
-            break;
-          }
-        }
+        uncaught = this.attempt(() => {
+          while (!interrupted && vm.executePendingJob()) if (this.now() >= deadline) interrupted = true;
+        });
         if (uncaught || interrupted) break;
-        if (awaited) {
-          const state = ctx.getPromiseState(awaited);
-          if (state.type === 'rejected') {
-            uncaught = keep(state.error);
-            break;
-          }
-          if (state.type === 'fulfilled') {
-            if (!state.notAPromise) {
-              if (!result.module) result.value = this.show(ctx, hooks, state.value);
-              state.value.dispose();
+        const pending = awaited.promise;
+        if (pending && pending.promiseState !== 0) {
+          // The rejection of a module is its uncaught error. That of a script's last value is reported below, like any other.
+          if (result.module) forget(pending);
+          const settled = await vm.resolvePromise(pending);
+          if ('error' in settled) {
+            if (result.module) {
+              uncaught = settled.error;
+              break;
             }
-            awaited = null;
-          }
+          } else if (!result.module) result.value = this.show(vm, hooks, settled.value);
+          awaited.promise = null;
+        }
+        // As in a browser: a rejection still unhandled once the jobs are done is an error, and the code goes on.
+        for (const r of [...rejections.values()]) {
+          result.status = 'error';
+          const text = this.describe(vm, hooks, r.reason);
+          if (isImportError(text)) result.importFailed = true;
+          if (reported++ < LIMITS.maxRejections) post(batcher.write('err', `Uncaught (in promise) ${trimStack(text).replace(/^Uncaught /, '')}\n`));
+          else if (reported === LIMITS.maxRejections + 1) post(batcher.write('err', '… more unhandled promise errors are not shown\n'));
+          forget(r.promise);
         }
         const at = timers.nextAt();
-        if (at === null) break;
+        if (at === null) {
+          // Reporting an error formats it in the engine, which may have queued new jobs.
+          if (vm.hasPendingJob()) continue;
+          break;
+        }
         const until = Math.min(at, deadline);
         const wait = until - this.now();
         if (wait > 0) {
@@ -165,11 +203,14 @@ export class JsEngine {
         }
         const id = timers.takeDue(this.now());
         if (id === null) continue;
-        const idHandle = ctx.newNumber(id);
-        const fired = ctx.callFunction(hooks.fire, ctx.undefined, idHandle);
-        idHandle.dispose();
-        if (fired.error) uncaught = keep(fired.error);
-        else fired.value.dispose();
+        uncaught = this.attempt(() => {
+          const idHandle = vm.newNumber(id);
+          try {
+            vm.callFunction(hooks.fire, vm.undefined, idHandle).dispose();
+          } finally {
+            idHandle.dispose();
+          }
+        });
       }
 
       // 4. The outcome.
@@ -177,11 +218,15 @@ export class JsEngine {
       else if (uncaught) {
         result.status = 'error';
         // Room to format the error, even when the code used up its memory.
-        rt.setMemoryLimit(LIMITS.memoryBytes + LIMITS.reportMemoryBytes);
-        const text = this.describe(ctx, hooks, uncaught);
+        vm._getExports().qjs_set_memory_limit(LIMITS.memoryBytes + LIMITS.reportMemoryBytes);
+        const text = this.describe(vm, hooks, uncaught);
         result.error = trimStack(text);
         result.memory = isMemoryError(text);
-        result.importFailed = isImportError(text);
+        if (isImportError(text)) result.importFailed = true;
+      } else if (awaited.promise) {
+        // Nothing is left that could settle it: a top-level await that never ends, or a last value that stays pending.
+        if (result.module) result.unfinished = true;
+        else result.value = this.show(vm, hooks, awaited.promise);
       }
     } finally {
       post(batcher.flush());
@@ -189,19 +234,9 @@ export class JsEngine {
       result.files = [...written].map(([name, bytes]): WrittenFile => ({ name, data: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer }));
       result.skippedFiles = skippedFiles;
       result.ms = Math.round(this.now() - started);
-      try {
-        for (const h of owned) if (h.alive) h.dispose();
-        ctx.dispose();
-        rt.dispose();
-      } catch {
-        // A handle left alive makes QuickJS assert: this module cannot be trusted any more.
-        result.restart = true;
-      }
-      try {
-        if (this.mod.getWasmMemory().buffer.byteLength > LIMITS.restartWasmBytes) result.restart = true;
-      } catch {
-        result.restart = true;
-      }
+      // A run that used much memory ends its worker, so a phone gets the memory back at once.
+      result.restart = vm.getLinearMemorySize() > LIMITS.restartWasmBytes;
+      vm.dispose();
     }
     return result;
   }
@@ -220,158 +255,126 @@ export class JsEngine {
     return out;
   }
 
-  /** -1 when the handle is not a promise, else 0 pending, 1 fulfilled, 2 rejected. Disposes what the check returns. */
-  private promiseState(ctx: QuickJSContext, h: QuickJSHandle): number {
-    const s = ctx.getPromiseState(h);
-    if (s.type === 'fulfilled') {
-      if (s.notAPromise) return -1;
-      s.value.dispose();
-      return 1;
+  /** Runs a step in the engine. Returns what the code threw, or null. A failure of the engine itself is thrown on. */
+  private attempt(step: () => void): JSValueHandle | null {
+    try {
+      step();
+      return null;
+    } catch (e) {
+      if (e instanceof JSException) return e.handle;
+      throw e;
     }
-    if (s.type === 'rejected') {
-      s.error.dispose();
-      return 2;
-    }
-    return 0;
   }
 
   /** The value of the last expression as text, formatted in the realm; nothing for undefined. */
-  private show(ctx: QuickJSContext, hooks: Hooks, v: QuickJSHandle): string | undefined {
-    if (ctx.typeof(v) === 'undefined') return undefined;
-    const max = ctx.newNumber(LIMITS.maxValueChars + 1);
-    const r = ctx.callFunction(hooks.inspect, ctx.undefined, v, max);
+  private show(vm: QuickJS, hooks: Hooks, v: JSValueHandle): string | undefined {
+    if (v.isUndefined) return undefined;
+    const max = vm.newNumber(LIMITS.maxValueChars + 1);
+    const text = this.text(() => vm.callFunction(hooks.inspect, vm.undefined, v, max));
     max.dispose();
-    if (r.error) {
-      r.error.dispose();
-      return '[value that could not be shown]';
-    }
-    const text = ctx.typeof(r.value) === 'string' ? ctx.getString(r.value) : '[value that could not be shown]';
-    r.value.dispose();
-    return clip(text, LIMITS.maxValueChars);
+    return clip(text ?? '[value that could not be shown]', LIMITS.maxValueChars);
   }
 
-  private describe(ctx: QuickJSContext, hooks: Hooks, e: QuickJSHandle): string {
-    const r = ctx.callFunction(hooks.describe, ctx.undefined, e);
-    if (r.error) {
-      r.error.dispose();
-      return 'Uncaught exception';
-    }
-    const text = ctx.typeof(r.value) === 'string' ? ctx.getString(r.value) : 'Uncaught exception';
-    r.value.dispose();
-    return text.slice(0, LIMITS.maxErrorChars * 2);
+  private describe(vm: QuickJS, hooks: Hooks, e: JSValueHandle): string {
+    return (this.text(() => vm.callFunction(hooks.describe, vm.undefined, e)) ?? 'Uncaught exception').slice(0, LIMITS.maxErrorChars * 2);
+  }
+
+  /** The string a hook returned, or null when it threw or gave something else. */
+  private text(call: () => JSValueHandle): string | null {
+    let text: string | null = null;
+    this.attempt(() => call().consume((h) => (text = h.isString ? h.toString() : null)))?.dispose();
+    return text;
   }
 
   /**
    * Defines the host functions on a fresh object, runs the prelude with it, and returns the prelude's hooks. Every host
    * function checks the type and size of each argument and returns a number, a string, null or a fresh ArrayBuffer;
-   * none of them throws into the VM (a host exception would carry host text).
+   * a failure in one of them reaches the code as the engine's own error or a fixed text, never as a host error (it would carry a host stack).
    */
-  private install(ctx: QuickJSContext, keep: (h: QuickJSHandle) => QuickJSHandle, host: HostImpl): Hooks {
-    const num = (h: QuickJSHandle | undefined): number | null => (h && ctx.typeof(h) === 'number' ? ctx.getNumber(h) : null);
-    const str = (h: QuickJSHandle | undefined, max: number): string | null => {
-      if (!h || ctx.typeof(h) !== 'string') return null;
-      const lenHandle = ctx.getProp(h, 'length');
-      const len = ctx.typeof(lenHandle) === 'number' ? ctx.getNumber(lenHandle) : Infinity;
-      lenHandle.dispose();
-      return len <= max ? ctx.getString(h) : null;
-    };
-    const fns: Record<string, (...args: QuickJSHandle[]) => QuickJSHandle | undefined> = {
+  private install(vm: QuickJS, host: HostImpl): Hooks {
+    const num = (h: JSValueHandle | undefined): number | null => (h?.isNumber ? h.toNumber() : null);
+    const str = (h: JSValueHandle | undefined, max: number): string | null => (h?.isString && h.length <= max ? h.toString() : null);
+    const fns: Record<string, (...args: JSValueHandle[]) => JSValueHandle> = {
       write: (s, t) => {
         const stream = num(s);
         const text = str(t, LIMITS.maxOutputChars + 1);
         if ((stream === 0 || stream === 1) && text !== null) host.write(stream === 1 ? 'err' : 'out', text);
-        return undefined;
+        return vm.undefined;
       },
-      budget: () => ctx.newNumber(Math.max(0, host.budget())),
+      budget: () => vm.newNumber(Math.max(0, host.budget())),
       prompt: () => {
         const line = host.prompt();
-        return line === null ? ctx.null : ctx.newString(line);
+        return line === null ? vm.null : vm.newString(line);
       },
-      fileList: () => ctx.newString(host.fileList()),
+      fileList: () => vm.newString(host.fileList()),
       fileText: (n) => {
         const name = str(n, 1000);
         const text = name === null ? null : host.fileText(name);
-        return text === null ? ctx.null : ctx.newString(text);
+        return text === null ? vm.null : vm.newString(text);
       },
       fileBytes: (n) => {
         const name = str(n, 1000);
         const bytes = name === null ? null : host.fileBytes(name);
-        return bytes === null ? ctx.null : ctx.newArrayBuffer(bytes.slice().buffer);
+        return bytes === null ? vm.null : vm.newArrayBuffer(bytes);
       },
       fileWrite: (n, d, l) => {
         const name = str(n, 1000);
         const claimed = num(l);
-        if (name === null || claimed === null || !Number.isFinite(claimed) || claimed < 0 || !d) return ctx.newNumber(WRITE_REFUSED.badData);
+        if (name === null || claimed === null || !Number.isFinite(claimed) || claimed < 0 || !d) return vm.newNumber(WRITE_REFUSED.badData);
         // The size is checked before any bytes are copied out of the VM (a string has at least as many UTF-8 bytes as code units).
         const ok = host.fileWrite(name, claimed);
-        if (typeof ok === 'number') return ctx.newNumber(ok);
+        if (typeof ok === 'number') return vm.newNumber(ok);
         let bytes: Uint8Array;
-        if (ctx.typeof(d) === 'string') {
+        if (d.isString) {
           const text = str(d, LIMITS.maxOutputFileBytes);
-          if (text === null) return ctx.newNumber(WRITE_REFUSED.tooBig);
+          if (text === null) return vm.newNumber(WRITE_REFUSED.tooBig);
           bytes = new TextEncoder().encode(text);
-        } else {
-          const view = ctx.getArrayBuffer(d);
-          try {
-            bytes = view.value.slice();
-          } finally {
-            view.dispose();
-          }
-        }
+        } else bytes = d.toUint8Array();
         // The real size, measured on the host.
         const again = host.fileWrite(name, bytes.byteLength);
-        if (typeof again === 'number') return ctx.newNumber(again);
+        if (typeof again === 'number') return vm.newNumber(again);
         host.store(again, bytes);
-        return ctx.newString(again);
+        return vm.newString(again);
       },
       timerSet: (i, d, r) => {
         const id = num(i);
         const delay = num(d);
         const repeat = num(r);
-        if (id === null || !Number.isSafeInteger(id) || delay === null || (repeat !== 0 && repeat !== 1)) return ctx.newNumber(0);
-        return ctx.newNumber(host.timerSet(id, delay, repeat === 1) ? 1 : 0);
+        if (id === null || !Number.isSafeInteger(id) || delay === null || (repeat !== 0 && repeat !== 1)) return vm.newNumber(0);
+        return vm.newNumber(host.timerSet(id, delay, repeat === 1) ? 1 : 0);
       },
       timerClear: (i) => {
         const id = num(i);
         if (id !== null) host.timerClear(id);
-        return undefined;
+        return vm.undefined;
       },
-      promiseState: (v) => ctx.newNumber(v ? this.promiseState(ctx, v) : -1),
+      promiseState: (v) => vm.newNumber(v?.isPromise ? v.promiseState : -1),
     };
 
-    const hostObj = ctx.newObject();
+    // The engine copies what a host function returns, so each result can go once the next call comes in.
+    let last: JSValueHandle | null = null;
+    const hostObj = vm.newObject();
+    for (const [name, impl] of Object.entries(fns)) {
+      const fn = vm.newFunction(name, (...args) => {
+        last?.dispose();
+        last = null;
+        try {
+          return (last = impl(...args));
+        } catch (e) {
+          // Out of memory inside the engine stays that error. Anything else: a plain text, so no host stack gets in.
+          if (e instanceof JSException) throw e;
+          throw 'The sandbox could not do this.';
+        }
+      });
+      hostObj.setProp(name, fn);
+      fn.dispose();
+    }
     try {
-      for (const [name, impl] of Object.entries(fns)) {
-        const fn = ctx.newFunction(name, (...args) => {
-          try {
-            return impl(...args);
-          } catch {
-            // A failure inside the host function (for example while copying a buffer): the code gets undefined, never host text.
-            return undefined;
-          }
-        });
-        ctx.setProp(hostObj, name, fn);
-        fn.dispose();
-      }
-      const compiled = ctx.evalCode(preludeSource(), PRELUDE_FILE, { type: 'global' });
-      if (compiled.error) {
-        compiled.error.dispose();
-        throw new JsError(ERR.engine_crash, 'engine_crash');
-      }
-      const made = ctx.callFunction(compiled.value, ctx.undefined, hostObj);
-      compiled.value.dispose();
-      if (made.error) {
-        made.error.dispose();
-        throw new JsError(ERR.engine_crash, 'engine_crash');
-      }
-      const api = made.value;
-      try {
-        return { fire: keep(ctx.getProp(api, 'fire')), inspect: keep(ctx.getProp(api, 'inspect')), describe: keep(ctx.getProp(api, 'describe')) };
-      } finally {
-        api.dispose();
-      }
-    } finally {
+      const api = vm.evalCode(preludeSource(), PRELUDE_FILE).consume((make) => vm.callFunction(make, vm.undefined, hostObj));
       hostObj.dispose();
+      return api.consume((a) => ({ fire: a.getProp('fire'), inspect: a.getProp('inspect'), describe: a.getProp('describe') }));
+    } catch {
+      throw new JsError(ERR.engine_crash, 'engine_crash');
     }
   }
 }

@@ -1,0 +1,89 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Handoff } from '../../core/handoff/handoff';
+import { StatsService } from '../../core/stats/stats.service';
+import { ToolError } from '../../core/tool-runner/tool-runner';
+import { JavascriptPage } from './javascript-page';
+import { JAVASCRIPT_RUNNER } from './javascript-runner';
+import { JsJob } from './js-job';
+
+const OK = { status: 'ok', module: false, unfinished: false, importFailed: false, memory: false, truncated: false, files: [], skippedFiles: 0, ms: 120, restart: false };
+
+describe('JavascriptPage', () => {
+  const record = vi.fn((_e: Record<string, unknown>) => Promise.resolve());
+  const dispose = vi.fn();
+  /** What the fake worker answers to a run. */
+  let answer: (emit: (data: unknown) => void) => unknown;
+  const jobs: JsJob[] = [];
+  const runner = {
+    run: vi.fn(async (job: JsJob, opts: { onEvent: (data: unknown) => void }) => {
+      jobs.push(job);
+      return job.op === 'init' ? { op: 'ready' } : answer(opts.onEvent);
+    }),
+    dispose,
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    jobs.length = 0;
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: StatsService, useValue: { record } }, { provide: JAVASCRIPT_RUNNER, useValue: runner }] });
+  });
+
+  async function runPage() {
+    const fixture = TestBed.createComponent(JavascriptPage);
+    const settle = async () => { await new Promise((r) => setTimeout(r)); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges(); };
+    await settle();
+    const el = fixture.nativeElement as HTMLElement;
+    const before = jobs.length;
+    el.querySelector<HTMLButtonElement>('button.primary')!.click();
+    await settle();
+    return { el, before, settle, status: () => el.querySelector('.status')!.textContent, out: () => el.querySelector('pre.out')! };
+  }
+
+  it('shows output as text and records only content-free fields', async () => {
+    answer = (emit) => { emit({ type: 'output', stream: 'out', text: '<img src=x onerror=alert(1)>\n' }); return { op: 'done', result: { ...OK, value: '42' } }; };
+    const p = await runPage();
+    expect(p.status()).toBe('Finished in 0.1 s.');
+    expect(p.out().querySelector('img')).toBeNull();
+    expect(p.out().textContent).toContain('<img src=x');
+    expect(p.el.querySelector('.value')!.textContent).toBe('42');
+    expect(record).toHaveBeenCalledTimes(1);
+    const sent = record.mock.calls[0][0];
+    expect(Object.keys(sent).sort()).toEqual(['converter', 'inputExt', 'sizeBytes', 'tool']);
+    expect(sent).toMatchObject({ tool: 'javascript', converter: 'javascript', inputExt: 'js' });
+  });
+
+  it('ends with an error when only promises were rejected, without an empty error', async () => {
+    answer = (emit) => { emit({ type: 'output', stream: 'err', text: 'Uncaught (in promise) Error: x\n' }); return { op: 'done', result: { ...OK, status: 'error' } }; };
+    const p = await runPage();
+    expect(p.status()).toBe('Finished with an error in 0.1 s.');
+    expect(p.out().querySelectorAll('.errtext')).toHaveLength(1);
+    expect(record.mock.calls[0][0]['error']).toMatchObject({ kind: 'js_error', message: 'js_error' });
+  });
+
+  it('says when a top-level await was still waiting', async () => {
+    answer = () => ({ op: 'done', result: { ...OK, module: true, unfinished: true } });
+    const p = await runPage();
+    expect(p.el.textContent).toContain('The code ended while a top-level await was still waiting');
+  });
+
+  it('shows its own text for a failure and for a forged answer, and starts a fresh worker', async () => {
+    answer = () => { throw new ToolError('secret text from the worker', 'engine_crash'); };
+    let p = await runPage();
+    expect(p.status()).toBe('The JavaScript engine stopped. The next run starts a fresh one.');
+    expect(p.el.textContent).not.toContain('secret text');
+    expect(dispose).toHaveBeenCalled();
+    answer = () => ({ op: 'done', result: { status: '<b>hi</b>' } });
+    p = await runPage();
+    expect(p.status()).toBe('The code could not be run.');
+  });
+
+  it('shows a handed-over file and never runs it by itself', async () => {
+    vi.spyOn(TestBed.inject(Handoff), 'take').mockReturnValue({ text: 'console.log("from a file")' });
+    answer = () => ({ op: 'done', result: OK });
+    const p = await runPage();
+    expect(p.before).toBe(0);
+    expect(jobs.find((j) => j.op === 'run')).toMatchObject({ source: 'console.log("from a file")' });
+  });
+});

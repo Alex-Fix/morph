@@ -39,10 +39,10 @@ if (!verify) {
     if (!pyodide.some((f) => f.url.endsWith('/' + need))) throw new Error(`No ${need} under dist/pyodide: the Python tool would not work offline.`);
   if (pyodide.some((f) => /\.(whl|so)$|\/packages\//.test(f.url))) throw new Error('dist/pyodide holds package files: only the Python core is served.');
   const quickjs = list('quickjs');
-  for (const need of ['emscripten-module.wasm', 'NOTICE.txt'])
+  for (const need of ['quickjs.wasm', 'encoding.so', 'structured-clone.so', 'NOTICE.txt'])
     if (!quickjs.some((f) => f.url.endsWith('/' + need))) throw new Error(`No ${need} under dist/quickjs: the JavaScript tool would not work offline.`);
   // The JavaScript engine is loaded from /quickjs/ only. A copy at the site root would be prefetched by every visitor (the app group takes /*.wasm).
-  for (const name of readdirSync(dist)) if (/^emscripten-module.*\.wasm$/.test(name)) throw new Error(`dist/${name}: the JavaScript engine must only be served from /quickjs/, not from the site root.`);
+  for (const name of readdirSync(dist)) if (/^quickjs.*\.wasm$/.test(name)) throw new Error(`dist/${name}: the JavaScript engine must only be served from /quickjs/, not from the site root.`);
   const files = [...ffmpeg, ...ort, ...fonts, ...ocr, ...sqlite, ...pyodide, ...quickjs];
   const bytes = files.reduce((n, f) => n + f.size, 0);
   writeFileSync(join(dist, 'offline.json'), JSON.stringify({ files, bytes }));
@@ -89,7 +89,7 @@ if (!verify) {
     if (/^\/jq\//.test(u)) { if (!jqUrls.has(u)) problems.push(`${u} is not in the lazy jq group`); continue; }
     if (/^\/pyodide\//.test(u)) { if (!pyodideUrls.has(u)) problems.push(`${u} is not in the lazy pyodide group`); continue; }
     if (/^\/quickjs\//.test(u)) { if (!quickjsUrls.has(u)) problems.push(`${u} is not in the lazy quickjs group`); continue; }
-    if (/^\/emscripten-module[^/]*\.wasm$/.test(u)) { problems.push(`${u}: the JavaScript engine must only be served from /quickjs/`); continue; }
+    if (/^\/quickjs[^/]*\.wasm$/.test(u)) { problems.push(`${u}: the JavaScript engine must only be served from /quickjs/`); continue; }
     if (/^\/sqlite\//.test(u)) { if (!sqliteUrls.has(u)) problems.push(`${u} is not in the lazy sqlite group`); continue; }
     if (/^\/ffmpeg\//.test(u)) { if (!lazyUrls.has(u)) problems.push(`${u} is not in the lazy ffmpeg group`); continue; }
     if (/\.(js|css|wasm)$/.test(u) && !prefetched.has(u)) problems.push(`${u} is not prefetched`);

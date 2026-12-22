@@ -46,6 +46,7 @@ export interface PageResult {
   error?: string;
   value?: string;
   module: boolean;
+  unfinished: boolean;
   importFailed: boolean;
   memory: boolean;
   truncated: boolean;
@@ -86,9 +87,10 @@ export function parseRunResult(data: unknown): PageResult | null {
   }
   return {
     status,
-    error: status === 'error' ? (capped(r['error'], LIMITS.maxErrorChars + 100) ?? '') : undefined,
+    error: status === 'error' ? capped(r['error'], LIMITS.maxErrorChars + 100) : undefined,
     value: capped(r['value'], LIMITS.maxValueChars + 100),
     module: r['module'] === true,
+    unfinished: r['unfinished'] === true,
     importFailed: r['importFailed'] === true,
     memory: r['memory'] === true,
     truncated: r['truncated'] === true,

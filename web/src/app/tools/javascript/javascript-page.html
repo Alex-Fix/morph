@@ -12,9 +12,10 @@
 </header>
 
 <p class="note" id="sandbox-note">{{ i18n.t('Your code runs in this browser tab, on this device, in a separate JavaScript engine (QuickJS compiled to WebAssembly). It is not this page\'s JavaScript: there is no DOM, no network, no fetch and no imports, and it cannot reach your files unless you add them here. This is the browser\'s own sandbox, not a hardened jail: code can use the processor until the time limit or Stop ends it. Nothing you write is saved or uploaded.') }}</p>
+<p class="hint">{{ i18n.t('Modern JavaScript works (ES2023 and most newer additions). Not available: fetch, the DOM, imports, Node.js modules, Intl, URL, crypto and TypeScript.') }}</p>
 
 @if (!loaded() && phase() === 'idle') {
-  <p class="hint">{{ i18n.t('The first run loads the JavaScript engine (about {size}). It is kept for offline use afterwards. Modern JavaScript works (ES2023 and most newer additions); Intl, the DOM, Node.js modules and TypeScript are not available.', { size: engineSize }) }}</p>
+  <p class="hint">{{ i18n.t('The first run loads the JavaScript engine (about {size}). It is kept for offline use afterwards.', { size: engineSize }) }}</p>
 }
 
 @if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
@@ -88,6 +89,7 @@
     <div class="result"><span class="key">{{ i18n.t('Value of the last line') }}</span><code class="value">{{ v }}</code></div>
   }
   @if (ranAsModule()) { <p class="hint">{{ i18n.t('This code uses top-level await, import or export, so it ran as a module. The value of the last line is not shown for modules.') }}</p> }
+  <p class="hint live" role="status">{{ unfinished() ? i18n.t('The code ended while a top-level await was still waiting, so the lines after it did not run.') : '' }}</p>
   @if (importFailed()) { <p class="hint">{{ i18n.t('Imports are not available in this sandbox. Nothing is loaded from this site or the internet.') }}</p> }
   @if (memory()) { <p class="hint">{{ i18n.t('The code used more memory than the sandbox allows (256 MB).') }}</p> }
   @if (downloads().length > 0) {
@@ -104,4 +106,4 @@
   @if (skipped() > 0) { <p class="hint">{{ i18n.t('{n} files the code tried to save were refused (size or count limits).', { n: skipped() }) }}</p> }
 </section>
 
-<p class="hint">{{ i18n.t('JavaScript runs with QuickJS-ng and quickjs-emscripten (both MIT). The files come from this site.') }} <a [href]="noticeUrl" target="_blank" rel="noopener">{{ i18n.t('Licences and source') }}</a></p>
+<p class="hint">{{ i18n.t('JavaScript runs with QuickJS-ng and quickjs-wasi (both MIT). The files come from this site.') }} <a [href]="noticeUrl" target="_blank" rel="noopener">{{ i18n.t('Licences and source') }}</a></p>

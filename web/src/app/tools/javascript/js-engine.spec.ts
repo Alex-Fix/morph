@@ -1,28 +1,17 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { QuickJSWASMModule } from 'quickjs-emscripten-core';
 import { OutputEvent, PhaseEvent } from '../../core/sandbox/sandbox-model';
-import { JsEngine } from './js-engine';
+import { JsEngine, JsEngineModules } from './js-engine';
 import { JsRunJob } from './js-job';
-import { LIMITS, newWasmMemory, RunResult } from './js-model';
+import { LIMITS, RunResult } from './js-model';
 
-// These tests run the real QuickJS-ng build (the Node ESM entry of the same package the browser serves). Tests run from web/.
-let mod: QuickJSWASMModule | null = null;
-let skipReason = '';
-
-async function loadModule(): Promise<QuickJSWASMModule> {
-  const cwd = (globalThis as unknown as { process: { cwd(): string } }).process.cwd();
-  const core = (await import(/* @vite-ignore */ `file://${cwd}/node_modules/quickjs-emscripten-core/dist/index.mjs`)) as typeof import('quickjs-emscripten-core');
-  const variant = (await import(/* @vite-ignore */ `file://${cwd}/node_modules/@jitl/quickjs-ng-wasmfile-release-sync/dist/index.mjs`)) as { default: unknown };
-  // The same capped memory as in the worker.
-  return core.newQuickJSWASMModuleFromVariant(core.newVariant(variant.default as never, { wasmMemory: newWasmMemory() }));
-}
+// These tests run the real QuickJS-ng build, from the same files the browser gets. Tests run from web/.
+let mod: JsEngineModules;
 
 beforeAll(async () => {
-  try {
-    mod = await loadModule();
-  } catch (e) {
-    skipReason = String(e);
-  }
+  const name = 'node:fs';
+  const fs = (await import(/* @vite-ignore */ name)) as { readFileSync(p: string): Uint8Array<ArrayBuffer> };
+  const load = (f: string) => WebAssembly.compile(fs.readFileSync(`node_modules/quickjs-wasi/${f}`));
+  mod = { engine: await load('quickjs.wasm'), encoding: await load('extensions/encoding/encoding.so'), structuredClone: await load('extensions/structured-clone/structured-clone.so') };
 }, 60_000);
 
 interface Ran { result: RunResult; out: string; err: string; events: (OutputEvent | PhaseEvent)[] }
@@ -34,7 +23,6 @@ function fakeClock() {
 }
 
 async function run(source: string, extra: Partial<Omit<JsRunJob, 'op' | 'source'>> & { engine?: JsEngine } = {}): Promise<Ran> {
-  if (!mod) throw new Error(`QuickJS not available here: ${skipReason}`);
   const clock = fakeClock();
   const engine = extra.engine ?? new JsEngine(mod, clock.now, clock.sleep);
   const events: (OutputEvent | PhaseEvent)[] = [];
@@ -46,7 +34,7 @@ async function run(source: string, extra: Partial<Omit<JsRunJob, 'op' | 'source'
 
 /** An engine with the real clock, for limits that depend on time. */
 function realEngine(): JsEngine {
-  return new JsEngine(mod!);
+  return new JsEngine(mod);
 }
 
 describe('JsEngine (real QuickJS-ng)', () => {
@@ -145,16 +133,148 @@ console.log('still here');
       const r = await run(code);
       expect(r.result.status, code).toBe('error');
       expect(r.result.importFailed, code).toBe(true);
-      expect(r.result.error, code).toContain('could not load module');
+      expect((r.result.error ?? '') + r.err, code).toContain('could not load module');
     }
   });
 
-  it('waits for a promise as the last value: its value, or its rejection as an uncaught error', async () => {
+  it('waits for a promise as the last value', async () => {
     expect((await run('Promise.resolve(41).then(x => x + 1)')).result.value).toBe('42');
-    const r = await run('(async () => { throw new RangeError("late") })()');
-    expect(r.result.status).toBe('error');
-    expect(r.result.error).toContain('RangeError: late');
     expect((await run('Promise.resolve(undefined)')).result.value).toBeUndefined();
+    expect((await run('new Promise(() => {})')).result.value).toBe('Promise { <pending> }');
+  });
+
+  it('prints an unhandled promise error, goes on, and ends with an error', async () => {
+    const r = await run(`
+setTimeout(() => console.log('timer still runs'), 5);
+(async () => { throw new RangeError('late') })();
+Promise.reject('plain');
+Promise.reject(new Error('second'));
+console.log('sync');
+`);
+    expect(r.result.status).toBe('error');
+    expect(r.result.error).toBeUndefined();
+    expect(r.out).toBe('sync\ntimer still runs\n');
+    expect(r.err).toMatch(/^Uncaught \(in promise\) RangeError: late\n\s+at .*<main>:3/);
+    expect(r.err).toContain("Uncaught (in promise) 'plain'\n");
+    expect(r.err).toContain('Uncaught (in promise) Error: second\n');
+    expect(r.err).not.toContain('<morph>');
+  });
+
+  it('treats a promise error as handled when a handler comes before the jobs are done, and not when it comes in a timer', async () => {
+    const early = await run('const p = Promise.reject(new Error("a"));\nPromise.resolve().then(() => p.catch((e) => console.log("handled", e.message)));\np.catch(() => {});');
+    expect(early.result.status, early.err).toBe('ok');
+    expect(early.err).toBe('');
+    expect(early.out).toBe('handled a\n');
+    const late = await run('const p = Promise.reject(new Error("b"));\nsetTimeout(() => p.catch((e) => console.log("late", e.message)), 5); 1');
+    expect(late.result.status).toBe('error');
+    expect(late.err.match(/Uncaught/g)).toHaveLength(1);
+    expect(late.out).toBe('late b\n');
+    const all = await run('const ps = Array.from({ length: 5000 }, (_, i) => Promise.reject(i));\nPromise.allSettled(ps).then((r) => console.log(r.length)); 0');
+    expect(all.result.status).toBe('ok');
+    expect(all.out).toBe('5000\n');
+  });
+
+  it('prints a limited number of promise errors', async () => {
+    const r = await run('for (let i = 0; i < 500; i++) Promise.reject(i)');
+    expect(r.err.match(/Uncaught/g)).toHaveLength(LIMITS.maxRejections);
+    expect(r.err).toContain('… more unhandled promise errors are not shown');
+  });
+
+  it('reports the failure of a module once, as its error', async () => {
+    const r = await run('await 0;\nthrow new TypeError("top")');
+    expect(r.result.status).toBe('error');
+    expect(r.result.error).toContain('TypeError: top');
+    expect(r.err).toBe('');
+  });
+
+  it('says when a top-level await never finished', async () => {
+    const r = await run('console.log("before");\nawait new Promise(() => {});\nconsole.log("after")');
+    expect(r.result.status).toBe('ok');
+    expect(r.result.unfinished).toBe(true);
+    expect(r.out).toBe('before\n');
+    expect((await run('await 1')).result.unfinished).toBe(false);
+    expect((await run('new Promise(() => {})')).result.unfinished).toBe(false);
+  });
+
+  it('keeps NUL characters and lone surrogates in output, values, input and code', async () => {
+    const r = await run('const s = "a\\0b\\ud800c";\nconsole.log(s, prompt() === "x\\0y");\ns', { stdin: 'x\0y\n' });
+    expect(r.out).toBe('a\0b\ud800c true\n');
+    expect(r.result.value).toBe("'a\0b\ud800c'");
+    expect((await run('"a\0b".length')).result.value).toBe('3');
+    const f = await run('files.write("n.txt", "a\\0b"); files.text("in.txt").length', { files: [{ name: 'in.txt', data: new TextEncoder().encode('q\0r').buffer as ArrayBuffer }] });
+    expect(new TextDecoder().decode(f.result.files[0].data)).toBe('a\0b');
+    expect(f.result.value).toBe('3');
+  });
+
+  it('gives each call of files.bytes() its own bytes, which the code may transfer', async () => {
+    const data = new Uint8Array([1, 2, 3]).buffer;
+    const r = await run(`
+const a = files.bytes('d.bin');
+const moved = a.buffer.transfer(10);
+console.log(a.length, a.buffer.detached, moved.byteLength, new Uint8Array(moved)[2]);
+try { files.write('gone.bin', a.buffer) } catch (e) { console.log(e.name) }
+files.write('moved.bin', moved);
+files.bytes('d.bin').fill(9);
+console.log(files.bytes('d.bin').join());
+`, { files: [{ name: 'd.bin', data }] });
+    expect(r.result.status, r.result.error).toBe('ok');
+    expect(r.out.split('\n')[0]).toBe('0 true 10 3');
+    expect(r.out).toContain('1,2,3\n');
+    expect(r.result.files.find((f) => f.name === 'moved.bin')?.data.byteLength).toBe(10);
+    expect([...new Uint8Array(data)]).toEqual([1, 2, 3]);
+  });
+
+  it('has TextEncoder, TextDecoder and structuredClone', async () => {
+    const r = await run(`
+const bytes = new TextEncoder().encode('héllo €');
+console.log(bytes.length, new TextDecoder().decode(bytes));
+const src = { when: new Date(0), list: new Map([['a', new Set([1])]]), bytes };
+src.self = src;
+const copy = structuredClone(src);
+console.log(copy !== src, copy.self === copy, copy.when.getTime(), copy.list.get('a').has(1), copy.bytes !== bytes);
+try { structuredClone(() => 1) } catch (e) { console.log(e.name) }
+`);
+    expect(r.out).toBe('10 héllo €\ntrue true 0 true true\nDataCloneError\n');
+  });
+
+  it('survives thrown values with hostile getters and traps', async () => {
+    for (const code of [
+      'throw { get message() { throw 1 }, get name() { throw 2 }, get stack() { throw 3 } }',
+      'throw new Proxy({}, { get() { throw new Error("trap") }, getPrototypeOf() { throw 1 } })',
+      'const e = new Error("x"); Object.defineProperty(e, "stack", { get() { throw 1 } }); Object.defineProperty(e, "message", { value: { toString() { throw 2 } } }); throw e',
+      'throw null', 'throw undefined', 'throw Symbol("s")',
+      'Promise.reject(new Proxy({}, { get() { throw 1 } }))',
+    ]) {
+      const r = await run(code);
+      expect(r.result.status, code).toBe('error');
+      expect((r.result.error ?? '') + r.err, code).toMatch(/Uncaught|^Error/);
+    }
+  });
+
+  // The page says "ES2023 and most newer additions": each feature named here must keep working.
+  it.each([
+    ['array copies (ES2023)', '[3,1,2].toSorted().with(0, 9).toReversed().join()', "'3,2,9'"],
+    ['findLast (ES2023)', '[1,2,3].findLast((x) => x < 3)', '2'],
+    ['private methods and static blocks (ES2022)', 'class A { static n; static { A.n = 5 } #p() { return A.n } q() { return this.#p() } } new A().q()', '5'],
+    ['error cause (ES2022)', 'new Error("a", { cause: 7 }).cause', '7'],
+    ['regular expression flags d and v', '/[\\p{L}--[a-z]]/dv.exec("aB").indices[0].join()', "'1,2'"],
+    ['lookbehind and named groups', '"$42".replace(/(?<=\\$)(?<n>\\d+)/, "[$<n>]")', "'$[42]'"],
+    ['Object.groupBy (ES2024)', 'Object.keys(Object.groupBy([1,2,3], (x) => x % 2 ? "odd" : "even")).join()', "'odd,even'"],
+    ['Promise.withResolvers (ES2024)', 'typeof Promise.withResolvers().resolve', "'function'"],
+    ['resizable buffers and transfer (ES2024)', 'new ArrayBuffer(1, { maxByteLength: 9 }).resizable && new ArrayBuffer(2).transfer(4).byteLength', '4'],
+    ['well-formed strings (ES2024)', '"a\\ud800".isWellFormed()', 'false'],
+    ['iterator helpers (ES2025)', 'Iterator.from([1,2,3]).map((x) => x * 2).toArray().join()', "'2,4,6'"],
+    ['set methods (ES2025)', '[...new Set([1,2]).union(new Set([3]))].join()', "'1,2,3'"],
+    ['RegExp.escape (ES2025)', 'typeof RegExp.escape', "'function'"],
+    ['Promise.try (ES2025)', 'Promise.try(() => 3)', '3'],
+    ['Float16Array (ES2025)', 'new Float16Array([1.5])[0]', '1.5'],
+    ['BigInt', '2n ** 64n', '18446744073709551616n'],
+    ['WeakRef', 'const o = { a: 1 }; new WeakRef(o).deref().a', '1'],
+    ['async generators', '(async () => { let s = 0; for await (const x of (async function* () { yield 1; yield 2 })()) s += x; return s })()', '3'],
+  ])('supports %s', async (_name, code, value) => {
+    const r = await run(code);
+    expect(r.result.error, code).toBeUndefined();
+    expect(r.result.value, code).toBe(value);
   });
 
   it('runs microtasks before timers and timers in time order', async () => {
@@ -191,7 +311,7 @@ clearTimeout(t);
 
   it('stops a forgotten setInterval at the time limit (fake clock)', async () => {
     const clock = fakeClock();
-    const r = await run('setInterval(() => {}, 100)', { engine: new JsEngine(mod!, clock.now, clock.sleep), limitMs: 5_000 });
+    const r = await run('setInterval(() => {}, 100)', { engine: new JsEngine(mod, clock.now, clock.sleep), limitMs: 5_000 });
     expect(r.result.status).toBe('timeout');
   });
 
@@ -280,20 +400,32 @@ try { files.write('obj.txt', { a: 1 }) } catch (e) { console.log(e.name) }
     expect(r.result.status).toBe('timeout');
   }, 15_000);
 
-  it('turns the memory limit into a clean error, keeps the wasm memory capped, and still runs after it', async () => {
-    // Its own module: the wasm memory it grows is never given back, and would make the other tests ask for a restart.
-    const own = await loadModule();
-    const engine = new JsEngine(own);
-    for (const code of ['const a = []; while (true) a.push(new Array(100000).fill(1))', 'const a = []; while (true) a.push({ x: Math.random() })']) {
+  it('turns the memory limit into a clean error, whatever fills it, asks for a fresh worker, and still runs after it', async () => {
+    const engine = realEngine();
+    for (const code of [
+      'const a = []; while (true) a.push(new Array(100000).fill(1))',
+      'const a = []; while (true) a.push({ x: Math.random() })',
+      'const a = []; while (true) a.push("x".repeat(100000) + a.length)',
+      'const a = []; while (true) a.push(new Uint8Array(1000000).fill(1))',
+      'globalThis.a = []; try { while (true) a.push(new Uint8Array(10)) } catch { a = "caught" }',
+      'Promise.resolve().then(() => { const a = []; while (true) a.push({ x: 1 }) })',
+    ]) {
       const r = await run(code, { engine, limitMs: 60_000 });
       expect(r.result.status, code).toBe('error');
       expect(r.result.memory, code).toBe(true);
       expect(r.result.error, code).toContain('out of memory');
-      expect(own.getWasmMemory().buffer.byteLength, code).toBeLessThanOrEqual(LIMITS.maxWasmBytes);
+      expect(r.result.restart, code).toBe(true);
     }
     const after = await run('console.log("after")', { engine });
     expect(after.out).toBe('after\n');
+    expect(after.result.restart).toBe(false);
   }, 60_000);
+
+  it('does not lose memory on the calls between the code and the host', async () => {
+    const r = await run('for (let i = 0; i < 300000; i++) console.log("");\nfor (let i = 0; i < 300000; i++) clearTimeout(setTimeout(() => {}, 1));', { limitMs: 60_000 });
+    expect(r.result.status, r.result.error).toBe('ok');
+    expect(r.result.restart).toBe(false);
+  }, 30_000);
 
   it('turns deep recursion into a clean error, not a crash', async () => {
     const r = await run('function f(n) { return f(n + 1) + 1 }\nf(0)');
@@ -303,7 +435,7 @@ try { files.write('obj.txt', { a: 1 }) } catch (e) { console.log(e.name) }
   });
 
   it('gives each run a fresh realm', async () => {
-    const engine = new JsEngine(mod!);
+    const engine = new JsEngine(mod);
     await run('globalThis.secret = 1; Object.prototype.polluted = "yes"; Array.prototype.map = null; console.log = null', { engine });
     const r = await run('console.log(typeof secret, ({}).polluted, typeof [].map)', { engine });
     expect(r.out).toBe('undefined undefined function\n');
@@ -311,12 +443,12 @@ try { files.write('obj.txt', { a: 1 }) } catch (e) { console.log(e.name) }
 
   it('keeps the realm free of the worker and the network', async () => {
     const r = await run(`
-console.log([typeof fetch, typeof XMLHttpRequest, typeof WebSocket, typeof importScripts, typeof postMessage, typeof close, typeof self, typeof indexedDB, typeof caches, typeof navigator, typeof location, typeof Worker, typeof require, typeof process, typeof std, typeof os].join());
+console.log([typeof fetch, typeof XMLHttpRequest, typeof WebSocket, typeof importScripts, typeof postMessage, typeof close, typeof self, typeof indexedDB, typeof caches, typeof navigator, typeof location, typeof Worker, typeof require, typeof process, typeof std, typeof os, typeof Intl, typeof URL, typeof crypto, typeof Atomics, typeof WebAssembly, typeof gc].join());
 console.log(eval('typeof fetch'), new Function('return typeof postMessage')(), ({}).constructor.constructor('return Object.keys(globalThis).join()')());
 console.log(typeof performance.now(), Number.isInteger(performance.now()));
 `);
-    expect(r.out.split('\n')[0]).toBe(new Array(16).fill('undefined').join());
-    expect(r.out.split('\n')[1]).toBe('undefined undefined ');
+    expect(r.out.split('\n')[0]).toBe(new Array(22).fill('undefined').join());
+    expect(r.out.split('\n')[1]).toBe('undefined undefined structuredClone');
     expect(r.out.split('\n')[2]).toBe('number true');
   });
 
@@ -329,6 +461,16 @@ try { console.log.caller } catch (e) { console.log('caller blocked') }
 console.log(String(console.log).includes('[native code]') || String(console.log).length > 0);
 `);
     expect(r.out.split('\n')[0]).toBe('0');
+  });
+
+  it('keeps host text out of errors the host functions cause', async () => {
+    const r = await run(`
+const seen = [];
+for (const f of [() => files.text('nope'), () => files.write('x', 1), () => files.write('x', { length: 1 }), () => setTimeout(1)]) { try { f() } catch (e) { seen.push(e.name + e.message + e.stack) } }
+console.log(seen.length, seen.join('\\n'));
+`);
+    expect(r.out).toContain('4 ');
+    expect(r.out).not.toMatch(/node_modules|js-engine|wasm-function|file:|https?:/);
   });
 
   it('does not ask for a restart after ordinary runs', async () => {

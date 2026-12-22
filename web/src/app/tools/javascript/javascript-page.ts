@@ -13,7 +13,7 @@ import { DEFAULT_TIME_LIMIT, parseTimeLimit, TIME_LIMITS } from '../../core/sand
 import { StatsService } from '../../core/stats/stats.service';
 import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
 import { JAVASCRIPT_RUNNER } from './javascript-runner';
-import { QUICKJS_BASE, QUICKJS_WASM_BYTES } from './js-assets';
+import { QUICKJS_BASE, QUICKJS_BYTES } from './js-assets';
 import { EXAMPLES } from './js-examples';
 import { JsJob } from './js-job';
 import { LIMITS } from './js-model';
@@ -63,7 +63,7 @@ export class JavascriptPage {
   protected readonly bytes = formatBytes;
   protected readonly examples = EXAMPLES;
   protected readonly timeLimits = TIME_LIMITS;
-  protected readonly engineSize = formatBytes(QUICKJS_WASM_BYTES);
+  protected readonly engineSize = formatBytes(QUICKJS_BYTES);
   protected readonly noticeUrl = `${QUICKJS_BASE}NOTICE.txt`;
 
   protected readonly code = signal(EXAMPLES[0].code);
@@ -79,6 +79,7 @@ export class JavascriptPage {
   protected readonly value = signal<string | null>(null);
   protected readonly failure = signal<string | null>(null);
   protected readonly ranAsModule = signal(false);
+  protected readonly unfinished = signal(false);
   protected readonly importFailed = signal(false);
   protected readonly memory = signal(false);
   protected readonly truncated = signal(false);
@@ -292,6 +293,7 @@ export class JavascriptPage {
     this.value.set(null);
     this.failure.set(null);
     this.ranAsModule.set(false);
+    this.unfinished.set(false);
     this.importFailed.set(false);
     this.memory.set(false);
     this.truncated.set(false);
@@ -313,13 +315,15 @@ export class JavascriptPage {
     if (r.truncated) this.log.markTruncated();
     this.value.set(r.value ?? null);
     this.ranAsModule.set(r.module);
+    this.unfinished.set(r.unfinished);
     this.skipped.set(r.skippedFiles);
     if (r.files.length > 0) this.downloads.set(r.files.map((f) => this.toDownload(f)));
     if (r.status === 'timeout') {
       this.outcome.set({ kind: 'timeout', seconds: limitMs / 1000 });
       this.record(sizeBytes, 'timeout');
     } else if (r.status === 'error') {
-      this.failure.set(r.error ?? '');
+      // No error text when only promises were rejected: those errors are in the output.
+      this.failure.set(r.error ?? null);
       this.importFailed.set(r.importFailed);
       this.memory.set(r.memory);
       this.outcome.set({ kind: 'error', ms: r.ms });
@@ -373,6 +377,7 @@ export class JavascriptPage {
     this.value.set(null);
     this.failure.set(null);
     this.ranAsModule.set(false);
+    this.unfinished.set(false);
     this.importFailed.set(false);
     this.memory.set(false);
     this.skipped.set(0);

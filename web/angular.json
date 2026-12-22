@@ -53,14 +53,24 @@
                 "output": "pyodide/314.0.8"
               },
               {
-                "glob": "emscripten-module.wasm",
-                "input": "node_modules/@jitl/quickjs-ng-wasmfile-release-sync/dist",
-                "output": "quickjs/ng-0.32.0"
+                "glob": "quickjs.wasm",
+                "input": "node_modules/quickjs-wasi",
+                "output": "quickjs/quickjs-wasi-3.10.0"
+              },
+              {
+                "glob": "encoding.so",
+                "input": "node_modules/quickjs-wasi/extensions/encoding",
+                "output": "quickjs/quickjs-wasi-3.10.0"
+              },
+              {
+                "glob": "structured-clone.so",
+                "input": "node_modules/quickjs-wasi/extensions/structured-clone",
+                "output": "quickjs/quickjs-wasi-3.10.0"
               },
               {
                 "glob": "NOTICE.txt",
                 "input": "src/quickjs",
-                "output": "quickjs/ng-0.32.0"
+                "output": "quickjs/quickjs-wasi-3.10.0"
               },
               {
                 "glob": "sqlite3.wasm",
@@ -136,14 +146,24 @@
                   "output": "pyodide/314.0.8"
                 },
                 {
-                  "glob": "emscripten-module.wasm",
-                  "input": "node_modules/@jitl/quickjs-ng-wasmfile-release-sync/dist",
-                  "output": "quickjs/ng-0.32.0"
+                  "glob": "quickjs.wasm",
+                  "input": "node_modules/quickjs-wasi",
+                  "output": "quickjs/quickjs-wasi-3.10.0"
+                },
+                {
+                  "glob": "encoding.so",
+                  "input": "node_modules/quickjs-wasi/extensions/encoding",
+                  "output": "quickjs/quickjs-wasi-3.10.0"
+                },
+                {
+                  "glob": "structured-clone.so",
+                  "input": "node_modules/quickjs-wasi/extensions/structured-clone",
+                  "output": "quickjs/quickjs-wasi-3.10.0"
                 },
                 {
                   "glob": "NOTICE.txt",
                   "input": "src/quickjs",
-                  "output": "quickjs/ng-0.32.0"
+                  "output": "quickjs/quickjs-wasi-3.10.0"
                 },
                 {
                   "glob": "sqlite3.wasm",

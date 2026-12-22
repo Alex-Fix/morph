@@ -7,7 +7,7 @@ export const LIMITS = {
   maxValueChars: 10_000,
   /** Characters of an error and its stack shown. */
   maxErrorChars: 20_000,
-  /** Memory QuickJS may allocate in one run. */
+  /** Memory QuickJS may allocate in one run (the allocator's own waste counts too). */
   memoryBytes: 256 * 1024 * 1024,
   /** Extra room while the sandbox formats an error after the code ran out of memory. */
   reportMemoryBytes: 32 * 1024 * 1024,
@@ -19,19 +19,11 @@ export const LIMITS = {
   minIntervalMs: 4,
   /** The page terminates the worker this long after the time limit, when the engine did not stop by itself (long native work). */
   hardStopGraceMs: 3_000,
-  /**
-   * The engine's whole WebAssembly memory can never grow past this. QuickJS's own limit above does not see the
-   * allocator's waste: without this cap, filling an array to the limit grew the wasm memory to 2 GB in Node.
-   */
-  maxWasmBytes: 512 * 1024 * 1024,
-  /** When the wasm memory has grown past this, the next run starts a fresh worker, to give the memory back (wasm memory never shrinks). */
-  restartWasmBytes: 384 * 1024 * 1024,
+  /** When a run's wasm memory has grown past this, the next run starts a fresh worker, to give the memory back at once. */
+  restartWasmBytes: 64 * 1024 * 1024,
+  /** Unhandled promise errors printed in one run. */
+  maxRejections: 100,
 } as const;
-
-/** The memory the engine runs in: 16 MB to start, at most LIMITS.maxWasmBytes. An allocation beyond it fails as "out of memory" in the code. */
-export function newWasmMemory(): WebAssembly.Memory {
-  return new WebAssembly.Memory({ initial: (16 * 1024 * 1024) / 65_536, maximum: LIMITS.maxWasmBytes / 65_536 });
-}
 
 export type RunStatus = 'ok' | 'error' | 'timeout';
 
@@ -40,12 +32,14 @@ export interface WrittenFile { name: string; data: ArrayBuffer }
 
 export interface RunResult {
   status: RunStatus;
-  /** The error and its (trimmed) stack, when the code threw and nothing caught it. */
+  /** The error and its (trimmed) stack, when the code threw and nothing caught it. Absent when only promises were rejected: those errors are in the output. */
   error?: string;
   /** The value of the last expression, formatted; absent when it is undefined, or when the code ran as a module. */
   value?: string;
   /** The code ran as a module (top-level await, import or export). */
   module: boolean;
+  /** The code ended while a top-level await was still waiting. */
+  unfinished: boolean;
   /** The error came from an import, which the sandbox does not offer. */
   importFailed: boolean;
   /** The code ran out of the sandbox's memory. */
@@ -56,7 +50,7 @@ export interface RunResult {
   /** files.write() calls refused by the limits. */
   skippedFiles: number;
   ms: number;
-  /** The engine could not be cleaned up (or its memory grew large): the page starts a fresh worker for the next run. */
+  /** The run used much memory: the page starts a fresh worker for the next run. */
   restart: boolean;
 }
 
