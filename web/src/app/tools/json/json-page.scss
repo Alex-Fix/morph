@@ -25,8 +25,19 @@ pre.dim { color: var(--muted); font-style: italic; }
 .status.bad { color: var(--bad); }
 .num { font-variant-numeric: tabular-nums; }
 
-/* On a phone the panes are tall, so keep the status (and any error) in view. */
-@media (max-width: 720px), (max-height: 480px) and (pointer: coarse) { .status { position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 2; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25); } }
+/* On a phone the panes stack: the status (and any error) goes right under the input, where it covers nothing. */
+@media (max-width: 720px) {
+  .panes { display: contents; }
+  .panes section { flex: none; }
+  .status { order: 1; }
+  .panes section:last-child { order: 2; }
+  textarea { min-height: 260px; }
+}
+/* Phone in landscape keeps both panes side by side, with the status above them. */
+@media (min-width: 721px) and (max-height: 480px) and (pointer: coarse) {
+  .status { order: 1; }
+  .panes { order: 2; }
+}
 @media (max-width: 520px) { .actions { flex-wrap: wrap; } }
 
 .segmented.small button { height: 24px; padding: 0 12px; font-size: 12px; }

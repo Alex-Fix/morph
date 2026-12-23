@@ -2,6 +2,8 @@
 
 textarea { width: 100%; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* The long labels wrap inside the button on narrow screens. */
+.actions .btn { flex: 0 1 auto; height: auto; min-height: 32px; padding-block: 4px; }
 .warn { margin: 0 0 8px; padding: 10px 12px; border-radius: 10px; background: var(--accent-bg); font-size: 14px }
 .table-wrap { overflow: auto; max-height: 420px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--hairline-2); }
 table { border-collapse: collapse; width: 100%; font-size: 14px }
