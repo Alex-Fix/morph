@@ -1,5 +1,5 @@
 import { ToolError } from '../../core/tool-runner/tool-runner';
-import { declaredZipSize, inflatedZipWithin } from './zip-size';
+import { declaredZipSize, inflatedZipWithin, onlyChecked } from './zip-size';
 
 export const MAX_DOCX_BYTES = 25 * 1024 * 1024;
 export const MAX_DOCX_UNPACKED = 200 * 1024 * 1024;
@@ -18,5 +18,10 @@ export async function readDocx(file: Blob): Promise<ArrayBuffer> {
   const real = await inflatedZipWithin(arrayBuffer, MAX_DOCX_UNPACKED);
   if (real === null) throw unreadableDocx();
   if (!real) throw unpackedTooLarge();
+  // `mammoth` and the PDF conversion open the file with this library, so it has to see the same entries.
+  const { default: JSZip } = await import('jszip');
+  let same: boolean;
+  try { same = onlyChecked(arrayBuffer, (await JSZip.loadAsync(arrayBuffer)).files); } catch { same = false; }
+  if (!same) throw unreadableDocx();
   return arrayBuffer;
 }

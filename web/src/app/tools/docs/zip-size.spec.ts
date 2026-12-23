@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { declaredZipSize, inflatedZipWithin } from './zip-size';
+import JSZip from 'jszip';
+import { ToolError } from '../../core/tool-runner/tool-runner';
+import { readDocx } from './docx-file';
+import { declaredZipSize, inflatedZipWithin, onlyChecked } from './zip-size';
 
 /** A minimal ZIP with one stored entry, built by hand. */
 function zipWith(uncompressed: number): ArrayBuffer {
@@ -129,5 +132,50 @@ describe('files that the unzip library would read differently', () => {
     new DataView(many.buffer).setUint16(end + 10, 0xffff, true);
     expect(declaredZipSize(many.buffer)).toBeNull();
     expect(declaredZipSize(zipWith(0xffffffff))).toBeNull();
+  });
+
+  const refused = (b: BlobPart) => readDocx(new Blob([b])).then(() => null, (e: ToolError) => e.kind);
+  it('refuses a small file whose real list of files stands in a ZIP64 record', async () => {
+    // A harmless ZIP, with the list of a big one reached only through ZIP64.
+    const big = new Uint8Array(await new JSZip().file('word/document.xml', new Uint8Array(3_000_000)).generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' }));
+    const small = new Uint8Array(await new JSZip().file('word/document.xml', 'x').generateAsync({ type: 'arraybuffer' }));
+    const bigEnd = big.length - 22;
+    const smallEnd = small.length - 22;
+    const bigList = new DataView(big.buffer).getUint32(bigEnd + 16, true);
+    const record = new DataView(new ArrayBuffer(76));
+    record.setUint32(0, 0x06064b50, true);
+    record.setUint32(4, 44, true);
+    record.setUint32(24, 1, true);
+    record.setUint32(32, 1, true);
+    record.setUint32(56, 0x07064b50, true);
+    record.setUint32(64, bigEnd, true);
+    record.setUint32(72, 1, true);
+    const smallList = new DataView(small.buffer).getUint32(smallEnd + 16, true);
+    const all = new Uint8Array([...big.subarray(0, bigEnd), ...new Uint8Array(record.buffer), ...small]);
+    const v = new DataView(all.buffer);
+    const base = bigEnd + 76;
+    const end = base + smallEnd;
+    v.setUint32(end + 16, base + smallList, true);
+    v.setUint32(base + smallList + 42, base, true);
+    // The library takes the place of the list from here, and checks that the sizes add up to the end record.
+    v.setUint32(bigEnd + 48, bigList, true);
+    v.setUint32(bigEnd + 40, end - bigList - 20 - 12 - 44, true);
+    expect(await refused(all)).not.toBe('docx_invalid'); // without the marks it is a plain file
+    for (const field of [4, 6]) {
+      const marked = all.slice();
+      new DataView(marked.buffer).setUint16(end + field, 0xffff, true);
+      const opened = await JSZip.loadAsync(marked.buffer);
+      expect((await opened.file('word/document.xml')!.async('uint8array')).length).toBe(3_000_000); // the way round is real
+      expect(await refused(marked)).toBe('docx_invalid');
+      expect(await inflatedZipWithin(marked.buffer, 100_000)).toBeNull();
+      expect(onlyChecked(all.buffer, opened.files)).toBe(false);
+    }
+  });
+  it('takes only entries that are the same bytes for the library and for this check', async () => {
+    const zip = await new JSZip().file('a/b.xml', 'text '.repeat(100)).file('empty', '').generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });
+    const { files } = await JSZip.loadAsync(zip);
+    expect(onlyChecked(zip, files)).toBe(true);
+    expect(onlyChecked(zip.slice(0), files)).toBe(false);
+    expect(onlyChecked(zip, { x: { dir: false } })).toBe(false);
   });
 });
