@@ -1,16 +1,10 @@
 @if (dragging()) { <div class="drop-hint" role="status">{{ i18n.t('Drop the file to see which tools can open it') }}</div> }
 <header>
   <h1>Morph</h1>
-  <p class="lead">{{ i18n.t('Convert, edit and inspect files right in your browser. Nothing is uploaded: your files are processed on this device and never leave it.') }}</p>
+  <p class="lead">{{ i18n.t('Convert, edit and inspect files right in your browser. Nothing is uploaded: your files are processed on this device and never leave it.') }}@if (phone()) {&ngsp;<a class="privacy-link" routerLink="/privacy">{{ i18n.t('Privacy') }}</a>}</p>
 </header>
 
-<section class="about" [attr.aria-label]="i18n.t('About Morph')">
-  <div><div class="p-title">{{ i18n.t('Private by design') }}</div><div class="p-text">{{ i18n.t('Conversion runs locally with WebAssembly and web workers. There are no accounts and no ads.') }}</div></div>
-  <div><div class="p-title">{{ i18n.t('Works offline') }}</div><div class="p-text">{{ i18n.t('Install Morph as an app. The tools you have used keep working without a connection.') }} <a routerLink="/offline">{{ i18n.t('Set up offline use') }}</a></div></div>
-  <div><div class="p-title">{{ i18n.t('Everyday tools') }}</div><div class="p-text">{{ i18n.t('Images, PDFs, video, JSON, CSV, developer and text tools, with more to come.') }}</div></div>
-</section>
-
-<app-extension-tip />
+@if (!phone()) { <ng-container [ngTemplateOutlet]="about" /> }
 
 @if (!searching()) {
   @if (favorites().length) {
@@ -39,6 +33,8 @@
   <p class="sr-only" role="status">@if (jobCount(); as j) { {{ j }}, }{{ tools().length === 1 ? i18n.t('1 tool') : i18n.t('{n} tools', { n: tools().length }) }}</p>
   @if (jobs().length) { <app-job-links [jobs]="jobs()" /> }
 </div>
+<!-- Hidden while searching, so it never sits between the box and its results; kept alive, so its one second limit does not start again. -->
+<app-extension-tip [style.display]="searching() ? 'none' : null" />
 <section class="grid" [attr.aria-label]="i18n.t('Tools')">
   @for (t of tools(); track t.id) {
     @if (t.ready) {
@@ -61,6 +57,15 @@
     <p class="none">{{ i18n.t('No tool matches “{q}”.', { q: query() }) }}</p>
   }
 </section>
+
+<ng-template #about>
+  <section class="about" [attr.aria-label]="i18n.t('About Morph')">
+    <div><div class="p-title">{{ i18n.t('Private by design') }}</div><div class="p-text">{{ i18n.t('Conversion runs locally with WebAssembly and web workers. There are no accounts and no ads.') }}</div></div>
+    <div><div class="p-title">{{ i18n.t('Works offline') }}</div><div class="p-text">{{ i18n.t('Install Morph as an app. The tools you have used keep working without a connection.') }} <a routerLink="/offline">{{ i18n.t('Set up offline use') }}</a></div></div>
+    <div><div class="p-title">{{ i18n.t('Everyday tools') }}</div><div class="p-text">{{ i18n.t('Images, PDFs, video, JSON, CSV, developer and text tools, with more to come.') }}</div></div>
+  </section>
+</ng-template>
+@if (phone()) { <ng-container [ngTemplateOutlet]="about" /> }
 
 <section class="privacy" [attr.aria-label]="i18n.t('Privacy')">
   <div>
