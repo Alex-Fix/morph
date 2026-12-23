@@ -40,8 +40,8 @@
   </section>
 
   @if (zip(); as z) {
-    <div appResultArea role="group" [attr.aria-label]="i18n.t('Result')" class="row">
-      <span class="value num">{{ i18n.t(z.count === 1 ? '{n} image' : '{n} images', { n: z.count }) }} · {{ bytes(z.size) }}@if (failed()) { · {{ i18n.t('{n} failed', { n: failed() }) }} }</span>
+    <div appResultArea role="group" aria-describedby="batch-result" [attr.aria-label]="i18n.t('Result')" class="row">
+      <span id="batch-result" class="value num">{{ i18n.t(z.count === 1 ? '{n} image' : '{n} images', { n: z.count }) }} · {{ bytes(z.size) }}@if (failed()) { · {{ i18n.t('{n} failed', { n: failed() }) }} }</span>
       <a class="btn primary" [href]="z.url" [download]="z.name">{{ i18n.t('Download ZIP') }}</a>
     </div>
   }

@@ -104,8 +104,10 @@ export class VideoPage {
 
   private load(file: File) {
     if (this.locked()) return;
+    this.view.cancel();
     if (!isVideoFile(file.type, file.name)) {
       this.error.set('Please choose a video file.');
+      this.view.error();
       return;
     }
     this.error.set(null);
@@ -118,6 +120,7 @@ export class VideoPage {
   protected async convert() {
     const file = this.file();
     if (!file || this.busy()) return;
+    this.view.start();
     const ctrl = (this.abort = new AbortController());
     this.busy.set(true);
     this.progress.set(0);

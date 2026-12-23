@@ -94,6 +94,14 @@ export class TranscribePanel {
     inject(DestroyRef).onDestroy(() => { this.abort?.abort(); this.tool.release(); this.revoke(); });
   }
 
+  /** Cancel is gone with the progress. A person who went on to something else keeps the focus there. */
+  private focusIfLost(id: string) {
+    setTimeout(() => {
+      const active = this.doc.activeElement;
+      const target = this.doc.getElementById(id);
+      if (!active || active.contains(target)) target?.focus({ preventScroll: true });
+    });
+  }
   private focus(id: string) { setTimeout(() => this.doc.getElementById(id)?.focus()); }
 
   // A different choice makes the old transcript stale, so it goes away.
@@ -116,6 +124,7 @@ export class TranscribePanel {
 
   protected async run() {
     if (this.busy() || !this.ready() || this.blocked()) return;
+    this.view.start();
     const ctrl = (this.abort = new AbortController());
     this.error.set(null);
     this.clearResult();
@@ -155,7 +164,11 @@ export class TranscribePanel {
       this.partial.set('');
       this.abort = undefined;
       if (this.result()) this.view.show();
-      else this.focus(this.error() ? 'tp-error' : 'tp-start');
+      else {
+        if (this.error()) this.view.error();
+        else this.view.cancel();
+        this.focusIfLost(this.error() ? 'tp-error' : 'tp-start');
+      }
     }
   }
 

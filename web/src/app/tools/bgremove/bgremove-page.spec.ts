@@ -161,9 +161,12 @@ describe('BgRemovePage brush', () => {
     await page.segment(page.picture());
     await stable();
     expect(document.activeElement).toBe(el.querySelector('section.stage'));
+    page.outcome.start();
+    button('Color').dispatchEvent(new Event('pointerdown', { bubbles: true }));
     button('Color').focus();
     await page.segment(page.picture());
     await stable();
     expect(document.activeElement).toBe(button('Color'));
+    expect(el.querySelector('[data-result-status]')!.textContent).toBe('Preview');
   });
 });

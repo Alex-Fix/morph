@@ -32,15 +32,15 @@
 }
 
 @if (output(); as o) {
-  <section appResultArea class="outcome" aria-labelledby="wp-result">
+  <section appResultArea class="outcome" aria-labelledby="wp-result" [attr.aria-describedby]="differences().length ? 'wp-summary wp-differences' : 'wp-summary'">
     <h2 id="wp-result">{{ i18n.t('The PDF is ready') }}</h2>
     <div class="row">
-      <span class="value num">{{ o.result.pages === 1 ? i18n.t('{n} page', { n: o.result.pages }) : i18n.t('{n} pages', { n: o.result.pages }) }} <span>· {{ bytes(o.size) }}</span></span>
+      <span id="wp-summary" class="value num">{{ o.result.pages === 1 ? i18n.t('{n} page', { n: o.result.pages }) : i18n.t('{n} pages', { n: o.result.pages }) }} <span>· {{ bytes(o.size) }}</span></span>
       <a class="btn primary" [href]="o.url" [download]="o.name">{{ i18n.t('Download PDF') }}</a>
     </div>
     @if (differences().length) {
       <div class="note">
-        <h3>{{ i18n.t('Different from the document') }}</h3>
+        <h3 id="wp-differences">{{ i18n.t('Different from the document') }}</h3>
         <ul class="plain">@for (d of differences(); track d) { <li>{{ d }}</li> }</ul>
       </div>
     }

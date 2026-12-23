@@ -49,8 +49,8 @@
     </section>
 
     @if (result(); as r) {
-      <div appResultArea role="group" [attr.aria-label]="i18n.t('Result')" class="row">
-        <span class="value num">{{ r.name }} · {{ i18n.t(r.files === 1 ? '{n} file' : '{n} files', { n: r.files }) }} · {{ bytes(r.size) }}@if (r.skipped > 0) { · {{ i18n.t('{n} skipped', { n: r.skipped }) }}}</span>
+      <div appResultArea role="group" aria-describedby="archive-result" [attr.aria-label]="i18n.t('Result')" class="row">
+        <span id="archive-result" class="value num">{{ r.name }} · {{ i18n.t(r.files === 1 ? '{n} file' : '{n} files', { n: r.files }) }} · {{ bytes(r.size) }}@if (r.skipped > 0) { · {{ i18n.t('{n} skipped', { n: r.skipped }) }}}</span>
         <a class="btn primary" [href]="r.url" [download]="r.name">{{ i18n.t('Download ZIP') }}</a>
       </div>
     }
@@ -97,8 +97,8 @@
     </section>
 
     @if (result(); as r) {
-      <div appResultArea role="group" [attr.aria-label]="i18n.t('Result')" class="row">
-        <span class="value num">{{ r.name }} · {{ bytes(r.size) }}</span>
+      <div appResultArea role="group" aria-describedby="archive-result" [attr.aria-label]="i18n.t('Result')" class="row">
+        <span id="archive-result" class="value num">{{ r.name }} · {{ bytes(r.size) }}</span>
         <a class="btn primary" [href]="r.url" [download]="r.name">{{ i18n.t('Download archive') }}</a>
       </div>
     }

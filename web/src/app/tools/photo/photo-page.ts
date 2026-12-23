@@ -223,11 +223,13 @@ export class PhotoPage {
   /** Text reading takes one PNG, JPEG or WebP image of a sensible size; anything else gets a clear message. */
   private async addForOcr(list: File[]) {
     if (list.length === 0 || this.busy()) return;
+    this.view.start();
     const file = list.find((f) => ocrImageType(f)) ?? list[0];
     const problem = checkOcrImage(file);
     this.note.set(list.length > 1 ? this.i18n.t('Only the first image is used.') : null);
     if (problem) {
       this.error.set(this.rejected(file, this.i18n.t(OCR_PROBLEM_TEXT[problem], { max: formatBytes(MAX_OCR_BYTES) })));
+      this.view.error();
       return;
     }
     this.error.set(null);
@@ -242,10 +244,12 @@ export class PhotoPage {
       if (run !== this.checkRun) return;
       this.stopCheck();
       this.error.set(this.rejected(file, this.i18n.t(OCR_DAMAGED_TEXT)));
+      this.view.error();
       return;
     }
     if (run !== this.checkRun) return;
     this.stopCheck();
+    this.view.cancel(); // the picture is only open; Read text makes the result
     this.clearResults();
     this.files.set([file]);
   }
@@ -269,6 +273,7 @@ export class PhotoPage {
   protected async readText() {
     const file = this.files()[0];
     if (!file || this.busy() || this.checking()) return;
+    this.view.start();
     const problem = checkOcrImage(file);
     if (problem) {
       this.error.set(this.i18n.t(OCR_PROBLEM_TEXT[problem], { max: formatBytes(MAX_OCR_BYTES) }));
@@ -350,6 +355,7 @@ export class PhotoPage {
   protected async run() {
     const files = this.files();
     if (files.length === 0 || this.busy()) return;
+    this.view.start();
     const id = ++this.runId;
     const mode = this.mode();
     const key = this.settingsKey();

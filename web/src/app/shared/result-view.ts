@@ -6,11 +6,13 @@ const SETTLE_MS = 2000;
 const USER_MOVES = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 /** What a person wants from a result: the download, or else its main button. */
 const ACTION = 'a[download], .btn.primary';
-const TEXT_FIELD = 'textarea, select, [contenteditable="true"], input:not([type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="button"])';
+/** Pressed for a shortcut or to silence a screen reader, so they do not mean that the person went on to something else. */
+const MODIFIERS = ['Shift', 'Control', 'Alt', 'Meta'];
 
 /**
  * Marks the element that holds what the main action made. It can take focus from code, but is not a Tab stop. Give it a name
- * (a label on a section or a group), which a screen reader reads when the focus arrives. Margins: `[data-result-area]` in styles.scss.
+ * (a label on a section or a group) and point `aria-describedby` at the line that sums it up (size, pages): a screen reader reads
+ * both when the focus arrives, and `resultView` announces both when the focus stays. Margins: `[data-result-area]` in styles.scss.
  */
 @Directive({ selector: '[appResultArea]', host: { tabindex: '-1', 'data-result-area': '' } })
 export class ResultArea {
@@ -18,9 +20,18 @@ export class ResultArea {
 }
 
 export interface ResultView {
-  /** After the main action: brings the result into view and moves the focus to it. */
+  /**
+   * The main action starts. If the person does something from here on (types, tabs, scrolls, presses), its outcome neither
+   * scrolls nor takes the focus. The press that called this is over by now, so it does not count.
+   */
+  start(): void;
+  /** The action was stopped and has no outcome. */
+  cancel(): void;
+  /** After the main action: brings the result into view and moves the focus to it. Announces it when the person went on. */
   show(): void;
-  /** Only brings the result into view, for a tool where the focus belongs on its button (Run). */
+  /** Only announces the result, when the person did not press the button (a file that came with the page, a shortcut). */
+  announce(): void;
+  /** Only brings the result into view, for a tool where the focus belongs on its button (Run) and that has its own status line. */
   scroll(): void;
   /** After a failure: brings the error message into view when it is off screen. The focus stays where it is. */
   error(): void;
@@ -28,41 +39,83 @@ export interface ResultView {
 
 /**
  * Shows the outcome of an explicit main action (Merge, Resize, Convert). Call it in a field initializer, with the page's
- * `viewChild(ResultArea)`, and call `show()` when the action is done. Never call it for a result that follows typing or a setting.
+ * `viewChild(ResultArea)`, call `start()` when the action starts and `show()` or `error()` when it is done. Never call it for a result that follows typing or a setting.
  */
 export function resultView(area: Signal<ResultArea | undefined>): ResultView {
   const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   const doc = inject(DOCUMENT);
   const injector = inject(Injector);
   let destroyed = false;
+  let acted = false;
+  let stopWatching = () => {};
   let stopSettling = () => {};
-  inject(DestroyRef).onDestroy(() => { destroyed = true; stopSettling(); });
+  inject(DestroyRef).onDestroy(() => { destroyed = true; stopWatching(); stopSettling(); });
 
   const later = (fn: () => void) => { if (!destroyed) afterNextRender(fn, { injector }); };
 
-  /** True when the person went on to something outside this tool (search, a dialog) while the job ran. */
-  const elsewhere = () => {
-    const active = doc.activeElement;
-    return !!doc.querySelector('dialog[open]') || (!!active && !host.contains(active) && active.matches(TEXT_FIELD));
+  // Always in the page, because a screen reader only watches a live region that was there before its text.
+  const status = doc.createElement('div');
+  status.setAttribute('role', 'status');
+  status.setAttribute('data-result-status', '');
+  later(() => host.append(status));
+
+  const watch = () => {
+    const win = doc.defaultView;
+    stopWatching();
+    if (!win) return;
+    const note = (ev: Event) => {
+      const { key, repeat } = ev as KeyboardEvent;
+      if (repeat || MODIFIERS.includes(key)) return;
+      acted = true;
+    };
+    for (const type of USER_MOVES) win.addEventListener(type, note, { capture: true, passive: true });
+    stopWatching = () => { for (const type of USER_MOVES) win.removeEventListener(type, note, true); };
   };
 
-  const present = (focus: boolean) => later(() => {
+  /** Ends the watch. True when the person went on to something else, in this tool or outside it, while the job ran. */
+  const finish = () => {
+    const active = doc.activeElement;
+    // An element around the tool (`main`, `body`) has the focus when nothing in it was focused.
+    const outside = !!active && active !== doc.body && !host.contains(active) && !active.contains(host);
+    const away = acted || outside || !!doc.querySelector('dialog[open]');
+    acted = false;
+    stopWatching();
+    return away;
+  };
+
+  const present = (mode: 'focus' | 'scroll' | 'announce') => later(() => {
+    const away = finish();
     const el = area()?.el;
-    if (!el || elsewhere()) return;
-    if (focus) el.focus({ preventScroll: true });
+    if (!el) return;
+    if (away || mode === 'announce') {
+      if (mode !== 'scroll') status.textContent = describe(el);
+      return;
+    }
+    if (mode === 'focus') el.focus({ preventScroll: true });
     bringIntoView(el);
     stopSettling();
     stopSettling = keepInView(el);
   });
 
   return {
-    show: () => present(true),
-    scroll: () => present(false),
+    start: () => { if (destroyed) return; acted = false; status.textContent = ''; stopSettling(); watch(); },
+    cancel: () => void finish(),
+    show: () => present('focus'),
+    announce: () => present('announce'),
+    scroll: () => present('scroll'),
     error: () => later(() => {
+      const away = finish();
       const el = host.querySelector<HTMLElement>('[role="alert"], [data-result-error]');
-      if (el && !elsewhere()) scrollTo(el, 'nearest');
+      if (el && !away) scrollTo(el, 'nearest');
     }),
   };
+}
+
+/** The name and the description of the result, as a screen reader reads them when the focus arrives. */
+function describe(el: HTMLElement): string {
+  const textOf = (attribute: string) => (el.getAttribute(attribute) ?? '').split(/\s+/).filter(Boolean)
+    .map((id) => el.ownerDocument.getElementById(id)?.textContent?.replace(/\s+/g, ' ').trim() ?? '').filter(Boolean).join('. ');
+  return [el.getAttribute('aria-label') ?? textOf('aria-labelledby'), textOf('aria-describedby')].filter(Boolean).join(': ');
 }
 
 function scrollTo(el: HTMLElement, block: ScrollLogicalPosition): void {

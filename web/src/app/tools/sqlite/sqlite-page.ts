@@ -66,7 +66,6 @@ export class SqlitePage {
   protected readonly error = signal<string | null>(null);
   protected readonly note = signal<string | null>(null);
 
-  private readonly errorLine = viewChild<ElementRef<HTMLElement>>('errorLine');
   private readonly noteLine = viewChild<ElementRef<HTMLElement>>('noteLine');
   private readonly slowLine = viewChild<ElementRef<HTMLElement>>('slowLine');
 
@@ -136,7 +135,7 @@ export class SqlitePage {
     });
     // An error, or Working and Stop, can appear outside the visible part of a phone screen.
     effect(() => {
-      if (this.error()) this.errorLine()?.nativeElement.scrollIntoView?.({ block: 'nearest' });
+      if (this.error()) this.view.error();
     });
     effect(() => {
       if (this.slow()) this.slowLine()?.nativeElement.scrollIntoView?.({ block: 'nearest' });
@@ -311,6 +310,7 @@ export class SqlitePage {
     } catch (e) {
       if (this.destroyed) return null;
       if (e instanceof ToolAbortedError) {
+        this.view.cancel();
         if (this.open()) await this.recover(job);
         else this.note.set(this.i18n.t('Cancelled.'));
         // The Stop button is gone, so its focus goes to the line that says what happened.
@@ -527,10 +527,10 @@ export class SqlitePage {
   /** `clicked`: Run was pressed, not the shortcut in the editor, where the focus stays. */
   protected async runSql(clicked = false) {
     if (this.busy() || !this.sql.trim()) return;
-    const done = await this.runStatements();
-    if (!clicked) return;
-    if (this.error()) this.view.error();
-    else if (done) this.view.show();
+    this.view.start();
+    if (!(await this.runStatements()) || this.error()) return; // an error comes into view by itself, see the constructor
+    if (clicked) this.view.show();
+    else this.view.announce();
   }
 
   /** False when nothing ran: the text is too long, or the query was stopped or lost its engine. */
@@ -643,13 +643,14 @@ export class SqlitePage {
   protected async runImport() {
     const imp = this.importing();
     if (!imp || this.busy()) return;
+    this.view.start();
     const name = this.importName.trim();
     const r = await this.call({ op: 'import', name, text: imp.text, header: this.importHeader }, 'import-csv', 'csv', imp.text.length);
     if (r?.op !== 'imported') return;
     this.importing.set(null);
     await this.refreshSchema();
     await this.selectTable(name);
-    if (this.selected() !== name) return;
+    if (this.selected() !== name) return this.view.cancel();
     this.note.set(this.i18n.t('Imported {rows} rows into a new table.', { rows: r.rows }));
     this.view.show(); // the import form is gone, so the focus goes to the new table
   }

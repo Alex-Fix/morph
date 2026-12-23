@@ -129,6 +129,7 @@ export class BatchPage {
 
   protected cancel() {
     this.runId++;
+    this.view.cancel();
     this.busy.set(false);
     this.entries.update((e) => e.map((x) => (x.status === 'working' || x.status === 'waiting' ? { ...x, status: 'waiting' as const } : x)));
     this.note.set(this.i18n.t('Cancelled. Finished images were not zipped; press Convert to start again.'));
@@ -136,6 +137,7 @@ export class BatchPage {
 
   protected async run() {
     if (this.busy() || this.entries().length === 0) return;
+    this.view.start();
     const id = ++this.runId;
     this.reset();
     this.note.set(null);

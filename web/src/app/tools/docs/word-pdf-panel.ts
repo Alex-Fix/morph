@@ -45,7 +45,9 @@ export class WordPdfPanel {
   private readonly runner = inject(WORD_PDF_RUNNER);
   private readonly stats = inject(StatsService);
   private readonly injector = inject(Injector);
-  private readonly base = inject(DOCUMENT).baseURI;
+  private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly base = this.document.baseURI;
   private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton');
   private readonly makeButton = viewChild<ElementRef<HTMLButtonElement>>('makeButton');
   private abort?: AbortController;
@@ -85,7 +87,7 @@ export class WordPdfPanel {
         this.clearOutput();
       });
     });
-    inject(DestroyRef).onDestroy(() => {
+    this.destroyRef.onDestroy(() => {
       this.abort?.abort();
       this.clearOutput();
     });
@@ -131,6 +133,7 @@ export class WordPdfPanel {
   protected async make() {
     const file = this.file();
     if (!file || this.busy()) return;
+    this.view.start();
     const ctrl = (this.abort = new AbortController());
     this.busy.set(true);
     this.progress.set(0);
@@ -162,7 +165,13 @@ export class WordPdfPanel {
 
   /** The button that was pressed is gone after the press, so the focus moves on to what replaced it. */
   private focusNext(target: () => ElementRef<HTMLElement> | undefined) {
-    afterNextRender(() => target()?.nativeElement.focus(), { injector: this.injector });
+    if (this.destroyRef.destroyed) return; // the page was left while the job ran
+    afterNextRender(() => {
+      const active = this.document.activeElement;
+      const next = target()?.nativeElement;
+      // A person who went on to something else while the job ran keeps the focus there.
+      if (next && (!active || active.contains(next))) next.focus();
+    }, { injector: this.injector });
   }
 
   private clearOutput() {

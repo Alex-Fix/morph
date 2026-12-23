@@ -449,6 +449,7 @@ export class PdfPage {
   }
 
   private async run(job: (signal: AbortSignal) => Promise<{ f: { bytes: Uint8Array<ArrayBuffer>; pages: number }; name: string }[]>) {
+    this.view.start();
     this.abort?.abort();
     const ctrl = (this.abort = new AbortController());
     this.busy.set(true);
@@ -576,6 +577,7 @@ export class PdfPage {
   }
 
   private async read(job: (ctrl: AbortController) => Promise<void>) {
+    this.view.start();
     this.abort?.abort();
     const ctrl = (this.abort = new AbortController());
     this.busy.set(true);
@@ -596,7 +598,12 @@ export class PdfPage {
         this.progress.set(null);
         if (done) this.view.show();
         // The button that was pressed is gone, so without a result keyboard focus goes back to the actions.
-        else setTimeout(() => this.doc.querySelector<HTMLElement>('.acts .btn')?.focus({ preventScroll: true }));
+        // A person who went on to something else keeps the focus there.
+        else setTimeout(() => {
+          const active = this.doc.activeElement;
+          const next = this.doc.querySelector<HTMLElement>('.acts .btn');
+          if (!active || active.contains(next)) next?.focus({ preventScroll: true });
+        });
       }
     }
   }

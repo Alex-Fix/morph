@@ -129,9 +129,9 @@
 }
 
 @if (mode() === 'ocr' && ocrText() !== null) {
-  <section appResultArea class="text-out" role="region" [attr.aria-label]="i18n.t('Text from the image')">
+  <section appResultArea class="text-out" [attr.aria-describedby]="ocrText() === '' ? 'ocr-none' : null" role="region" [attr.aria-label]="i18n.t('Text from the image')">
     @if (ocrText() === '') {
-      <p class="hint" role="status">{{ i18n.t('No text was found in this image. Try a sharper picture or another language.') }}</p>
+      <p id="ocr-none" class="hint">{{ i18n.t('No text was found in this image. Try a sharper picture or another language.') }}</p>
     } @else {
       <label class="field wide">
         <span class="vh">{{ i18n.t('Text from the image') }}</span>
@@ -151,8 +151,8 @@
 
 <div>
   @for (r of shown(); track r.url) {
-    <div appResultArea role="group" [attr.aria-label]="i18n.t('Result')" class="done">
-      <span class="num">{{ r.detail }}</span>
+    <div appResultArea role="group" aria-describedby="photo-result" [attr.aria-label]="i18n.t('Result')" class="done">
+      <span id="photo-result" class="num">{{ r.detail }}</span>
       <a class="btn primary" [href]="r.url" [download]="r.name">{{ i18n.t('Download {name}', { name: r.name }) }}</a>
     </div>
   }

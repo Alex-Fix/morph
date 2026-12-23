@@ -68,28 +68,34 @@ export class ToPdfPage {
     const f = input.files?.[0];
     input.value = '';
     if (!f) return;
+    this.view.start();
     this.changed();
     if (f.size > MAX_FILE) {
       this.error.set('That file is too large (limit 2 MB).');
+      this.view.error();
       return;
     }
     try {
       const text = await f.text();
       if (looksBinary(text)) {
         this.error.set(NOT_TEXT);
+        this.view.error();
         return;
       }
       this.text.set(text);
     } catch {
       this.error.set('That file could not be read.');
+      this.view.error();
       return;
     }
     this.source.set(/\.(md|markdown)$/i.test(f.name) ? 'markdown' : 'text');
+    this.view.cancel(); // the text is only open; Make PDF makes the result
     this.changed();
   }
 
   protected async make() {
     if (this.busy()) return;
+    this.view.start();
     const id = ++this.run;
     this.revoke();
     this.error.set(null);

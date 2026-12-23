@@ -110,6 +110,7 @@ export class ImagePage {
   }
 
   private async load(file: File, reveal = true) {
+    this.view.start();
     const format = detectFormat(file.type, file.name); // name used locally only, never sent
     if (!format) {
       this.error.set('Only PNG, JPEG and WebP images are supported.');
@@ -121,7 +122,9 @@ export class ImagePage {
     this.source.set({ file, format, url: URL.createObjectURL(file) });
     if (this.target() === format) this.target.set(FORMATS.find((f) => f !== format)!);
     // Choosing the image is the main action here. A new format or quality leaves the focus on its control.
-    if ((await this.convert()) && reveal) this.view.show();
+    if (!(await this.convert())) return;
+    if (reveal) this.view.show();
+    else this.view.announce();
   }
 
   /** True when this run made the picture on screen. */

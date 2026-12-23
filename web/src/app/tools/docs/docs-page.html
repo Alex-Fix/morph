@@ -28,7 +28,7 @@
     <p class="hint">{{ i18n.t('Headings, lists, tables, links and basic formatting are kept. Images and page layout are left out. Nothing is uploaded.') }}</p>
     @if (busy()) { <p class="hint" role="status">{{ i18n.t('Reading the document…') }}</p> }
     @if (docx(); as d) {
-      <section appResultArea class="converted" [attr.aria-label]="i18n.t('Result')">
+      <section appResultArea class="converted" [attr.aria-describedby]="d.warnings ? 'docx-warnings' : null" [attr.aria-label]="i18n.t('Result')">
         <div class="controls">
           <div class="segmented" role="group" [attr.aria-label]="i18n.t('View')">
             <button type="button" [attr.aria-pressed]="docxView() === 'preview'" (click)="setDocxView('preview')">{{ i18n.t('Preview') }}</button>
@@ -44,7 +44,7 @@
           @case ('html') { <pre>{{ d.html }}</pre> }
           @default { <pre>{{ d.text }}</pre> }
         }
-        @if (d.warnings) { <p class="hint">{{ d.warnings === 1 ? i18n.t('{n} item could not be converted exactly.', { n: d.warnings }) : i18n.t('{n} items could not be converted exactly.', { n: d.warnings }) }}</p> }
+        @if (d.warnings) { <p id="docx-warnings" class="hint">{{ d.warnings === 1 ? i18n.t('{n} item could not be converted exactly.', { n: d.warnings }) : i18n.t('{n} items could not be converted exactly.', { n: d.warnings }) }}</p> }
       </section>
     }
   }

@@ -29,4 +29,25 @@ describe('ArchivePage', () => {
     expect(el.querySelector('.summary')?.textContent).toContain('good.zip');
     expect(el.textContent).toContain('a.txt');
   });
+
+  it('moves the focus to the new archive', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    const run = vi.fn(async () => ({ op: 'archive', blob: new Blob(['abc']), files: 1, skipped: 0 }));
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: StatsService, useValue: { record: () => Promise.resolve() } }, { provide: ARCHIVE_RUNNER, useValue: { run } }] });
+    const f = TestBed.createComponent(ArchivePage);
+    const el: HTMLElement = f.nativeElement;
+    const page = f.componentInstance as any;
+    document.body.append(el);
+    page.mode.set('create');
+    page.take([new File(['x'], 'a.txt')]);
+    await f.whenStable();
+    await page.create();
+    await f.whenStable();
+    const area = el.querySelector('[data-result-area]')!;
+    expect(area.querySelector('a[download]')).not.toBeNull();
+    expect(document.activeElement).toBe(area);
+    expect(el.querySelector(`#${area.getAttribute('aria-describedby')}`)!.textContent).toContain('archive.zip');
+    el.remove();
+  });
 });

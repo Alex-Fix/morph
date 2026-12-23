@@ -10,7 +10,7 @@ import { ResultArea, resultView } from './result-view';
   template: `
     @if (error()) { <p role="alert">No</p> }
     <input id="width" type="text" /><button type="button" id="go">Go</button>
-    @if (result()) { <section appResultArea aria-label="Result"><a class="btn primary" href="#" download>Download</a></section> }`,
+    @if (result()) { <section appResultArea aria-label="Result" aria-describedby="sum"><span id="sum">3 pages</span><a class="btn primary" href="#" download>Download</a></section> }`,
 })
 class Host {
   readonly area = viewChild(ResultArea);
@@ -92,6 +92,73 @@ describe('resultView', () => {
     outside.focus();
     await finish();
     expect([document.activeElement, calls]).toEqual([outside, []]);
+  });
+
+  const said = () => el.querySelector('[role=status]')!.textContent;
+
+  it.each([['keydown', { key: 'a' }], ['keydown', { key: 'Tab' }], ['wheel', {}], ['touchstart', {}], ['pointerdown', {}]])('only announces the result after a %s (%o) during the job', async (type, init) => {
+    f.componentInstance.view.start();
+    el.querySelector('#width')!.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), init));
+    await finish();
+    expect([document.activeElement, calls, said()]).toEqual([document.body, [], 'Result: 3 pages']);
+    f.componentInstance.view.start();
+    expect(said()).toBe('');
+    await finish();
+    expect([document.activeElement, calls.length, said()]).toEqual([area(), 1, '']);
+  });
+
+  it('does not count what started the action, a held key or a modifier', async () => {
+    const go = el.querySelector<HTMLElement>('#go')!;
+    go.addEventListener('click', () => f.componentInstance.view.start());
+    go.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    go.click();
+    go.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true }));
+    go.dispatchEvent(new KeyboardEvent('keydown', { key: 'Control', bubbles: true }));
+    await finish();
+    expect(document.activeElement).toBe(area());
+  });
+
+  it('does not scroll to an error after the person went on', async () => {
+    f.componentInstance.view.start();
+    window.dispatchEvent(new Event('wheel'));
+    f.componentInstance.error.set(true);
+    f.componentInstance.view.error();
+    await f.whenStable();
+    expect(calls).toEqual([]);
+  });
+
+  it('forgets what happened during an action that was stopped', async () => {
+    f.componentInstance.view.start();
+    window.dispatchEvent(new Event('pointerdown'));
+    f.componentInstance.view.cancel();
+    window.dispatchEvent(new Event('pointerdown'));
+    await finish();
+    expect(document.activeElement).toBe(area());
+  });
+
+  it('leaves the focus on a button outside the tool, but not on the page around it', async () => {
+    const main = document.createElement('main');
+    main.tabIndex = -1;
+    document.body.append(main);
+    main.append(el);
+    const nav = document.createElement('button');
+    document.body.append(nav);
+    nav.focus();
+    await finish();
+    expect([document.activeElement, said()]).toEqual([nav, 'Result: 3 pages']);
+    main.focus();
+    await finish();
+    expect(document.activeElement).toBe(area());
+    nav.remove();
+    document.body.append(el);
+    main.remove();
+  });
+
+  it('can announce a result nobody asked for', async () => {
+    f.componentInstance.result.set(true);
+    f.componentInstance.view.announce();
+    await f.whenStable();
+    expect([document.activeElement, calls, said()]).toEqual([document.body, [], 'Result: 3 pages']);
   });
 
   it('leaves an open dialog alone', async () => {

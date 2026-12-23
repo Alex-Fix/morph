@@ -116,6 +116,7 @@ export class DatauriPage {
 
   /** `reveal` is false for an image that came with the page: nothing was pressed here, so the focus stays. */
   private async load(f: File, reveal = true) {
+    this.view.start();
     this.encodeError.set(null);
     if (f.size > MAX_FILE) { this.clear(); this.encodeError.set('This image is too large for this page (limit 5 MB).'); this.view.error(); return; }
     try {
@@ -127,6 +128,7 @@ export class DatauriPage {
       this.previewUrl.set(this.blobUrl(bytes, mime));
       this.mode.set('encode');
       if (reveal) this.view.show();
+      else this.view.announce();
     } catch {
       this.encodeError.set('This file could not be read.');
       this.view.error();

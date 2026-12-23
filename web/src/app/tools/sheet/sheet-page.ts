@@ -315,6 +315,7 @@ export class SheetPage {
   }
 
   private async run(job: SheetJob, converter: string, source?: File, size = source?.size ?? 0, inputExt = source ? extensionOf(source.name) : 'none'): Promise<SheetResult | null> {
+    this.view.start();
     this.error.set(null);
     const abort = (this.abort = new AbortController());
     this.busy.set(job.op === 'open' ? 'open' : job.op === 'view' ? 'view' : job.op === 'export' ? 'export' : 'create');

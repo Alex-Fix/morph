@@ -224,7 +224,10 @@ export class BgRemovePage {
 
   protected retry() {
     const held = this.focusIn('.err');
-    if (this.picture()) void this.segment(this.picture()!);
+    if (this.picture()) {
+      this.outcome.start();
+      void this.segment(this.picture()!);
+    }
     else if (this.pendingFile) void this.load(this.pendingFile);
     if (held) this.refocus('.work');
   }
@@ -245,6 +248,7 @@ export class BgRemovePage {
   private async load(file: File, reveal = true) {
     if (this.stage() === 'saving') return; // the file is being written from the current picture; wait for it
     this.abort?.abort();
+    this.outcome.start();
     const run = ++this.runId;
     this.notice.set(null);
     this.failure.set(null);
@@ -303,8 +307,8 @@ export class BgRemovePage {
       if (run !== this.runId) return;
       this.mask.set({ data: res.mask, size: res.size });
       this.endStage();
-      // The settings can be used while the model works: a person who is there is left alone.
-      if (reveal && !this.focusIn('.panel')) this.outcome.show();
+      if (reveal) this.outcome.show();
+      else this.outcome.announce();
       void this.stats.record(report);
     } catch (e) {
       if (run !== this.runId) return;

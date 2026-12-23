@@ -221,6 +221,7 @@ export class ArchivePage {
   }
 
   private async run(job: ArchiveJob, converter: string, source?: File, size = source?.size ?? 0): Promise<ArchiveResult | null> {
+    this.view.start();
     this.error.set(null);
     const abort = (this.abort = new AbortController());
     this.busy.set(job.op === 'list' ? 'list' : job.op === 'extract' ? 'extract' : job.op === 'extractAll' ? 'all' : 'create');

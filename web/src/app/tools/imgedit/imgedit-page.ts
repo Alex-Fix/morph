@@ -247,6 +247,7 @@ export class ImgeditPage {
 
   protected async apply() {
     if (!this.src || this.busy()) return;
+    this.view.start();
     const id = this.runId;
     this.busy.set(true);
     this.error.set(null);
@@ -269,6 +270,7 @@ export class ImgeditPage {
   // --- icons ---
   protected async makeIcons() {
     if (!this.src || this.busy()) return;
+    this.view.start();
     const id = this.runId;
     const src = this.src;
     this.busy.set(true);

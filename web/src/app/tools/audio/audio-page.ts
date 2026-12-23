@@ -228,6 +228,7 @@ export class AudioPage {
   protected async convert() {
     const f = this.file();
     if (!f || this.busy() || this.trimError()) return;
+    this.view.start();
     const ctrl = (this.abort = new AbortController());
     this.player?.stop();
     this.busy.set(true);

@@ -139,6 +139,7 @@ export class DocsPage {
 
   /** `reveal` is false for a file that came with the page: nothing was pressed here, so the focus stays. */
   private openWord(file: File, reveal = true) {
+    this.view.start();
     const no = refusal(this.i18n, file, this.wordFile());
     if (no) { this.error.set(no); this.view.error(); return; }
     this.wordFile.set(file);
@@ -146,6 +147,7 @@ export class DocsPage {
   }
 
   private async loadDocx(file: File, reveal: boolean) {
+    this.view.start();
     this.readFile = file;
     this.busy.set(true);
     this.error.set(null);
@@ -156,6 +158,7 @@ export class DocsPage {
       if (this.readFile !== file) return;
       this.docx.set({ ...r, name: file.name });
       if (reveal) this.view.show();
+      else this.view.announce();
       void this.stats.record({ tool: 'docs', converter: 'docx-to-html', inputExt: 'docx', outputExt: 'html', sizeBytes: file.size });
     } catch (e) {
       if (this.readFile !== file) return;

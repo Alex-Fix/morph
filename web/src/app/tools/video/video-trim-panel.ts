@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, Injector, WritableSignal, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, ElementRef, afterNextRender, Injector, WritableSignal, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { I18n } from '../../core/i18n/i18n.service';
@@ -38,6 +38,8 @@ export class VideoTrimPanel {
   protected readonly tool = inject(VideoToolService);
   private readonly injector = inject(Injector);
   protected readonly i18n = inject(I18n);
+  private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly player = viewChild<ElementRef<HTMLVideoElement>>('player');
   private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton');
   private readonly trimButton = viewChild<ElementRef<HTMLButtonElement>>('trimButton');
@@ -123,7 +125,7 @@ export class VideoTrimPanel {
     });
     effect(() => { if (!this.active()) this.player()?.nativeElement.pause(); });
     effect(() => this.busyChange.emit(this.busy()));
-    inject(DestroyRef).onDestroy(() => {
+    this.destroyRef.onDestroy(() => {
       this.abort?.abort();
       this.loadId++;
       this.closePreview();
@@ -250,6 +252,7 @@ export class VideoTrimPanel {
     if (this.busy() || this.timeError() || !this.hasPart()) return;
     const { start, end } = this.times();
     const exact = this.useExact();
+    this.view.start();
     const ctrl = (this.abort = new AbortController());
     this.player()?.nativeElement.pause();
     this.busy.set(true);
@@ -278,7 +281,13 @@ export class VideoTrimPanel {
 
   /** The button that was pressed is gone after the press, so the focus moves on to what replaced it. */
   private focusNext(target: () => ElementRef<HTMLElement> | undefined) {
-    afterNextRender(() => target()?.nativeElement.focus(), { injector: this.injector });
+    if (this.destroyRef.destroyed) return; // the page was left while the job ran
+    afterNextRender(() => {
+      const active = this.document.activeElement;
+      const next = target()?.nativeElement;
+      // A person who went on to something else while the job ran keeps the focus there.
+      if (next && (!active || active.contains(next))) next.focus();
+    }, { injector: this.injector });
   }
 
   private closePreview() {

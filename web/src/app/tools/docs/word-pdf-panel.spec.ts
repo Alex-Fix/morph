@@ -88,9 +88,9 @@ describe('Word to PDF tab', () => {
     await p.pick(docxFile());
     await p.click('Make PDF');
     expect(p.text()).toContain('Reading the document…');
-    expect(p.el.querySelectorAll('[role=status]')).toHaveLength(1);
+    expect(p.el.querySelectorAll('[role=status]:not([data-result-status])')).toHaveLength(1);
     expect(p.text().match(/Reading the document…/g)).toHaveLength(1);
-    const step = async (n: number) => { run.mock.calls[0][1]!.onProgress!(n); await p.f.whenStable(); return p.el.querySelector('[role=status]')!.textContent; };
+    const step = async (n: number) => { run.mock.calls[0][1]!.onProgress!(n); await p.f.whenStable(); return p.el.querySelector('[role=status]:not([data-result-status])')!.textContent; };
     expect(await step(0.3)).toBe('Reading the document…');
     expect(await step(0.5)).toBe('Making PDF…');
     expect(p.el.querySelector<HTMLSelectElement>('select')!.disabled).toBe(true);

@@ -45,4 +45,32 @@ describe('Video page tabs', () => {
     expect(el.querySelector('app-video-trim-panel')).toBeNull();
     vi.restoreAllMocks();
   });
+
+  it('moves the focus to the converted video, and brings the message about a wrong file into view', async () => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x/1');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const convert = vi.fn(async () => ({ blob: new Blob(['abc'], { type: 'video/mp4' }) }));
+    TestBed.configureTestingModule({ providers: [provideRouter([])] }).overrideComponent(VideoPage, { set: { providers: [{ provide: VideoToolService, useValue: { convert, engineMissing: signal(false) } }] } });
+    const f = TestBed.createComponent(VideoPage);
+    const el = f.nativeElement as HTMLElement;
+    const page = f.componentInstance as any;
+    document.body.append(el);
+    page.load(new File(['x'], 'a.mp4', { type: 'video/mp4' }));
+    await f.whenStable();
+    await page.convert();
+    await f.whenStable();
+    const area = el.querySelector('[data-result-area]')!;
+    expect(area.querySelector('a[download]')).not.toBeNull();
+    expect(document.activeElement).toBe(area);
+    page.load(new File(['x'], 'a.txt', { type: 'text/plain' }));
+    const scrolled = vi.fn();
+    const proto = Element.prototype as { scrollIntoView?: unknown };
+    const old = proto.scrollIntoView;
+    proto.scrollIntoView = scrolled;
+    await f.whenStable();
+    proto.scrollIntoView = old;
+    expect(scrolled.mock.contexts).toEqual([el.querySelector('[role=alert]')]);
+    el.remove();
+    vi.restoreAllMocks();
+  });
 });

@@ -40,6 +40,28 @@ describe('PdfPage result', () => {
     expect(document.activeElement).toBe(area);
   });
 
+  it('moves the focus to the compressed PDF and describes it', async () => {
+    (f.componentInstance as any).setMode('compress');
+    (f.componentInstance as any).splitSource.set({ key: 9, file: new File(['%PDF-'], 'a.pdf'), pages: 2 });
+    await settle();
+    await merge(); // the last main button is now Compress PDF
+    expect(run.mock.calls.at(-1)![0]).toMatchObject({ op: 'compress' });
+    const area = el.querySelector<HTMLElement>('[data-result-area]')!;
+    expect(document.activeElement).toBe(area);
+    const text = area.getAttribute('aria-describedby')!.split(' ').map((id) => el.querySelector(`#${id}`)!.textContent).join(' ');
+    expect(text).toContain('Your PDF is ready');
+    expect(text).toContain('2 pages');
+  });
+
+  it('offers the ZIP of the page images above the pictures', async () => {
+    const page = f.componentInstance as any;
+    page.setMode('text');
+    page.images.set([{ page: 1, name: 'page-1.png', url: 'blob:x', blob: new Blob() }]);
+    await settle();
+    const zip = [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('.zip'))!;
+    expect(zip.compareDocumentPosition(el.querySelector('.thumbs')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('shows the error and no result when merging fails', async () => {
     run.mockRejectedValue(new ToolError('Broken.'));
     await merge();

@@ -232,6 +232,7 @@ export class PythonPage {
     if (!this.canRun()) return;
     const source = this.code();
     const fromButton = this.doc.activeElement === this.runButton()?.nativeElement;
+    if (clicked) this.view.start();
     this.error.set(null);
     this.note.set(null);
     this.value.set(null);
@@ -308,8 +309,11 @@ export class PythonPage {
       this.flush();
       const active = this.doc.activeElement;
       if (fromButton && (active === this.stopButton()?.nativeElement || active === this.doc.body)) setTimeout(() => this.runButton()?.nativeElement.focus({ preventScroll: true }));
-      // The focus stays on Run, to change the code and run again; the output only comes into view.
-      if (clicked) this.view.scroll();
+      // The focus stays on Run, to change the code and run again; the output, or why nothing ran, only comes into view.
+      if (clicked) {
+        if (this.error()) this.view.error();
+        else this.view.scroll();
+      }
     }
   }
 

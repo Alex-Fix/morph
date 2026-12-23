@@ -55,7 +55,7 @@
         <button type="button" class="btn primary" [disabled]="busy()" (click)="apply()">{{ busy() ? i18n.t('Working…') : i18n.t('Create image') }}</button>
       </div>
       @if (result(); as r) {
-        <div appResultArea role="group" [attr.aria-label]="i18n.t('Result')" class="done"><span class="num">{{ r.label }}</span><a class="btn primary" [href]="r.url" [download]="r.name">{{ i18n.t('Download {name}', { name: r.name }) }}</a></div>
+        <div appResultArea role="group" [attr.aria-label]="i18n.t('Result')" aria-describedby="imgedit-result" class="done"><span id="imgedit-result" class="num">{{ r.label }}</span><a class="btn primary" [href]="r.url" [download]="r.name">{{ i18n.t('Download {name}', { name: r.name }) }}</a></div>
       }
     }
   }
