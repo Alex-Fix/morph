@@ -12,8 +12,10 @@ import { OCR_LANGUAGES, ocrLanguage } from '../../core/ocr/ocr-assets';
 import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { MAX_OCR_BYTES, OCR_PROBLEM_TEXT, checkOcrImage, defaultOcrLanguage, ocrImageType, ocrTextName } from './ocr-image';
 import { recognizeImage } from './ocr-image-run';
+import { followTab } from '../../core/search/follow-tab';
+import { Tab, tabList } from '../../core/search/tabs';
 
-type Mode = 'resize' | 'strip' | 'pdf' | 'ocr';
+type Mode = Tab<'photo'>;
 
 interface Result {
   url: string;
@@ -38,12 +40,7 @@ export class PhotoPage {
   private readonly stats = inject(StatsService);
   protected readonly i18n = inject(I18n);
 
-  protected readonly modes: readonly { id: Mode; label: string }[] = [
-    { id: 'resize', label: 'Resize & compress' },
-    { id: 'strip', label: 'Remove metadata' },
-    { id: 'pdf', label: 'Images to PDF' },
-    { id: 'ocr', label: 'Image to text (OCR)' },
-  ];
+  protected readonly modes = tabList('photo');
   protected readonly formats: readonly { id: OutFormat; label: string }[] = [
     { id: 'jpeg', label: 'JPEG' },
     { id: 'webp', label: 'WebP' },
@@ -109,6 +106,7 @@ export class PhotoPage {
       const file = this.mode() === 'strip' ? this.files()[0] : undefined;
       void this.readHidden(file);
     });
+    followTab('photo', (tab) => this.setMode(tab));
   }
 
   private async readHidden(file: File | undefined) {

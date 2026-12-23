@@ -10,14 +10,15 @@
 
 @if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 
+<div class="controls">
+  <div class="segmented" role="group" [attr.aria-label]="i18n.t('What to do')">
+    <button type="button" [attr.aria-pressed]="mode() === 'convert'" [disabled]="locked()" (click)="setMode('convert')">{{ i18n.t('Convert') }}</button>
+    <button type="button" [attr.aria-pressed]="mode() === 'transcribe'" [disabled]="locked()" (click)="setMode('transcribe')">{{ i18n.t('Transcribe') }}</button>
+  </div>
+</div>
+
 @if (file()) {
   <section [attr.aria-label]="i18n.t('Output settings')">
-    <div class="controls">
-      <div class="segmented" role="group" [attr.aria-label]="i18n.t('What to do')">
-        <button type="button" [attr.aria-pressed]="mode() === 'convert'" [disabled]="locked()" (click)="setMode('convert')">{{ i18n.t('Convert') }}</button>
-        <button type="button" [attr.aria-pressed]="mode() === 'transcribe'" [disabled]="locked()" (click)="setMode('transcribe')">{{ i18n.t('Transcribe') }}</button>
-      </div>
-    </div>
     @if (waveLoading()) { <p class="hint" role="status">{{ i18n.t('Loading the waveform…') }}</p> }
     @if (wave(); as w) {
       @if (selection(); as sel) {
@@ -94,7 +95,12 @@
   <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose or drop an audio or video file')">
     <p class="big">{{ i18n.t('Choose or drop an audio or video file') }}</p>
     @if (!offline.online() && !offline.heavyCached()) { <p class="err" role="status">@for (p of i18n.rich('You are offline and the conversion engine is not saved on this device yet. Connect once and use [Offline use] to save it.'); track $index) { @if (p.link) {<a routerLink="/offline">{{ p.text }}</a>} @else {<ng-container>{{ p.text }}</ng-container>} }</p> }
-    <p class="hint">{{ i18n.t('Convert to MP3, M4A, OGG, FLAC or WAV, trim it, or pull the sound out of a video. It all happens on this device and nothing is uploaded.') }}</p>
-    <p class="hint">{{ i18n.t('You can also turn speech into text, with subtitles. A small model runs on this device and nothing is uploaded.') }}</p>
+    @if (mode() === 'transcribe') {
+      <p class="hint">{{ i18n.t('You can also turn speech into text, with subtitles. A small model runs on this device and nothing is uploaded.') }}</p>
+      <p class="hint">{{ i18n.t('Convert to MP3, M4A, OGG, FLAC or WAV, trim it, or pull the sound out of a video. It all happens on this device and nothing is uploaded.') }}</p>
+    } @else {
+      <p class="hint">{{ i18n.t('Convert to MP3, M4A, OGG, FLAC or WAV, trim it, or pull the sound out of a video. It all happens on this device and nothing is uploaded.') }}</p>
+      <p class="hint">{{ i18n.t('You can also turn speech into text, with subtitles. A small model runs on this device and nothing is uploaded.') }}</p>
+    }
   </section>
 }

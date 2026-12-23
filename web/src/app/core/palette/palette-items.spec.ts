@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { buildIndex } from '../search/search';
 import { TOOLS } from '../tools/tool-registry';
 import { allItems, MAX_RESULTS, search } from './palette-items';
 import { shortcutLabel as sl } from './palette';
 
 const items = allItems();
-const ids = (q: string, recent: string[] = [], fav: string[] = []) => search(items, q, recent, fav).map((i) => i.id);
+const index = buildIndex();
+const ids = (q: string, recent: string[] = [], favorites: string[] = []) => search(index, q, { recent, favorites }).map((i) => i.id);
 
 describe('palette search', () => {
   it('has an item for every ready tool, page and the tour', () => {
@@ -36,6 +38,17 @@ describe('palette search', () => {
     const a = ids('image');
     const b = ids('image', ['photo']);
     expect(b.indexOf('tool:photo')).toBeLessThanOrEqual(a.indexOf('tool:photo'));
+  });
+  it('shows jobs before tools, with an address that opens the tab and the tool as the hint', () => {
+    const r = search(index, 'sign a pdf', { recent: [], favorites: [] });
+    expect(r[0]).toMatchObject({ id: 'job:pdf-sign', kind: 'Job', label: 'Sign a PDF', hint: 'PDF tools', url: '/pdf?do=sign' });
+    expect(r[1].id).toBe('tool:pdf');
+  });
+  it('lists pages and actions after the tools', () => {
+    const kinds = search(index, 'color', { recent: [], favorites: [] }).map((i) => i.kind);
+    expect(kinds).toContain('Action');
+    expect(kinds.lastIndexOf('Tool')).toBeLessThan(kinds.indexOf('Action'));
+    expect(ids('how to')).toEqual(['page:guide']);
   });
   it('names the shortcut for the platform', () => {
     expect(sl('MacIntel')).toBe('⌘K');

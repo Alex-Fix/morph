@@ -7,7 +7,9 @@ import { ThemeService } from '../theme/theme.service';
 import { TourService } from '../tour/tour.service';
 import { Shortcuts } from '../shortcuts/shortcuts.service';
 import { ToolPrefs } from '../tools/tool-prefs';
-import { PaletteItem, allItems, search } from './palette-items';
+import { samePage } from '../search/search';
+import { ToolSearch } from '../search/tool-search';
+import { PaletteItem, search } from './palette-items';
 
 /** Whether this looks like a Mac, to show the right shortcut name. */
 export function shortcutLabel(platform: string): string {
@@ -37,14 +39,14 @@ export function isMac(): boolean {
           [ngModel]="query()" (ngModelChange)="query.set($event); active.set(0)" (keydown)="onKey($event)" />
         <ul id="pal-list" role="listbox" [attr.aria-label]="i18n.t('Results')">
           @for (r of results(); track r.id; let i = $index) {
-            <li role="option" [id]="'pal-' + i" [attr.aria-selected]="i === active()" [class.on]="i === active()" (pointermove)="hover($event, i)" (click)="choose(r)">
-              <span class="kind">{{ i18n.t(r.kind) }}</span><span class="label">{{ r.label }}</span><span class="hint">{{ r.hint }}</span>
+            <li role="option" [id]="'pal-' + i" [attr.aria-selected]="i === active()" [class.on]="i === active()" [class.job]="r.kind === 'Job'" (pointermove)="hover($event, i)" (click)="choose(r)">
+              <span class="kind">{{ i18n.t(r.kind) }}</span><span class="text"><span class="label">{{ r.label }}</span> <span class="hint">{{ r.hint }}</span></span>
             </li>
           }
         </ul>
         @if (!results().length) { <p class="none">{{ i18n.t('Nothing matches "{q}".', { q: query() }) }}</p> }
         <p class="keys" aria-hidden="true">{{ i18n.t('↑ ↓ to move · Enter to open · Esc to close') }}</p>
-        <p class="sr-only" role="status">{{ results().length === 1 ? i18n.t('1 result') : i18n.t('{n} results', { n: results().length }) }}</p>
+        <p class="sr-only" role="status">@if (jobCount(); as j) { {{ j }}, }{{ results().length === 1 ? i18n.t('1 result') : i18n.t('{n} results', { n: results().length }) }}</p>
       </div>
     </dialog>
   `,
@@ -59,12 +61,14 @@ export class Palette {
   private readonly dlg = viewChild.required<ElementRef<HTMLDialogElement>>('dlg');
   private readonly box = viewChild.required<ElementRef<HTMLInputElement>>('box');
   protected readonly i18n = inject(I18n);
-  private readonly items = computed(() => allItems((x) => this.i18n.t(x)));
+  protected readonly tools = inject(ToolSearch);
   private opener: HTMLElement | null = null;
 
   protected readonly query = signal('');
   protected readonly active = signal(0);
-  protected readonly results = computed(() => search(this.items(), this.query(), this.prefs.recent(), this.prefs.favorites()));
+  protected readonly results = computed(() => search(this.tools.index(), this.query(), { recent: this.prefs.recent(), favorites: this.prefs.favorites() }));
+
+  protected readonly jobCount = computed(() => this.tools.jobCount(this.results().filter((r) => r.kind === 'Job').length));
 
   constructor() {
     effect(() => {
@@ -131,7 +135,7 @@ export class Palette {
   protected choose(it: PaletteItem) {
     this.opener = null;
     this.dlg().nativeElement.close();
-    if (it.url) { void this.router.navigateByUrl(it.url).then(() => this.doc.getElementById('main')?.focus()); return; }
+    if (it.url) { void this.router.navigateByUrl(it.url, { replaceUrl: it.kind === 'Job' && samePage(it.url, this.router.url) }).then(() => this.doc.getElementById('main')?.focus()); return; }
     if (it.action === 'tour') void this.tour.start();
     else if (it.action?.startsWith('theme-')) this.theme.set(it.action.slice(6) as Parameters<ThemeService['set']>[0]);
   }

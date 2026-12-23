@@ -12,6 +12,9 @@ import { TourService } from './core/tour/tour.service';
 import { APP_VERSION_VALUE } from './core/version/app-version';
 import { ThemeSwitch } from './core/theme/theme-switch';
 import { StatsService } from './core/stats/stats.service';
+import { JobLinks } from './core/search/job-links';
+import { jobUrl, samePage } from './core/search/search';
+import { ToolSearch } from './core/search/tool-search';
 import { GROUPS, TOOLS, ToolInfo } from './core/tools/tool-registry';
 import { STORE_LISTING_URL } from './core/extension/extension-ids';
 import { GetExtension } from './core/extension/get-extension';
@@ -29,7 +32,7 @@ import { HelpButton } from './core/help/help';
 import { ExtensionBanner } from './core/extension/extension-banner';
 
 @Component({
-  imports: [FormsModule, TourOverlay, Welcome, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet, Palette, LanguagePicker, HelpButton, ExtensionBanner],
+  imports: [FormsModule, TourOverlay, Welcome, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet, Palette, LanguagePicker, HelpButton, ExtensionBanner, JobLinks],
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.scss',
@@ -53,20 +56,28 @@ export class App implements OnInit {
   protected readonly version = APP_VERSION_VALUE;
   /** What was typed in the menu's search box. */
   protected readonly query = signal('');
-  private readonly match = (t: ToolInfo) => {
-    const q = this.query().trim().toLowerCase();
-    return !q || `${t.name} ${this.i18n.t(t.name)} ${t.group} ${this.i18n.t(t.group)} ${t.description} ${this.i18n.t(t.description)}`.toLowerCase().includes(q);
-  };
-  protected readonly groups = computed(() => GROUPS.map((g) => ({ name: g, tools: TOOLS.filter((t) => t.group === g && this.match(t)) })).filter((g) => g.tools.length));
-  protected readonly favoriteTools = computed(() => this.prefs.favorites().map((id) => TOOLS.find((t) => t.id === id)).filter((t): t is ToolInfo => !!t && this.match(t)));
+  private readonly search = inject(ToolSearch);
+  protected readonly searching = computed(() => this.query().trim() !== '');
+  /** While someone searches: job links and one flat list of tools, in the order the home page and Ctrl+K use. */
+  protected readonly found = computed(() => (this.searching() ? this.search.find(this.query()) : { jobs: [], tools: [] }));
+  /** For screen readers. One text in an element that is always there, because a live region added together with its text is often not read. */
+  protected readonly searchStatus = computed(() => {
+    if (!this.searching()) return '';
+    if (this.noMatch()) return this.i18n.t('No tool matches "{q}".', { q: this.query() });
+    const n = this.found().tools.length;
+    const tools = n === 1 ? this.i18n.t('1 tool') : this.i18n.t('{n} tools', { n });
+    const jobs = this.search.jobCount(this.found().jobs.length);
+    return jobs ? `${jobs}, ${tools}` : tools;
+  });
+  protected readonly noMatch = computed(() => this.searching() && this.found().tools.length === 0);
+  protected readonly groups = GROUPS.map((g) => ({ name: g, tools: TOOLS.filter((t) => t.group === g) })).filter((g) => g.tools.length);
+  protected readonly favoriteTools = computed(() => this.prefs.favorites().map((id) => TOOLS.find((t) => t.id === id)).filter((t): t is ToolInfo => !!t));
   /** Tool groups start closed to keep the list short; the group of the tool you are on opens by itself. */
   protected readonly opened = signal<ReadonlySet<string>>(new Set());
-  protected isOpen(group: string): boolean { return this.searching() || this.opened().has(group); }
+  protected isOpen(group: string): boolean { return this.opened().has(group); }
   protected toggleGroup(group: string): void {
     this.opened.update((s) => { const n = new Set(s); if (!n.delete(group)) n.add(group); return n; });
   }
-  protected readonly searching = computed(() => this.query().trim() !== '');
-  protected readonly noMatch = computed(() => this.searching() && this.groups().length === 0);
 
   private readonly doc = inject(DOCUMENT);
   /** Every page is translated, so screen readers read the page in the language shown. */
@@ -110,18 +121,18 @@ export class App implements OnInit {
     });
   }
 
-  /** Enter opens the first match, Escape clears the box. */
+  /** Enter opens the first result: a job link when there is one, else the first tool. */
   protected openFirst(): void {
-    const q = this.query().trim().toLowerCase();
-    const all = this.groups().flatMap((g) => g.tools).filter((t) => t.ready);
-    // A name match beats a match in the description: "pdf" opens the PDF tool, not a photo tool that mentions PDF.
-    const first = all.find((t) => t.id === q) ?? all.find((t) => `${t.name} ${this.i18n.t(t.name)}`.toLowerCase().includes(q)) ?? all[0];
-    if (!first) return;
+    const { jobs, tools } = this.found();
+    const tool = tools.find((t) => t.ready);
+    const url = jobs.length ? jobUrl(jobs[0]) : tool ? `/${tool.id}` : null;
+    if (!url) return;
     this.query.set('');
     this.menuOpen.set(false);
-    void this.router.navigate(['/', first.id]);
+    void this.router.navigateByUrl(url, { replaceUrl: jobs.length > 0 && samePage(url, this.router.url) });
   }
 
+  /** Escape clears the box. */
   protected clearQuery(ev: Event): void {
     if (!this.searching()) return; // let Escape close the phone menu
     ev.stopPropagation();

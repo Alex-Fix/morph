@@ -8,8 +8,10 @@ import { ArchiveJob, ArchiveResult } from './archive-job';
 import { DEFAULT_LIMITS, EntryInfo, EntryType, Listing } from './archive-model';
 import { downloadName } from './archive-names';
 import { ARCHIVE_RUNNER } from './archive-runner';
+import { followTab } from '../../core/search/follow-tab';
+import { Tab } from '../../core/search/tabs';
 
-type Mode = 'open' | 'create';
+type Mode = Tab<'archive'>;
 type Format = 'zip' | 'tgz';
 const TYPE_LABEL: Record<EntryType, string> = { file: 'File', dir: 'Folder', link: 'Link', other: 'Other' };
 const KIND_LABEL = { zip: 'ZIP', tar: 'TAR', tgz: 'TAR.GZ', gz: 'GZ' } as const;
@@ -63,6 +65,7 @@ export class ArchivePage {
     });
     const held = inject(FileHandoff).take('archive');
     if (held?.[0]) void this.open(held[0]);
+    followTab('archive', (tab) => this.setMode(tab));
   }
 
   protected setMode(m: Mode) {

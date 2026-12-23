@@ -4,13 +4,22 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 dialog .box input { box-sizing: border-box; height: 52px; min-height: 44px; width: 100%; padding: 0 18px; border: 0; border-bottom: 1px solid var(--hairline-2); background: transparent; color: inherit; font: inherit; font-size: 17px; outline: none; }
 input:focus-visible { box-shadow: inset 0 -3px 0 var(--focus); }
 ul { list-style: none; margin: 0; padding: 6px; overflow: auto; }
-li { display: flex; align-items: baseline; gap: 10px; min-height: 44px; padding: 10px 12px; border-radius: 10px; cursor: pointer; align-items: center; }
+li { position: relative; display: flex; gap: 10px; min-height: 44px; padding: 10px 12px; border-radius: 10px; cursor: pointer; align-items: center; }
 li.on { background: var(--link); color: var(--on-link); }
-.kind { flex: 0 0 52px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; opacity: 0.7; }
-.label { flex: 0 1 auto; font-weight: 600; }
-.hint { flex: 1; min-width: 0; text-align: right; font-size: 13px; opacity: 0.75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kind { flex: 0 0 76px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; opacity: 0.7; }
+.text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 10px; }
+.label { max-width: 100%; font-weight: 600; overflow-wrap: anywhere; }
+/* The hint stands at the end of the line, or on its own line when the label leaves no room. */
+.hint { max-width: 100%; font-size: 13px; opacity: 0.75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .none, .keys { margin: 0; padding: 12px 18px; font-size: 13px; color: var(--muted); }
 .keys { border-top: 1px solid var(--hairline-2); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (max-width: 480px) { .keys { display: none; } .kind { display: none; } }
+@media (max-width: 480px) {
+  .keys { display: none; }
+  /* No column for the kind, but it stays in the row's name for screen readers. On a job it is shown, above the label. */
+  .kind { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  li.job { flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; }
+  li.job .kind { position: static; flex: none; width: auto; height: auto; clip-path: none; }
+  li.job .text { flex: none; }
+}
 @media (forced-colors: active) { dialog { border: 1px solid CanvasText; } li.on { outline: 2px solid Highlight; } }

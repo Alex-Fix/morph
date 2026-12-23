@@ -6,8 +6,10 @@ import { ASPECTS, Aspect, EditError, HTML_SNIPPET, ICON_SIZES, ICO_SIZES, Rect, 
 import { Source, cropped, decode, squareIcon, toBlob, transformed } from './canvas';
 import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
+import { followTab } from '../../core/search/follow-tab';
+import { Tab, tabList } from '../../core/search/tabs';
 
-type Mode = 'edit' | 'icons' | 'compare';
+type Mode = Tab<'imgedit'>;
 type Fmt = 'png' | 'jpeg' | 'webp';
 const MIME: Record<Fmt, string> = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp' };
 const EXT: Record<Fmt, string> = { png: 'png', jpeg: 'jpg', webp: 'webp' };
@@ -31,11 +33,7 @@ export class ImgeditPage {
   private runId = 0;
   private readonly preview = viewChild<ElementRef<HTMLCanvasElement>>('preview');
 
-  protected readonly modes: readonly { id: Mode; label: string }[] = [
-    { id: 'edit', label: 'Crop & rotate' },
-    { id: 'icons', label: 'Icon pack' },
-    { id: 'compare', label: 'Compare' },
-  ];
+  protected readonly modes = tabList('imgedit');
   protected readonly aspects = ASPECTS;
   protected readonly formats: readonly Fmt[] = ['png', 'jpeg', 'webp'];
   protected readonly mode = signal<Mode>('edit');
@@ -106,6 +104,7 @@ export class ImgeditPage {
       ctx.strokeStyle = '#fff';
       ctx.strokeRect(rr.x, rr.y, rr.w, rr.h);
     });
+    followTab('imgedit', (tab) => this.setMode(tab));
   }
 
   protected setMode(m: Mode) {

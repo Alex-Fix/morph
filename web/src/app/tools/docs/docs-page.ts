@@ -7,8 +7,10 @@ import { csvToJson, DocsError, jsonToCsv } from './csv-json';
 import { docxToHtml, markdownToHtml } from './convert';
 import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
+import { followTab } from '../../core/search/follow-tab';
+import { Tab, tabList } from '../../core/search/tabs';
 
-type Mode = 'docx' | 'markdown' | 'csvjson';
+type Mode = Tab<'docs'>;
 type Direction = 'csv-to-json' | 'json-to-csv';
 
 const SAMPLE_MD = '# Hello\n\nWrite **Markdown** here.\n\n- one\n- two\n';
@@ -25,11 +27,7 @@ export class DocsPage {
   private readonly stats = inject(StatsService);
   private urls: string[] = [];
 
-  protected readonly modes: readonly { id: Mode; label: string }[] = [
-    { id: 'docx', label: 'Word to HTML' },
-    { id: 'markdown', label: 'Markdown to HTML' },
-    { id: 'csvjson', label: 'CSV ⇄ JSON' },
-  ];
+  protected readonly modes = tabList('docs');
   protected readonly mode = signal<Mode>('docx');
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -68,6 +66,7 @@ export class DocsPage {
       this.revoke();
     });
     this.renderMarkdown();
+    followTab('docs', (tab) => this.setMode(tab));
   }
 
   protected setMode(m: Mode) {

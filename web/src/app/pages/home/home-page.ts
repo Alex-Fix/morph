@@ -1,4 +1,3 @@
-import { ALIASES } from '../../core/palette/palette-items';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -7,12 +6,14 @@ import { ExtensionTip } from '../../core/extension/extension-tip';
 import { FileHandoff } from '../../core/files/file-handoff';
 import { StatsToggle } from '../../core/stats/stats-toggle';
 import { I18n } from '../../core/i18n/i18n.service';
+import { JobLinks } from '../../core/search/job-links';
+import { ToolSearch } from '../../core/search/tool-search';
 import { TOOLS, ToolInfo } from '../../core/tools/tool-registry';
 import { ToolPrefs } from '../../core/tools/tool-prefs';
 
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, FormsModule, StatsToggle, NgTemplateOutlet, ExtensionTip],
+  imports: [RouterLink, FormsModule, StatsToggle, NgTemplateOutlet, ExtensionTip, JobLinks],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:dragover)': 'onDragOver($event)', '(document:dragleave)': 'onDragLeave($event)', '(document:drop)': 'onDrop($event)' },
   templateUrl: './home-page.html',
@@ -56,9 +57,9 @@ export class HomePage {
   protected readonly favorites = computed(() => this.byId(this.prefs.favorites()));
   protected readonly recent = computed(() => this.byId(this.prefs.recent()));
   protected readonly searching = computed(() => this.query().trim() !== '');
-  protected readonly tools = computed(() => {
-    const q = this.query().trim().toLowerCase();
-    if (!q) return TOOLS;
-    return TOOLS.filter((t) => `${t.name} ${this.i18n.t(t.name)} ${t.group} ${this.i18n.t(t.group)} ${t.description} ${this.i18n.t(t.description)} ${ALIASES[t.id] ?? ''}`.toLowerCase().includes(q));
-  });
+  private readonly search = inject(ToolSearch);
+  private readonly found = computed(() => (this.searching() ? this.search.find(this.query()) : { jobs: [], tools: TOOLS }));
+  protected readonly jobs = computed(() => this.found().jobs);
+  protected readonly jobCount = computed(() => this.search.jobCount(this.jobs().length));
+  protected readonly tools = computed(() => this.found().tools);
 }
