@@ -91,6 +91,7 @@ describe('inflatedZipWithin', () => {
     out.set(a.slice(0, eocdAt), 0);
     out.set(cd, eocdAt);
     out.set(a.slice(eocdAt), eocdAt + cd.length);
+    new DataView(out.buffer).setUint32(eocdAt + cd.length + 12, 2 * cd.length, true);
     expect(await inflatedZipWithin(out.buffer as ArrayBuffer, 100_000)).toBe(false);
     expect(await inflatedZipWithin(a.buffer as ArrayBuffer, 100_000)).toBe(true);
   });
@@ -100,5 +101,33 @@ describe('inflatedZipWithin', () => {
     const cd = dv.getUint32(zip.byteLength - 22 + 16, true);
     dv.setUint32(cd + 20, dv.getUint32(cd + 20, true) - 5, true);
     expect(await inflatedZipWithin(zip.buffer as ArrayBuffer, 1_000_000)).toBeNull();
+  });
+});
+
+describe('files that the unzip library would read differently', () => {
+  const bytes = (b: ArrayBuffer) => new Uint8Array(b);
+  it('refuses bytes in front of the ZIP: the library then looks for the list of files somewhere else', async () => {
+    const real = bytes(zipWith(5000));
+    const shifted = new Uint8Array(real.length * 2);
+    shifted.set(bytes(zipWith(1)), 0); // a harmless list where the end record points
+    shifted.set(real, real.length);
+    expect(declaredZipSize(shifted.buffer)).toBeNull();
+    expect(await inflatedZipWithin(shifted.buffer, 1e6)).toBeNull();
+  });
+  it('refuses ZIP64 records and marks', () => {
+    const real = bytes(zipWith(5000));
+    const end = real.length - 22;
+    const located = new Uint8Array(real.length + 20);
+    located.set(real.subarray(0, end));
+    new DataView(located.buffer).setUint32(end, 0x07064b50, true);
+    located.set(real.subarray(end), end + 20);
+    expect(declaredZipSize(located.buffer)).toBeNull();
+    // Also when the size of the list is made to fit.
+    new DataView(located.buffer).setUint32(end + 20 + 12, end + 20, true);
+    expect(declaredZipSize(located.buffer)).toBeNull();
+    const many = real.slice();
+    new DataView(many.buffer).setUint16(end + 10, 0xffff, true);
+    expect(declaredZipSize(many.buffer)).toBeNull();
+    expect(declaredZipSize(zipWith(0xffffffff))).toBeNull();
   });
 });

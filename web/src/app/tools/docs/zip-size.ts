@@ -13,12 +13,17 @@ function zipRecords(buf: ArrayBuffer): ZipRecord[] | null {
   }
   if (eocd < 0) return null;
   let p = v.getUint32(eocd + 16, true);
+  // The list has to end where the end record starts. Bytes in front of the ZIP, or a ZIP64 record, would make the unzip library
+  // read another list than the one checked here. No program writes a .docx like that, so such a file is not read at all.
+  if (p + v.getUint32(eocd + 12, true) !== eocd) return null;
+  if (eocd >= 20 && v.getUint32(eocd - 20, true) === 0x07064b50) return null;
+  if (v.getUint16(eocd + 8, true) === 0xffff || v.getUint16(eocd + 10, true) === 0xffff) return null;
   const out: ZipRecord[] = [];
   while (p + 46 <= buf.byteLength && v.getUint32(p, true) === 0x02014b50) {
     out.push({ method: v.getUint16(p + 10, true), packed: v.getUint32(p + 20, true), size: v.getUint32(p + 24, true), local: v.getUint32(p + 42, true) });
     p += 46 + v.getUint16(p + 28, true) + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
   }
-  return out.length ? out : null;
+  return out.length && !out.some((r) => r.packed === 0xffffffff || r.size === 0xffffffff || r.local === 0xffffffff) ? out : null;
 }
 
 /**
@@ -44,7 +49,6 @@ export async function inflatedZipWithin(buf: ArrayBuffer, limit: number): Promis
   const bytes = new Uint8Array(buf);
   let total = 0;
   for (const r of records) {
-    if (r.packed === 0xffffffff || r.local === 0xffffffff) return null;
     if (r.local + 30 > buf.byteLength || v.getUint32(r.local, true) !== 0x04034b50) return null;
     const start = r.local + 30 + v.getUint16(r.local + 26, true) + v.getUint16(r.local + 28, true);
     if (start + r.packed > buf.byteLength) return null;
