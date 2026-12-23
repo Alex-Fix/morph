@@ -167,4 +167,19 @@ describe('JavascriptPage', () => {
     expect(p.before).toBe(0);
     expect(jobs.find((j) => j.op === 'run')).toMatchObject({ source: 'console.log("from a file")' });
   });
+
+  it('brings the error into view when the code could not be run, else the output', async () => {
+    const proto = Element.prototype as { scrollIntoView?: unknown };
+    const old = proto.scrollIntoView;
+    const seen: (string | null)[] = [];
+    proto.scrollIntoView = function (this: Element) { seen.push(this.getAttribute('role') ?? this.tagName); };
+    try {
+      answer = () => { throw new ToolError('', 'worker_crash'); };
+      const p = await runPage();
+      expect(p.el.querySelector('[role=alert]')).not.toBeNull();
+      answer = () => ({ op: 'done', result: OK });
+      await runPage();
+    } finally { proto.scrollIntoView = old; }
+    expect(seen).toEqual(['alert', 'SECTION']);
+  });
 });

@@ -6,7 +6,7 @@
   </label>
 </header>
 
-@if (note(); as n) { <p class="hint" role="status">{{ n }}</p> }
+@if (note(); as n) { <p class="hint" role="status" data-result-error>{{ n }}</p> }
 
 @if (entries().length === 0) {
   <section class="drop" [class.over]="dragging()" [attr.aria-label]="i18n.t('Choose or drop images')">
@@ -40,8 +40,8 @@
   </section>
 
   @if (zip(); as z) {
-    <div class="row" aria-live="polite">
-      <span class="value num">{{ i18n.t(z.count === 1 ? '{n} image' : '{n} images', { n: z.count }) }} · {{ bytes(z.size) }}@if (failed()) { · {{ i18n.t('{n} failed', { n: failed() }) }} }</span>
+    <div appResultArea role="group" aria-describedby="batch-result" [attr.aria-label]="i18n.t('Result')" class="row">
+      <span id="batch-result" class="value num">{{ i18n.t(z.count === 1 ? '{n} image' : '{n} images', { n: z.count }) }} · {{ bytes(z.size) }}@if (failed()) { · {{ i18n.t('{n} failed', { n: failed() }) }} }</span>
       <a class="btn primary" [href]="z.url" [download]="z.name">{{ i18n.t('Download ZIP') }}</a>
     </div>
   }

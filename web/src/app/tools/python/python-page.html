@@ -29,7 +29,7 @@
 </section>
 
 <div class="controls run-row">
-  <button #runButton type="button" class="btn primary" [attr.aria-disabled]="canRun() ? null : 'true'" (click)="run()">{{ i18n.t('Run') }}</button>
+  <button #runButton type="button" class="btn primary" [attr.aria-disabled]="canRun() ? null : 'true'" (click)="run(true)">{{ i18n.t('Run') }}</button>
   <button #stopButton type="button" class="btn" [attr.aria-disabled]="phase() === 'idle' ? 'true' : null" (click)="stop()">{{ i18n.t('Stop') }}</button>
   <label class="field inline">
     <span>{{ i18n.t('Time limit') }}</span>
@@ -74,7 +74,7 @@
   </div>
 </details>
 
-<section aria-labelledby="out-label">
+<section appResultArea aria-labelledby="out-label">
   <div class="pane-head">
     <span class="out-title">
       <h2 class="pane-title" id="out-label">{{ i18n.t('Output') }}</h2>

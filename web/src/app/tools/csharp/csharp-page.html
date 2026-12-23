@@ -41,7 +41,7 @@
       @for (l of timeLimits; track l.id) { <option [value]="l.id">{{ i18n.t(l.label) }}</option> }
     </select>
   </label>
-  <p class="status" [class.bad]="failedNote()" role="status" aria-live="polite" aria-atomic="true">{{ status() }}</p>
+  <p class="status" [class.bad]="failedNote()" [attr.data-result-error]="failedNote() ? '' : null" role="status" aria-live="polite" aria-atomic="true">{{ status() }}</p>
   @if (phase() === 'running' && elapsed() > 0) { <span class="hint num" aria-hidden="true">{{ i18n.t('{n} s', { n: elapsed() }) }}</span> }
   @if (phase() === 'loading') {
     <progress [value]="progress()" max="1" [attr.aria-label]="i18n.t('Loading .NET and the C# compiler')"></progress>
@@ -79,7 +79,7 @@
   </div>
 </details>
 
-<section aria-labelledby="out-label">
+<section appResultArea aria-labelledby="out-label">
   <div class="pane-head">
     <span class="out-title">
       <h2 class="pane-title" id="out-label">{{ i18n.t('Output') }}</h2>

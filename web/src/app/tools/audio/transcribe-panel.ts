@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { I18n } from '../../core/i18n/i18n.service';
 import { formatBytes } from '../../core/offline/offline';
@@ -16,6 +16,7 @@ import { Segment, stripSpecialTokens, toPlainText, toSegments, toSrt, toVtt, tra
 import { AUTO_LANGUAGE, SPOKEN_LANGUAGES, languageForJob, languageName } from './stt-languages';
 import { SttEvent, SttTask } from './stt-protocol';
 import { SttToolService } from './stt-tool.service';
+import { ResultArea, resultView } from '../../shared/result-view';
 
 type Phase = 'idle' | 'reading' | 'loading' | 'running';
 interface Done { segments: Segment[]; text: string; srt: string; vtt: string; base: string }
@@ -23,13 +24,15 @@ interface Download { url: string; name: string }
 
 @Component({
   selector: 'app-transcribe-panel',
-  imports: [FormsModule],
+  imports: [FormsModule, ResultArea],
   providers: [SttToolService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './transcribe-panel.html',
   styleUrls: ['../../shared/tool-page.scss', './transcribe-panel.scss'],
 })
 export class TranscribePanel {
+  private readonly resultArea = viewChild(ResultArea);
+  private readonly view = resultView(this.resultArea);
   private readonly tool = inject(SttToolService);
   private readonly doc = inject(DOCUMENT);
   protected readonly models = inject(SpeechModelService);
@@ -91,6 +94,14 @@ export class TranscribePanel {
     inject(DestroyRef).onDestroy(() => { this.abort?.abort(); this.tool.release(); this.revoke(); });
   }
 
+  /** Cancel is gone with the progress. A person who went on to something else keeps the focus there. */
+  private focusIfLost(id: string) {
+    setTimeout(() => {
+      const active = this.doc.activeElement;
+      const target = this.doc.getElementById(id);
+      if (!active || active.contains(target)) target?.focus({ preventScroll: true });
+    });
+  }
   private focus(id: string) { setTimeout(() => this.doc.getElementById(id)?.focus()); }
 
   // A different choice makes the old transcript stale, so it goes away.
@@ -113,6 +124,7 @@ export class TranscribePanel {
 
   protected async run() {
     if (this.busy() || !this.ready() || this.blocked()) return;
+    this.view.start();
     const ctrl = (this.abort = new AbortController());
     this.error.set(null);
     this.clearResult();
@@ -151,7 +163,12 @@ export class TranscribePanel {
       this.phase.set('idle');
       this.partial.set('');
       this.abort = undefined;
-      this.focus(this.result() ? 'tp-result' : this.error() ? 'tp-error' : 'tp-start');
+      if (this.result()) this.view.show();
+      else {
+        if (this.error()) this.view.error();
+        else this.view.cancel();
+        this.focusIfLost(this.error() ? 'tp-error' : 'tp-start');
+      }
     }
   }
 

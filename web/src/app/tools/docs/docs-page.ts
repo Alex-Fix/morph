@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
@@ -12,6 +12,7 @@ import { Tab, tabList } from '../../core/search/tabs';
 import { formatBytes } from '../../core/offline/offline';
 import { WORD_ACCEPT, refusal } from './word-file';
 import { WordPdfPanel } from './word-pdf-panel';
+import { ResultArea, resultView } from '../../shared/result-view';
 
 type Mode = Tab<'docs'>;
 type Direction = 'csv-to-json' | 'json-to-csv';
@@ -20,12 +21,14 @@ const SAMPLE_MD = '# Hello\n\nWrite **Markdown** here.\n\n- one\n- two\n';
 
 @Component({
   selector: 'app-docs-page',
-  imports: [FormsModule, WordPdfPanel],
+  imports: [FormsModule, WordPdfPanel, ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './docs-page.html',
   styleUrls: ['./docs-page.scss', './word-drop.scss'],
 })
 export class DocsPage {
+  private readonly resultArea = viewChild(ResultArea);
+  private readonly view = resultView(this.resultArea);
   protected readonly i18n = inject(I18n);
   private readonly stats = inject(StatsService);
   private urls: string[] = [];
@@ -73,7 +76,7 @@ export class DocsPage {
 
   constructor() {
     const held = inject(FileHandoff).take('docs');
-    if (held) this.openWord(held[0]);
+    if (held) this.openWord(held[0], false);
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.mdTimer);
       this.revoke();
@@ -89,7 +92,7 @@ export class DocsPage {
     this.copied.set(false);
     this.clearDownload();
     const file = this.wordFile();
-    if (m === 'docx' && file && file !== this.readFile) void this.loadDocx(file); // chosen in the other Word tab
+    if (m === 'docx' && file && file !== this.readFile) void this.loadDocx(file, false); // chosen in the other Word tab
   }
 
   protected setDocxView(v: 'preview' | 'html' | 'text') {
@@ -134,14 +137,17 @@ export class DocsPage {
     this.dragging.set(true);
   }
 
-  private openWord(file: File) {
+  /** `reveal` is false for a file that came with the page: nothing was pressed here, so the focus stays. */
+  private openWord(file: File, reveal = true) {
+    this.view.start();
     const no = refusal(this.i18n, file, this.wordFile());
-    if (no) { this.error.set(no); return; }
+    if (no) { this.error.set(no); this.view.error(); return; }
     this.wordFile.set(file);
-    void this.loadDocx(file);
+    void this.loadDocx(file, reveal);
   }
 
-  private async loadDocx(file: File) {
+  private async loadDocx(file: File, reveal: boolean) {
+    this.view.start();
     this.readFile = file;
     this.busy.set(true);
     this.error.set(null);
@@ -151,11 +157,16 @@ export class DocsPage {
       const r = await docxToHtml(file);
       if (this.readFile !== file) return;
       this.docx.set({ ...r, name: file.name });
+      if (reveal) this.view.show();
+      else this.view.announce();
       void this.stats.record({ tool: 'docs', converter: 'docx-to-html', inputExt: 'docx', outputExt: 'html', sizeBytes: file.size });
     } catch (e) {
       if (this.readFile !== file) return;
       if (this.mode() !== 'docx') this.readFile = null; // read again, and explained, when this tab is opened
-      else this.error.set(e instanceof ToolError ? e.message : 'Something went wrong.');
+      else {
+        this.error.set(e instanceof ToolError ? e.message : 'Something went wrong.');
+        this.view.error();
+      }
     } finally {
       if (this.readFile === file || this.readFile === null) this.busy.set(false);
     }

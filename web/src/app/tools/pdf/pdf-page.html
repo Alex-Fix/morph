@@ -190,10 +190,10 @@
 
 @if (mode() === 'text') {
   @if (textPages(); as tp) {
-    <section class="results" [attr.aria-label]="i18n.t('Extracted text')">
+    <section appResultArea class="results" [attr.aria-label]="i18n.t('Extracted text')" [attr.aria-describedby]="noText() ? 'pdf-no-text' : truncated() ? 'pdf-truncated' : null">
       <h2>{{ i18n.t('Extracted text') }}</h2>
       @if (noText()) {
-        <p class="hint" role="status">{{ i18n.t('No text found. This looks like a scanned PDF. Try Scan pages (OCR).') }}</p>
+        <p id="pdf-no-text" class="hint">{{ i18n.t('No text found. This looks like a scanned PDF. Try Scan pages (OCR).') }}</p>
       } @else {
         <label class="field wide">
           <span class="vh">{{ i18n.t('Text of the PDF') }}</span>
@@ -212,8 +212,12 @@
     </section>
   }
   @if (images().length) {
-    <section class="results" [attr.aria-label]="i18n.t('Page images')">
+    <section appResultArea class="results" [attr.aria-label]="i18n.t('Page images')" [attr.aria-describedby]="truncated() ? 'pdf-images pdf-truncated' : 'pdf-images'">
       <h2>{{ i18n.t('Page images') }}</h2>
+      <p id="pdf-images" class="hint num">{{ pagesLabel(images().length) }}</p>
+      @if (!busy()) {
+        <div class="acts"><button type="button" class="btn primary" (click)="downloadZip()">{{ i18n.t('Download all (.zip)') }}</button></div>
+      }
       <ul class="thumbs">
         @for (img of images(); track img.url) {
           <li>
@@ -222,23 +226,20 @@
           </li>
         }
       </ul>
-      @if (!busy()) {
-        <div class="acts"><button type="button" class="btn primary" (click)="downloadZip()">{{ i18n.t('Download all (.zip)') }}</button></div>
-      }
     </section>
   }
   @if (truncated() && !busy()) {
-    <p class="hint" role="status">{{ i18n.t('Only the first {n} pages were processed.', { n: maxPages }) }}</p>
+    <p id="pdf-truncated" class="hint">{{ i18n.t('Only the first {n} pages were processed.', { n: maxPages }) }}</p>
   }
 }
 
 @if (downloads().length) {
-  <section class="results" [attr.aria-label]="i18n.t('Results')" aria-live="polite">
-    <h2>{{ downloads().length === 1 ? i18n.t('Your PDF is ready') : i18n.t('Your PDFs are ready') }}</h2>
+  <section appResultArea class="results" [attr.aria-label]="i18n.t('Results')" [attr.aria-describedby]="downloads().length === 1 ? 'pdf-ready pdf-file' : 'pdf-ready'">
+    <h2 id="pdf-ready">{{ downloads().length === 1 ? i18n.t('Your PDF is ready') : i18n.t('Your PDFs are ready') }}</h2>
     <ul>
       @for (d of downloads(); track d.url) {
         <li>
-          <span class="meta num">{{ d.name }} · {{ pagesLabel(d.pages) }} · {{ bytes(d.size) }}</span>
+          <span class="meta num" [attr.id]="$first ? 'pdf-file' : null">{{ d.name }} · {{ pagesLabel(d.pages) }} · {{ bytes(d.size) }}</span>
           <a class="btn primary" [href]="d.url" [download]="d.name">{{ i18n.t('Download') }}</a>
         </li>
       }

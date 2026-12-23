@@ -53,7 +53,7 @@ Attacks, layers and how to run the test: `web/csharp/README.md`.
 - **Program or statements** is decided from the syntax tree: a namespace, or a `Main` without statements next to it, makes a program. Statements compile as a script first (that gives the value of the last line). If that fails, they are compiled as the top-level statements of a program, which also know `using var`, `args`, extension methods, spans and ref locals. If both fail, the page shows the errors of the program, unless the code uses what only a script has. All get the usual global `using`s.
 - **`/csharp/` holds two things**: the engine and the prerendered page (`csharp/index.html`). The cache rules (nginx, service worker) therefore match only `engine.json` and the hashed folder.
 - **`ng serve`** cannot send a header for single files, and its asset step comes before the proxy. So the engine is not a development asset; `proxy.conf.mjs` serves it with the policy.
-- **Outcome, cut output, seconds counter** work as in the Python sandbox (#208), and nothing on the page moves during the first run.
+- **Outcome, cut output, seconds counter, scrolling to the output** work as in the Python sandbox (#208, #228), and nothing on the page moves during the first run.
 - **The gate was run again** in Chrome and Firefox on the final engine, after the review fixes.
 - **Reproducible build.** The same sources give the same `/csharp/<hash>/` on every machine and commit (no commit id, paths or symbols in the files), so visitors do not load an unchanged engine again.
 - **Raw output.** `Console.OpenStandardOutput()` is shown too, a line at a time. `Console.OpenStandardError()` is not: .NET prints its own messages there.

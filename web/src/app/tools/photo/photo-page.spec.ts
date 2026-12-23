@@ -122,6 +122,42 @@ describe('PhotoPage, text from an image', () => {
     });
   });
 
+  it('moves the focus to the resized image, and only announces it when the person went on', async () => {
+    document.body.append(el);
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ fillRect: () => undefined, drawImage: () => undefined } as any);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done, type) => done(new Blob(['y'], { type })));
+    page.setMode('resize');
+    page.add([png('a.png')]);
+    await stable();
+    const area = () => el.querySelector<HTMLElement>('[data-result-area]')!;
+    await page.run();
+    await stable();
+    expect(document.activeElement).toBe(area());
+    expect(el.querySelector('[data-result-status]')!.textContent).toBe('');
+    area().blur();
+    const job = page.run();
+    el.querySelector('input')!.dispatchEvent(new KeyboardEvent('keydown', { key: '5', bubbles: true }));
+    await job;
+    await stable();
+    expect(document.activeElement).toBe(document.body);
+    expect(el.querySelector('[data-result-status]')!.textContent).toBe(`Result: ${el.querySelector('#photo-result')!.textContent}`);
+    el.remove();
+    vi.restoreAllMocks();
+  });
+
+  it('brings the message about a bad file into view', async () => {
+    const proto = Element.prototype as { scrollIntoView?: unknown };
+    const old = proto.scrollIntoView;
+    const seen: (string | null)[] = [];
+    proto.scrollIntoView = function (this: Element) { seen.push(this.getAttribute('role')); };
+    try {
+      await choose(new File(['x'], 'a.txt', { type: 'text/plain' }));
+      (createImageBitmap as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('bad'));
+      await choose(png('fake.png'));
+    } finally { proto.scrollIntoView = old; }
+    expect(seen).toEqual(['alert', 'alert']);
+  });
+
   it('fits the text box to the text and says what to do about wrong letters', async () => {
     page.ocrText.set('one\ntwo');
     await stable();

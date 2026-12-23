@@ -43,14 +43,14 @@
   }
 
   @if (output(); as o) {
-    <section class="result">
+    <section appResultArea aria-describedby="video-result" class="result" [attr.aria-label]="i18n.t('Result')">
       @if (target() !== 'gif') {
         <video [src]="o.url" controls [attr.aria-label]="i18n.t('Converted video preview')"></video>
       } @else {
         <img [src]="o.url" [attr.alt]="i18n.t('Converted GIF preview')" />
       }
       <footer class="status">
-        <span class="num">{{ label(target()) }} · {{ bytes(o.blob.size) }}</span>
+        <span id="video-result" class="num">{{ label(target()) }} · {{ bytes(o.blob.size) }}</span>
         <a class="btn primary" [href]="o.url" [download]="o.name">{{ i18n.t('Download') }}</a>
       </footer>
     </section>

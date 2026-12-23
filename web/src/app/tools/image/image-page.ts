@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { ImageToolService } from './image-tool.service';
 import {
@@ -14,6 +14,7 @@ import {
 } from './image-format';
 import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
+import { ResultArea, resultView } from '../../shared/result-view';
 
 interface Source {
   file: File;
@@ -29,6 +30,7 @@ interface Output {
 
 @Component({
   selector: 'app-image-page',
+  imports: [ResultArea],
   providers: [ImageToolService],
   host: { '(document:paste)': 'onPaste($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +38,8 @@ interface Output {
   styleUrl: './image-page.scss',
 })
 export class ImagePage {
+  private readonly resultArea = viewChild(ResultArea);
+  private readonly view = resultView(this.resultArea);
   protected readonly i18n = inject(I18n);
   private readonly tool = inject(ImageToolService);
 
@@ -57,7 +61,7 @@ export class ImagePage {
 
   constructor() {
     const held = inject(FileHandoff).take('image');
-    if (held) void this.load(held[0]);
+    if (held) void this.load(held[0], false);
     inject(DestroyRef).onDestroy(() => {
       this.abort?.abort();
       this.revoke();
@@ -105,22 +109,28 @@ export class ImagePage {
     void this.convert();
   }
 
-  private async load(file: File) {
+  private async load(file: File, reveal = true) {
+    this.view.start();
     const format = detectFormat(file.type, file.name); // name used locally only, never sent
     if (!format) {
       this.error.set('Only PNG, JPEG and WebP images are supported.');
+      this.view.error();
       return;
     }
     this.error.set(null);
     this.revoke();
     this.source.set({ file, format, url: URL.createObjectURL(file) });
     if (this.target() === format) this.target.set(FORMATS.find((f) => f !== format)!);
-    await this.convert();
+    // Choosing the image is the main action here. A new format or quality leaves the focus on its control.
+    if (!(await this.convert())) return;
+    if (reveal) this.view.show();
+    else this.view.announce();
   }
 
-  private async convert() {
+  /** True when this run made the picture on screen. */
+  private async convert(): Promise<boolean> {
     const src = this.source();
-    if (!src) return;
+    if (!src) return false;
     this.abort?.abort();
     const ctrl = (this.abort = new AbortController());
     this.busy.set(true);
@@ -130,11 +140,14 @@ export class ImagePage {
       const result = await this.tool.convert(src.file, src.format, to, this.quality(), { signal: ctrl.signal });
       this.revokeOutput();
       this.output.set({ result, url: URL.createObjectURL(result.blob), name: outputName(src.file.name || 'pasted', to) });
+      return true;
     } catch (e) {
-      if (e instanceof ToolAbortedError) return;
+      if (e instanceof ToolAbortedError) return false;
       this.revokeOutput();
       this.output.set(null);
       this.error.set(e instanceof Error ? e.message : 'Could not convert this image.');
+      this.view.error();
+      return false;
     } finally {
       if (this.abort === ctrl) this.busy.set(false);
     }

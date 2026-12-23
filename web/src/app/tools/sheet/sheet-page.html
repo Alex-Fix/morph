@@ -129,9 +129,9 @@
     }
 
     @if (exported(); as x) {
-      <section [attr.aria-label]="i18n.t('Result')">
-        <div class="row" role="status">
-          <span class="value num">{{ x.name }} · {{ bytes(x.size) }}</span>
+      <section appResultArea aria-describedby="sheet-exported" [attr.aria-label]="i18n.t('Result')">
+        <div class="row">
+          <span id="sheet-exported" class="value num">{{ x.name }} · {{ bytes(x.size) }}</span>
           @if (x.text !== null) {
             <button type="button" class="btn" (click)="copy()">{{ i18n.t('Copy') }}</button>
           }
@@ -188,8 +188,8 @@
   </section>
 
   @if (created(); as c) {
-    <div class="row" role="status">
-      <span class="value num">{{ c.name }} · {{ i18n.t('{rows} rows and {cols} columns', { rows: c.rows, cols: c.cols }) }} · {{ bytes(c.size) }}</span>
+    <div appResultArea role="group" aria-describedby="sheet-created" [attr.aria-label]="i18n.t('Result')" class="row">
+      <span id="sheet-created" class="value num">{{ c.name }} · {{ i18n.t('{rows} rows and {cols} columns', { rows: c.rows, cols: c.cols }) }} · {{ bytes(c.size) }}</span>
       <a class="btn primary" [href]="c.url" [download]="c.name">{{ i18n.t('Download') }}</a>
     </div>
   }

@@ -101,7 +101,7 @@ describe('Trim tab', () => {
     await p.click('Trim video');
     expect(p.text()).toContain('may start before the time you chose');
     const outcome = p.el.querySelector('.outcome')!;
-    expect(p.el.querySelector(`#${outcome.getAttribute('aria-describedby')}`)!.textContent).toContain('may start before');
+    expect(outcome.getAttribute('aria-describedby')!.split(' ').map((id) => p.el.querySelector(`#${id}`)!.textContent).join(' ')).toContain('may start before');
     await p.type(0, '');
     await p.type(1, '3');
     await p.click('Trim video');
@@ -113,7 +113,7 @@ describe('Trim tab', () => {
     await p.type(0, '2');
     p.el.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
     await p.click('Trim video');
-    expect(p.el.querySelector('.outcome')!.hasAttribute('aria-describedby')).toBe(false);
+    expect(p.el.querySelector('.outcome')!.getAttribute('aria-describedby')).toBe('trim-summary');
     expect(p.button('Use the exact cut')).toBeUndefined();
   });
   it('shows the frame of a typed time, hides the summary while a time is wrong, and trims with Enter', async () => {

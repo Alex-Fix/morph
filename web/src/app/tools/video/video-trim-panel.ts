@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, Injector, WritableSignal, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, ElementRef, afterNextRender, Injector, WritableSignal, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { I18n } from '../../core/i18n/i18n.service';
@@ -10,6 +10,7 @@ import { WaveformTrim } from '../../shared/media/waveform-trim';
 import { formatBytes } from './video-format';
 import { VideoToolService } from './video-tool.service';
 import { canQuickCut, hereAsEnd, hereAsStart, isGif, trimInputExt, trimOutputExt, trimmedName } from './video-trim';
+import { ResultArea, resultView } from '../../shared/result-view';
 
 interface Output { url: string; name: string; ext: string; size: number; seconds: number | null; extra: number | null }
 
@@ -21,12 +22,14 @@ const NOTABLE_SECONDS = 0.3;
 /** The Trim tab: player, timeline, time fields and the cut itself. The page owns the file. */
 @Component({
   selector: 'app-video-trim-panel',
-  imports: [FormsModule, RouterLink, WaveformTrim],
+  imports: [FormsModule, RouterLink, WaveformTrim, ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './video-trim-panel.html',
   styleUrls: ['../../shared/tool-page.scss', './video-trim-panel.scss'],
 })
 export class VideoTrimPanel {
+  private readonly resultArea = viewChild(ResultArea);
+  private readonly view = resultView(this.resultArea);
   readonly file = input.required<File>();
   /** False while another tab is shown: the choices and the result stay, the player stops. */
   readonly active = input(true);
@@ -35,9 +38,10 @@ export class VideoTrimPanel {
   protected readonly tool = inject(VideoToolService);
   private readonly injector = inject(Injector);
   protected readonly i18n = inject(I18n);
+  private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly player = viewChild<ElementRef<HTMLVideoElement>>('player');
   private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton');
-  private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
   private readonly trimButton = viewChild<ElementRef<HTMLButtonElement>>('trimButton');
   private abort?: AbortController;
   private loadId = 0;
@@ -121,7 +125,7 @@ export class VideoTrimPanel {
     });
     effect(() => { if (!this.active()) this.player()?.nativeElement.pause(); });
     effect(() => this.busyChange.emit(this.busy()));
-    inject(DestroyRef).onDestroy(() => {
+    this.destroyRef.onDestroy(() => {
       this.abort?.abort();
       this.loadId++;
       this.closePreview();
@@ -248,6 +252,7 @@ export class VideoTrimPanel {
     if (this.busy() || this.timeError() || !this.hasPart()) return;
     const { start, end } = this.times();
     const exact = this.useExact();
+    this.view.start();
     const ctrl = (this.abort = new AbortController());
     this.player()?.nativeElement.pause();
     this.busy.set(true);
@@ -261,12 +266,13 @@ export class VideoTrimPanel {
       const ext = trimOutputExt(this.inputExt(), exact);
       this.resultShows.set(true);
       this.output.set({ url: URL.createObjectURL(r.blob), name: trimmedName(f.name, ext), ext, size: r.blob.size, seconds: r.seconds, extra: r.extraSeconds === null && !start ? 0 : r.extraSeconds });
-      this.focusNext(this.outcome);
+      this.view.show();
     } catch (e) {
       if (e instanceof ToolAbortedError) this.focusNext(this.trimButton);
       else {
         this.error.set({ text: e instanceof Error ? e.message : 'This video could not be trimmed.', offerExact: e instanceof ToolError && e.kind === 'quick_failed' });
         this.focusNext(this.trimButton);
+        this.view.error();
       }
     } finally {
       if (this.abort === ctrl) this.busy.set(false);
@@ -275,7 +281,13 @@ export class VideoTrimPanel {
 
   /** The button that was pressed is gone after the press, so the focus moves on to what replaced it. */
   private focusNext(target: () => ElementRef<HTMLElement> | undefined) {
-    afterNextRender(() => target()?.nativeElement.focus(), { injector: this.injector });
+    if (this.destroyRef.destroyed) return; // the page was left while the job ran
+    afterNextRender(() => {
+      const active = this.document.activeElement;
+      const next = target()?.nativeElement;
+      // A person who went on to something else while the job ran keeps the focus there.
+      if (next && (!active || active.contains(next))) next.focus();
+    }, { injector: this.injector });
   }
 
   private closePreview() {
