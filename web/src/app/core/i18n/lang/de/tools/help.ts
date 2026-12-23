@@ -18,7 +18,7 @@ export const dict: Dict = {
   'Pick the format and quality you want.': 'Wähle das Format und die Qualität.',
   'Check the result next to the original, then download it.': 'Prüfe das Ergebnis neben dem Original und lade es dann herunter.',
   'Choose Merge, Split, Pages, Arrange, Compress, Sign, Redact, Fill form or Text & images, then choose your PDF.': 'Wählen Sie Zusammenführen, Teilen, Seiten, Anordnen, Komprimieren, Signieren, Schwärzen, Formular ausfüllen oder Text & Bilder und dann Ihr PDF.',
-  'Set it up: put files or pages in order, place your signature, cover private parts with black boxes or fill in the fields.': 'Bereiten Sie es vor: Dateien oder Seiten ordnen, Unterschrift platzieren, schwarze Balken über Vertrauliches ziehen oder Felder ausfüllen.',
+  'Set it up: put files or pages in order, place your signature, cover private parts with black boxes or fill in the fields.': 'Bereiten Sie es vor: Dateien oder Seiten ordnen, Signatur platzieren, schwarze Balken über Vertrauliches ziehen oder Felder ausfüllen.',
   'Run it, then download the PDF, the text or the page images.': 'Starten Sie den Vorgang und laden Sie dann das PDF, den Text oder die Seitenbilder herunter.',
   'Choose an SVG file or paste its code.': 'Wähle eine SVG-Datei oder füge ihren Code ein.',
   'Pick what to remove and how many decimals to keep.': 'Wähle, was entfernt wird und wie viele Nachkommastellen bleiben.',
