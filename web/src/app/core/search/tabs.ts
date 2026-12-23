@@ -3,6 +3,7 @@ export const TABS = {
   pdf: { merge: 'Merge', split: 'Split', organize: 'Pages', arrange: 'Arrange', compress: 'Compress', sign: 'Sign', redact: 'Redact', fill: 'Fill form', text: 'Text & images' },
   photo: { resize: 'Resize & compress', strip: 'Remove metadata', pdf: 'Images to PDF', ocr: 'Image to text (OCR)' },
   imgedit: { edit: 'Crop & rotate', icons: 'Icon pack', compare: 'Compare' },
+  video: { convert: 'Convert', trim: 'Trim' },
   audio: { convert: 'Convert', transcribe: 'Transcribe' },
   docs: { docx: 'Word to HTML', markdown: 'Markdown to HTML', csvjson: 'CSV ⇄ JSON' },
   archive: { open: 'Open an archive', create: 'Create an archive' },

@@ -1,0 +1,48 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { describe, expect, it, vi } from 'vitest';
+import { VideoPage } from './video-page';
+import { VideoToolService } from './video-tool.service';
+
+describe('Video page tabs', () => {
+  it('keep the times and the result of Trim while Convert is shown', async () => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x/1');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    HTMLMediaElement.prototype.pause = () => undefined;
+    HTMLMediaElement.prototype.load = () => undefined;
+    const trim = vi.fn(async () => ({ blob: new Blob(['abc'], { type: 'video/mp4' }), seconds: 2, extraSeconds: 0 }));
+    TestBed.configureTestingModule({ providers: [provideRouter([])] }).overrideComponent(VideoPage, { set: { providers: [{ provide: VideoToolService, useValue: { trim, engineMissing: signal(false) } }] } });
+    const f = TestBed.createComponent(VideoPage);
+    const el = f.nativeElement as HTMLElement;
+    const pick = async (name: string) => {
+      const input = el.querySelector<HTMLInputElement>('input[type=file]')!;
+      Object.defineProperty(input, 'files', { value: [new File(['x'], name, { type: 'video/mp4' })], configurable: true });
+      input.dispatchEvent(new Event('change'));
+      await f.whenStable();
+    };
+    const tab = async (i: number) => { el.querySelectorAll<HTMLButtonElement>('.modes button')[i].click(); await f.whenStable(); };
+    await f.whenStable();
+    await pick('a.mp4');
+    expect(el.querySelector('app-video-trim-panel')).toBeNull();
+    await tab(1);
+    const start = el.querySelector<HTMLInputElement>('.time input')!;
+    start.value = '3';
+    start.dispatchEvent(new Event('input'));
+    await f.whenStable();
+    el.querySelector<HTMLButtonElement>('app-video-trim-panel .btn.primary')!.click();
+    await f.whenStable();
+    await tab(0);
+    expect(el.querySelector<HTMLElement>('app-video-trim-panel')!.hidden).toBe(true);
+    expect(el.querySelector('[role=radiogroup]')).not.toBeNull();
+    await tab(1);
+    expect(el.querySelector<HTMLElement>('app-video-trim-panel')!.hidden).toBe(false);
+    expect(el.querySelector<HTMLInputElement>('.time input')!.value).toBe('3');
+    expect(el.querySelector('a[download]')).not.toBeNull();
+    // Another video starts from the beginning.
+    await tab(0);
+    await pick('b.mp4');
+    expect(el.querySelector('app-video-trim-panel')).toBeNull();
+    vi.restoreAllMocks();
+  });
+});

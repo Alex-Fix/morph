@@ -117,7 +117,7 @@
     "id": "video",
     "name": "Video converter",
     "route": "/video",
-    "aliases": ["mp4", "ffmpeg"]
+    "aliases": ["mp4", "ffmpeg", "trim"]
   },
   {
     "id": "audio",

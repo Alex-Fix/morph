@@ -6,13 +6,23 @@
     }
   </div>
   <label class="btn">{{ i18n.t(file() ? 'Choose another video' : 'Choose a video') }}
-    <input type="file" accept="video/*,.mkv,.mov,.avi,.gif" (change)="onPick($event)" hidden />
+    <input type="file" accept="video/*,.mkv,.mov,.avi,.gif" [disabled]="locked()" (change)="onPick($event)" />
   </label>
 </header>
 
 @if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 
-@if (file()) {
+<div class="seg modes" role="group" [attr.aria-label]="i18n.t('What to do')">
+  @for (m of modes; track m.id) {
+    <button type="button" [attr.aria-pressed]="mode() === m.id" [class.on]="mode() === m.id" [disabled]="locked()" (click)="setMode(m.id)">{{ i18n.t(m.label) }}</button>
+  }
+</div>
+
+@if (file(); as f) {
+  @if (trimOpened()) {
+    <app-video-trim-panel [file]="f" [active]="mode() === 'trim'" [hidden]="mode() !== 'trim'" (busyChange)="trimBusy.set($event)" />
+  }
+  @if (mode() === 'convert') {
   <section class="controls" [attr.aria-label]="i18n.t('Output settings')">
     <div class="seg" role="radiogroup" [attr.aria-label]="i18n.t('Convert to')">
       @for (f of formats; track f) {
@@ -45,10 +55,15 @@
       </footer>
     </section>
   }
+  }
 } @else {
   <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose or drop a video')">
     <p class="big">{{ i18n.t('Choose or drop a video') }}</p>
-    @if (!offline.online() && !offline.heavyCached()) { <p class="err" role="status">@for (p of i18n.rich('You are offline and the conversion engine is not saved on this device yet. Connect once and use [Offline use] to save it.'); track $index) { @if (p.link) {<a routerLink="/offline">{{ p.text }}</a>} @else {<ng-container>{{ p.text }}</ng-container>} }</p> }
+    @if (tool.engineMissing()) { <p class="err" role="status">@for (p of i18n.rich('You are offline and the conversion engine is not saved on this device yet. Connect once and use [Offline use] to save it.'); track $index) { @if (p.link) {<a routerLink="/offline">{{ p.text }}</a>} @else {<ng-container>{{ p.text }}</ng-container>} }</p> }
+    @if (mode() === 'trim') {
+      <p class="hint">{{ i18n.t('Keep one part of a video and save it with its sound. It is made on this device and never uploaded.') }}</p>
+    } @else {
     <p class="hint">{{ i18n.t('Converted to MP4, WebM or GIF on this device, never uploaded. Large files can take a while.') }}</p>
+    }
   </section>
 }

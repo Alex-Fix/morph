@@ -114,7 +114,7 @@
     },
     "video": {
       "name": "Conversor de vídeo",
-      "description": "Mude o formato ou o tamanho de um vídeo com o ffmpeg."
+      "description": "Mude o formato ou o tamanho de um vídeo, ou corte-o para ficar só com uma parte."
     },
     "audio": {
       "name": "Conversor de áudio",

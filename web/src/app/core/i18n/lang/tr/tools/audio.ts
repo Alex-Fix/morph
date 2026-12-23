@@ -29,6 +29,7 @@ export const dict: Dict = {
   'Loading the waveform…': 'Ses dalgası yükleniyor…',
   'Waveform not shown for large files; use the time fields': 'Büyük dosyalarda ses dalgası gösterilmez; süre alanlarını kullanın',
   'Drag the handles or click the waveform to choose the part to keep. Arrow keys move a handle by 1 second, Shift by 10.': 'Tutulacak bölümü seçmek için tutamaçları sürükleyin veya ses dalgasına tıklayın. Ok tuşları tutamacı 1 saniye, Shift ile 10 saniye kaydırır.',
+  'Drag the handles or click the waveform to choose the part to keep. Arrow keys move a handle by 0.1 seconds, Shift by 1.': 'Tutulacak bölümü seçmek için tutamaçları sürükleyin veya ses dalgasına tıklayın. Ok tuşları tutamacı 0,1 saniye, Shift ile 1 saniye kaydırır.',
   'Play selection': 'Seçimi oynat',
   'Stop': 'Durdur',
   'Reset': 'Sıfırla',

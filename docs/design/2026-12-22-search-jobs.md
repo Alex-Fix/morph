@@ -61,6 +61,8 @@ First tools: PDF, Image toolkit, Image editor, Audio, Documents, Archives, Sprea
 | `imgedit` | `edit` | Rotate or flip a picture |
 | `imgedit` | `icons` | Make a favicon |
 | `imgedit` | `compare` | Compare two pictures |
+| `video` | `convert` | Convert a video to MP4, WebM or GIF |
+| `video` | `trim` | Trim a video |
 | `audio` | `convert` | Convert a sound file to MP3 |
 | `audio` | `convert` | Trim a sound file |
 | `audio` | `convert` | Get the sound out of a video |
@@ -85,13 +87,12 @@ Morph cannot do these jobs. The search shows the closest real tool, and the labe
 
 | Search | Opens | Label |
 |---|---|---|
-| trim video | `audio`, `convert` | Trim only the sound of a video |
 | Word to PDF | `docs`, `docx` | Turn a Word file into HTML (no PDF yet) |
 | PDF to Word | `pdf`, `text` | Get the text out of a PDF (no Word file) |
 | HEIC to JPG | `photo`, `resize` | Open a HEIC photo (if this browser can) |
 
 - HEIC: the Image toolkit accepts `.heic` names, but reading them is up to the browser, and it shows an error where the browser cannot. The build must check this in the browsers we support before the label is final. The Image converter does not accept HEIC, so `heic` leaves its search words **(detail)**.
-- Trimming video is proposed in #235 and Word to PDF in #236. The PR that adds one of them also replaces its entry here.
+- Word to PDF is proposed in #236. The PR that adds it also replaces its entry here. Trimming video was the third gap; #235 replaced it with the real job "Trim a video".
 
 ## Translations: `core/i18n/lang/<code>/jobs.ts`
 

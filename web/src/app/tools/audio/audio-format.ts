@@ -1,3 +1,5 @@
+import { TimeError as AudioError, Trim } from '../../shared/media/media-time';
+
 export type AudioFormat = 'mp3' | 'm4a' | 'ogg' | 'flac' | 'wav';
 export const AUDIO_FORMATS: readonly AudioFormat[] = ['mp3', 'm4a', 'ogg', 'flac', 'wav'];
 export const BITRATES = [96, 128, 192, 256, 320] as const;
@@ -12,9 +14,9 @@ export const labelOf = (f: AudioFormat) => LABEL[f];
 export const extOf = (f: AudioFormat): string => f;
 export const hasBitrate = (f: AudioFormat) => f === 'mp3' || f === 'm4a' || f === 'ogg';
 
-export class AudioError extends Error {}
-
-export interface Trim { start: number | null; end: number | null }
+export { AudioError };
+export { checkTrim, parseTime } from '../../shared/media/media-time';
+export type { Trim } from '../../shared/media/media-time';
 
 export interface AudioJob {
   blob: Blob;
@@ -28,22 +30,6 @@ export interface AudioJob {
 }
 
 export interface AudioResult { blob: Blob }
-
-/** "90", "1:30", "01:02:03.5" to seconds. Empty means not set. */
-export function parseTime(text: string): number | null {
-  const t = text.trim().replace(',', '.');
-  if (t === '') return null;
-  const parts = t.split(':');
-  if (parts.length > 3 || parts.some((p) => !/^\d+(\.\d+)?$/.test(p))) throw new AudioError(`"${t}" is not a time. Use seconds (90) or minutes:seconds (1:30).`);
-  const n = parts.map(Number).reduce((acc, p) => acc * 60 + p, 0);
-  if (!Number.isFinite(n) || n > 24 * 3600) throw new AudioError('That time is too large.');
-  return n;
-}
-
-export function checkTrim(start: number | null, end: number | null): Trim {
-  if (start !== null && end !== null && end <= start) throw new AudioError('The end must be later than the start.');
-  return { start, end };
-}
 
 export function inputExtOf(fileName: string): string {
   const dot = fileName.lastIndexOf('.');

@@ -29,6 +29,7 @@ export const dict: Dict = {
   'Loading the waveform…': 'Chargement de la forme d’onde…',
   'Waveform not shown for large files; use the time fields': 'La forme d’onde n’est pas affichée pour les gros fichiers ; utilisez les champs de temps',
   'Drag the handles or click the waveform to choose the part to keep. Arrow keys move a handle by 1 second, Shift by 10.': 'Faites glisser les poignées ou cliquez sur la forme d’onde pour choisir la partie à garder. Les flèches déplacent une poignée de 1 seconde, avec Maj de 10.',
+  'Drag the handles or click the waveform to choose the part to keep. Arrow keys move a handle by 0.1 seconds, Shift by 1.': 'Faites glisser les poignées ou cliquez sur la forme d’onde pour choisir la partie à garder. Les flèches déplacent une poignée de 0,1 seconde, avec Maj de 1.',
   'Play selection': 'Écouter la sélection',
   'Stop': 'Arrêter',
   'Reset': 'Réinitialiser',

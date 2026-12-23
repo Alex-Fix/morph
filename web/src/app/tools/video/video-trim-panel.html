@@ -1,0 +1,86 @@
+@if (gif()) {
+  <p class="err" role="status">{{ i18n.t('A GIF cannot be trimmed yet. Convert it to MP4 first, or choose a video.') }}</p>
+} @else {
+  @if (tool.engineMissing()) {
+    <p class="err" role="status">@for (p of i18n.rich('You are offline and the conversion engine is not saved on this device yet. Connect once and use [Offline use] to save it.'); track $index) { @if (p.link) {<a routerLink="/offline">{{ p.text }}</a>} @else {<ng-container>{{ p.text }}</ng-container>} }</p>
+  }
+  <section [attr.aria-label]="i18n.t('Choose the part to keep')">
+    @if (previewUrl(); as url) {
+      <video #player class="player" [src]="url" controls playsinline preload="auto" [attr.aria-label]="i18n.t('Your video')"
+        (loadedmetadata)="onMetadata($event)" (timeupdate)="onTime($event)" (error)="noPreview()"></video>
+    }
+    @if (preview() === 'none') { <p class="hint" role="status">{{ i18n.t('This browser cannot show this video. You can still try to trim it: type the times below.') }}</p> }
+    @if (selection(); as sel) {
+      <app-waveform-trim label="Timeline" [peaks]="peaks() ?? flat" [duration]="duration()!" [start]="sel.start" [end]="sel.end" [playhead]="playhead()" [disabled]="busy()" (startChange)="moveStart($event)" (endChange)="moveEnd($event)" />
+      <p class="hint">{{ fineSteps() ? i18n.t('Drag the handles or click the timeline to choose the part to keep. Arrow keys move a handle by 0.1 seconds, Shift by 1.') : i18n.t('Drag the handles or click the timeline to choose the part to keep. Arrow keys move a handle by 1 second, Shift by 10.') }}</p>
+    }
+    <div class="times">
+      <div class="time">
+        <label class="field">{{ i18n.t('Start') }}
+          <input type="text" placeholder="0:00" autocomplete="off" [attr.aria-invalid]="timeError() ? true : null" [ngModel]="startText()" [disabled]="busy()" (ngModelChange)="typeTime(startText, $event)" (keydown.enter)="trim()" /></label>
+        @if (preview() === 'ok') { <button type="button" class="btn" [disabled]="busy()" (click)="startHere()">{{ i18n.t('Start here') }}</button> }
+      </div>
+      <div class="time">
+        <label class="field">{{ i18n.t('End') }}
+          <input type="text" [placeholder]="duration() === null ? '1:30' : clock(duration()!)" autocomplete="off" [attr.aria-invalid]="timeError() ? true : null" [ngModel]="endText()" [disabled]="busy()" (ngModelChange)="typeTime(endText, $event)" (keydown.enter)="trim()" /></label>
+        @if (preview() === 'ok') { <button type="button" class="btn" [disabled]="busy()" (click)="endHere()">{{ i18n.t('End here') }}</button> }
+      </div>
+    </div>
+    @if (timeError(); as t) { <p class="err" role="alert">{{ i18n.t(t) }}</p> }
+    <div class="controls">
+      <button type="button" class="btn" [disabled]="busy() || !(startText() || endText())" (click)="reset()">{{ i18n.t('Reset') }}</button>
+      @if (selectedText()) { <span class="hint num">{{ selectedText() }}</span> }
+    </div>
+    <label class="check"><input type="checkbox" aria-describedby="exact-hint" [checked]="useExact()" [disabled]="busy() || alwaysExact()" (change)="onExact($event)" /> {{ i18n.t('Exact cut (slower)') }}</label>
+    <p class="hint" id="exact-hint">
+      @if (alwaysExact()) {
+        {{ i18n.t('This kind of video is always cut exactly and saved as MP4. That can take several times as long as the part itself.') }}
+      } @else if (useExact()) {
+        {{ i18n.t('The picture is made again from the exact time you chose. That can take several times as long as the part itself.') }}
+      } @else {
+        {{ i18n.t('Without this, the video may start some seconds before the time you chose and end a moment after it. Use the exact cut to remove something private.') }}
+      }
+    </p>
+    @if (!busy()) {
+      <div class="controls">
+        <button #trimButton type="button" class="btn primary" [disabled]="!!timeError() || !hasPart()" (click)="trim()">{{ i18n.t('Trim video') }}</button>
+        @if (!hasPart() && !timeError()) { <span class="hint">{{ i18n.t('Choose a start or an end first.') }}</span> }
+      </div>
+    }
+  </section>
+
+  @if (busy()) {
+    <section>
+      <span class="sr-only" role="status">{{ pct() > 0 ? i18n.t('Trimming…') : i18n.t('Loading the video engine…') }}</span>
+      <label class="working" for="tp">{{ pct() > 0 ? i18n.t('Trimming…') : i18n.t('Loading the video engine…') }} <span class="num">{{ pct() }}%</span></label>
+      <progress id="tp" max="100" [value]="pct()"></progress>
+      <div class="controls"><button #cancelButton type="button" class="btn" (click)="cancel()">{{ i18n.t('Cancel') }}</button></div>
+    </section>
+  }
+
+  @if (error(); as e) {
+    <div class="problem">
+      <p class="err" role="alert">{{ i18n.t(e.text) }}</p>
+      @if (e.offerExact) { <button type="button" class="btn" (click)="useExactCut()">{{ i18n.t('Use the exact cut') }}</button> }
+    </div>
+  }
+
+  @if (output(); as o) {
+    <section #outcome class="outcome" tabindex="-1" aria-labelledby="trim-result" [attr.aria-describedby]="extraText() ? 'trim-extra' : null">
+      <h2 id="trim-result">{{ i18n.t('Result') }}</h2>
+      @if (resultShows()) {
+        <video class="player" [src]="o.url" controls playsinline [attr.aria-label]="i18n.t('Trimmed video preview')" (loadedmetadata)="onResultMetadata($event)" (error)="resultShows.set(false)"></video>
+      }
+      @if (extraText(); as x) {
+        <div class="problem">
+          <p class="note" id="trim-extra">{{ x }}</p>
+          <button type="button" class="btn" (click)="useExactCut()">{{ i18n.t('Use the exact cut') }}</button>
+        </div>
+      }
+      <div class="row">
+        <span class="value num">{{ o.ext.toUpperCase() }}@if (o.seconds !== null) { · {{ clock(o.seconds) }} } · {{ bytes(o.size) }}</span>
+        <a class="btn primary" [href]="o.url" [download]="o.name">{{ i18n.t('Download') }}</a>
+      </div>
+    </section>
+  }
+}

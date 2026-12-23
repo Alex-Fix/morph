@@ -1,5 +1,5 @@
 <div class="outer">
-  <div class="wave" #wrap role="group" [attr.aria-label]="i18n.t('Waveform')" (click)="waveClick($event)">
+  <div class="wave" #wrap role="group" [attr.aria-label]="i18n.t(label())" (click)="waveClick($event)">
     <canvas #cv aria-hidden="true"></canvas>
     @if (playhead() !== null) { <div class="playhead" aria-hidden="true" [style.left.%]="playPct()"></div> }
     <div class="h start" role="slider" tabindex="0" [attr.aria-label]="i18n.t('Start')" aria-orientation="horizontal"

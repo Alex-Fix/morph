@@ -29,6 +29,7 @@ export const dict: Dict = {
   'Loading the waveform…': 'Wczytywanie fali dźwiękowej…',
   'Waveform not shown for large files; use the time fields': 'Fala nie jest pokazywana dla dużych plików; użyj pól z czasem',
   'Drag the handles or click the waveform to choose the part to keep. Arrow keys move a handle by 1 second, Shift by 10.': 'Przeciągnij uchwyty lub kliknij falę, aby wybrać część do zachowania. Strzałki przesuwają uchwyt o 1 sekundę, Shift o 10.',
+  'Drag the handles or click the waveform to choose the part to keep. Arrow keys move a handle by 0.1 seconds, Shift by 1.': 'Przeciągnij uchwyty lub kliknij falę, aby wybrać część do zachowania. Strzałki przesuwają uchwyt o 0,1 sekundy, Shift o 1.',
   'Play selection': 'Odtwórz zaznaczenie',
   'Stop': 'Zatrzymaj',
   'Reset': 'Resetuj',

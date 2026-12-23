@@ -27,7 +27,7 @@ export const HELP: Readonly<Record<string, ToolHelp>> = {
   imgedit: { steps: ['Choose an image, then pick a tool: crop, rotate, favicon or compare.', 'Adjust it and check the preview.', 'Save the result. Nothing leaves your device.'] },
   photo: { steps: ['Choose Resize & compress, Remove metadata, Images to PDF or Image to text (OCR), then choose your image.', 'Set the size, see what the photo reveals about where it was taken, or pick the language of the text.', 'Download the result.'] },
   docs: { steps: ['Pick a converter, then choose a Word file or paste Markdown.', 'Check the preview.', 'Copy or download the clean HTML or text.'] },
-  video: { steps: ['Choose or drop a video.', 'Pick MP4, WebM or GIF and a size.', 'Convert it, watch the preview and download it. Large files take a while.'] },
+  video: { steps: ['Choose or drop a video.', 'Pick MP4, WebM or GIF. To keep only one part, switch to Trim and choose the start and end.', 'Convert or trim it, watch the preview and download it. Large files take a while.'] },
   audio: { steps: ['Choose an audio or video file.', 'Pick the format and quality, or switch to Transcribe to turn speech into text. To use only part, drag the handles on the waveform.', 'Convert it, or download the speech model once and transcribe. Then download the result.'] },
   crypto: { steps: ['Pick a tool: checksum, encrypt text, read a certificate or make 2FA codes.', 'Choose a file, or paste text, a checksum or a certificate.', 'The result appears at once. Nothing is uploaded.'] },
   hash: { steps: ['Pick Hash, Base64 or JWT.', 'Paste text or choose a file, or paste a token for JWT.', 'Copy the result. Everything is computed on this device.'], sample: { text: 'hello world', mode: 'hash' } },

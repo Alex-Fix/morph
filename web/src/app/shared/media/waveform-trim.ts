@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterEveryRender, afterNextRender, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n.service';
-import { Handle, Peaks, clampEnd, clampStart, displayGain, formatClock, keyTime, minGap, nearestHandle, roundTenth, timeToX, within, xToTime } from './waveform';
+import { Handle, Peaks, clampEnd, clampStart, displayGain, formatClock, keyTime, minGap, nearestHandle, roundTenth, timeToX, usesFineSteps, within, xToTime } from './waveform';
 
 /** The picture of the sound with two draggable, keyboard-operable handles. */
 @Component({
@@ -17,6 +17,8 @@ export class WaveformTrim {
   readonly end = input.required<number>();
   readonly playhead = input<number | null>(null);
   readonly disabled = input(false);
+  /** Name of the whole control for screen readers (an i18n key). */
+  readonly label = input('Waveform');
   readonly startChange = output<number>();
   readonly endChange = output<number>();
 
@@ -163,7 +165,7 @@ export class WaveformTrim {
     if (this.disabled() || ev.ctrlKey || ev.metaKey) return;
     const isStart = handle === 'start';
     const now = isStart ? (this.pending.start ?? this.start()) : (this.pending.end ?? this.end());
-    const t = keyTime(ev.key, ev.shiftKey, now, isStart ? 0 : Math.min(this.duration(), (this.pending.start ?? this.start()) + this.gap()), isStart ? Math.max(0, (this.pending.end ?? this.end()) - this.gap()) : this.duration(), this.duration() < 30 || ev.altKey);
+    const t = keyTime(ev.key, ev.shiftKey, now, isStart ? 0 : Math.min(this.duration(), (this.pending.start ?? this.start()) + this.gap()), isStart ? Math.max(0, (this.pending.end ?? this.end()) - this.gap()) : this.duration(), usesFineSteps(this.duration()) || ev.altKey);
     if (t === null) return;
     ev.preventDefault();
     this.move(handle, t);

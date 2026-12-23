@@ -114,7 +114,7 @@
     },
     "video": {
       "name": "Video dönüştürücü",
-      "description": "ffmpeg ile bir videonun biçimini veya boyutunu değiştirin."
+      "description": "Bir videonun biçimini veya boyutunu değiştirin ya da yalnızca bir bölümünü tutmak için kırpın."
     },
     "audio": {
       "name": "Ses dönüştürücü",

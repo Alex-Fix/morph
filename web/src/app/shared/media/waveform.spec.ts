@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clampEnd, clampHandle, clampStart, decodedBytes, within, computePeaks, displayGain, formatClock, keyTime, minGap, nearestHandle, timeToX, tooLargeForWaveform, xToTime } from './waveform';
-import { parseTime } from './audio-format';
+import { parseTime } from './media-time';
 
 describe('computePeaks', () => {
   it('finds the lowest and highest sample per bucket over all channels', () => {

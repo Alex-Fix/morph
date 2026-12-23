@@ -88,6 +88,9 @@ export function nearestHandle(t: number, start: number, end: number): Handle {
   return Math.abs(t - start) <= Math.abs(t - end) ? 'start' : 'end';
 }
 
+/** Clips shorter than this move in steps of 0.1 s (Shift: 1 s); the hint on the page has to say the same. */
+export const usesFineSteps = (duration: number): boolean => duration < 30;
+
 /** New time for a handle after a key press, or null when the key is not for sliders. */
 export function keyTime(key: string, shift: boolean, current: number, min: number, max: number, fine = false): number | null {
   // Fine steps (0.1 s, Shift 1 s) are for short clips or Alt; otherwise 1 s, Shift 10 s.

@@ -41,6 +41,8 @@ export const JOBS: readonly Job[] = [
   { id: 'imgedit-rotate', tool: 'imgedit', mode: 'edit', label: 'Rotate or flip a picture', words: 'rotate turn flip mirror picture photo image' },
   { id: 'imgedit-icons', tool: 'imgedit', mode: 'icons', label: 'Make a favicon', words: 'make create generate favicon icon ico app website' },
   { id: 'imgedit-compare', tool: 'imgedit', mode: 'compare', label: 'Compare two pictures', words: 'compare difference picture photo image before after' },
+  { id: 'video-convert', must: ['mov avi mkv webm mp4 gif'], tool: 'video', mode: 'convert', label: 'Convert a video to MP4, WebM or GIF', words: 'convert change turn video movie film clip mov avi mkv webm mp4 to gif mp4 webm convert' },
+  { id: 'video-trim', must: ['trim cut shorten clip'], tool: 'video', mode: 'trim', label: 'Trim a video', words: 'trim cut shorten clip video videos movie film mp4 mov' },
   { id: 'audio-convert', tool: 'audio', mode: 'convert', label: 'Convert a sound file to MP3', words: 'convert sound audio music song wav m4a flac ogg to mp3' },
   { id: 'audio-trim', tool: 'audio', mode: 'convert', label: 'Trim a sound file', words: 'trim cut shorten clip sound audio music song mp3 ringtone' },
   { id: 'audio-extract', must: ['extract rip sound audio music mp3'], tool: 'audio', mode: 'convert', label: 'Get the sound out of a video', words: 'convert extract get rip video mp4 to sound audio music mp3 convert' },
@@ -57,8 +59,7 @@ export const JOBS: readonly Job[] = [
   { id: 'utils-bases', tool: 'utils', mode: 'bases', label: 'Convert number bases', words: 'convert number base binary hex hexadecimal octal decimal' },
   { id: 'utils-lorem', tool: 'utils', mode: 'lorem', label: 'Make placeholder text', words: 'make generate lorem ipsum placeholder dummy filler sample text' },
   { id: 'csharp-run', must: ['csharp dotnet cs'], tool: 'csharp', label: 'Run C# code', words: 'run compile execute start test try csharp cs dotnet code program snippet script online compiler playground' },
-  // Jobs Morph cannot do yet. #235 (trim video) and #236 (Word to PDF) replace their entries.
-  { id: 'gap-trim-video', must: ['trim cut shorten clip'], gap: true, tool: 'audio', mode: 'convert', label: 'Trim only the sound of a video', words: 'trim cut shorten clip video mp4' },
+  // Jobs Morph cannot do yet. #236 (Word to PDF) replaces its entry.
   { id: 'gap-word-pdf', must: ['word docx', 'pdf'], gap: true, tool: 'docs', mode: 'docx', label: 'Turn a Word file into HTML (no PDF yet)', words: 'convert save word docx document to pdf convert' },
   { id: 'gap-pdf-word', must: ['word docx', 'pdf'], gap: true, tool: 'pdf', mode: 'text', label: 'Get the text out of a PDF (no Word file)', words: 'convert save pdf to word docx convert' },
   { id: 'gap-heic', must: ['heic heif iphone'], gap: true, tool: 'photo', mode: 'resize', label: 'Open a HEIC photo (if this browser can)', words: 'convert open heic heif iphone photo picture image to jpg jpeg png webp pdf convert' },
