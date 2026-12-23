@@ -11,6 +11,7 @@ export const dict: Dict = {
   'Loading the audio engine': 'Ses motoru yükleniyor',
   'Converting…': 'Dönüştürülüyor…',
   'Loading the audio engine…': 'Ses motoru yükleniyor…',
+  'Could not load the audio engine.': 'Ses motoru yüklenemedi.',
   'Converted audio preview': 'Dönüştürülen sesin önizlemesi',
   'Download {name}': '{name} indir',
   'Choose or drop an audio or video file': 'Bir ses veya video dosyası seçin ya da bırakın',

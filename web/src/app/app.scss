@@ -27,10 +27,10 @@ main:focus { outline: 0; }
 /* Desktop: the sidebar stays in view and scrolls on its own, so the page height is set by the tool, not by the tool list. */
 @media not ((max-width: 720px) or ((max-height: 480px) and (pointer: coarse))) {
   nav { position: sticky; top: 0; align-self: flex-start; height: 100vh; height: 100dvh; overflow-y: auto; box-sizing: border-box; scroll-padding: 12px; }
-  .foot { position: sticky; bottom: -20px; z-index: 1; margin-bottom: -20px; padding: 8px 0 20px; background: var(--sidebar); box-shadow: 0 -1px 0 var(--sidebar-border); }
-  nav .foot { flex-direction: row; flex-wrap: wrap; }
+  /* The foot scrolls with the list. Pinned, it took 40% of an 800 px screen away from the tools. */
+  nav .foot { flex-direction: row; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--sidebar-border); }
   .foot > :not(a) { flex: 1 0 100%; box-sizing: border-box; min-width: 0; }
-  .foot > a.item { padding: 5px 10px; font-size: 13px; }
+  .foot > a.item { display: flex; align-items: center; min-height: 44px; box-sizing: border-box; font-size: 13px; }
 }
 .foot { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }
 .version { padding: 0 10px; font-size: 12px; color: var(--muted); }
@@ -76,11 +76,10 @@ main:focus { outline: 0; }
 .shell.is-offline main { padding-bottom: 80px; }
 @media (forced-colors: active) { .offline-pill { border: 1px solid CanvasText; } }
 .offline-pill.raised { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 72px); }
-button.item.quick { width: 100%; display: flex; justify-content: space-between; align-items: center; border: 0; background: transparent; font: inherit; font-size: 14px; text-align: left; cursor: pointer; min-height: 36px; }
+button.item.quick { width: 100%; display: flex; justify-content: space-between; align-items: center; border: 0; background: transparent; font: inherit; font-size: 14px; text-align: left; cursor: pointer; min-height: 44px; }
 button.item.quick:hover { background: var(--hover); }
 button.item.quick:focus-visible { outline: 3px solid var(--focus); }
 button.item.quick kbd { font: 12px ui-monospace, Menlo, monospace; color: var(--muted); padding: 1px 6px; border-radius: 6px; box-shadow: 0 0 0 1px var(--hairline); }
-@media (hover: none) and (pointer: coarse) { button.item.quick { min-height: 44px; } }
 @media (hover: none) and (pointer: coarse) { button.item.quick kbd { display: none; } }
 .glabel { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: none; font: 600 12px var(--font); color: var(--muted); cursor: pointer; }
 .glabel:focus-visible { outline: 3px solid var(--focus); }

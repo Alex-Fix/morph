@@ -1,5 +1,5 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { OfflineService } from '../../core/offline/offline.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
@@ -21,7 +21,7 @@ interface Wave { peaks: Peaks; duration: number }
 
 @Component({
   selector: 'app-audio-page',
-  imports: [FormsModule, RouterLink, WaveformTrim, TranscribePanel, ResultArea],
+  imports: [FormsModule, NgTemplateOutlet, RouterLink, WaveformTrim, TranscribePanel, ResultArea],
   providers: [AudioToolService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './audio-page.html',
@@ -31,7 +31,7 @@ export class AudioPage {
   private readonly resultArea = viewChild(ResultArea);
   private readonly view = resultView(this.resultArea);
   private readonly tool = inject(AudioToolService);
-  protected readonly offline = inject(OfflineService);
+  protected readonly engineMissing = this.tool.engineMissing;
   protected readonly i18n = inject(I18n);
   private abort?: AbortController;
   private player: SelectionPlayer | null = null;

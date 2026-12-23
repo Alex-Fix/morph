@@ -1,11 +1,13 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile } from '@ffmpeg/util';
 import { ToolError } from '../../core/tool-runner/tool-runner';
+import { loadFfmpeg } from '../../shared/ffmpeg/ffmpeg-load';
 import { AudioJob, AudioResult, buildArgs, copyMimeOf, inputFileName, mimeOf, outputFileName, resultExt } from './audio-format';
 
+export type AudioEngine = Pick<FFmpeg, 'on' | 'load' | 'writeFile' | 'exec' | 'readFile' | 'terminate'>;
+
 /** Runs ffmpeg.wasm (the same single-thread core as the video tool). Loaded on first use only. */
-export async function convertAudio(job: AudioJob, progress: (fraction: number) => void): Promise<AudioResult> {
-  const ffmpeg = new FFmpeg();
+export async function convertAudio(job: AudioJob, progress: (fraction: number) => void, ffmpeg: AudioEngine = new FFmpeg()): Promise<AudioResult> {
   let duration: number | null = null;
   let hasAudio = false;
   ffmpeg.on('log', ({ message }) => {
@@ -14,15 +16,10 @@ export async function convertAudio(job: AudioJob, progress: (fraction: number) =
     if (m) duration = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
   });
   ffmpeg.on('progress', ({ progress: p }) => progress(Math.min(1, Math.max(0, p))));
-  const base = job.coreBaseUrl.endsWith('/') ? job.coreBaseUrl : `${job.coreBaseUrl}/`;
-  try {
-    await ffmpeg.load({ classWorkerURL: `${base}worker/worker.js`, coreURL: `${base}ffmpeg-core.js`, wasmURL: `${base}ffmpeg-core.wasm` });
-  } catch {
-    throw new ToolError('Could not load the audio engine.', 'load_failed');
-  }
   const output = outputFileName(job);
   const copyFailed = () => new ToolError("This file's sound cannot be copied without re-encoding. Choose a format below.", 'copy_failed');
   try {
+    await loadFfmpeg(ffmpeg, job.coreBaseUrl, 'Could not load the audio engine.');
     await ffmpeg.writeFile(inputFileName(job.inputExt), await fetchFile(job.blob));
     const code = await ffmpeg.exec(buildArgs(job));
     const start = job.trim.start;

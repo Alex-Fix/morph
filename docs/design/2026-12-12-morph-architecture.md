@@ -80,7 +80,7 @@ Decisions made while building, resolving most of the open questions above.
 - **Offline vs storage:** the app shell and tool bundles are prefetched. The ~30 MB ffmpeg core is cached lazily on first use, so video conversion works offline only after it has been used once. It is served from a versioned folder (`/ffmpeg/<core>-<lib>/`) so caches cannot mix versions; CI checks the folder name.
 - **Privacy UI:** a Privacy page lists exactly what is sent. A switch (default on, stored in localStorage) disables statistics: nothing is queued or sent, and the queue and install ID are deleted.
 - **Stats pipeline hardening:** on 400/422 the client retries a batch event by event and drops only rejected events; other 4xx keep the events. The server rejects `errorMessage` with control characters, URLs, paths or e-mail addresses. The API refuses to start with forwarded headers enabled but no known proxies (the rate limiter would otherwise treat all users as one IP).
-- **UI:** Apple HIG look, light theme. On phones the sidebar becomes a top bar with a collapsible menu. The app version (from `web/package.json`) is shown in the sidebar.
+- **UI:** Apple HIG look, light theme. On phones the sidebar becomes a top bar with a collapsible menu. The app version (from `web/package.json`) is shown in the sidebar. On desktop the sidebar has its own scroll, and its foot (Quick open, language, theme, links, version) scrolls with the tool list instead of being pinned (#231): pinned, it covered about 300 of 800 px.
 
 Still open:
 

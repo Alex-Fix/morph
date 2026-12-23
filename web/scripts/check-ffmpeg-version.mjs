@@ -4,11 +4,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 
 const version = (pkg) => JSON.parse(readFileSync(`node_modules/${pkg}/package.json`, 'utf8')).version;
 const expected = `${version('@ffmpeg/core')}-${version('@ffmpeg/ffmpeg')}`;
-const source = readFileSync('src/app/tools/video/video-format.ts', 'utf8');
+const source = readFileSync('src/app/shared/ffmpeg/ffmpeg-assets.ts', 'utf8');
 const angularJson = readFileSync('angular.json', 'utf8');
 
 const errors = [];
-if (!source.includes(`FFMPEG_CORE_VERSION = '${expected}'`)) errors.push(`video-format.ts: FFMPEG_CORE_VERSION must be '${expected}'`);
+if (!source.includes(`FFMPEG_CORE_VERSION = '${expected}'`)) errors.push(`ffmpeg-assets.ts: FFMPEG_CORE_VERSION must be '${expected}'`);
 for (const out of [`"output": "ffmpeg/${expected}"`, `"output": "ffmpeg/${expected}/worker"`])
   if (!angularJson.includes(out)) errors.push(`angular.json: missing ${out}`);
 
