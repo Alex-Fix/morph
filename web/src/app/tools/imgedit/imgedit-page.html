@@ -55,7 +55,7 @@
         <button type="button" class="btn primary" [disabled]="busy()" (click)="apply()">{{ busy() ? i18n.t('Working…') : i18n.t('Create image') }}</button>
       </div>
       @if (result(); as r) {
-        <div class="done" aria-live="polite"><span class="num">{{ r.label }}</span><a class="btn primary" [href]="r.url" [download]="r.name">{{ i18n.t('Download {name}', { name: r.name }) }}</a></div>
+        <div appResultArea role="group" [attr.aria-label]="i18n.t('Result')" class="done"><span class="num">{{ r.label }}</span><a class="btn primary" [href]="r.url" [download]="r.name">{{ i18n.t('Download {name}', { name: r.name }) }}</a></div>
       }
     }
   }
@@ -64,7 +64,7 @@
       <div class="controls"><button type="button" class="btn primary" [disabled]="busy()" (click)="makeIcons()">{{ busy() ? i18n.t('Working…') : i18n.t('Make icon pack') }}</button></div>
       <p class="hint">{{ i18n.t('The middle square of your image becomes every size. For best results start with a square image of at least 512 px.') }}</p>
       @if (icons().length) {
-        <ul class="items" [attr.aria-label]="i18n.t('Icons')">
+        <ul appResultArea class="items" [attr.aria-label]="i18n.t('Icons')">
           @for (i of icons(); track i.name) { <li><span>{{ i.name }}<br /><span class="hint">{{ i.label }}</span></span><a class="btn" [href]="i.url" [download]="i.name" [attr.aria-label]="i18n.t('Download {name}', { name: i.name })">{{ i18n.t('Download') }}</a></li> }
         </ul>
         <section [attr.aria-label]="i18n.t('HTML snippet')"><div class="pane-head"><span>{{ i18n.t('Paste into your page\'s {tag}', { tag: headTag }) }}</span>

@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { I18n } from '../../core/i18n/i18n.service';
 import { formatBytes } from '../../core/offline/offline';
@@ -16,6 +16,7 @@ import { Segment, stripSpecialTokens, toPlainText, toSegments, toSrt, toVtt, tra
 import { AUTO_LANGUAGE, SPOKEN_LANGUAGES, languageForJob, languageName } from './stt-languages';
 import { SttEvent, SttTask } from './stt-protocol';
 import { SttToolService } from './stt-tool.service';
+import { ResultArea, resultView } from '../../shared/result-view';
 
 type Phase = 'idle' | 'reading' | 'loading' | 'running';
 interface Done { segments: Segment[]; text: string; srt: string; vtt: string; base: string }
@@ -23,13 +24,15 @@ interface Download { url: string; name: string }
 
 @Component({
   selector: 'app-transcribe-panel',
-  imports: [FormsModule],
+  imports: [FormsModule, ResultArea],
   providers: [SttToolService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './transcribe-panel.html',
   styleUrls: ['../../shared/tool-page.scss', './transcribe-panel.scss'],
 })
 export class TranscribePanel {
+  private readonly resultArea = viewChild(ResultArea);
+  private readonly view = resultView(this.resultArea);
   private readonly tool = inject(SttToolService);
   private readonly doc = inject(DOCUMENT);
   protected readonly models = inject(SpeechModelService);
@@ -151,7 +154,8 @@ export class TranscribePanel {
       this.phase.set('idle');
       this.partial.set('');
       this.abort = undefined;
-      this.focus(this.result() ? 'tp-result' : this.error() ? 'tp-error' : 'tp-start');
+      if (this.result()) this.view.show();
+      else this.focus(this.error() ? 'tp-error' : 'tp-start');
     }
   }
 

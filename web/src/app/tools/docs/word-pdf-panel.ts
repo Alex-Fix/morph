@@ -10,6 +10,7 @@ import type { WordPdfResult } from './docx-pdf';
 import { FONTS_VERSION, WordFamily } from './pdf-fonts';
 import { WORD_ACCEPT, refusal } from './word-file';
 import { WORD_PDF_RUNNER } from './word-pdf-runner';
+import { ResultArea, resultView } from '../../shared/result-view';
 
 interface Output { url: string; name: string; size: number; result: Omit<WordPdfResult, 'bytes'> }
 
@@ -29,12 +30,14 @@ export const NOTE_TEXTS: Readonly<Record<Note, string>> = {
 /** The Word to PDF tab: choose a file, a few options, and the PDF. */
 @Component({
   selector: 'app-word-pdf-panel',
-  imports: [FormsModule],
+  imports: [FormsModule, ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './word-pdf-panel.html',
   styleUrls: ['../../shared/tool-page.scss', './word-drop.scss', './word-pdf-panel.scss'],
 })
 export class WordPdfPanel {
+  private readonly resultArea = viewChild(ResultArea);
+  private readonly view = resultView(this.resultArea);
   /** The Word file. Both Word tabs use the same one, whichever it was chosen in. */
   readonly file = model<File | null>(null);
 
@@ -45,7 +48,6 @@ export class WordPdfPanel {
   private readonly base = inject(DOCUMENT).baseURI;
   private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton');
   private readonly makeButton = viewChild<ElementRef<HTMLButtonElement>>('makeButton');
-  private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
   private abort?: AbortController;
 
   protected readonly bytes = formatBytes;
@@ -144,7 +146,7 @@ export class WordPdfPanel {
       );
       if (ctrl.signal.aborted) return;
       this.output.set({ url: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), name: `${file.name.replace(/\.docx$/i, '') || 'document'}.pdf`, size: bytes.length, result });
-      this.focusNext(this.outcome);
+      this.view.show();
       void this.stats.record(report);
     } catch (e) {
       if (!(e instanceof ToolAbortedError)) {
@@ -152,6 +154,7 @@ export class WordPdfPanel {
         void this.stats.record({ ...report, error: e });
       }
       if (this.file() === file) this.focusNext(this.makeButton);
+      if (this.error()) this.view.error();
     } finally {
       this.busy.set(false);
     }

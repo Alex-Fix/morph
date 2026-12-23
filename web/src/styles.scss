@@ -255,6 +255,11 @@ body { background: var(--bg); color: var(--text); font-family: var(--font); -web
 /* One visible keyboard focus ring everywhere; components only add to it, never remove it. */
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
+/* What shared/result-view.ts scrolls to keeps clear of the phone top bar (--topbar-h is set on .shell) and the screen edges. */
+[data-result-area], [data-result-area] :is(a[download], .btn.primary), [role='alert'], [data-result-error] {
+  scroll-margin: calc(var(--topbar-h, 0px) + env(safe-area-inset-top) + 16px) 0 calc(env(safe-area-inset-bottom) + 16px);
+}
+
 /* File pickers wrapped in a label stay in the tab order (a [hidden] input is not focusable); the label shows the ring. */
 label input[type='file'][hidden] { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip-path: inset(50%); pointer-events: none; }
 label:has(> input[type='file']:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 8px; }

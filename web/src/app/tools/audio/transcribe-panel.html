@@ -88,8 +88,8 @@
   @if (error(); as e) { <p id="tp-error" tabindex="-1" class="err" role="alert">{{ i18n.t(e) }}</p> }
 
   @if (result(); as r) {
-    <section [attr.aria-label]="i18n.t('Result')">
-      <h2 id="tp-result" tabindex="-1" class="sub">{{ i18n.t('Transcript') }}</h2>
+    <section appResultArea [attr.aria-label]="i18n.t('Result')">
+      <h2 class="sub">{{ i18n.t('Transcript') }}</h2>
       <textarea readonly rows="10" dir="auto" [attr.aria-label]="i18n.t('Transcript')" [value]="r.text"></textarea>
       <div class="controls">
         <button type="button" class="btn" (click)="copy()">{{ i18n.t('Copy') }}</button>

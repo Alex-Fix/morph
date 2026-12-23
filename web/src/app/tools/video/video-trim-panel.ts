@@ -10,6 +10,7 @@ import { WaveformTrim } from '../../shared/media/waveform-trim';
 import { formatBytes } from './video-format';
 import { VideoToolService } from './video-tool.service';
 import { canQuickCut, hereAsEnd, hereAsStart, isGif, trimInputExt, trimOutputExt, trimmedName } from './video-trim';
+import { ResultArea, resultView } from '../../shared/result-view';
 
 interface Output { url: string; name: string; ext: string; size: number; seconds: number | null; extra: number | null }
 
@@ -21,12 +22,14 @@ const NOTABLE_SECONDS = 0.3;
 /** The Trim tab: player, timeline, time fields and the cut itself. The page owns the file. */
 @Component({
   selector: 'app-video-trim-panel',
-  imports: [FormsModule, RouterLink, WaveformTrim],
+  imports: [FormsModule, RouterLink, WaveformTrim, ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './video-trim-panel.html',
   styleUrls: ['../../shared/tool-page.scss', './video-trim-panel.scss'],
 })
 export class VideoTrimPanel {
+  private readonly resultArea = viewChild(ResultArea);
+  private readonly view = resultView(this.resultArea);
   readonly file = input.required<File>();
   /** False while another tab is shown: the choices and the result stay, the player stops. */
   readonly active = input(true);
@@ -37,7 +40,6 @@ export class VideoTrimPanel {
   protected readonly i18n = inject(I18n);
   private readonly player = viewChild<ElementRef<HTMLVideoElement>>('player');
   private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton');
-  private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
   private readonly trimButton = viewChild<ElementRef<HTMLButtonElement>>('trimButton');
   private abort?: AbortController;
   private loadId = 0;
@@ -261,12 +263,13 @@ export class VideoTrimPanel {
       const ext = trimOutputExt(this.inputExt(), exact);
       this.resultShows.set(true);
       this.output.set({ url: URL.createObjectURL(r.blob), name: trimmedName(f.name, ext), ext, size: r.blob.size, seconds: r.seconds, extra: r.extraSeconds === null && !start ? 0 : r.extraSeconds });
-      this.focusNext(this.outcome);
+      this.view.show();
     } catch (e) {
       if (e instanceof ToolAbortedError) this.focusNext(this.trimButton);
       else {
         this.error.set({ text: e instanceof Error ? e.message : 'This video could not be trimmed.', offerExact: e instanceof ToolError && e.kind === 'quick_failed' });
         this.focusNext(this.trimButton);
+        this.view.error();
       }
     } finally {
       if (this.abort === ctrl) this.busy.set(false);

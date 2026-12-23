@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { StatsService } from '../../core/stats/stats.service';
@@ -15,6 +15,7 @@ import { MAX_OCR_BYTES, OCR_DAMAGED_TEXT, OCR_PROBLEM_TEXT, checkOcrImage, defau
 import { recognizeImage } from './ocr-image-run';
 import { followTab } from '../../core/search/follow-tab';
 import { Tab, tabList } from '../../core/search/tabs';
+import { ResultArea, resultView } from '../../shared/result-view';
 
 type Mode = Tab<'photo'>;
 
@@ -31,13 +32,15 @@ const MAX_FILES = 50;
 
 @Component({
   selector: 'app-photo-page',
-  imports: [FormsModule],
+  imports: [FormsModule, ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './photo-page.html',
   styleUrl: './photo-page.scss',
   host: { '(window:paste)': 'onPaste($event)' },
 })
 export class PhotoPage {
+  private readonly resultArea = viewChild(ResultArea);
+  private readonly view = resultView(this.resultArea);
   private readonly stats = inject(StatsService);
   protected readonly i18n = inject(I18n);
 
@@ -269,6 +272,7 @@ export class PhotoPage {
     const problem = checkOcrImage(file);
     if (problem) {
       this.error.set(this.i18n.t(OCR_PROBLEM_TEXT[problem], { max: formatBytes(MAX_OCR_BYTES) }));
+      this.view.error();
       return;
     }
     const ctrl = new AbortController();
@@ -287,6 +291,7 @@ export class PhotoPage {
         this.ocrName.set(ocrTextName(file.name));
         this.ocrHref.set(URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })));
       }
+      this.view.show();
     } catch (e) {
       if (e instanceof ToolAbortedError || ctrl.signal.aborted) return;
       void this.stats.record({ ...base, error: e });
@@ -295,6 +300,7 @@ export class PhotoPage {
         this.files.set([]);
         this.error.set(this.rejected(file, this.i18n.t(OCR_DAMAGED_TEXT)));
       } else this.error.set(e instanceof ToolError ? e.message : 'Something went wrong.');
+      this.view.error();
     } finally {
       if (this.ocrAbort === ctrl) this.ocrAbort = null;
       this.busy.set(false);
@@ -359,6 +365,7 @@ export class PhotoPage {
         return;
       }
       this.results.set([out]);
+      this.view.show();
       const ext = (files[0].name.split('.').pop() ?? '').toLowerCase();
       void this.stats.record({
         tool: 'photo',
@@ -368,7 +375,9 @@ export class PhotoPage {
         sizeBytes: files.reduce((n, f) => n + f.size, 0),
       });
     } catch (e) {
-      if (id === this.runId) this.error.set(e instanceof ToolError || e instanceof PhotoError ? e.message : 'Something went wrong.');
+      if (id !== this.runId) return;
+      this.error.set(e instanceof ToolError || e instanceof PhotoError ? e.message : 'Something went wrong.');
+      this.view.error();
     } finally {
       if (id === this.runId) { this.busy.set(false); this.progress.set(null); }
     }

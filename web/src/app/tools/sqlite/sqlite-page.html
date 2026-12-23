@@ -112,7 +112,7 @@
 
       @if (tab() === 'browse') {
         @if (selected() && browse(); as b) {
-          <section [attr.aria-label]="i18n.t('Rows')">
+          <section appResultArea [attr.aria-label]="i18n.t('Rows')">
             <form class="controls filter" (ngSubmit)="applyFilter()">
               <label class="field inline">{{ i18n.t('Filter') }}
                 <input type="text" name="filter" [(ngModel)]="filterDraft" [maxlength]="limits.maxFilter" [placeholder]="i18n.t('Text to find in any column')" autocomplete="off" spellcheck="false" />
@@ -185,29 +185,33 @@
           <h2 class="sr-only" id="sql-title">{{ i18n.t('SQL') }}</h2>
           <app-code-editor [(value)]="sql" language="sql" [label]="i18n.t('SQL')" [minLines]="8" [runShortcut]="true" (run)="runSql()" />
           <div class="controls">
-            <button type="button" class="btn primary" [disabled]="busy() !== null" (click)="runSql()">{{ i18n.t('Run') }}</button>
+            <button type="button" class="btn primary" [disabled]="busy() !== null" (click)="runSql(true)">{{ i18n.t('Run') }}</button>
             <span class="hint">{{ i18n.t('Several statements run one after another.') }}</span>
           </div>
           @if (!importing()) { <ng-container [ngTemplateOutlet]="feedback" /> }
-          @if (resultMessage(); as m) { <p class="ok" role="status">{{ m }}</p> }
-          @if (result(); as r) {
-            @if (r.grid; as g) {
-              <div class="controls">
-                <button type="button" class="btn" [disabled]="busy() !== null" (click)="exportResult('csv')">{{ i18n.t('Export result as CSV') }}</button>
-                <button type="button" class="btn" [disabled]="busy() !== null" (click)="exportResult('json')">{{ i18n.t('Export result as JSON') }}</button>
-              </div>
-              <div class="controls checks">
-                <label class="check"><input type="checkbox" name="csvProtect2" [(ngModel)]="csvProtect" /> {{ i18n.t('Protect against spreadsheet formulas') }}</label>
-                <label class="check"><input type="checkbox" name="csvBom2" [(ngModel)]="csvBom" /> {{ i18n.t('Add a byte order mark (BOM) for Excel') }}</label>
-              </div>
-              @if (r.shownLimited) { <p class="hint">{{ i18n.t('Only the first {n} rows are shown.', { n: limits.maxDisplayRows }) }}</p> }
-              @if (r.exportLimited) { <p class="hint">{{ i18n.t('The export holds only the first rows of this result.') }}</p> }
-              @if (g.rows.length === 0) {
-                <p class="hint">{{ i18n.t('The query returned no rows.') }}</p>
-              } @else {
-                <app-sqlite-grid [label]="i18n.t('Result')" [columns]="g.columns" [rows]="g.rows" />
+          @if (resultMessage() || result()?.grid) {
+            <section appResultArea [attr.aria-label]="i18n.t('Result')">
+              @if (resultMessage(); as m) { <p class="ok" role="status">{{ m }}</p> }
+              @if (result(); as r) {
+                @if (r.grid; as g) {
+                  <div class="controls">
+                    <button type="button" class="btn" [disabled]="busy() !== null" (click)="exportResult('csv')">{{ i18n.t('Export result as CSV') }}</button>
+                    <button type="button" class="btn" [disabled]="busy() !== null" (click)="exportResult('json')">{{ i18n.t('Export result as JSON') }}</button>
+                  </div>
+                  <div class="controls checks">
+                    <label class="check"><input type="checkbox" name="csvProtect2" [(ngModel)]="csvProtect" /> {{ i18n.t('Protect against spreadsheet formulas') }}</label>
+                    <label class="check"><input type="checkbox" name="csvBom2" [(ngModel)]="csvBom" /> {{ i18n.t('Add a byte order mark (BOM) for Excel') }}</label>
+                  </div>
+                  @if (r.shownLimited) { <p class="hint">{{ i18n.t('Only the first {n} rows are shown.', { n: limits.maxDisplayRows }) }}</p> }
+                  @if (r.exportLimited) { <p class="hint">{{ i18n.t('The export holds only the first rows of this result.') }}</p> }
+                  @if (g.rows.length === 0) {
+                    <p class="hint">{{ i18n.t('The query returned no rows.') }}</p>
+                  } @else {
+                    <app-sqlite-grid [label]="i18n.t('Result')" [columns]="g.columns" [rows]="g.rows" />
+                  }
+                }
               }
-            }
+            </section>
           }
         </section>
       }

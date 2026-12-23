@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { I18n } from '../../core/i18n/i18n.service';
 import { StatsService } from '../../core/stats/stats.service';
 import { EXT, OutFormat, baseName, formatBytes, limitPixels } from '../photo/photo';
 import { decode, reencode } from '../photo/canvas';
 import { buildZip, uniqueNames, ZipError } from '../../core/files/zip';
+import { ResultArea, resultView } from '../../shared/result-view';
 
 interface Entry { file: File; status: 'waiting' | 'working' | 'done' | 'failed'; outSize?: number; error?: string }
 
@@ -13,7 +14,7 @@ const MAX_FILE_BYTES = 100 * 1024 * 1024;
 
 @Component({
   selector: 'app-batch-page',
-  imports: [FormsModule],
+  imports: [FormsModule, ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './batch-page.html',
   styleUrl: '../../shared/tool-page.scss',
@@ -21,6 +22,8 @@ const MAX_FILE_BYTES = 100 * 1024 * 1024;
   styles: '.row .value { flex-basis: 160px; }',
 })
 export class BatchPage {
+  private readonly resultArea = viewChild(ResultArea);
+  private readonly view = resultView(this.resultArea);
   protected readonly i18n = inject(I18n);
   private readonly stats = inject(StatsService);
   private blobs = new Map<number, { name: string; data: Uint8Array }>();
@@ -179,6 +182,7 @@ export class BatchPage {
       const ordered = [...this.blobs.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
       if (ordered.length === 0) {
         this.note.set(this.i18n.t('None of the images could be converted.'));
+        this.view.error();
         return;
       }
       const names = uniqueNames(ordered.map((o) => o.name));
@@ -186,9 +190,11 @@ export class BatchPage {
       this.zipUrl = URL.createObjectURL(blob);
       this.blobs.clear();
       this.zip.set({ url: this.zipUrl, name: 'images.zip', size: blob.size, count: ordered.length });
+      this.view.show();
       void this.stats.record({ tool: 'batch', converter: `images-to-${EXT[format]}`, inputExt: 'img', outputExt: 'zip', sizeBytes: total });
     } catch (e) {
       this.note.set(this.i18n.t(e instanceof ZipError ? e.message : 'Something went wrong.'));
+      this.view.error();
     } finally {
       if (id === this.runId) this.busy.set(false);
     }

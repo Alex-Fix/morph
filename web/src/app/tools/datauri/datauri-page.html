@@ -25,7 +25,7 @@
         <div><dt>{{ i18n.t('Text length') }}</dt><dd class="num">{{ encoded().length.toLocaleString() }}</dd></div>
       </dl>
     </section>
-    <section [attr.aria-label]="i18n.t('Result')">
+    <section appResultArea [attr.aria-label]="i18n.t('Result')">
       <div class="pane-head">
         <div class="segmented" role="group" [attr.aria-label]="i18n.t('Write it as')">
           @for (k of snippets; track k) { <button type="button" [attr.aria-pressed]="kind() === k" (click)="kind.set(k)">{{ i18n.t(snippetName(k)) }}</button> }

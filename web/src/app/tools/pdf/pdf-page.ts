@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
 import { PdfToolService } from './pdf-tool.service';
 import { parseRanges } from './page-ranges';
@@ -16,6 +16,7 @@ import { buildZip, ZipError } from '../../core/files/zip';
 import { ImageFormat, MAX_PAGES_PER_RUN, PageText, TEXT_FILE_NAME, ZIP_FILE_NAME, formatDocumentText, hasAnyText, imageName } from './pdf-text';
 import { followTab } from '../../core/search/follow-tab';
 import { Tab } from '../../core/search/tabs';
+import { ResultArea, resultView } from '../../shared/result-view';
 
 type Mode = Tab<'pdf'>;
 
@@ -42,12 +43,14 @@ interface PageImageView {
 @Component({
   selector: 'app-pdf-page',
   providers: [PdfToolService],
-  imports: [SignPanel, RedactPanel, FormPanel],
+  imports: [SignPanel, RedactPanel, FormPanel, ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pdf-page.html',
   styleUrl: './pdf-page.scss',
 })
 export class PdfPage {
+  private readonly resultArea = viewChild(ResultArea);
+  private readonly view = resultView(this.resultArea);
   private readonly tool = inject(PdfToolService);
   private readonly doc = inject(DOCUMENT);
   protected readonly i18n = inject(I18n);
@@ -461,11 +464,13 @@ export class PdfPage {
           size: f.bytes.byteLength,
         })),
       );
+      this.view.show();
     } catch (e) {
       if (e instanceof ToolAbortedError) return;
       const detail = e instanceof ToolError ? e.detail : undefined;
       const text = this.i18n.t(e instanceof Error ? e.message : 'Could not process these PDFs.');
       this.error.set(detail ? `${text} ${this.i18n.t('Field: {name}', { name: detail })}` : text);
+      this.view.error();
     } finally {
       if (this.abort === ctrl) this.busy.set(false);
     }
@@ -577,17 +582,21 @@ export class PdfPage {
     this.error.set(null);
     this.clearDownloads();
     this.progress.set({ n: 1, total: 1 });
+    let done = false;
     try {
       await job(ctrl);
+      done = true;
     } catch (e) {
       if (e instanceof ToolAbortedError) return;
       this.error.set(this.i18n.t(e instanceof Error ? e.message : 'Could not read this PDF.'));
+      this.view.error();
     } finally {
       if (this.abort === ctrl) {
         this.busy.set(false);
         this.progress.set(null);
-        // The button that was pressed is gone, so keyboard focus goes back to the actions.
-        setTimeout(() => this.doc.querySelector<HTMLElement>('.acts .btn')?.focus());
+        if (done) this.view.show();
+        // The button that was pressed is gone, so without a result keyboard focus goes back to the actions.
+        else setTimeout(() => this.doc.querySelector<HTMLElement>('.acts .btn')?.focus({ preventScroll: true }));
       }
     }
   }

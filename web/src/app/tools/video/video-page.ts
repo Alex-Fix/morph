@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { VideoToolService } from './video-tool.service';
@@ -8,6 +8,7 @@ import { FileHandoff } from '../../core/files/file-handoff';
 import { followTab } from '../../core/search/follow-tab';
 import { Tab, tabList } from '../../core/search/tabs';
 import { VideoTrimPanel } from './video-trim-panel';
+import { ResultArea, resultView } from '../../shared/result-view';
 
 interface Output {
   blob: Blob;
@@ -17,13 +18,15 @@ interface Output {
 
 @Component({
   selector: 'app-video-page',
-  imports: [RouterLink, VideoTrimPanel],
+  imports: [RouterLink, VideoTrimPanel, ResultArea],
   providers: [VideoToolService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './video-page.html',
   styleUrl: './video-page.scss',
 })
 export class VideoPage {
+  private readonly resultArea = viewChild(ResultArea);
+  private readonly view = resultView(this.resultArea);
   protected readonly tool = inject(VideoToolService);
   protected readonly i18n = inject(I18n);
 
@@ -125,8 +128,12 @@ export class VideoPage {
       const to = this.target();
       const result = await this.tool.convert(file, to, { signal: ctrl.signal, onProgress: (p) => this.progress.set(p) });
       this.output.set({ blob: result.blob, url: URL.createObjectURL(result.blob), name: outputName(file.name, to) }); // name used locally only
+      this.view.show();
     } catch (e) {
-      if (!(e instanceof ToolAbortedError)) this.error.set(e instanceof Error ? e.message : 'Could not convert this video.');
+      if (!(e instanceof ToolAbortedError)) {
+        this.error.set(e instanceof Error ? e.message : 'Could not convert this video.');
+        this.view.error();
+      }
     } finally {
       this.busy.set(false);
     }

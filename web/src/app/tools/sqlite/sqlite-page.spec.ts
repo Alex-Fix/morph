@@ -28,6 +28,7 @@ describe('SqlitePage', () => {
       case 'new': return { op: 'opened', size: 10, dirty: false, schema: { objects: [obj('table', 't'), obj('view', 'endless')], indexes: [], triggers: [], truncated: false } };
       case 'browse': return { op: 'browse', dirty, browse: { columns: COLUMNS, rows: [COLUMNS.map(() => 'x')], keys: [[1]], total: 1, page: 0, editable: true } };
       case 'run': return { op: 'run', dirty, run: { ok: false, statements: 2, failedAt: 2, error: 'no such column: nope', ms: 1, changes: 0, changed: false, grid: null, ...runAnswer } };
+      case 'import': return { op: 'imported', dirty, rows: 1 };
       case 'insert': return { op: 'changed', dirty, changes: 1 };
       case 'schema': return { op: 'schema', dirty, schema: { objects: [obj('table', 't'), obj('view', 'endless')], indexes: [], triggers: [], truncated: false } };
       case 'exportDb': return { op: 'file', dirty: false, blob: SAVED, limited: false };
@@ -151,6 +152,49 @@ describe('SqlitePage', () => {
     expect(errors[0].textContent).toBe('Statement 2 of 2 failed: no such column: nope. The statements before it were already applied.');
     await p.click('Browse');
     expect(p.el.querySelector('[role=alert]')).toBeNull();
+  });
+
+  it('moves the focus to the result after Run, but not after the shortcut in the editor', async () => {
+    runAnswer = { ok: true, failedAt: null, error: null, grid: { columns: ['a'], rows: [['x']] } };
+    const p = await page();
+    await p.click('SQL');
+    const run = p.button('Run')!;
+    run.focus();
+    await (p.fixture.componentInstance as unknown as { runSql(): Promise<void> }).runSql(); // what the editor calls on Ctrl+Enter
+    await p.settle();
+    const area = p.el.querySelector('[data-result-area]');
+    expect(area).not.toBeNull();
+    expect(document.activeElement).not.toBe(area);
+    await p.click('Run');
+    await p.until('the focus', () => document.activeElement === p.el.querySelector('[data-result-area]'));
+    expect(document.activeElement!.textContent).toContain('Rows returned: 1.');
+  });
+
+  it('moves the focus to the new table after a CSV import', async () => {
+    const p = await page();
+    const c = p.fixture.componentInstance as unknown as { importName: string; importing: { set(v: unknown): void } };
+    c.importName = 't';
+    c.importing.set({ text: 'a\n1', fileName: 't.csv' });
+    await p.settle();
+    await p.click('Import');
+    await p.until('the focus', () => document.activeElement === p.el.querySelector('[data-result-area]'));
+    expect(document.activeElement!.textContent).toContain('Imported 1 rows into a new table.');
+  });
+
+  it('brings a SQL error into view after Run', async () => {
+    const seen: string[] = [];
+    const proto = Element.prototype as { scrollIntoView?: unknown };
+    const old = proto.scrollIntoView;
+    proto.scrollIntoView = function (this: Element) { seen.push(this.getAttribute('role') ?? ''); };
+    try {
+      const p = await page();
+      await p.click('SQL');
+      await p.click('Run');
+      await p.until('the scroll', () => seen.includes('alert'));
+      expect(document.activeElement).not.toBe(p.el.querySelector('[data-result-area]'));
+    } finally {
+      proto.scrollIntoView = old;
+    }
   });
 
   it('ignores the second click of a double click on Stop', async () => {

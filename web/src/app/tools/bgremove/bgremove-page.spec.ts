@@ -153,4 +153,17 @@ describe('BgRemovePage brush', () => {
     await stable();
     expect(el.querySelector('.err button')).toBeNull();
   });
+
+  it('moves the focus to the preview when the background is gone, unless a setting is in use', async () => {
+    page.model.bytes = async () => new ArrayBuffer(1);
+    page.runner = { run: async () => ({ mask: new Uint8Array(4), size: 2 }), dispose: () => undefined };
+    el.querySelector<HTMLElement>('header input[type=file]')!.focus();
+    await page.segment(page.picture());
+    await stable();
+    expect(document.activeElement).toBe(el.querySelector('section.stage'));
+    button('Color').focus();
+    await page.segment(page.picture());
+    await stable();
+    expect(document.activeElement).toBe(button('Color'));
+  });
 });

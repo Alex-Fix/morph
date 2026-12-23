@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FileHandoff } from '../../core/files/file-handoff';
 import { rejectedFileText } from '../../core/files/rejected-file';
 import { I18n } from '../../core/i18n/i18n.service';
@@ -16,6 +16,7 @@ import { SHEET_RUNNER } from './sheet-runner';
 import { WorkbookKind } from './sheet-read';
 import { followTab } from '../../core/search/follow-tab';
 import { Tab } from '../../core/search/tabs';
+import { ResultArea, resultView } from '../../shared/result-view';
 
 type Mode = Tab<'sheet'>;
 type Format = 'csv' | 'json';
@@ -36,11 +37,14 @@ const TRUNCATED: Record<Truncation, string> = {
  */
 @Component({
   selector: 'app-sheet-page',
+  imports: [ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sheet-page.html',
   styleUrl: './sheet-page.scss',
 })
 export class SheetPage {
+  private readonly resultArea = viewChild(ResultArea);
+  private readonly view = resultView(this.resultArea);
   protected readonly i18n = inject(I18n);
   private readonly stats = inject(StatsService);
   private readonly runner = inject(SHEET_RUNNER);
@@ -234,6 +238,7 @@ export class SheetPage {
       const sheetName = many ? this.sheets()[this.active()]?.name ?? null : null;
       this.resultUrl = URL.createObjectURL(r.blob);
       this.exported.set({ url: this.resultUrl, name: exportName(s.name, sheetName, f), size: r.size, rows: r.rows, head: r.head, text: r.text });
+      this.view.show();
     }
   }
 
@@ -299,6 +304,7 @@ export class SheetPage {
     if (r?.op === 'xlsx') {
       this.createdUrl = URL.createObjectURL(r.blob);
       this.created.set({ url: this.createdUrl, name: exportName(file?.name ?? 'spreadsheet', null, 'xlsx'), size: r.blob.size, rows: r.rows, cols: r.cols });
+      this.view.show();
     }
   }
 
@@ -324,6 +330,7 @@ export class SheetPage {
       } else {
         void this.stats.record({ ...report, error: e });
         this.error.set(this.i18n.t(e instanceof ToolError ? e.message : 'This spreadsheet could not be processed.'));
+        this.view.error();
       }
       return null;
     } finally {

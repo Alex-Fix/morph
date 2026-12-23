@@ -1,6 +1,6 @@
 import { RouterLink } from '@angular/router';
 import { OfflineService } from '../../core/offline/offline.service';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
 import { AudioToolService } from './audio-tool.service';
@@ -14,19 +14,22 @@ import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
 import { followTab } from '../../core/search/follow-tab';
 import { Tab } from '../../core/search/tabs';
+import { ResultArea, resultView } from '../../shared/result-view';
 
 interface Output { blob: Blob; url: string; name: string; label: string }
 interface Wave { peaks: Peaks; duration: number }
 
 @Component({
   selector: 'app-audio-page',
-  imports: [FormsModule, RouterLink, WaveformTrim, TranscribePanel],
+  imports: [FormsModule, RouterLink, WaveformTrim, TranscribePanel, ResultArea],
   providers: [AudioToolService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './audio-page.html',
   styleUrls: ['../../shared/tool-page.scss', './audio-page.scss'],
 })
 export class AudioPage {
+  private readonly resultArea = viewChild(ResultArea);
+  private readonly view = resultView(this.resultArea);
   private readonly tool = inject(AudioToolService);
   protected readonly offline = inject(OfflineService);
   protected readonly i18n = inject(I18n);
@@ -238,9 +241,11 @@ export class AudioPage {
       const r = await this.tool.convert(f, to, this.bitrate(), trim, copy, { signal: ctrl.signal, onProgress: (p) => this.progress.set(p) });
       const ext = copy ? this.copyExt()! : to;
       this.output.set({ blob: r.blob, url: URL.createObjectURL(r.blob), name: outputName(f.name, ext), label: copy ? this.i18n.t('{ext} (original quality)', { ext: ext.toUpperCase() }) : this.i18n.t(labelOf(to)) });
+      this.view.show();
     } catch (e) {
       if (!(e instanceof ToolAbortedError)) {
         this.error.set(e instanceof Error ? e.message : 'Could not convert this file.');
+        this.view.error();
         // The format choices come back, so the message can point to them.
         if (copy && e instanceof ToolError && e.kind === 'copy_failed') this.copy.set(false);
       }

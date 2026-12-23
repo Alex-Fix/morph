@@ -64,6 +64,24 @@ describe('SheetPage', () => {
     expect(run).toHaveBeenLastCalledWith({ op: 'release' });
   });
 
+  it('moves the focus to the result after Convert, not after a change of the settings', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    document.body.append(el);
+    run.mockResolvedValueOnce(opened(1));
+    await open('good.xlsx');
+    expect(document.activeElement).toBe(document.body);
+    run.mockResolvedValueOnce({ op: 'export', blob: new Blob(['x']), size: 1, rows: 1, head: 'x', text: 'x' });
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Convert')!.click();
+    await vi.waitFor(async () => { await stable(); expect(document.activeElement).toBe(el.querySelector('[data-result-area]')); });
+    expect(document.activeElement!.querySelector('a[download]')).not.toBeNull();
+    const json = [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'JSON')!;
+    json.focus();
+    json.click();
+    await stable();
+    expect(document.activeElement).toBe(json);
+  });
+
   it('offers nothing to save for an empty sheet', async () => {
     run.mockResolvedValueOnce(opened(0));
     await open('empty.xlsx');

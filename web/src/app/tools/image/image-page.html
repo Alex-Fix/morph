@@ -41,7 +41,7 @@
   </section>
 
   @if (output(); as o) {
-    <footer class="status">
+    <footer appResultArea role="group" [attr.aria-label]="i18n.t('Result')" class="status">
       <span class="num">{{ o.result.width }} × {{ o.result.height }} · {{ label(target()) }} · {{ bytes(o.result.blob.size) }}</span>
       <a class="btn primary" [href]="o.url" [download]="o.name">{{ i18n.t('Download') }}</a>
     </footer>

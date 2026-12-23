@@ -18,6 +18,7 @@ import { CSharpJob, CSharpResult, RunResult } from './csharp-job';
 import { ERR, LIMITS } from './csharp-model';
 import { failureKind, StatsError, statsError } from './csharp-protocol';
 import { CSHARP_RUNNER } from './csharp-runner';
+import { ResultArea, resultView } from '../../shared/result-view';
 
 type Phase = 'idle' | 'loading' | 'compiling' | 'running';
 type Outcome =
@@ -53,11 +54,13 @@ class UnreadableFile extends Error {
 @Component({
   selector: 'app-csharp-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, CodeEditor],
+  imports: [FormsModule, CodeEditor, ResultArea],
   templateUrl: './csharp-page.html',
   styleUrl: './csharp-page.scss',
 })
 export class CSharpPage {
+  private readonly resultArea = viewChild(ResultArea);
+  private readonly view = resultView(this.resultArea);
   protected readonly i18n = inject(I18n);
   private readonly stats = inject(StatsService);
   private readonly runner = inject(CSHARP_RUNNER);
@@ -262,7 +265,8 @@ export class CSharpPage {
 
   // ---- running
 
-  protected async run() {
+  /** `clicked`: Run was pressed, not the shortcut in the editor. */
+  protected async run(clicked = false) {
     if (!this.canRun()) return;
     const source = this.code();
     const fromButton = this.doc.activeElement === this.runButton()?.nativeElement;
@@ -348,12 +352,14 @@ export class CSharpPage {
       this.phase.set('idle');
       this.flush();
       const active = this.doc.activeElement;
-      if (fromButton && (active === this.stopButton()?.nativeElement || active === this.doc.body)) setTimeout(() => this.runButton()?.nativeElement.focus());
+      if (fromButton && (active === this.stopButton()?.nativeElement || active === this.doc.body)) setTimeout(() => this.runButton()?.nativeElement.focus({ preventScroll: true }));
+      // The focus stays on Run, to change the code and run again; the output only comes into view.
+      if (clicked) this.view.scroll();
     }
   }
 
   protected onRunClick() {
-    void this.run();
+    void this.run(true);
   }
 
   protected stop() {

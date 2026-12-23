@@ -43,7 +43,7 @@
   }
 
   @if (output(); as o) {
-    <section class="result">
+    <section appResultArea class="result" [attr.aria-label]="i18n.t('Result')">
       @if (target() !== 'gif') {
         <video [src]="o.url" controls [attr.aria-label]="i18n.t('Converted video preview')"></video>
       } @else {

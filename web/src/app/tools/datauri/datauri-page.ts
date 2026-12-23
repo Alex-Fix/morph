@@ -1,5 +1,5 @@
 import { FullscreenToggle } from '../../shared/fullscreen';
-import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FileHandoff } from '../../core/files/file-handoff';
 import { Handoff } from '../../core/handoff/handoff';
@@ -7,6 +7,7 @@ import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
 import { DataUriError, Decoded, LARGE_URI, MAX_FILE, SNIPPETS, Snippet, encodedSize, extOfMime, parseDataUri, sniffImage, snippet, svgTextUri, toDataUri } from './datauri';
+import { ResultArea, resultView } from '../../shared/result-view';
 
 type Mode = 'encode' | 'decode';
 const SNIPPET_NAMES: Record<Snippet, string> = { uri: 'Data URI', html: 'HTML <img>', css: 'CSS background', base64: 'Base64 only' };
@@ -17,12 +18,14 @@ const SNIPPET_NAMES: Record<Snippet, string> = { uri: 'Data URI', html: 'HTML <i
  */
 @Component({
   selector: 'app-datauri-page',
-  imports: [FullscreenToggle, FormsModule],
+  imports: [FullscreenToggle, FormsModule, ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './datauri-page.html',
   styleUrl: './datauri-page.scss',
 })
 export class DatauriPage {
+  private readonly resultArea = viewChild(ResultArea);
+  private readonly view = resultView(this.resultArea);
   private readonly stats = inject(StatsService);
   protected readonly i18n = inject(I18n);
   protected readonly snippets = SNIPPETS;
@@ -62,7 +65,7 @@ export class DatauriPage {
   constructor() {
     inject(DestroyRef).onDestroy(() => this.urls.forEach((u) => URL.revokeObjectURL(u)));
     const held = inject(FileHandoff).take('datauri');
-    if (held) void this.load(held[0]);
+    if (held) void this.load(held[0], false);
     const h = inject(Handoff).take('datauri');
     if (h) { this.mode.set('decode'); this.setInput(h.text); }
   }
@@ -111,19 +114,22 @@ export class DatauriPage {
     if (f) { ev.preventDefault(); void this.load(f); }
   }
 
-  private async load(f: File) {
+  /** `reveal` is false for an image that came with the page: nothing was pressed here, so the focus stays. */
+  private async load(f: File, reveal = true) {
     this.encodeError.set(null);
-    if (f.size > MAX_FILE) { this.clear(); this.encodeError.set('This image is too large for this page (limit 5 MB).'); return; }
+    if (f.size > MAX_FILE) { this.clear(); this.encodeError.set('This image is too large for this page (limit 5 MB).'); this.view.error(); return; }
     try {
       const bytes = new Uint8Array(await f.arrayBuffer());
       const mime = sniffImage(bytes);
-      if (!mime) { this.clear(); this.encodeError.set('This does not look like an image that browsers can show.'); return; }
+      if (!mime) { this.clear(); this.encodeError.set('This does not look like an image that browsers can show.'); this.view.error(); return; }
       this.drop(this.previewUrl());
       this.file.set({ name: f.name, size: f.size, mime, bytes, text: mime === 'image/svg+xml' ? new TextDecoder().decode(bytes) : null });
       this.previewUrl.set(this.blobUrl(bytes, mime));
       this.mode.set('encode');
+      if (reveal) this.view.show();
     } catch {
       this.encodeError.set('This file could not be read.');
+      this.view.error();
     }
   }
 

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatsService } from '../../core/stats/stats.service';
 import { RunOptions, ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { PythonPage } from './python-page';
@@ -33,6 +33,7 @@ describe('PythonPage', () => {
     const settle = async () => { await new Promise((r) => setTimeout(r, 30)); await f.whenStable(); };
     return {
       el, button, settle,
+      shortcut: () => (f.componentInstance as unknown as { run(): Promise<void> }).run(), // what the editor calls on Ctrl+Enter
       off: (label: string) => button(label).getAttribute('aria-disabled') === 'true',
       text: (sel: string) => el.querySelector(sel)?.textContent?.replace(/\s+/g, ' ').trim(),
       run: async () => { button('Run').click(); await settle(); },
@@ -88,5 +89,21 @@ describe('PythonPage', () => {
     await p.end({ truncated: true });
     expect(p.text('p.status')).toBe('Finished in 0.7 s. The output was cut at 1,000,000 characters.');
     expect(p.el.querySelector('pre.out')?.textContent).toBe('one\n');
+  });
+
+  it('brings the output into view after Run and keeps the focus on Run, but does not scroll after the shortcut', async () => {
+    const p = await page();
+    const scrolled = vi.fn();
+    const area = p.el.querySelector<HTMLElement>('[data-result-area]')!;
+    area.scrollIntoView = scrolled;
+    p.button('Run').focus();
+    await p.run();
+    await p.end();
+    expect(scrolled).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(p.button('Run'));
+    void p.shortcut();
+    await p.settle();
+    await p.end();
+    expect(scrolled).toHaveBeenCalledTimes(1);
   });
 });

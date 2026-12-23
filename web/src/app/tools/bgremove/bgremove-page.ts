@@ -13,6 +13,7 @@ import { BgModelService } from './bg-model.service';
 import { ORT_MJS_URL, ORT_WASM_URL } from './bg-assets';
 import { BGREMOVE_RUNNER } from './bgremove-runner';
 import { BgEvent } from './bg-job';
+import { ResultArea, resultView } from '../../shared/result-view';
 
 type Kind = 'transparent' | 'color' | 'blur';
 type Tool = 'off' | BrushMode;
@@ -36,6 +37,7 @@ interface Picture {
 
 @Component({
   selector: 'app-bgremove-page',
+  imports: [ResultArea],
   providers: [BgModelService],
   host: { '(document:paste)': 'onPaste($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +45,8 @@ interface Picture {
   styleUrl: './bgremove-page.scss',
 })
 export class BgRemovePage {
+  private readonly resultArea = viewChild(ResultArea);
+  private readonly outcome = resultView(this.resultArea);
   protected readonly i18n = inject(I18n);
   protected readonly model = inject(BgModelService);
   private readonly runner = inject(BGREMOVE_RUNNER);
@@ -138,7 +142,7 @@ export class BgRemovePage {
 
   constructor() {
     const held = inject(FileHandoff).take('bgremove');
-    if (held) void this.load(held[0]);
+    if (held) void this.load(held[0], false);
     afterNextRender(() => void this.model.refresh(), { injector: this.injector });
     effect(() => {
       // Everything the preview depends on; the drawing itself runs outside of tracking.
@@ -237,7 +241,8 @@ export class BgRemovePage {
     if (pic && !this.mask()) { pic.decoded.bitmap.close(); this.picture.set(null); this.resetEdits(); }
   }
 
-  private async load(file: File) {
+  /** `reveal` is false for a picture that came with the page: nothing was pressed here, so the focus stays. */
+  private async load(file: File, reveal = true) {
     if (this.stage() === 'saving') return; // the file is being written from the current picture; wait for it
     this.abort?.abort();
     const run = ++this.runId;
@@ -248,6 +253,7 @@ export class BgRemovePage {
     if (problem) {
       this.stopRun();
       this.failure.set(problem === 'too-large' ? 'too-large' : problem === 'empty' ? 'image' : 'type');
+      this.outcome.error();
       return;
     }
     this.stage.set('reading');
@@ -271,15 +277,16 @@ export class BgRemovePage {
       this.resetEdits();
       this.picture.set(pic);
       this.pendingFile = null;
-      await this.segment(pic);
+      await this.segment(pic, reveal);
     } catch (e) {
       if (run !== this.runId) return;
       this.stopRun();
       this.failure.set(e instanceof BgError ? e.failure : 'image');
+      this.outcome.error();
     }
   }
 
-  private async segment(pic: Picture) {
+  private async segment(pic: Picture, reveal = true) {
     const run = ++this.runId;
     const ctrl = (this.abort = new AbortController());
     this.failure.set(null);
@@ -296,6 +303,8 @@ export class BgRemovePage {
       if (run !== this.runId) return;
       this.mask.set({ data: res.mask, size: res.size });
       this.endStage();
+      // The settings can be used while the model works: a person who is there is left alone.
+      if (reveal && !this.focusIn('.panel')) this.outcome.show();
       void this.stats.record(report);
     } catch (e) {
       if (run !== this.runId) return;
@@ -304,6 +313,7 @@ export class BgRemovePage {
       const f = e instanceof BgError ? e.failure : (e as { kind?: string })?.kind;
       const failure: BgFailure = f && f in BG_FAILURE_TEXT ? (f as BgFailure) : 'engine';
       this.failure.set(failure);
+      this.outcome.error();
       // A fresh worker for the next try: a failed dynamic import of the engine is cached inside the old one.
       if (failure === 'engine') this.runner.dispose();
       void this.stats.record({ ...report, error: Object.assign(new Error(failure), { kind: failure }) });

@@ -20,6 +20,7 @@ import { EXAMPLES } from './python-examples';
 import { PythonJob, PythonResult } from './python-job';
 import { LIMITS, RunResult } from './python-model';
 import { PYTHON_RUNNER } from './python-runner';
+import { ResultArea, resultView } from '../../shared/result-view';
 
 type Phase = 'idle' | 'loading' | 'running';
 type Outcome =
@@ -43,11 +44,13 @@ const OUTPUT_NAME = 'python-output.txt';
 @Component({
   selector: 'app-python-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, CodeEditor, CodeView],
+  imports: [FormsModule, CodeEditor, CodeView, ResultArea],
   templateUrl: './python-page.html',
   styleUrl: './python-page.scss',
 })
 export class PythonPage {
+  private readonly resultArea = viewChild(ResultArea);
+  private readonly view = resultView(this.resultArea);
   protected readonly i18n = inject(I18n);
   protected readonly prefs = inject(EditorPrefs);
   private readonly stats = inject(StatsService);
@@ -224,7 +227,8 @@ export class PythonPage {
 
   // ---- running
 
-  protected async run() {
+  /** `clicked`: Run was pressed, not the shortcut in the editor. */
+  protected async run(clicked = false) {
     if (!this.canRun()) return;
     const source = this.code();
     const fromButton = this.doc.activeElement === this.runButton()?.nativeElement;
@@ -303,7 +307,9 @@ export class PythonPage {
       this.phase.set('idle');
       this.flush();
       const active = this.doc.activeElement;
-      if (fromButton && (active === this.stopButton()?.nativeElement || active === this.doc.body)) setTimeout(() => this.runButton()?.nativeElement.focus());
+      if (fromButton && (active === this.stopButton()?.nativeElement || active === this.doc.body)) setTimeout(() => this.runButton()?.nativeElement.focus({ preventScroll: true }));
+      // The focus stays on Run, to change the code and run again; the output only comes into view.
+      if (clicked) this.view.scroll();
     }
   }
 

@@ -32,7 +32,7 @@
 }
 
 @if (output(); as o) {
-  <section #outcome class="outcome" tabindex="-1" aria-labelledby="wp-result">
+  <section appResultArea class="outcome" aria-labelledby="wp-result">
     <h2 id="wp-result">{{ i18n.t('The PDF is ready') }}</h2>
     <div class="row">
       <span class="value num">{{ o.result.pages === 1 ? i18n.t('{n} page', { n: o.result.pages }) : i18n.t('{n} pages', { n: o.result.pages }) }} <span>· {{ bytes(o.size) }}</span></span>

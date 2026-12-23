@@ -8,6 +8,7 @@ import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { followTab } from '../../core/search/follow-tab';
 import { Tab, tabList } from '../../core/search/tabs';
+import { ResultArea, resultView } from '../../shared/result-view';
 
 type Mode = Tab<'imgedit'>;
 type Fmt = 'png' | 'jpeg' | 'webp';
@@ -18,12 +19,14 @@ interface Item { url: string; name: string; label: string }
 
 @Component({
   selector: 'app-imgedit-page',
-  imports: [FormsModule],
+  imports: [FormsModule, ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './imgedit-page.html',
   styleUrl: './imgedit-page.scss',
 })
 export class ImgeditPage {
+  private readonly resultArea = viewChild(ResultArea);
+  private readonly view = resultView(this.resultArea);
   protected readonly i18n = inject(I18n);
   protected readonly headTag = '<head>';
   private readonly stats = inject(StatsService);
@@ -253,9 +256,11 @@ export class ImgeditPage {
       const blob = await toBlob(out, MIME[f], f === 'png' ? undefined : this.quality() / 100);
       if (id !== this.runId) return;
       this.setResult({ url: this.url(blob), name: `${this.name()}-edited.${EXT[f]}`, label: `${out.width} × ${out.height} · ${f.toUpperCase()} · ${(blob.size / 1024).toFixed(1)} KB` });
+      this.view.show();
       void this.stats.record({ tool: 'imgedit', converter: 'edit', inputExt: 'img', outputExt: EXT[f], sizeBytes: blob.size });
     } catch (e) {
       this.error.set(e instanceof ToolError || e instanceof EditError ? e.message : 'Something went wrong.');
+      this.view.error();
     } finally {
       this.busy.set(false);
     }
@@ -282,9 +287,11 @@ export class ImgeditPage {
       items.unshift({ url: this.url(new Blob([ico as BlobPart], { type: 'image/x-icon' })), name: 'favicon.ico', label: '16, 32 and 48 px ICO' });
       if (id !== this.runId) return;
       this.setIcons(items);
+      this.view.show();
       void this.stats.record({ tool: 'imgedit', converter: 'icons', inputExt: 'img', outputExt: 'png', sizeBytes: [...pngs.values()].reduce((n, p) => n + p.length, 0) });
     } catch (e) {
       this.error.set(e instanceof ToolError ? e.message : 'Something went wrong.');
+      this.view.error();
     } finally {
       this.busy.set(false);
     }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FileHandoff } from '../../core/files/file-handoff';
 import { rejectedFileText } from '../../core/files/rejected-file';
 import { I18n } from '../../core/i18n/i18n.service';
@@ -11,6 +11,7 @@ import { downloadName } from './archive-names';
 import { ARCHIVE_RUNNER } from './archive-runner';
 import { followTab } from '../../core/search/follow-tab';
 import { Tab } from '../../core/search/tabs';
+import { ResultArea, resultView } from '../../shared/result-view';
 
 type Mode = Tab<'archive'>;
 type Format = 'zip' | 'tgz';
@@ -23,11 +24,14 @@ const KIND_LABEL = { zip: 'ZIP', tar: 'TAR', tgz: 'TAR.GZ', gz: 'GZ' } as const;
  */
 @Component({
   selector: 'app-archive-page',
+  imports: [ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './archive-page.html',
   styleUrl: './archive-page.scss',
 })
 export class ArchivePage {
+  private readonly resultArea = viewChild(ResultArea);
+  private readonly view = resultView(this.resultArea);
   protected readonly i18n = inject(I18n);
   private readonly stats = inject(StatsService);
   private readonly runner = inject(ARCHIVE_RUNNER);
@@ -231,6 +235,7 @@ export class ArchivePage {
       } else {
         void this.stats.record({ ...report, error: e });
         this.error.set(this.i18n.t(e instanceof ToolError ? e.message : 'This archive could not be processed.'));
+        this.view.error();
       }
       return null;
     } finally {
@@ -243,6 +248,7 @@ export class ArchivePage {
     this.dropResult();
     this.resultUrl = URL.createObjectURL(r.blob);
     this.result.set({ url: this.resultUrl, name, size: r.blob.size, files: r.files, skipped: r.skipped });
+    this.view.show();
   }
 
   private dropResult() {

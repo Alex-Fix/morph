@@ -31,7 +31,7 @@
 @if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 <div class="sr-only" role="status">{{ busy() ? i18n.t('Making the PDF') : result() ? i18n.t('The PDF is ready') : '' }}</div>
 @if (result(); as r) {
-  <div class="row">
+  <div appResultArea role="group" [attr.aria-label]="i18n.t('Result')" class="row">
     <span class="value num">{{ r.pages === 1 ? i18n.t('{n} page', { n: r.pages }) : i18n.t('{n} pages', { n: r.pages }) }} · {{ bytes(r.size) }}</span>
     <a class="btn primary" [href]="r.url" download="document.pdf">{{ i18n.t('Download PDF') }}</a>
   </div>

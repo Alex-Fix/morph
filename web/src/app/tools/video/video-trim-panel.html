@@ -66,7 +66,7 @@
   }
 
   @if (output(); as o) {
-    <section #outcome class="outcome" tabindex="-1" aria-labelledby="trim-result" [attr.aria-describedby]="extraText() ? 'trim-extra' : null">
+    <section appResultArea class="outcome" aria-labelledby="trim-result" [attr.aria-describedby]="extraText() ? 'trim-extra' : null">
       <h2 id="trim-result">{{ i18n.t('Result') }}</h2>
       @if (resultShows()) {
         <video class="player" [src]="o.url" controls playsinline [attr.aria-label]="i18n.t('Trimmed video preview')" (loadedmetadata)="onResultMetadata($event)" (error)="resultShows.set(false)"></video>

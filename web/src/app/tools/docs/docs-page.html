@@ -28,22 +28,24 @@
     <p class="hint">{{ i18n.t('Headings, lists, tables, links and basic formatting are kept. Images and page layout are left out. Nothing is uploaded.') }}</p>
     @if (busy()) { <p class="hint" role="status">{{ i18n.t('Reading the document…') }}</p> }
     @if (docx(); as d) {
-      <div class="controls">
-        <div class="segmented" role="group" [attr.aria-label]="i18n.t('View')">
-          <button type="button" [attr.aria-pressed]="docxView() === 'preview'" (click)="setDocxView('preview')">{{ i18n.t('Preview') }}</button>
-          <button type="button" [attr.aria-pressed]="docxView() === 'html'" (click)="setDocxView('html')">HTML</button>
-          <button type="button" [attr.aria-pressed]="docxView() === 'text'" (click)="setDocxView('text')">{{ i18n.t('Plain text') }}</button>
+      <section appResultArea class="converted" [attr.aria-label]="i18n.t('Result')">
+        <div class="controls">
+          <div class="segmented" role="group" [attr.aria-label]="i18n.t('View')">
+            <button type="button" [attr.aria-pressed]="docxView() === 'preview'" (click)="setDocxView('preview')">{{ i18n.t('Preview') }}</button>
+            <button type="button" [attr.aria-pressed]="docxView() === 'html'" (click)="setDocxView('html')">HTML</button>
+            <button type="button" [attr.aria-pressed]="docxView() === 'text'" (click)="setDocxView('text')">{{ i18n.t('Plain text') }}</button>
+          </div>
+          <button type="button" class="btn" (click)="copy(docxView() === 'text' ? d.text : d.html, 'docx-copy')">{{ copied() ? i18n.t('Copied') : i18n.t('Copy') }}</button>
+          <button type="button" class="btn" (click)="downloadFile(docxView() === 'text' ? d.text : htmlDoc(d.html), docxView() === 'text' ? 'document.txt' : outName(d.name), docxView() === 'text' ? 'text/plain' : 'text/html')">{{ i18n.t('Prepare download') }}</button>
+          @if (download(); as dl) { <a class="btn primary" [href]="dl.url" [download]="dl.name">{{ i18n.t('Download {name}', { name: dl.name }) }}</a> }
         </div>
-        <button type="button" class="btn" (click)="copy(docxView() === 'text' ? d.text : d.html, 'docx-copy')">{{ copied() ? i18n.t('Copied') : i18n.t('Copy') }}</button>
-        <button type="button" class="btn" (click)="downloadFile(docxView() === 'text' ? d.text : htmlDoc(d.html), docxView() === 'text' ? 'document.txt' : outName(d.name), docxView() === 'text' ? 'text/plain' : 'text/html')">{{ i18n.t('Prepare download') }}</button>
-        @if (download(); as dl) { <a class="btn primary" [href]="dl.url" [download]="dl.name">{{ i18n.t('Download {name}', { name: dl.name }) }}</a> }
-      </div>
-      @switch (docxView()) {
-        @case ('preview') { <div class="preview" [innerHTML]="d.html" [attr.aria-label]="i18n.t('Document preview')" role="region" tabindex="0"></div> }
-        @case ('html') { <pre>{{ d.html }}</pre> }
-        @default { <pre>{{ d.text }}</pre> }
-      }
-      @if (d.warnings) { <p class="hint">{{ d.warnings === 1 ? i18n.t('{n} item could not be converted exactly.', { n: d.warnings }) : i18n.t('{n} items could not be converted exactly.', { n: d.warnings }) }}</p> }
+        @switch (docxView()) {
+          @case ('preview') { <div class="preview" [innerHTML]="d.html" [attr.aria-label]="i18n.t('Document preview')" role="region" tabindex="0"></div> }
+          @case ('html') { <pre>{{ d.html }}</pre> }
+          @default { <pre>{{ d.text }}</pre> }
+        }
+        @if (d.warnings) { <p class="hint">{{ d.warnings === 1 ? i18n.t('{n} item could not be converted exactly.', { n: d.warnings }) : i18n.t('{n} items could not be converted exactly.', { n: d.warnings }) }}</p> }
+      </section>
     }
   }
   @case ('markdown') {

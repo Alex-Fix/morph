@@ -129,7 +129,7 @@
 }
 
 @if (mode() === 'ocr' && ocrText() !== null) {
-  <section class="text-out" role="region" [attr.aria-label]="i18n.t('Text from the image')">
+  <section appResultArea class="text-out" role="region" [attr.aria-label]="i18n.t('Text from the image')">
     @if (ocrText() === '') {
       <p class="hint" role="status">{{ i18n.t('No text was found in this image. Try a sharper picture or another language.') }}</p>
     } @else {
@@ -149,9 +149,9 @@
   </section>
 }
 
-<div aria-live="polite">
+<div>
   @for (r of shown(); track r.url) {
-    <div class="done">
+    <div appResultArea role="group" [attr.aria-label]="i18n.t('Result')" class="done">
       <span class="num">{{ r.detail }}</span>
       <a class="btn primary" [href]="r.url" [download]="r.name">{{ i18n.t('Download {name}', { name: r.name }) }}</a>
     </div>

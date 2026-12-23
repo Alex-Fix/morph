@@ -190,7 +190,7 @@
 
 @if (mode() === 'text') {
   @if (textPages(); as tp) {
-    <section class="results" [attr.aria-label]="i18n.t('Extracted text')">
+    <section appResultArea class="results" [attr.aria-label]="i18n.t('Extracted text')">
       <h2>{{ i18n.t('Extracted text') }}</h2>
       @if (noText()) {
         <p class="hint" role="status">{{ i18n.t('No text found. This looks like a scanned PDF. Try Scan pages (OCR).') }}</p>
@@ -212,7 +212,7 @@
     </section>
   }
   @if (images().length) {
-    <section class="results" [attr.aria-label]="i18n.t('Page images')">
+    <section appResultArea class="results" [attr.aria-label]="i18n.t('Page images')">
       <h2>{{ i18n.t('Page images') }}</h2>
       <ul class="thumbs">
         @for (img of images(); track img.url) {
@@ -233,7 +233,7 @@
 }
 
 @if (downloads().length) {
-  <section class="results" [attr.aria-label]="i18n.t('Results')" aria-live="polite">
+  <section appResultArea class="results" [attr.aria-label]="i18n.t('Results')">
     <h2>{{ downloads().length === 1 ? i18n.t('Your PDF is ready') : i18n.t('Your PDFs are ready') }}</h2>
     <ul>
       @for (d of downloads(); track d.url) {

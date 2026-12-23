@@ -82,7 +82,7 @@
 
   @if (output(); as o) {
    @if (mode() === 'convert') {
-    <section [attr.aria-label]="i18n.t('Result')">
+    <section appResultArea [attr.aria-label]="i18n.t('Result')">
       <audio [src]="o.url" controls [attr.aria-label]="i18n.t('Converted audio preview')"></audio>
       <div class="row">
         <span class="value num">{{ label(target()) }} · {{ bytes(o.blob.size) }}</span>

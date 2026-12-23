@@ -35,7 +35,7 @@
 
 @if (picture(); as p) {
   <div class="layout">
-    <section class="stage" [attr.aria-label]="i18n.t('Preview')">
+    <section appResultArea class="stage" [attr.aria-label]="i18n.t('Preview')">
       <div class="frame" [class.paint]="tool() !== 'off' && ready()">
         <div class="canvas-wrap" [style.width]="viewWidth()">
           <canvas #view class="view" [class.zoomed]="zoom() >= 2" role="img" [attr.aria-label]="i18n.t('Preview of the result')" aria-describedby="bg-canvas-help"
