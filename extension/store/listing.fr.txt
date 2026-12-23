@@ -1,0 +1,35 @@
+Chrome Web Store listing (fr). How to use this file: docs/extension-publishing.md
+
+=== Name (from the package) ===
+Morph
+
+=== Summary (from the package, extDescription) ===
+Clic droit sur une image ou un texte sélectionné pour l'ouvrir dans Morph. Des outils privés sur votre appareil : rien n'est envoyé.
+
+=== Detailed description (paste into the dashboard) ===
+Faites un clic droit sur un texte sélectionné ou une image d'une page : Morph s'ouvre à côté, avec votre sélection déjà dans le bon outil. Pour du texte, vous pouvez remettre le résultat dans la page en un clic.
+
+CE QUE FAIT L'EXTENSION
+- Texte sélectionné : formater du JSON, décoder du Base64 ou un JWT, encoder ou décoder une URL, calculer un hachage SHA-256, comparer deux textes.
+- Images : supprimer l'arrière-plan, extraire le texte de l'image (OCR), compresser ou convertir.
+- Captures d'écran : capturez la zone visible d'un onglet, ou tracez un rectangle, et ouvrez l'image dans Morph.
+- Codes QR : faites un clic droit sur une page ou un lien, choisissez « Code QR de cette page » ou « Code QR de ce lien » et scannez-le avec votre téléphone.
+- Remettre le résultat : sélectionnez du texte dans un champ de texte, ouvrez-le dans Morph depuis le menu contextuel et cliquez sur « Remettre le résultat ». Cela fonctionne avec les outils JSON, encodage, hachage et majuscules/minuscules.
+- Raccourcis : Alt+M ouvre la sélection, Alt+Maj+M la page d'accueil de Morph, Alt+Maj+R capture une région et Alt+Maj+V la zone visible. Vous pouvez les modifier dans les réglages du navigateur.
+- Barre d'adresse : tapez « m », une espace et le nom d'un outil.
+- Vos outils d'abord : le menu contextuel commence par cinq outils au plus, épinglés ou utilisés récemment dans Morph. Vous pouvez désactiver cette liste.
+
+Morph s'ouvre dans le panneau latéral. Dans les réglages, vous pouvez choisir un onglet, masquer des entrées du menu ou afficher une petite recherche d'outils avec le bouton de la barre d'outils.
+
+PRIVÉ PAR CONCEPTION
+- Les outils fonctionnent dans votre navigateur. Votre sélection passe à Morph sur votre appareil et n'est jamais envoyée en ligne.
+- L'extension ne lit une page que lorsque vous l'y utilisez, et seulement ce que vous avez choisi.
+- Elle remet votre sélection à Morph une seule fois, avec le nom d’hôte de la page et, pour une image, son nom de fichier. Elle la garde deux minutes environ au plus, puis la supprime ; si le navigateur a mis l’extension en veille, la suppression attend son réveil. Le texte saisi après « m » dans la barre d’adresse suit le même chemin.
+- Quand vous ouvrez le texte d’un champ de texte avec le menu contextuel, le texte sélectionné reste aussi dans la mémoire de la page pour « Remettre le résultat » : utilisable pendant 30 minutes au plus, effacé quand vous fermez ou rechargez la page.
+- Pour lire une image choisie, l’extension la demande d’abord à son site sans cookies. En cas d’échec, elle la demande depuis la page, ce qui peut envoyer les cookies de ce site et n’exige aucune autorisation supplémentaire. Certaines images d’autres sites ne peuvent être lues qu’avec une autorisation facultative, désactivée tant que vous ne l’accordez pas dans les réglages ; la demande contient alors les cookies de ce site.
+- Ni compte, ni publicité, ni mesure d'audience dans l'extension. Le site de Morph compte de façon anonyme les outils utilisés, jamais votre contenu. Vous pouvez désactiver ce comptage sur morph.alexfix.dev/privacy
+
+Les outils font partie du site de Morph (morph.alexfix.dev) : il faut une connexion la première fois que vous en utilisez un.
+
+Langues : English, Deutsch, Español, Français, Italiano, Polski, Português, Türkçe, Українська.
+Code source : github.com/Alex-Fix/morph

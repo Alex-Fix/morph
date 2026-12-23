@@ -1,0 +1,48 @@
+Chrome Web Store dashboard: Privacy tab and Test instructions (English only)
+How to use this file: docs/extension-publishing.md. Each block is at most 1,000 characters, the test
+instructions at most 500 (test/store-listing.test.ts).
+
+=== Single purpose ===
+Work on something the user picks on a web page (selected text, an image, a screenshot, or the address of a page or link) with private tools beside that page. The extension reads the item the user picked, hands it to the Morph tools (morph.alexfix.dev) in the side panel on the same device, with the page's host name and an image's file name, and can write a text result back into the field it came from. The right-click menu, keyboard shortcuts, toolbar button and address-bar keyword are ways to start this one task; text typed after the keyword goes the same way.
+
+=== contextMenus ===
+Adds the Morph entries to the right-click menu for selected text, images, pages and links. This is the main way to start the extension.
+
+=== sidePanel ===
+Shows the Morph tools in the browser's side panel, next to the page the user is reading, so the user can work on the selection without leaving the page.
+
+=== activeTab ===
+Gives access to the current tab only after the user clicks a Morph menu entry, presses a Morph shortcut or uses the toolbar popup. The extension uses it to read the clicked image, to read the selected text or image after the "open the selection" shortcut, to remember the text field that a selection came from so the result can be put back, and to take the screenshot the user asked for (tabs.captureVisibleTab). It gives no access to other tabs and none before the user acts.
+
+=== scripting ===
+Used only with activeTab, after a user action, to run small functions that are part of the package:
+1. Read the picked image from inside the page when a fetch without cookies fails (a blob: image, or one behind a login). Like the page's own request, it can carry the site's cookies; no optional permission is needed.
+2. After the "open the selection" shortcut, read the selected text or the address of the selected image. Password fields are never read.
+3. After a menu click on text selected in a text field, remember that field. When the user clicks "Put result back" in Morph, replace the same selected text there.
+4. After "Capture a region", show an overlay to drag a rectangle. It reports only the size and position of the rectangle.
+There are no content scripts in the manifest, and nothing runs on a page by itself.
+
+=== Host permission ===
+No host access at install. https://*/* and http://*/* are optional, requested only when the user presses "Allow reading images from other sites" on the settings page, and removable there. The picked image can come from any site. A fetch without cookies always runs first; with this access, a failed one is repeated with that site's own cookies, before trying inside the page. Granting it also lets the "open the selection" shortcut and "Put result back" reach frames that a page embeds from other sites.
+
+=== Remote code ===
+Answer: No, I am not using remote code.
+All JavaScript that runs in the extension is in the package. Morph is a website shown as a normal web page in the side panel or a tab. It has no access to extension APIs except sending messages, which the extension checks (externally_connectable, only https://morph.alexfix.dev).
+
+=== Data usage ===
+Tick: Website content.
+Leave empty: personally identifiable information, health information, financial and payment information, authentication information, personal communications, location, web history, user activity.
+Tick all three certifications (no sale or transfer outside the approved use cases, no use unrelated to the single purpose, no use for creditworthiness or lending).
+Why "Website content" is ticked: the extension reads the text, image, screenshot, page address or link address the user picks. Google's User Data FAQ (question 3) asks to disclose this even when it stays on the device.
+
+=== Privacy policy URL ===
+https://morph.alexfix.dev/privacy
+
+=== Test instructions ===
+No account needed.
+1. Select text on an https page, right-click: Morph, "Hash (SHA-256)".
+2. In the extension's options, press "Allow reading images from other sites". Then right-click an image: Morph, "Remove background".
+3. Right-click empty page space: Morph, "QR code of this page".
+4. Select text in a text field, right-click: Morph, "Hash (SHA-256)", then "Put result back" in the panel.
+5. Press Alt+Shift+R and drag a rectangle.
+Browser pages and the Web Store cannot be read.

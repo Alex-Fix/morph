@@ -178,7 +178,7 @@
     "message": "Images d'autres sites"
   },
   "optionsImagesHelp": {
-    "message": "Par défaut, l'extension ne peut pas lire une image servie par un autre site et Morph affiche une zone de dépôt. Si vous l'autorisez, elle ne récupère que l'image sur laquelle vous faites un clic droit, depuis son site. Désactivé tant que vous ne l'autorisez pas."
+    "message": "L’extension demande d’abord sans cookies à son site l’image choisie (clic droit ou raccourci), puis essaie depuis la page, sans autorisation supplémentaire. Certaines images d’autres sites ne peuvent pas être lues ainsi, et Morph affiche alors une zone de dépôt. Si vous l’autorisez, elle peut aussi demander cette image avec les cookies de ce site. Désactivé tant que vous ne l’autorisez pas."
   },
   "optionsAllowImages": {
     "message": "Autoriser la lecture d'images d'autres sites"
@@ -202,7 +202,7 @@
     "message": "Ce que cette extension enregistre"
   },
   "optionsStoresText": {
-    "message": "Uniquement ces réglages, sur cet appareil. Elle ne garde jamais le texte ni les images envoyés à Morph (deux minutes au plus, puis supprimés), ne peut pas lire les pages visitées et n'a aucune mesure d'audience."
+    "message": "Réglages et noms d’outils (récents, dernier utilisé et ceux que Morph envoie), informations de courte durée pour « Remettre le résultat » et la capture de zone, et ce que vous venez de choisir jusqu’à ce que Morph le récupère (normalement deux minutes au plus ; un reste est supprimé au prochain réveil de l’extension). Pour un champ de texte, le texte sélectionné reste aussi dans la mémoire de la page. Elle ne lit une page que lorsque vous l’y utilisez : la sélection, l’image ou la capture demandée. Aucune mesure d’audience."
   },
   "optionsPrivacy": {
     "message": "Déclaration de confidentialité"

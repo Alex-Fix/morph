@@ -1,0 +1,35 @@
+Chrome Web Store listing (de). How to use this file: docs/extension-publishing.md
+
+=== Name (from the package) ===
+Morph
+
+=== Summary (from the package, extDescription) ===
+Rechtsklick auf ein Bild oder markierten Text öffnet es in Morph. Private Tools auf dem Gerät: nichts wird hochgeladen.
+
+=== Detailed description (paste into the dashboard) ===
+Klicken Sie auf einer Seite mit der rechten Maustaste auf Text oder ein Bild: Morph öffnet sich daneben, und Ihre Auswahl ist schon im passenden Werkzeug. Bei Text schreiben Sie das Ergebnis mit einem Klick zurück in die Seite.
+
+WAS DIE ERWEITERUNG KANN
+- Markierter Text: JSON formatieren, Base64 oder ein JWT dekodieren, eine URL kodieren oder dekodieren, einen SHA-256-Hash berechnen, zwei Texte vergleichen.
+- Bilder: Hintergrund entfernen, Text im Bild auslesen (OCR), komprimieren oder konvertieren.
+- Screenshots: den sichtbaren Bereich eines Tabs aufnehmen oder ein Rechteck aufziehen und das Bild in Morph öffnen.
+- QR-Codes: Klicken Sie mit der rechten Maustaste auf eine Seite oder einen Link, wählen Sie „QR-Code dieser Seite“ oder „QR-Code dieses Links“ und scannen Sie den Code mit dem Handy.
+- Ergebnis zurückschreiben: Markieren Sie Text in einem Textfeld, öffnen Sie ihn über das Kontextmenü in Morph und klicken Sie auf „Ergebnis zurückschreiben“. Das geht mit den Werkzeugen für JSON, Kodierung, Hash und Groß-/Kleinschreibung.
+- Tastenkürzel: Alt+M öffnet die Auswahl, Alt+Umschalt+M die Startseite von Morph, Alt+Umschalt+R nimmt einen Bereich auf, Alt+Umschalt+V den sichtbaren Bereich. Sie können die Kürzel in den Einstellungen des Browsers ändern.
+- Adressleiste: Geben Sie „m“, ein Leerzeichen und den Namen eines Werkzeugs ein.
+- Ihre Werkzeuge zuerst: Das Kontextmenü beginnt mit bis zu fünf Werkzeugen, die Sie in Morph angeheftet oder zuletzt benutzt haben. Sie können das ausschalten.
+
+Morph öffnet sich in der Seitenleiste. In den Einstellungen können Sie stattdessen einen Tab wählen, Menüeinträge ausblenden oder über die Symbolleiste eine kleine Werkzeugsuche öffnen.
+
+PRIVAT VON ANFANG AN
+- Die Werkzeuge laufen in Ihrem Browser. Ihre Auswahl geht auf Ihrem Gerät an Morph und wird nie hochgeladen.
+- Die Erweiterung liest eine Seite nur, wenn Sie sie dort benutzen, und nur das, was Sie ausgewählt haben.
+- Sie übergibt Ihre Auswahl einmal an Morph, mit dem Hostnamen der Seite und bei einem Bild mit dem Dateinamen. Sie bewahrt sie höchstens etwa zwei Minuten auf und löscht sie dann; hat der Browser die Erweiterung angehalten, wird erst gelöscht, wenn sie wieder läuft. Text, den Sie in der Adressleiste nach „m“ eingeben, nimmt denselben Weg.
+- Wenn Sie Text aus einem Textfeld über das Kontextmenü öffnen, bleibt der markierte Text für „Ergebnis zurückschreiben“ auch im Arbeitsspeicher der Seite: nutzbar bis zu 30 Minuten, weg beim Schließen oder Neuladen der Seite.
+- Um ein gewähltes Bild zu lesen, fordert die Erweiterung es zuerst ohne Cookies bei seiner Website an. Schlägt das fehl, fragt sie aus der Seite heraus; dabei können die Cookies dieser Website mitgehen, und es braucht keine zusätzliche Berechtigung. Manche Bilder anderer Websites lassen sich nur mit einer optionalen Berechtigung lesen, die aus bleibt, bis Sie sie in den Einstellungen erlauben; die Anfrage enthält dann die Cookies dieser Website.
+- Kein Konto, keine Werbung und keine Analyse in der Erweiterung. Die Morph-Website zählt anonym, welche Werkzeuge benutzt werden, nie Ihre Inhalte. Unter morph.alexfix.dev/privacy können Sie das ausschalten.
+
+Die Werkzeuge gehören zur Morph-Website (morph.alexfix.dev). Bei der ersten Nutzung eines Werkzeugs brauchen Sie deshalb eine Internetverbindung.
+
+Sprachen: English, Deutsch, Español, Français, Italiano, Polski, Português, Türkçe, Українська.
+Quellcode: github.com/Alex-Fix/morph

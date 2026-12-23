@@ -1,7 +1,8 @@
 // Every permission the extension asks for, in one place (the manifest and the tests read it). Why each one:
-// activeTab   the one tab where the user clicked a Morph entry, for that click only (reading a blob: or same-site image)
+// activeTab   the one tab where the user clicked a Morph entry, used a shortcut or the popup, for that action only
+//             (the clicked image, the selection, the field for "Put result back", a screenshot)
 // contextMenus the Morph entries in the right-click menu
-// scripting   runs one function in that clicked tab to read the image the user picked (needs activeTab)
+// scripting   runs one packaged function in that tab for the same actions (needs activeTab)
 // sidePanel   shows Morph beside the page
 // No `storage`: settings and the one-time payload are in the extension's own IndexedDB. No host permissions: reading
 // images of other sites is an optional permission the user grants on the settings page.
