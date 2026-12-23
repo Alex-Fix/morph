@@ -67,14 +67,14 @@ describe('PythonPage', () => {
     expect(p.el.querySelector('.badge')).toBeNull();
     await p.run();
     await p.end();
-    expect(p.text('.badge')).toBe('✓ Finished in 0.7 s.');
+    expect(p.text('.badge')).toBe('✓ Done');
     await p.run();
     p.button('Stop').click();
     await p.settle();
     expect(p.text('.badge')).toBe('■ Stopped.');
     await p.run();
     await p.end({ status: 'error', error: 'ZeroDivisionError' });
-    expect(p.text('.badge')).toBe('✗ Finished with an error in 0.7 s.');
+    expect(p.text('.badge')).toBe('✗ Failed');
     p.button('Clear output').click();
     await p.settle();
     expect(p.el.querySelector('.badge')).toBeNull();

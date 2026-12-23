@@ -48,7 +48,9 @@ export class BgRemovePage {
   private readonly runner = inject(BGREMOVE_RUNNER);
   private readonly stats = inject(StatsService);
   private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  private readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
   private readonly view = viewChild<ElementRef<HTMLCanvasElement>>('view');
 
   protected readonly picture = signal<Picture | null>(null);
@@ -143,6 +145,11 @@ export class BgRemovePage {
       this.picture(); this.mask(); this.kind(); this.color(); this.blur(); this.sharpness(); this.feather(); this.editVersion(); this.showOriginal(); this.view();
       untracked(() => this.schedule());
     });
+    effect(() => {
+      // Each model state has its own button. This runs before the page is drawn again, so a focused button that is about to go still has the focus.
+      const ready = this.model.status() === 'ready';
+      if (this.focusIn('.model')) this.refocus(ready ? undefined : '.model');
+    });
     inject(DestroyRef).onDestroy(() => {
       this.abort?.abort();
       this.model.cancel();
@@ -186,13 +193,36 @@ export class BgRemovePage {
     this.abort?.abort();
     this.model.cancel();
     this.runner.dispose();
-    this.stage.set(null);
+    this.endStage();
     this.say(this.i18n.t('Stopped.'));
   }
 
+  /** Ends the stage. Its Cancel button goes away, so a focus on it moves to the file picker. */
+  private endStage() {
+    const held = this.focusIn('.work');
+    this.stage.set(null);
+    if (held) this.refocus();
+  }
+
+  private focusIn(selector: string): boolean {
+    const el = document.activeElement;
+    return !!el?.closest(selector) && this.host.nativeElement.contains(el);
+  }
+
+  /** Once the page is drawn again: when the focused button has gone, focuses the first button in `selector`, else the file picker. */
+  private refocus(selector?: string) {
+    afterNextRender(() => {
+      if (document.activeElement && document.activeElement !== document.body) return;
+      const next = selector ? this.host.nativeElement.querySelector<HTMLElement>(`${selector} button:not([disabled])`) : null;
+      (next ?? this.fileInput()?.nativeElement)?.focus();
+    }, { injector: this.injector });
+  }
+
   protected retry() {
+    const held = this.focusIn('.err');
     if (this.picture()) void this.segment(this.picture()!);
     else if (this.pendingFile) void this.load(this.pendingFile);
+    if (held) this.refocus('.work');
   }
 
   protected downloadModel() {
@@ -202,7 +232,7 @@ export class BgRemovePage {
   /** Ends a run that a new picture replaces and clears its status. A picture that never got its mask is dropped too, so the page is never half-way. */
   private stopRun() {
     if (this.stage() !== null) { this.model.cancel(); this.runner.dispose(); }
-    this.stage.set(null);
+    this.endStage();
     const pic = this.picture();
     if (pic && !this.mask()) { pic.decoded.bitmap.close(); this.picture.set(null); this.resetEdits(); }
   }
@@ -265,11 +295,11 @@ export class BgRemovePage {
       );
       if (run !== this.runId) return;
       this.mask.set({ data: res.mask, size: res.size });
-      this.stage.set(null);
+      this.endStage();
       void this.stats.record(report);
     } catch (e) {
       if (run !== this.runId) return;
-      this.stage.set(null);
+      this.endStage();
       if (e instanceof ToolAbortedError || (e instanceof DOMException && e.name === 'AbortError')) return;
       const f = e instanceof BgError ? e.failure : (e as { kind?: string })?.kind;
       const failure: BgFailure = f && f in BG_FAILURE_TEXT ? (f as BgFailure) : 'engine';
@@ -362,11 +392,11 @@ export class BgRemovePage {
     this.canvasFocused.set(false);
   }
 
-  private stopKeyboardPainting(say = false) {
+  private stopKeyboardPainting() {
     if (!this.kbPainting()) return;
     this.kbPainting.set(false);
     const changed = this.endStroke();
-    if (say) this.sayBrush(changed ? this.i18n.t('Painting stopped.') : this.i18n.t('Painting stopped. Nothing changed.'));
+    this.sayBrush(changed ? this.i18n.t('Painting stopped.') : this.i18n.t('Painting stopped. Nothing changed.'));
   }
 
   protected onKeyDown(ev: KeyboardEvent) {
@@ -383,7 +413,7 @@ export class BgRemovePage {
     } else if (ev.key === ' ' || ev.key === 'Enter') {
       ev.preventDefault();
       if (ev.repeat || this.painting !== null) return; // a held key would start and stop again and again
-      if (this.kbPainting()) { this.stopKeyboardPainting(true); return; }
+      if (this.kbPainting()) { this.stopKeyboardPainting(); return; }
       this.edit ??= new Int16Array(pic.pw * pic.ph);
       this.history.begin(this.edit);
       this.kbPainting.set(true);
@@ -391,7 +421,7 @@ export class BgRemovePage {
       this.stroke(at, at, pic);
     } else if (ev.key === 'Escape' && this.kbPainting()) {
       ev.preventDefault();
-      this.stopKeyboardPainting(true);
+      this.stopKeyboardPainting();
     }
   }
 
@@ -421,12 +451,15 @@ export class BgRemovePage {
   }
 
   protected resetBrush() {
-    if (!this.hasEdits()) return;
+    if (!this.hasEdits() || this.painting !== null) return;
     this.resetEdits();
+    this.sayBrush(this.i18n.t('All brush strokes undone.'));
     this.editVersion.update((v) => v + 1);
   }
 
   protected undoStroke() {
+    if (this.painting !== null) return; // the stroke being painted is not in the history yet
+    this.stopKeyboardPainting(); // a tap on the button does not always take the focus from the picture
     if (!this.edit || !this.history.undo(this.edit)) return;
     this.strokes.set(this.history.count);
     this.hasEdits.set(this.edit.some((v) => v !== 0));
@@ -436,6 +469,7 @@ export class BgRemovePage {
 
   // ---- settings ----
 
+  protected toggleOriginal() { if (this.ready()) this.showOriginal.update((v) => !v); }
   protected setKind(k: Kind) { this.kind.set(k); }
   protected setTool(t: Tool) {
     this.stopKeyboardPainting();
@@ -468,7 +502,7 @@ export class BgRemovePage {
 
   protected async download(ext: 'png' | 'webp') {
     const pic = this.picture();
-    if (!pic) return;
+    if (!pic || !this.ready()) return;
     this.failure.set(null);
     try {
       const blob = await this.render(ext === 'png' ? 'image/png' : 'image/webp');
@@ -485,6 +519,7 @@ export class BgRemovePage {
   }
 
   protected async copy() {
+    if (!this.ready()) return;
     this.failure.set(null);
     try {
       const clip = navigator.clipboard;

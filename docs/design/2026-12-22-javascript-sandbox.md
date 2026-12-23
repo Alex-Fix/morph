@@ -30,7 +30,7 @@ Code compiles as a script first; on a syntax error it is tried as a module (top-
 
 APIs: `console` (`log`, `info`, `debug` to output; `warn`, `error`, `trace`, failed `assert` to the error stream; `dir`, `count`, `time`, `group`; `table` prints like `log`), timers (at most 10,000 active, 4 ms minimum interval, no string callbacks), `prompt()`, `files`, `performance.now()` in whole milliseconds. Values are formatted inside the engine; the worker receives only strings, numbers and bytes.
 
-Limits: shared `SANDBOX_LIMITS` for code, output, input and files; time 5 s to 5 min (30 s default, or none); the page ends the worker 3 s after the limit; memory 256 MB; engine stack 256 KB; last value 10,000 and error text 20,000 characters.
+Limits: shared `SANDBOX_LIMITS` for code, output, input and files; time 5 s to 5 min (30 s default, or none); the page ends the worker 3 s after the limit; memory 256 MB; engine stack 256 KB; last value 10,000 and error text 20,000 characters. Output that reaches the 1,000,000 character limit ends at a line break: the shared `OutputLog.markTruncated` drops the unfinished last line, unless it is longer than 10,000 characters.
 
 Isolation layers: the engine exposes only what Morph defines; `lockdownScope` removes network and storage functions (also `navigator.storageBuckets`, Chromium's old `webkit…FileSystem…` functions, `WebSocketStream`, `FontFace`, `fonts`, `fetchLater`) and the tool refuses to run if a removal fails; the CSP blocks `eval` in the worker and other origins (our own origin is allowed, so the first two layers protect `/api`); the page validates every worker message.
 

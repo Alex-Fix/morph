@@ -59,4 +59,5 @@ export const dict: Dict = {
   'Undo last stroke': 'Son fırça darbesini geri al',
   'With the brush on, move to the picture with Tab, move the cursor with the arrow keys (Shift for bigger steps) and press Space or Enter to start or stop painting. Escape stops.': 'Fırça açıkken Tab ile görüntüye geçin, imleci ok tuşlarıyla hareket ettirin (daha büyük adımlar için Shift) ve boyamayı başlatmak veya durdurmak için Boşluk ya da Enter tuşuna basın. Esc durdurur.',
   'Painting stopped. Nothing changed.': 'Boyama durdu. Hiçbir şey değişmedi.',
+  'All brush strokes undone.': 'Tüm fırça darbeleri geri alındı.',
 };

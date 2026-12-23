@@ -134,8 +134,12 @@ export class SubtitlesPage {
   /** Explains the tags when the preview shows some as they are written. */
   protected readonly tagHint = computed(() => (this.rows().some((c) => stripTags(c.text) !== c.text)
     ? this.i18n.t('Tags such as <i> mark formatting. Tick “Remove formatting tags” to leave them out.') : ''));
-  /** There is something to work on, so the drop zone gives way to one line. */
-  protected readonly compact = computed(() => this.bytes() !== null || this.parsed().doc !== null);
+  /** Set by the paste event, which comes just before the text changes. */
+  protected pasting = false;
+  /** Subtitles were pasted (not typed). */
+  private readonly pasted = signal(false);
+  /** A file is open or subtitles were pasted, so the drop zone gives way to one line. Not while typing: the text box would jump under the caret. */
+  protected readonly compact = computed(() => this.bytes() !== null || this.pasted());
   protected readonly hasSource = computed(() => this.bytes() !== null || this.typed().trim() !== '');
 
   private readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
@@ -185,6 +189,7 @@ export class SubtitlesPage {
       this.reset();
       this.fileName.set(f.name);
       this.typed.set('');
+      this.pasted.set(false);
       this.bytes.set(b);
     } catch {
       this.refuse('This file could not be read.');
@@ -199,10 +204,13 @@ export class SubtitlesPage {
 
   protected setTyped(v: string) {
     this.loadError.set(null);
+    const pasting = this.pasting;
     this.reset();
     this.fileName.set(null);
     this.bytes.set(null);
     this.typed.set(v);
+    if (pasting && this.parsed().doc) this.pasted.set(true);
+    else if (!v.trim()) this.pasted.set(false);
   }
 
   protected startOver() {
@@ -216,10 +224,12 @@ export class SubtitlesPage {
     this.fileName.set(null);
     this.bytes.set(null);
     this.typed.set('');
+    this.pasted.set(false);
     this.reset();
   }
 
   private reset() {
+    this.pasting = false;
     this.encoding.set('auto');
     this.edits.set(new Map());
     this.editing.set(null);
@@ -228,6 +238,7 @@ export class SubtitlesPage {
 
   /** A new encoding can change the text and the cue order, so edits (kept by cue number) no longer fit. */
   protected setEncoding(v: string) {
+    this.loadError.set(null);
     this.encoding.set(v);
     this.edits.set(new Map());
     this.editing.set(null);
@@ -245,7 +256,7 @@ export class SubtitlesPage {
 
   /** Escape closes the editor like Done: the typed text is already applied, and Undo edit takes it back. */
   protected escapeEdit(ev: Event, id: number) {
-    if ((ev as KeyboardEvent).isComposing) return;
+    if (this.editing() !== id || (ev as KeyboardEvent).isComposing) return;
     ev.stopPropagation();
     this.stopEdit(id);
   }

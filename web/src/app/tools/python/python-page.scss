@@ -20,7 +20,7 @@ label.btn[aria-disabled='true'] input[type='file'] { cursor: default; }
 .run-row { position: relative; }
 .run-row progress { position: absolute; left: 0; top: 100%; margin-top: 4px; }
 .out-title { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-width: 0; }
-.badge { font-weight: 400; color: var(--text-2); overflow-wrap: anywhere; }
+.badge { font-weight: 400; color: var(--text-2); white-space: nowrap; }
 .badge .mark { font-weight: 700; }
 .badge.good .mark { color: var(--ok); }
 .badge.failed .mark { color: var(--bad); }

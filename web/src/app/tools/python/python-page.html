@@ -78,8 +78,8 @@
   <div class="pane-head">
     <span class="out-title">
       <h2 class="pane-title" id="out-label">{{ i18n.t('Output') }}</h2>
-      <!-- The same words as the status line by Run, which is the one that is announced. -->
-      @if (badge(); as b) { <span class="badge" [class.good]="b === '✓'" [class.failed]="b === '✗'" aria-hidden="true"><span class="mark">{{ b }}</span> {{ status() }}</span> }
+      <!-- A short form of the status line by Run, which is the one that is announced. -->
+      @if (badge(); as b) { <span class="badge" [class.good]="b.mark === '✓'" [class.failed]="b.mark === '✗'" aria-hidden="true"><span class="mark">{{ b.mark }}</span> {{ b.text }}</span> }
     </span>
     <span class="controls">
       <button type="button" class="btn" [attr.aria-disabled]="hasAnyOutput() ? null : 'true'" (click)="clearOutput()">{{ i18n.t('Clear output') }}</button>

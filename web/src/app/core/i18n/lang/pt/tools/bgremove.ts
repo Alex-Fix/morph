@@ -59,4 +59,5 @@ export const dict: Dict = {
   'Undo last stroke': 'Desfazer o último traço',
   'With the brush on, move to the picture with Tab, move the cursor with the arrow keys (Shift for bigger steps) and press Space or Enter to start or stop painting. Escape stops.': 'Com o pincel ativado, vá até a imagem com Tab, mova o cursor com as setas (Shift para passos maiores) e pressione Espaço ou Enter para começar ou parar de pintar. Esc para.',
   'Painting stopped. Nothing changed.': 'Pintura parada. Nada mudou.',
+  'All brush strokes undone.': 'Todos os traços foram desfeitos.',
 };

@@ -59,4 +59,5 @@ export const dict: Dict = {
   'Undo last stroke': 'Letzten Pinselstrich rückgängig machen',
   'With the brush on, move to the picture with Tab, move the cursor with the arrow keys (Shift for bigger steps) and press Space or Enter to start or stop painting. Escape stops.': 'Bei aktivem Pinsel mit Tab zum Bild wechseln, den Cursor mit den Pfeiltasten bewegen (Umschalt für größere Schritte) und mit Leertaste oder Eingabetaste das Malen starten oder beenden. Esc beendet es.',
   'Painting stopped. Nothing changed.': 'Malen beendet. Nichts wurde geändert.',
+  'All brush strokes undone.': 'Alle Pinselstriche rückgängig gemacht.',
 };

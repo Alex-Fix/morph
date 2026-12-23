@@ -79,4 +79,44 @@ describe('SubtitlesPage', () => {
     expect(p.el.querySelector('tbody .wrap')?.textContent).toBe('Changed');
     expect(document.activeElement).toBe(p.button('Edit'));
   });
+
+  it('closes the editor with Escape from its buttons too', async () => {
+    const p = await page();
+    await p.pick('a.srt', SRT);
+    for (const label of ['Done', 'Undo edit']) {
+      p.button('Edit').click();
+      await p.stable();
+      p.button(label).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await p.stable();
+      expect(p.el.querySelector('.cell-edit'), label).toBeNull();
+    }
+  });
+
+  it('shrinks the drop zone for pasted text but not while typing', async () => {
+    const p = await page();
+    const area = p.el.querySelector<HTMLTextAreaElement>('.paste')!;
+    const write = async (v: string) => { area.value = v; area.dispatchEvent(new Event('input')); await p.stable(); };
+    await write(SRT);
+    expect(p.el.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(p.el.querySelector('.drop')).not.toBeNull();
+    await write('');
+    area.dispatchEvent(new Event('paste', { bubbles: true }));
+    await write(SRT);
+    expect(p.el.querySelector('.drop')).toBeNull();
+    expect(p.el.querySelector('.source.card')).toBeNull();
+    expect(p.el.querySelector('.paste')).toBe(area);
+    await write('');
+    expect(p.el.querySelector('.drop')).not.toBeNull();
+  });
+
+  it('clears an old file error when the encoding changes', async () => {
+    const p = await page();
+    await p.pick('a.srt', SRT);
+    await p.pick('empty.srt', '');
+    const select = p.el.querySelector('select')!;
+    select.value = 'windows-1252';
+    select.dispatchEvent(new Event('change'));
+    await p.stable();
+    expect(p.alerts()).toEqual([]);
+  });
 });

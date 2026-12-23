@@ -1,7 +1,8 @@
 @use '../../shared/tool-page.scss';
 
 .page-drop { display: flex; flex-direction: column; gap: 20px; }
-.source { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 14px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
+.source { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 8px 16px; border-radius: 12px; }
+.source.card { padding: 10px 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
 .source.over { box-shadow: 0 0 0 2px var(--link); }
 .file { margin: 0; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
 
@@ -28,6 +29,8 @@ td.num { white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, 
 @media (max-width: 560px) { .formats { display: grid; grid-template-columns: 1fr 1fr; width: 100%; } }
 /* Too narrow for four columns: each subtitle is a card, with its number and times on one line and the text below. */
 @media (max-width: 720px) {
+  /* The page scrolls, not a box inside it. */
+  .table-wrap { max-height: none; }
   table, tbody { display: block; }
   thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   tbody tr { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 10px 14px; border-bottom: 1px solid var(--hairline-2); }

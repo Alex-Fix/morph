@@ -15,7 +15,7 @@
   <div class="err" role="alert">
     <span>{{ failureText() }}</span>
     @if (canRetry()) { <button type="button" class="btn" (click)="retry()">{{ i18n.t('Try again') }}</button> }
-    @else { <button type="button" class="btn" (click)="fileInput.focus(); fileInput.click()">{{ i18n.t('Choose another image') }}</button> }
+    @else if (picture()) { <button type="button" class="btn" (click)="fileInput.focus(); fileInput.click()">{{ i18n.t('Choose another image') }}</button> }
   </div>
 }
 <!-- Always in the page, so screen readers watch it before anything is said. Download progress is announced in quarters. -->
@@ -103,11 +103,11 @@
       </div>
 
       <div class="group">
-        <button type="button" class="btn" [attr.aria-pressed]="showOriginal()" [disabled]="!ready()" (click)="showOriginal.set(!showOriginal())">{{ i18n.t('Show original') }}</button>
+        <button type="button" class="btn" [attr.aria-pressed]="showOriginal()" [attr.aria-disabled]="ready() ? null : 'true'" (click)="toggleOriginal()">{{ i18n.t('Show original') }}</button>
         <div class="controls">
-          <button type="button" class="btn primary" [disabled]="!ready()" (click)="download('png')">{{ i18n.t('Download PNG') }}</button>
-          <button type="button" class="btn" [disabled]="!ready()" (click)="download('webp')">{{ i18n.t('Download WebP') }}</button>
-          <button type="button" class="btn" [disabled]="!ready()" (click)="copy()">{{ i18n.t(copied() ? 'Copied' : 'Copy image') }}</button>
+          <button type="button" class="btn primary" [attr.aria-disabled]="ready() ? null : 'true'" (click)="download('png')">{{ i18n.t('Download PNG') }}</button>
+          <button type="button" class="btn" [attr.aria-disabled]="ready() ? null : 'true'" (click)="download('webp')">{{ i18n.t('Download WebP') }}</button>
+          <button type="button" class="btn" [attr.aria-disabled]="ready() ? null : 'true'" (click)="copy()">{{ i18n.t(copied() ? 'Copied' : 'Copy image') }}</button>
         </div>
         <p class="hint slot">{{ fileNote() }}</p>
         @if (p.decoded.scaled) {

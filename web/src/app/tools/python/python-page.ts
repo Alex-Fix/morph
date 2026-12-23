@@ -118,16 +118,16 @@ export class PythonPage {
     return cut ? `${this.outcomeText(o)} ${cut}` : this.outcomeText(o);
   });
 
-  /** The sign in front of the outcome in the output header, or nothing before the first run and while running. */
+  /** The outcome in one or two words for the output header, or nothing before the first run and while running. */
   protected readonly badge = computed(() => {
     if (this.phase() !== 'idle') return null;
     const o = this.outcome();
     switch (o.kind) {
       case 'none': return null;
-      case 'done': return o.exitCode ? '✗' : '✓';
-      case 'stopped':
-      case 'timeout': return '■';
-      default: return '✗';
+      case 'done': return o.exitCode ? { mark: '✗', text: this.i18n.t('Failed') } : { mark: '✓', text: this.i18n.t('Done') };
+      case 'stopped': return { mark: '■', text: this.i18n.t('Stopped.') };
+      case 'timeout': return { mark: '■', text: this.i18n.t('Time limit') };
+      default: return { mark: '✗', text: this.i18n.t('Failed') };
     }
   });
 

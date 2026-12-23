@@ -7,7 +7,7 @@
 @if (loadError(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 
 <!-- One element for both looks, so the file picker keeps its focus: a drop zone at first, one line once there is something to work on. -->
-<section [class.drop]="!compact()" [class.source]="compact()" [class.over]="dragging()" [attr.aria-label]="i18n.t('Choose or drop a subtitle file')">
+<section [class.drop]="!compact()" [class.source]="compact()" [class.card]="compact() && fileName()" [class.over]="dragging()" [attr.aria-label]="i18n.t('Choose or drop a subtitle file')">
   @if (!compact()) { <p class="big">{{ i18n.t('Choose or drop a subtitle file') }}</p> }
   @if (fileName(); as n) { <p class="file num">{{ n }}@if (bytes(); as b) { ({{ size(b.length) }}) }</p> }
   <label class="btn" [class.primary]="!compact()">{{ bytes() ? i18n.t('Choose another file') : i18n.t('Choose a file') }}
@@ -20,7 +20,7 @@
 <section [attr.aria-label]="i18n.t('Subtitle text')">
   <div class="pane-head"><span>{{ i18n.t('Or paste the subtitle text') }}</span><app-fullscreen /></div>
   <textarea class="paste" [attr.aria-label]="i18n.t('Subtitle text')" spellcheck="false" autocapitalize="off" autocomplete="off"
-    [ngModel]="typed()" (ngModelChange)="setTyped($event)"></textarea>
+    [ngModel]="typed()" (paste)="pasting = true" (ngModelChange)="setTyped($event)"></textarea>
 </section>
 }
 
@@ -139,9 +139,9 @@
               <td role="cell" class="num">{{ i + 1 }}</td>
               <td role="cell" class="num">{{ time(outFormat(), c.start) }}</td>
               <td role="cell" class="num end">{{ time(outFormat(), c.end) }}</td>
-              <td role="cell" class="text">
+              <td role="cell" class="text" (keydown.escape)="escapeEdit($event, c.id)">
                 @if (editing() === c.id) {
-                  <textarea class="cell-edit" [id]="editAreaId(c.id)" [attr.aria-label]="i18n.t('Edit the text of subtitle {n}', { n: i + 1 })" [ngModel]="c.text" (ngModelChange)="setEdit(c.id, $event)" (keydown.escape)="escapeEdit($event, c.id)"></textarea>
+                  <textarea class="cell-edit" [id]="editAreaId(c.id)" [attr.aria-label]="i18n.t('Edit the text of subtitle {n}', { n: i + 1 })" [ngModel]="c.text" (ngModelChange)="setEdit(c.id, $event)"></textarea>
                   <button type="button" class="btn" (click)="stopEdit(c.id)">{{ i18n.t('Done') }}</button>
                   <button type="button" class="btn" (click)="resetEdit(c.id)">{{ i18n.t('Undo edit') }}</button>
                 } @else {
