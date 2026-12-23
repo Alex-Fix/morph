@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { describe, expect, it, afterEach, beforeEach, vi } from 'vitest';
 import { SwUpdate } from '@angular/service-worker';
 import { EMPTY } from 'rxjs';
 import { App } from '../../app';
 import { HomePage } from '../../pages/home/home-page';
 import { CHROME_RUNTIME } from '../extension/extension-bridge';
 import { TOOLS } from '../tools/tool-registry';
+import { TourOverlay } from './tour';
 import { BANNER_KEY, TOUR_KEY, TOUR_STEPS, TourService } from './tour.service';
 
 const make = () => { TestBed.resetTestingModule(); TestBed.configureTestingModule({ providers: [provideRouter([{ path: '**', children: [] }])] }); return TestBed.inject(TourService); };
@@ -56,6 +57,46 @@ describe('TourService invitation', () => {
     expect(s.showBanner()).toBe(false);
     get.mockRestore();
     set.mockRestore();
+  });
+});
+
+describe('sidebar scroll position', () => {
+  let nav: HTMLElement;
+  beforeEach(() => {
+    localStorage.clear();
+    nav = document.createElement('nav');
+    nav.id = 'tools-nav';
+    document.body.append(nav);
+    nav.scrollTop = 40;
+  });
+  afterEach(() => { nav.remove(); localStorage.clear(); });
+
+  it('is restored after Finish', async () => {
+    const s = make();
+    await s.start();
+    nav.scrollTop = 500; // a step scrolled to its target
+    for (let i = 0; i < s.steps.length; i++) await s.next();
+    expect(s.active()).toBe(false);
+    expect(nav.scrollTop).toBe(40);
+  });
+  it.each(['Skip', 'Esc'])('is restored after %s', async (how) => {
+    const s = make();
+    const f = TestBed.createComponent(TourOverlay);
+    await s.start();
+    await f.whenStable();
+    nav.scrollTop = 500;
+    if (how === 'Skip') (f.nativeElement as HTMLElement).querySelector<HTMLElement>('.link')!.click();
+    else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(s.active()).toBe(false);
+    expect(nav.scrollTop).toBe(40);
+  });
+  it('is the one from before the first start when the tour is started again while it runs', async () => {
+    const s = make();
+    await s.start();
+    nav.scrollTop = 500;
+    await s.start();
+    s.stop(false);
+    expect(nav.scrollTop).toBe(40);
   });
 });
 
