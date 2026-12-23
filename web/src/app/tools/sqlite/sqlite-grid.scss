@@ -9,15 +9,14 @@ tbody th { font-weight: 400; background: var(--surface-2); color: var(--muted); 
 td { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; max-width: 420px; }
 .val, .cell { white-space: pre-wrap; overflow-wrap: anywhere; }
 /* A short value stays on one line; a longer one wraps at a readable width instead of one word per line. */
-.val { display: inline-block; vertical-align: top; }
-.val, .cell { width: max-content; max-width: min(320px, 65vw); }
+.val { display: inline-block; vertical-align: top; width: max-content; max-width: min(320px, 65vw); }
 td.numeric { text-align: right; font-variant-numeric: tabular-nums; }
 td.null .val, td.null .cell { color: var(--muted); font-style: italic; }
 td.blob .val { color: var(--text-2); }
 .note { display: block; font: 12px var(--font); color: var(--text-2); }
 .head { all: unset; cursor: pointer; font-weight: 600; white-space: nowrap; padding: 2px 0; min-height: 28px; display: inline-flex; align-items: center; }
 .head:focus-visible, .cell:focus-visible, .more:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.cell { all: unset; box-sizing: border-box; cursor: pointer; display: block; min-width: 100%; min-height: 24px; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 6px; }
+.cell { all: unset; box-sizing: border-box; cursor: pointer; display: block; width: max-content; min-width: 100%; max-width: min(320px, 65vw); min-height: 24px; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 6px; }
 .cell:hover { background: var(--fill); }
 .more { all: unset; cursor: pointer; margin-left: 0; font: 12px var(--font); color: var(--link); text-decoration: underline; padding: 4px 2px; }
 .more.del { color: var(--bad); margin: 0; }

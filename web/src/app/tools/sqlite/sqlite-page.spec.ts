@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatsService } from '../../core/stats/stats.service';
-import { RunOptions, ToolAbortedError } from '../../core/tool-runner/tool-runner';
+import { RunOptions, ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
 import { SqliteJob, SqliteResult } from './sqlite-job';
 import { ColumnInfo, SchemaObject } from './sqlite-model';
 import { SqlitePage } from './sqlite-page';
@@ -15,19 +15,29 @@ const COLUMNS = [...Array.from({ length: 12 }, (_, i) => col(`c${i}`)), col('sum
 describe('SqlitePage', () => {
   /** Jobs for which this is true never answer; they only end when they are stopped, like an endless query. */
   let hangs: (job: SqliteJob) => boolean;
+  /** Jobs for which this is true crash the engine. */
+  let crashes: (job: SqliteJob) => boolean;
+  /** The unsaved state every job except opening reports. */
+  let dirty: boolean;
+  let runAnswer: Record<string, unknown>;
   let jobs: SqliteJob[];
+  const SAVED = new Blob(['saved']);
   const answer = (job: SqliteJob): unknown => {
     switch (job.op) {
       case 'open':
       case 'new': return { op: 'opened', size: 10, dirty: false, schema: { objects: [obj('table', 't'), obj('view', 'endless')], indexes: [], triggers: [], truncated: false } };
-      case 'browse': return { op: 'browse', dirty: false, browse: { columns: COLUMNS, rows: [COLUMNS.map(() => 'x')], keys: [[1]], total: 1, page: 0, editable: true } };
-      case 'run': return { op: 'run', dirty: false, run: { ok: false, statements: 2, failedAt: 2, error: 'no such column: nope', ms: 1, changes: 0, changed: false, grid: null } };
+      case 'browse': return { op: 'browse', dirty, browse: { columns: COLUMNS, rows: [COLUMNS.map(() => 'x')], keys: [[1]], total: 1, page: 0, editable: true } };
+      case 'run': return { op: 'run', dirty, run: { ok: false, statements: 2, failedAt: 2, error: 'no such column: nope', ms: 1, changes: 0, changed: false, grid: null, ...runAnswer } };
+      case 'insert': return { op: 'changed', dirty, changes: 1 };
+      case 'schema': return { op: 'schema', dirty, schema: { objects: [obj('table', 't'), obj('view', 'endless')], indexes: [], triggers: [], truncated: false } };
+      case 'exportDb': return { op: 'file', dirty: false, blob: SAVED, limited: false };
       default: return { op: 'closed', dirty: false };
     }
   };
   const runner = {
     run: (job: SqliteJob, opts: RunOptions = {}) => {
       jobs.push(job);
+      if (crashes(job)) return Promise.reject(new ToolError('trap', 'engine_crash'));
       if (!hangs(job)) return Promise.resolve(answer(job) as SqliteResult);
       return new Promise<SqliteResult>((_, reject) => opts.signal?.addEventListener('abort', () => reject(new ToolAbortedError())));
     },
@@ -37,25 +47,44 @@ describe('SqlitePage', () => {
   beforeEach(() => {
     jobs = [];
     hangs = () => false;
+    crashes = () => false;
+    dirty = false;
+    runAnswer = {};
     TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: StatsService, useValue: { record: () => Promise.resolve() } }, { provide: SQLITE_RUNNER, useValue: runner }] });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   async function page() {
     const fixture = TestBed.createComponent(SqlitePage);
     const el = fixture.nativeElement as HTMLElement;
+    document.body.append(el); // focus only works in the document
     const settle = async (ms = 0) => { await new Promise((r) => setTimeout(r, ms)); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges(); };
+    /** Waits for something the page does later (Stop appears after a delay), however slow the machine is. */
+    const until = async (what: string, ok: () => boolean) => {
+      const end = Date.now() + 4000;
+      while (!ok()) {
+        if (Date.now() > end) throw new Error(`Timed out waiting for ${what}`);
+        await settle(20);
+      }
+    };
     const button = (text: string) => [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === text);
-    const click = async (text: string, ms = 0) => { button(text)!.click(); await settle(ms); };
+    const click = async (text: string) => { button(text)!.click(); await settle(); };
+    const stoppable = () => until('Stop', () => !!button('Stop'));
+    const text = () => el.textContent!;
     await settle();
     await click('Create an empty database');
-    await settle();
-    return { el, settle, button, click, table: async (i: number, ms = 0) => { el.querySelectorAll<HTMLButtonElement>('.obj')[i].click(); await settle(ms); } };
+    await until('the rows', () => !!el.querySelector('app-sqlite-grid') && !button('Add a row')!.disabled);
+    return { fixture, el, settle, until, button, click, stoppable, text, table: async (i: number) => { el.querySelectorAll<HTMLButtonElement>('.obj')[i].click(); await settle(); } };
   }
 
   it('does not read an endless view again after Stop', async () => {
     const p = await page();
     hangs = (j) => j.op === 'browse' && j.req.table === 'endless';
-    await p.table(1, 300);
+    await p.table(1);
+    await p.stoppable();
     const before = jobs.length;
     await p.click('Stop');
     await p.settle();
@@ -70,7 +99,8 @@ describe('SqlitePage', () => {
     const p = await page();
     await p.click('SQL');
     hangs = (j) => j.op === 'run';
-    await p.click('Run', 300);
+    await p.click('Run');
+    await p.stoppable();
     const before = jobs.length;
     await p.click('Stop');
     await p.settle();
@@ -82,18 +112,22 @@ describe('SqlitePage', () => {
     const p = await page();
     await p.click('SQL');
     hangs = (j) => j.op === 'run' || j.op === 'new';
-    await p.click('Run', 300);
-    await p.click('Stop', 300);
+    await p.click('Run');
+    await p.stoppable();
+    await p.click('Stop');
+    await p.until('the reopening text', () => p.text().includes('Opening the last saved copy again…'));
+    expect(p.text()).toContain('Stopping now closes the database.');
     await p.click('Stop');
     await p.settle();
-    expect(p.el.textContent).toContain('Cancelled.');
+    expect(p.text()).toContain('Stopped before the last saved copy was open again, so the database was closed.');
     expect(p.button('Create an empty database')).toBeDefined();
   });
 
   it('keeps Stop on the running job when a column heading is clicked', async () => {
     const p = await page();
     hangs = (j) => j.op === 'browse';
-    await p.table(0, 300);
+    await p.table(0);
+    await p.stoppable();
     const before = jobs.length;
     p.el.querySelector<HTMLButtonElement>('app-sqlite-grid th button')!.click();
     await p.settle();
@@ -104,7 +138,7 @@ describe('SqlitePage', () => {
     const p = await page();
     await p.click('Add a row');
     expect([...p.el.querySelectorAll('.ins input[type=text]')].length).toBe(12);
-    expect(p.el.querySelector('.insert')!.contains(document.activeElement) || !p.el.isConnected).toBe(true);
+    expect(p.el.querySelector('.insert')!.contains(document.activeElement)).toBe(true);
   });
 
   it('shows a SQL error once, next to the Run button', async () => {
@@ -117,5 +151,176 @@ describe('SqlitePage', () => {
     expect(errors[0].textContent).toBe('Statement 2 of 2 failed: no such column: nope. The statements before it were already applied.');
     await p.click('Browse');
     expect(p.el.querySelector('[role=alert]')).toBeNull();
+  });
+
+  it('ignores the second click of a double click on Stop', async () => {
+    const p = await page();
+    await p.click('SQL');
+    hangs = (j) => j.op === 'run' || j.op === 'new';
+    await p.click('Run');
+    await p.stoppable();
+    const before = jobs.length;
+    const stop = p.button('Stop')!;
+    stop.click();
+    // Only promise callbacks run between the clicks, so the 250 ms delay cannot pass here.
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+    expect(jobs.slice(before).map((j) => j.op)).toEqual(['new']);
+    stop.click();
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+    await p.settle();
+    expect(p.button('Download database')).toBeDefined();
+    expect(p.text()).not.toContain('the database was closed');
+  });
+
+  it('asks before Stop loses unsaved changes, and goes on when that is declined', async () => {
+    const confirm = vi.spyOn(document.defaultView!, 'confirm').mockReturnValue(false);
+    const p = await page();
+    dirty = true;
+    await p.table(0);
+    expect(p.text()).toContain('Unsaved changes');
+    await p.click('SQL');
+    hangs = (j) => j.op === 'run';
+    await p.click('Run');
+    await p.stoppable();
+    const before = jobs.length;
+    await p.click('Stop');
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(jobs.length).toBe(before);
+    expect(p.button('Stop')).toBeDefined();
+
+    confirm.mockReturnValue(true);
+    dirty = false;
+    await p.click('Stop');
+    await p.until('the note', () => p.text().includes('so changes since then are lost.'));
+    expect(jobs.slice(before).map((j) => j.op)).toEqual(['new', 'browse']);
+    expect(p.text()).not.toContain('Unsaved changes');
+  });
+
+  it('goes back to the last download after Stop', async () => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const p = await page();
+    await p.click('Download database');
+    await p.click('SQL');
+    hangs = (j) => j.op === 'run';
+    await p.click('Run');
+    await p.stoppable();
+    const before = jobs.length;
+    await p.click('Stop');
+    await p.settle();
+    expect(jobs[before]).toEqual({ op: 'open', file: SAVED });
+    expect((jobs[before] as { file: Blob }).file).toBe(SAVED);
+  });
+
+  it('opens the saved copy again after the engine crashed', async () => {
+    const p = await page();
+    await p.click('SQL');
+    crashes = (j) => j.op === 'run';
+    runner.dispose.mockClear();
+    const before = jobs.length;
+    await p.click('Run');
+    await p.until('the error', () => !!p.el.querySelector('[role=alert]'));
+    expect(runner.dispose).toHaveBeenCalled();
+    expect(jobs.slice(before).map((j) => j.op)).toEqual(['run', 'new', 'browse']);
+    expect(p.el.querySelector('[role=alert]')!.textContent).toContain('The database engine stopped.');
+    expect(p.button('Run')!.disabled).toBe(false);
+  });
+
+  it('closes the database when opening the saved copy crashes too', async () => {
+    const p = await page();
+    await p.click('SQL');
+    crashes = (j) => j.op === 'run' || j.op === 'new';
+    await p.click('Run');
+    await p.until('the closed page', () => !!p.button('Create an empty database'));
+    expect(p.el.querySelector('[role=alert]')!.textContent).toContain('The database engine stopped.');
+  });
+
+  it('starts nothing again when the page is left during a job', async () => {
+    const p = await page();
+    await p.click('SQL');
+    hangs = (j) => j.op === 'run';
+    await p.click('Run');
+    const before = jobs.length;
+    p.fixture.destroy();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(jobs.length).toBe(before);
+  });
+
+  it('starts nothing again when the page is left while the saved copy is opened', async () => {
+    const p = await page();
+    await p.click('SQL');
+    hangs = (j) => j.op === 'run' || j.op === 'new';
+    await p.click('Run');
+    await p.stoppable();
+    await p.click('Stop');
+    const before = jobs.length;
+    expect(jobs[before - 1].op).toBe('new');
+    p.fixture.destroy();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(jobs.length).toBe(before);
+  });
+
+  it('does not say that statements were applied when reading the rows again was stopped or crashed', async () => {
+    const p = await page();
+    await p.click('SQL');
+    runAnswer = { changed: true };
+    await p.click('Run');
+    await p.until('the error', () => p.text().includes('already applied'));
+    hangs = (j) => j.op === 'browse';
+    await p.click('Run');
+    await p.stoppable();
+    await p.click('Stop');
+    await p.until('the note', () => p.text().includes('Stopped.'));
+    expect(p.text()).not.toContain('already applied');
+
+    hangs = () => false;
+    await p.table(0);
+    await p.click('SQL');
+    crashes = (j) => j.op === 'browse';
+    await p.click('Run');
+    await p.until('the crash', () => p.text().includes('The database engine stopped.'));
+    expect(p.text()).not.toContain('already applied');
+  });
+
+  it('keeps focus next to the form after adding a row', async () => {
+    const p = await page();
+    const add = async () => {
+      p.button('Add row')!.focus();
+      await p.click('Add row');
+      await p.until('the end of the job', () => !p.button('Add a row')!.disabled);
+      await p.settle();
+    };
+    await p.click('Add a row');
+    await add();
+    expect(p.button('Add row')).toBeUndefined();
+    expect(document.activeElement).toBe(p.button('Add a row'));
+  });
+
+  it('scrolls Stop into view', async () => {
+    const seen: string[] = [];
+    const proto = Element.prototype as { scrollIntoView?: unknown };
+    const old = proto.scrollIntoView;
+    proto.scrollIntoView = function (this: Element) { seen.push(this.className); };
+    try {
+      const p = await page();
+      hangs = (j) => j.op === 'browse';
+      await p.table(0);
+      await p.stoppable();
+      expect(seen.some((c) => c.includes('slow'))).toBe(true);
+    } finally {
+      proto.scrollIntoView = old;
+    }
+  });
+
+  it('clears an old note when the next action starts', async () => {
+    for (const act of ['Add a row', 'Apply', 'c0']) {
+      const p = await page();
+      p.el.querySelectorAll<HTMLButtonElement>('button.cell')[12].click(); // the calculated column
+      await p.settle();
+      expect(p.text()).toContain('This column is calculated');
+      await p.click(act);
+      expect(p.text()).not.toContain('This column is calculated');
+      p.fixture.destroy();
+    }
   });
 });

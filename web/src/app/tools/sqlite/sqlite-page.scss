@@ -4,7 +4,7 @@
 /* The delay keeps a job that ends at once from making every button blink. */
 .btn:disabled, .obj:disabled, label.btn:has(input:disabled) { opacity: 0.45; cursor: default; transition: opacity 0s 0.25s; }
 label.btn input[type='file']:disabled { cursor: default; }
-.err, .hint[tabindex] { scroll-margin: 80px 0 20px; overflow-wrap: anywhere; }
+.err, .slow, .hint[tabindex] { scroll-margin: 80px 0 20px; overflow-wrap: anywhere; }
 .hint[tabindex]:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .segmented { align-self: flex-start; }
 .layout { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 20px; align-items: start; }
