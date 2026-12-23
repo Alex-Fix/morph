@@ -225,7 +225,7 @@ For read-only output alone (the traceback), Prism or highlight.js would be small
 - **Stats.** No change, confirmed: there are no new events, converters or error kinds. Editor load failures and toggles are not recorded. The Python and SQLite events keep their shape (tool, converter, ext, size, status).
 - **Server, IP, extension.** No change. No extension permissions change. No message or protocol changes (`extension/protocol.md` untouched).
 - **Rendering.** The editor and `app-code-view` render text as DOM text nodes; nothing goes through `innerHTML` or `bypassSecurityTrust*`. File drops into the editor are blocked.
-- **Self-hosting.** Everything comes from npm into our own bundle, served from our origin, with no new CSP origin. MIT notices are collected automatically into `3rdpartylicenses.txt` (the production build has `extractLicenses` on). A README line lists the packages and licences.
+- **Self-hosting.** Everything comes from npm into our own bundle, served from our origin, with no new CSP origin. Angular collects the MIT notices into `3rdpartylicenses.txt`, which is outside the served folder; since #245 `npm run build` writes them to `/licences/third-party.txt`, linked from `/licences` (corrected, see `2026-12-23-third-party-licences.md`). A README line lists the packages and licences.
 - **CLAUDE.md hard rules.** Files and content stay on the device: kept. Stats allowlist: unchanged. Self-hosting, no CDN, no new CSP origin: kept. Extension permissions: unchanged. HIG (system font, 44 px, visible focus, theme variables, five themes): covered above. No rule needs changing.
 
 ## Contracts

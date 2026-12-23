@@ -7,6 +7,7 @@ deployment configuration (web server, service units, secrets, backups, monitorin
 | --- | --- |
 | `compose.yml`, `grafana/` | Postgres and Grafana for local development (copy `.env.example` to `.env` and set your own values; never commit `.env`). |
 | `fetch-ocr-data.sh`, `ocr-data.sha256` | Downloads the OCR language data (tessdata_fast) and checks it. In development use `deploy/fetch-ocr-data.sh web/public/ocr-lang`. The host serves the folder at `/ocr-lang/` (immutable cache). |
+| `notices/` | The licence notices the two scripts put next to the files as `NOTICE.txt`. Made by `npm run licences` in `web/`; do not edit them by hand. A copy of a script needs this folder too. |
 | `fetch-models.sh`, `models.sha256` | Downloads the speech-to-text models and the background-removal model (U-2-Netp) and checks them. In development use `deploy/fetch-models.sh web/public/models`. The production repo can call the same script with its own target folder (`models.sha256` is the contract between the script and `web/src/app/core/speech/speech-models.ts`). |
 
 This repository now also builds the two container images that the other repository runs (API and nginx with the web build): see [docs/docker-images.md](../docs/docker-images.md). It lists the settings, probes and the publish workflow; the web image already contains the speech models and OCR data (it runs the two fetch scripts during its build). Without the images, the other repository has to provide, taken from this one:
