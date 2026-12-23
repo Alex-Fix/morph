@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FileHandoff } from '../../core/files/file-handoff';
+import { rejectedFileText } from '../../core/files/rejected-file';
 import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService, extensionOf } from '../../core/stats/stats.service';
@@ -87,7 +88,10 @@ export class SheetPage {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
-      this.abort?.abort();
+      if (this.abort) {
+        this.abort.abort(); // ends the worker, and with it whatever it kept
+        this.holding = false;
+      }
       this.dropExport();
       this.dropCreated();
       this.release();
@@ -142,30 +146,33 @@ export class SheetPage {
 
   // ---- open
 
+  /** Opens a file. The sheet on screen stays until the new one is there, so a wrong file or Cancel loses nothing. */
   private async open(file: File) {
     this.mode.set('open');
-    this.dropExport();
-    this.preview.set(null);
-    this.source.set({ file, name: file.name });
     this.error.set(null);
     this.note.set(null);
     if (file.size > DEFAULT_LIMITS.maxInput) {
-      this.source.set(null);
-      this.release();
-      this.error.set(this.i18n.t('This file is larger than 100 MB, which is the most this page opens.'));
+      this.error.set(this.rejected(file, this.i18n.t('This file is larger than 100 MB, which is the most this page opens.')));
       return;
     }
+    this.holding = true; // from here on the worker may keep the new file, also when this fails half way
     const r = await this.run({ op: 'open', file, name: file.name }, 'open', file);
     if (r?.op === 'opened') {
-      this.holding = true;
+      this.dropExport();
+      this.source.set({ file, name: file.name });
       this.kind.set(r.kind);
       this.sheets.set(r.sheets);
       this.active.set(r.active);
       this.show(r);
     } else {
-      this.source.set(null);
-      this.release();
+      this.release(); // whatever the worker kept is not the sheet on screen; the next job reads that file again
+      const reason = this.error();
+      if (reason) this.error.set(this.rejected(file, reason));
     }
+  }
+
+  private rejected(file: File, reason: string): string {
+    return rejectedFileText(this.i18n, file.name, reason, this.preview() ? this.source()?.name : undefined);
   }
 
   private show(v: SheetView) {
@@ -190,6 +197,7 @@ export class SheetPage {
     const r = await this.run({ op: 'view', file: s.file, name: s.name, sheet: index }, 'view', s.file);
     if (r?.op === 'view') {
       // The active sheet changes only once its view is there, so Convert never exports a sheet that is not on screen.
+      this.holding = true;
       this.active.set(index);
       this.show(r);
     } else {
@@ -214,13 +222,14 @@ export class SheetPage {
 
   protected async exportSheet() {
     const s = this.source();
-    if (!s || this.busy()) return;
+    if (!s || this.busy() || !this.preview()?.totalRows) return;
     this.dropExport();
     this.note.set(null);
     const f = this.format();
     const format = f === 'csv' ? ({ kind: 'csv', options: this.csv() } as const) : ({ kind: 'json', options: this.json() } as const);
     const r = await this.run({ op: 'export', file: s.file, name: s.name, sheet: this.active(), format }, f === 'csv' ? 'to-csv' : 'to-json', s.file);
     if (r?.op === 'export') {
+      this.holding = true;
       const many = this.sheets().length > 1;
       const sheetName = many ? this.sheets()[this.active()]?.name ?? null : null;
       this.resultUrl = URL.createObjectURL(r.blob);

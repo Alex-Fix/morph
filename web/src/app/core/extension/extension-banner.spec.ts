@@ -35,6 +35,9 @@ describe('ExtensionBanner', () => {
     expect(live?.textContent?.trim()).toBe('');
     expect(el.textContent).toContain('From the page you were on. Nothing was uploaded');
     expect(el.textContent).toContain('Selection · 5 characters · example.com');
+    arrival.receive({ kind: 'text', text: 'hello', host: 'bank.example.' + 'a'.repeat(60) + '.evil.test' });
+    fixture.detectChanges();
+    expect(el.querySelector('small.meta')?.textContent).toMatch(/\.evil\.test$/);
     expect(el.querySelector('.acts')).toBeNull(); // on the Open page the list is right there
   });
 
@@ -42,21 +45,24 @@ describe('ExtensionBanner', () => {
     const { arrival, fixture, el } = await show();
     arrival.receive({ kind: 'text', text: 'https://a.example/x', host: 'page.example', via: 'page' });
     fixture.detectChanges();
-    expect(el.querySelector('.tx small')?.textContent).toBe('Page address · page.example');
+    expect(el.querySelector('small.meta')?.textContent).toBe('Page address · page.example');
     expect(el.textContent).not.toContain('characters');
     arrival.receive({ kind: 'text', text: 'https://a.example/x', host: 'page.example', via: 'link' });
     fixture.detectChanges();
-    expect(el.querySelector('.tx small')?.textContent).toBe('Link address');
+    expect(el.querySelector('small.meta')?.textContent).toBe('Link address');
     expect(el.textContent).not.toContain('page.example');
   });
 
   it('dismiss forgets the content and moves focus to the main content', async () => {
-    const { arrival, fixture, el } = await show();
+    const { router, arrival, fixture, el } = await show();
     const main = document.createElement('main');
     main.id = 'main';
     main.tabIndex = -1;
     document.body.append(main, el);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
     arrival.receive({ kind: 'text', text: 'hello' });
+    arrival.open({ tool: 'json' }, true);
+    await router.navigateByUrl('/json');
     fixture.detectChanges();
     el.querySelector<HTMLButtonElement>('button.x')!.focus();
     el.querySelector<HTMLButtonElement>('button.x')!.click();
@@ -65,6 +71,30 @@ describe('ExtensionBanner', () => {
     expect(el.querySelector('.banner')).toBeNull();
     expect(document.activeElement).toBe(main);
     expect(el.querySelector('[role=status]')?.textContent?.trim()).toBe('');
+    main.remove();
+    el.remove();
+  });
+
+  it('dismiss on the Open page closes only the banner and moves focus to the title; opening a tool brings it back', async () => {
+    const { router, arrival, fixture, el } = await show();
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const main = document.createElement('main');
+    main.id = 'main';
+    main.innerHTML = '<h1 tabindex="-1">Open with…</h1>';
+    document.body.append(main, el);
+    arrival.receive({ kind: 'text', text: 'hello' });
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('button.x')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.banner')).toBeNull();
+    expect(arrival.held()?.text).toBe('hello');
+    expect(document.activeElement).toBe(main.querySelector('h1'));
+    arrival.open({ tool: 'json' }, true);
+    await router.navigateByUrl('/json');
+    fixture.detectChanges();
+    expect(el.querySelector('.banner')).not.toBeNull();
+    await router.navigateByUrl('/');
+    expect(arrival.held()).toBeNull();
     main.remove();
     el.remove();
   });

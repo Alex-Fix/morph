@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n.service';
 import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
-import { FormFieldInfo, FormInfo, FormValue, ValueProblem, checkValue, describeChars, isFillable, sameValue } from './pdf-form-model';
+import { FormFieldInfo, FormInfo, FormValue, ValueProblem, checkValue, describeChars, isFillable, isTextLike, sameValue } from './pdf-form-model';
 import { PdfToolService } from './pdf-tool.service';
 
 export interface FormRequest {
@@ -19,12 +19,15 @@ export interface FormRequest {
 })
 export class FormPanel {
   private readonly tool = inject(PdfToolService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly i18n = inject(I18n);
 
   readonly file = input.required<Blob>();
   readonly busy = input(false);
   readonly apply = output<FormRequest>();
   readonly cancel = output<void>();
+  /** Something changed since the last save, so an earlier result is out of date. */
+  readonly edited = output<void>();
 
   protected readonly info = signal<FormInfo | null>(null);
   protected readonly loading = signal(false);
@@ -35,6 +38,7 @@ export class FormPanel {
   protected readonly flatten = signal(false);
 
   protected readonly fillable = computed(() => (this.info()?.fields ?? []).filter(isFillable));
+  protected readonly hasText = computed(() => this.fillable().some(isTextLike));
   protected readonly readOnly = computed(() => (this.info()?.fields ?? []).filter((f) => f.kind !== 'skipped' && f.readOnly));
   protected readonly skipped = computed(() => (this.info()?.fields ?? []).filter((f) => f.kind === 'skipped'));
   protected readonly problems = computed(() => {
@@ -105,6 +109,18 @@ export class FormPanel {
   protected set(f: FormFieldInfo, v: FormValue) {
     this.vals[f.id] = v;
     this.rev.update((n) => n + 1);
+    this.edited.emit();
+  }
+
+  protected setFlatten(on: boolean) {
+    this.flatten.set(on);
+    this.edited.emit();
+  }
+
+  /** Goes to the first field that keeps the form from being saved. */
+  protected showProblem() {
+    const id = this.problems().keys().next().value;
+    if (id !== undefined) this.host.nativeElement.querySelector<HTMLElement>(`#ff-${id}`)?.focus();
   }
 
   protected setSelect(f: FormFieldInfo, el: HTMLSelectElement) {

@@ -1,4 +1,7 @@
 @use '../../shared/tool-page.scss';
+.page-drop { display: flex; flex-direction: column; gap: 20px; }
+/* Phones: the file name gets its own line instead of a sliver next to the button. */
+@media (max-width: 480px) { .row .value { flex-basis: 100%; } }
 .list .type { color: var(--text-2); min-width: 56px; }
 .list .tag { color: var(--text-2); font-size: 12px; }
 .list li.dim .name { color: var(--text-2); }

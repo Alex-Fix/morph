@@ -81,6 +81,7 @@ export const dict: Dict = {
   'Generate a new secret': 'Gerar um novo segredo',
   'Show': 'Mostrar',
   'Hide': 'Ocultar',
+  'Choose Show to check what you typed.': 'Escolha «Mostrar» para verificar o que escreveu.',
   'Base32 secret, e.g. JBSW Y3DP EHPK 3PXP': 'Segredo Base32, p. ex. JBSW Y3DP EHPK 3PXP',
   'Digits': 'Dígitos',
   'Period (seconds)': 'Período (segundos)',

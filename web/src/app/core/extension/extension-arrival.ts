@@ -29,7 +29,8 @@ export type PutbackStatus = { s: 'idle' } | { s: 'sending' } | { s: 'done' } | {
 
 /**
  * The content that arrived from the browser extension. The banner shows what it is; "Choose another tool" and the picker
- * on the Open page hand the same content to a tool. It is forgotten on Dismiss or when the person leaves for another tool.
+ * on the Open page hand the same content to a tool. It is forgotten on Dismiss (on the Open page, while it waits for a tool, Dismiss closes only the banner), when the
+ * person leaves for another tool, or when something newer arrives on the Open page.
  */
 @Injectable({ providedIn: 'root' })
 export class ExtensionArrival {
@@ -39,6 +40,9 @@ export class ExtensionArrival {
   private readonly bridge = inject(ExtensionBridge);
   private readonly _held = signal<Held | null>(null);
   readonly held = this._held.asReadonly();
+  /** Set when the banner was closed while the content still waits for a tool on the Open page: the content stays, the banner goes. */
+  private readonly _bannerClosed = signal(false);
+  readonly bannerClosed = this._bannerClosed.asReadonly();
   readonly active = computed(() => this._held() !== null);
   private readonly _putback = signal<PutbackStatus>({ s: 'idle' });
   readonly putbackStatus = this._putback.asReadonly();
@@ -46,6 +50,7 @@ export class ExtensionArrival {
   /** `extId`: the extension that gave the content; a put-back goes to it and to no other. */
   receive(a: Arrival, extId?: string): Held {
     this._putback.set({ s: 'idle' });
+    this._bannerClosed.set(false);
     const h: Held = a.kind === 'text'
       ? { kind: 'text', text: a.text, name: '', mime: 'text/plain', size: a.text.length, host: a.host, opened: null, ...(a.via ? { via: a.via } : {}), ...(a.putback && extId ? { putback: { id: a.putback, extId } } : {}) }
       : { kind: 'image', file: new File([a.bytes], a.name, { type: a.mime }), name: a.name, mime: a.mime, size: a.bytes.length, host: a.host, opened: null };
@@ -62,6 +67,7 @@ export class ExtensionArrival {
       : this.sendFile(h, target, replace);
     if (!ok) return false;
     this._held.set({ ...h, opened: target });
+    this._bannerClosed.set(false);
     // Content-free: the tool, the kind (text or the image type) and a size band, never the host or the content.
     // When the person took the tool Morph suggested, the converter also names the kind of guess (`json`, `csv`...), never what it was about.
     void this.stats.record({ tool: target.tool, converter: suggested ? `extension-suggest-${suggested}` : 'extension-handoff', inputExt: h.kind === 'text' ? 'txt' : h.mime.slice(6), sizeBytes: sizeBand(h.size) });
@@ -100,6 +106,19 @@ export class ExtensionArrival {
   private forgetPutback(id: string): void {
     const now = this._held();
     if (now?.putback?.id === id) this._held.set({ ...now, putback: undefined });
+  }
+
+  /** Closes the banner on the Open page. The list of tools under it still needs the content, which is forgotten when the page is left. */
+  closeBanner(): void {
+    if (this._held()) this._bannerClosed.set(true);
+  }
+
+  /** Something newer took the place of content that no tool has yet. Unlike `dismiss` this leaves the newer files alone. */
+  supersede(): void {
+    const h = this._held();
+    if (!h || h.opened) return;
+    this._held.set(null);
+    this._putback.set({ s: 'idle' });
   }
 
   /**

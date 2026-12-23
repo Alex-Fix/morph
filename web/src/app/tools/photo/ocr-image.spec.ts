@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_OCR_BYTES, checkOcrImage, cleanOcrText, defaultOcrLanguage, ocrImageType, ocrTextName } from './ocr-image';
+import { MAX_OCR_BYTES, checkOcrImage, cleanOcrText, defaultOcrLanguage, ocrImageType, ocrTextName, textRows } from './ocr-image';
 import { OCR_LANGUAGES } from '../../core/ocr/ocr-assets';
 
 const file = (name: string, type: string, size = 1000) => ({ name, type, size });
@@ -58,5 +58,14 @@ describe('defaultOcrLanguage', () => {
       expect(OCR_LANGUAGES.some((l) => l.code === defaultOcrLanguage(ui)), ui).toBe(true);
     }
     expect(defaultOcrLanguage('xx')).toBe('eng');
+  });
+});
+
+describe('textRows', () => {
+  it('follows the text between 4 and 20 rows, counting long lines as wrapped', () => {
+    expect(textRows('one')).toBe(4);
+    expect(textRows('a\n'.repeat(6))).toBe(7);
+    expect(textRows('x'.repeat(800))).toBe(10);
+    expect(textRows('a\n'.repeat(500))).toBe(20);
   });
 });

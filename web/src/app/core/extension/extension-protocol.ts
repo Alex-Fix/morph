@@ -31,6 +31,11 @@ export function parseFragment(hash: string): Fragment | null {
   return { id, tool: tool && TOOL.test(tool) ? tool : undefined };
 }
 
+/** An `x` that is there but is not a usable id: the link was cut off or mistyped. Nothing is asked of the extension then. */
+export function hasBrokenId(hash: string): boolean {
+  return new URLSearchParams(hash.replace(/^#/, '')).has('x') && parseFragment(hash) === null;
+}
+
 /** The address without the fragment (the one-time id must not stay in the address bar or the history). */
 export function withoutFragment(loc: { pathname: string; search: string }): string {
   return loc.pathname + loc.search;

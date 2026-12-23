@@ -26,7 +26,7 @@ Response, one of:
 - `{ ok: false, v: 1, error: 'gone' | 'too_large' | 'unreadable' | 'unsupported' | 'blocked' }` (`unreadable`: the image could not be read without
   host permission; Morph then shows the drop-zone state from mockup 09. `blocked`: a screenshot was asked for on a page the browser does
   not let extensions capture (chrome:// pages, the Web Store, other extensions' pages, the built-in PDF viewer); Morph says so and shows
-  the same drop zone. An older Morph does not know `blocked` and shows "Nothing came over", which is still correct)
+  the same drop zone. An older Morph does not know `blocked` and shows its message for `unsupported`, which is still correct)
 
 Limits (decimal, the same numbers in the extension and in Morph): text 5 MB = 5,000,000 bytes, image 25 MB = 25,000,000 bytes decoded (about 33.4 MB as base64, under the 64 MiB message limit). `source.host` is only the page's host name (never the URL,
 the page title or the selection's surroundings) and is shown to the user, never stored or sent to stats.
@@ -96,7 +96,7 @@ Rules: the extension answers only a sender whose `sender.origin` is an allowed M
 
 ## QR code of a page or link
 
-Design: `docs/design/2026-12-22-extension-qr.md`. No new message or field: the address is an ordinary `kind: 'text'` payload with `tool: 'qr'`, `source.host` is the host of the page, and the text answer carries an optional `via: 'page' | 'link'` (Morph's banner says "Page address" or "Link address", with no character count, and shows the page host only for a page; an older Morph ignores `via`, and Morph ignores any other value). The text is the address as the browser reported it (`info.pageUrl` or `info.linkUrl`, put in the URL parser's own form, which is normally the same string; nothing is stripped or cut). A click inside a frame sends the address of the top page (`pageUrl`), not the frame's. The extension sends only `http:` and `https:` addresses of at most 8,192 characters; anything else is answered `{ ok: false, error: 'unsupported' }` and names no `tool` (it is not counted as a recently used tool) (Morph: "Nothing came over"). Morph's QR tool shows the text and, when the address is too long for a code, its own "too long" message. The address never goes in the fragment or in any other address.
+Design: `docs/design/2026-12-22-extension-qr.md`. No new message or field: the address is an ordinary `kind: 'text'` payload with `tool: 'qr'`, `source.host` is the host of the page, and the text answer carries an optional `via: 'page' | 'link'` (Morph's banner says "Page address" or "Link address", with no character count, and shows the page host only for a page; an older Morph ignores `via`, and Morph ignores any other value). The text is the address as the browser reported it (`info.pageUrl` or `info.linkUrl`, put in the URL parser's own form, which is normally the same string; nothing is stripped or cut). A click inside a frame sends the address of the top page (`pageUrl`), not the frame's. The extension sends only `http:` and `https:` addresses of at most 8,192 characters; anything else is answered `{ ok: false, error: 'unsupported' }` and names no `tool` (it is not counted as a recently used tool) (Morph: "There was nothing Morph can open"). Morph's QR tool shows the text and, when the address is too long for a code, its own "too long" message. The address never goes in the fragment or in any other address.
 
 ## Pinned and recent tools
 
@@ -128,3 +128,10 @@ The browser passes the page's address to the extension with every message (`send
 - Text over 5 MB and images over 25 MB are refused by Morph as `too_large` even if the extension sent them. An image whose bytes do not fit the claimed MIME type, or whose
   base64 is damaged, is shown as `unreadable` (the drop zone).
 - `source.host` is shown as plain text only when it is a plain host name (letters, digits, dots, hyphens).
+
+## Morph's Open page
+
+- `unsupported` covers an empty selection, an address that is not sent and an image type Morph does not take, so its message names all of them ("There was nothing Morph can open").
+- An `x` in the fragment that is not a usable id (cut off or mistyped) sends no message. Morph removes the fragment and shows "That link was not valid".
+- Dismiss on the Open page, while the content still waits for a tool, closes only the banner: the list of tools needs the content. It is still in memory only and is forgotten when the page is left, or when newer files or shared text arrive there. Anywhere else Dismiss forgets the content at once.
+- The banner always shows the whole host name (it wraps, it is never shortened), so a long host cannot pass for another site.

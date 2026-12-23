@@ -113,7 +113,10 @@ export const dict: Dict = {
   'Text from the image': 'Texte de l’image',
   'No text was found in this image. Try a sharper picture or another language.': 'Aucun texte n’a été trouvé dans cette image. Essayez une image plus nette ou une autre langue.',
   'Only the first image is used.': 'Seule la première image est utilisée.',
+  'Wrong letters? Check the language above and read the text again.': 'Mauvaises lettres ? Vérifiez la langue ci-dessus et relisez le texte.',
+  'or drop it here': 'ou déposez-la ici',
   'Only PNG, JPEG and WebP images can be read.': 'Seules les images PNG, JPEG et WebP peuvent être lues.',
   'This image is larger than {max}. Choose a smaller one.': 'Cette image dépasse {max}. Choisissez-en une plus petite.',
   'That file is empty.': 'Ce fichier est vide.',
+  'This image is damaged, or it is not really a PNG, JPEG or WebP image. Try another file.': 'Cette image est endommagée ou n’est pas vraiment au format PNG, JPEG ou WebP. Essayez un autre fichier.',
 };

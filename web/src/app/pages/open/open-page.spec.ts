@@ -143,7 +143,7 @@ describe('OpenPage with the browser extension', () => {
     // The caps are 5,000,000 and 25,000,000 bytes: the message says 5 MB and 25 MB, not 4.8 and 24.
     expect(large).toContain('up to 5 MB of text and 25 MB for an image');
     TestBed.resetTestingModule();
-    expect((await render(HASH, { ok: false, v: 1, error: 'unsupported' })).el.textContent).toContain('Nothing came over');
+    expect((await render(HASH, { ok: false, v: 1, error: 'unsupported' })).el.textContent).toContain('There was nothing Morph can open');
   });
 
   it('shows the drop zone for an unreadable image and sends a dropped file on', async () => {
@@ -173,9 +173,49 @@ describe('OpenPage with the browser extension', () => {
     }
   });
 
-  it('keeps the intro line outside error states', async () => {
-    const { el } = await render('', { ok: true, v: 1, kind: 'text', text: 'x' });
+  it('shows the intro line only when there is something to pick a tool for and the banner is not saying the same', async () => {
+    const { el, fixture } = await render('', null);
+    expect(el.textContent).not.toContain('Pick a tool for it');
+    TestBed.inject(FileHandoff).hold([new File(['{}'], 'a.json', { type: 'application/json' })]);
+    await fixture.whenStable();
     expect(el.textContent).toContain('Pick a tool for it');
+  });
+
+  it('keeps the list of tools when the banner is closed, and then shows the intro line', async () => {
+    const { el, fixture } = await render(HASH, { ok: true, v: 1, kind: 'text', text: 'just some words' });
+    expect(el.textContent).not.toContain('Pick a tool for it');
+    TestBed.inject(ExtensionArrival).closeBanner();
+    await fixture.whenStable();
+    expect(el.querySelectorAll('button.tool').length).toBeGreaterThan(3);
+    expect(el.textContent).toContain('Pick a tool for it');
+  });
+
+  it('forgets waiting content when newer files arrive, and offers tools for those', async () => {
+    const { el, fixture } = await render(HASH, { ok: true, v: 1, kind: 'image', mime: 'image/png', base64: PNG, name: 'old.png' });
+    expect(el.textContent).toContain('old.png');
+    TestBed.inject(FileHandoff).hold([new File(['%PDF'], 'new.pdf', { type: 'application/pdf' })]);
+    await fixture.whenStable();
+    expect(TestBed.inject(ExtensionArrival).held()).toBeNull();
+    expect(TestBed.inject(FileHandoff).held().length).toBe(1);
+    expect(el.textContent).toContain('new.pdf');
+    expect(el.textContent).not.toContain('old.png');
+  });
+
+  it('forgets waiting content when shared text arrives', async () => {
+    const { el, fixture } = await render(HASH, { ok: true, v: 1, kind: 'text', text: 'older selection' });
+    const page = fixture.componentInstance as any;
+    page.route.snapshot = { queryParamMap: new Map([['text', 'newer text']]) };
+    page.fromAddress();
+    await fixture.whenStable();
+    expect(TestBed.inject(ExtensionArrival).held()).toBeNull();
+    expect(el.querySelector('pre')?.textContent).toBe('newer text');
+  });
+
+  it('tells a broken link from a plain visit, asks nothing and cleans the address', async () => {
+    const { el, sendMessage } = await render('#x=abc&tool=json', { ok: true, v: 1, kind: 'text', text: 'x' });
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('That link was not valid');
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(location.hash).toBe('');
   });
 
   it('explains a blocked page and still offers the drop zone', async () => {

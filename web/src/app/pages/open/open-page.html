@@ -1,6 +1,6 @@
 <header>
-  <h1>{{ i18n.t('Open with…') }}</h1>
-  @if (ask()?.state !== 'error') {
+  <h1 tabindex="-1">{{ i18n.t('Open with…') }}</h1>
+  @if (intro()) {
     <p>{{ i18n.t('Pick a tool for it. Nothing is uploaded: the file or text stays on this device.') }}</p>
   }
 </header>
@@ -34,9 +34,13 @@
           <h2>{{ i18n.t('Morph could not reach the browser extension') }}</h2>
           <p>{{ i18n.t('This page only receives what the Morph browser extension sends. Install or turn on the extension, then choose a Morph entry on the page again. You can also open a tool and paste your text.') }}</p>
         }
+        @case ('bad-link') {
+          <h2>{{ i18n.t('That link was not valid') }}</h2>
+          <p>{{ i18n.t('Part of the link from the browser extension is missing or wrong, so nothing came over. Go back to the page and choose a Morph entry again.') }}</p>
+        }
         @default {
-          <h2>{{ i18n.t('Nothing came over') }}</h2>
-          <p>{{ i18n.t('The page did not give Morph anything it can use. Some pages block selection menus, and PDF or Chrome pages (chrome://) are not open to extensions. Copy the text and paste it in a tool.') }}</p>
+          <h2>{{ i18n.t('There was nothing Morph can open') }}</h2>
+          <p>{{ i18n.t('Morph takes text, web addresses and PNG, JPEG, WebP, GIF, AVIF and BMP images from a page. Either nothing was selected, the page does not share its selection, or it was something else. Copy the text and paste it in a tool.') }}</p>
         }
       }
       @if (a.error === 'unreadable' || a.error === 'blocked') {
@@ -47,7 +51,7 @@
         </div>
         <a class="back" routerLink="/">{{ i18n.t('Choose a tool') }}</a>
       } @else {
-        @if (a.error === 'gone' || a.error === 'no-extension') {
+        @if (a.error === 'gone' || a.error === 'no-extension' || a.error === 'bad-link') {
           <a class="back" routerLink="/">{{ i18n.t('Back to all tools') }}</a>
         } @else {
           <a class="back" routerLink="/">{{ i18n.t('Choose a tool') }}</a>

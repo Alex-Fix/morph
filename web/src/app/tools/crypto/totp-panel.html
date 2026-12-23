@@ -8,7 +8,7 @@
     <input [attr.type]="show() ? 'text' : 'password'" name="totp-secret" [attr.aria-label]="i18n.t('Secret key or otpauth:// link')" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" [attr.placeholder]="i18n.t('Base32 secret, e.g. JBSW Y3DP EHPK 3PXP')" [ngModel]="secret()" (ngModelChange)="setSecret($event)" [ngModelOptions]="{ standalone: true }" />
     <button type="button" class="btn" [attr.aria-pressed]="show()" (click)="show.set(!show())">{{ show() ? i18n.t('Hide') : i18n.t('Show') }}</button>
   </div>
-  @if (key().error; as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
+  @if (key().error; as e) { <p class="err" role="alert">{{ i18n.t(e) }}@if (!show()) { {{ i18n.t('Choose Show to check what you typed.') }} }</p> }
 </section>
 
 <section [attr.aria-label]="i18n.t('Options')">
@@ -44,9 +44,9 @@
         <span class="code num" role="group" [attr.aria-label]="i18n.t('Current code')">{{ shown(current()) }}</span>
         <span class="left num">{{ i18n.t('New code in {n} s', { n: secondsLeft() }) }}</span>
       </div>
-      <button type="button" class="btn primary" [disabled]="!current()" (click)="copy('code')">{{ copied() === 'code' ? i18n.t('Copied') : i18n.t('Copy code') }}</button>
+      <button type="button" class="btn primary copy" [disabled]="!current()" (click)="copy('code')">{{ copied() === 'code' ? i18n.t('Copied') : i18n.t('Copy code') }}</button>
     </div>
-    <div class="row"><span class="key">{{ i18n.t('Next code') }}</span><span class="value num">{{ shown(next()) }}</span></div>
+    <div class="row next"><span class="key">{{ i18n.t('Next code') }}</span><span class="value num">{{ shown(next()) }}</span></div>
   } @else if (!key().error && !optionError()) {
     <p class="hint">{{ i18n.t('Paste a secret or an otpauth:// link, or generate a new secret, to see the current code.') }}</p>
   }
