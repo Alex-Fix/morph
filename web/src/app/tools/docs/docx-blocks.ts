@@ -16,7 +16,6 @@ export interface DocxNode {
   isStrikethrough?: boolean;
   isAllCaps?: boolean;
   verticalAlignment?: string;
-  highlight?: string | null;
   href?: string;
   breakType?: string;
   checked?: boolean;
@@ -25,15 +24,12 @@ export interface DocxNode {
   colSpan?: number;
   rowSpan?: number;
   altText?: string | null;
-  readAsArrayBuffer?(): PromiseLike<ArrayBuffer | Uint8Array>;
 }
 export interface DocxRoot { children: DocxNode[]; notes?: { resolve(ref: DocxNode): { body?: DocxNode[] } | null } }
 
 /** What the page tells the person about things that are not in the PDF, or not the same. */
 export type Note = 'headers' | 'charts' | 'equations' | 'hidden' | 'comments' | 'changes' | 'numbers' | 'rtl';
 
-/** The highlight that `markDocument` gives to hidden text. */
-export const HIDDEN = 'morph-hidden';
 export const MAX_TEXT = 3_000_000;
 const MAX_NODES = 400_000;
 const MAX_TABLE_DEPTH = 6;
@@ -68,12 +64,12 @@ export function buildBlocks(doc: DocxRoot, styles: DocxStyles, lists: DocxLists,
   let chars = 0;
   let missing = 0;
   let nodes = 0;
+  const spend = (n: number) => { if ((chars += n) > MAX_TEXT) throw new TooLongError(); };
   const count = () => { if (++nodes > MAX_NODES) throw new TooLongError(); };
 
   function pieces(children: readonly DocxNode[] | undefined, look: Look, out: Piece[]): void {
     const text = (s: string, extra: Marks = {}) => {
-      chars += s.length;
-      if (chars > MAX_TEXT) throw new TooLongError();
+      spend(s.length);
       if (/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(s)) notes.add('rtl');
       const { bold: _b, italic: _i, caps, ...marks } = look;
       const run: Run = { text: caps ? s.toUpperCase() : s, font: fontFor(look), ...marks, ...extra };
@@ -94,10 +90,9 @@ export function buildBlocks(doc: DocxRoot, styles: DocxStyles, lists: DocxLists,
           break;
         case 'image': out.push({ image: n }); break;
         case 'run': {
-          const style = styles.look(n.styleId);
-          if (n.highlight === HIDDEN || style.hidden) { notes.add('hidden'); break; }
-          const inner: Look = { ...look, bold: look.bold || !!n.isBold || style.bold, italic: look.italic || !!n.isItalic || style.italic, caps: look.caps || !!n.isAllCaps };
-          if (n.isUnderline || style.underline) inner.underline = true;
+          // `prepareDocx` worked out what the styles add, and left hidden text out.
+          const inner: Look = { bold: !!n.isBold, italic: !!n.isItalic, caps: !!n.isAllCaps, ...(look.link ? { link: look.link } : {}) };
+          if (n.isUnderline) inner.underline = true;
           if (n.isStrikethrough) inner.strike = true;
           if (n.verticalAlignment === 'superscript') inner.script = 'super';
           else if (n.verticalAlignment === 'subscript') inner.script = 'sub';
@@ -128,10 +123,10 @@ export function buildBlocks(doc: DocxRoot, styles: DocxStyles, lists: DocxLists,
 
   function paragraph(p: DocxNode, out: Block[], ownMarker?: string): void {
     const style = styles.look(p.styleId);
-    if (style.hidden) { notes.add('hidden'); return; }
     const parts: Piece[] = [];
-    pieces(p.children, { bold: style.bold, italic: style.italic, caps: false, ...(style.underline ? { underline: true } : {}) }, parts);
+    pieces(p.children, { bold: false, italic: false, caps: false }, parts);
     const number = lists.next(p.numbering?.paragraphStyleId, p.styleId);
+    if (number) spend(number.text.length);
     const wanted = readAlign(p.alignment) ?? style.align;
     const align = wanted === 'left' ? undefined : wanted;
     const place = align ? { align } : {};
@@ -153,8 +148,13 @@ export function buildBlocks(doc: DocxRoot, styles: DocxStyles, lists: DocxLists,
       empty = false;
     };
     for (const part of parts) {
-      if (part === 'page') { flush(); out.push({ kind: 'pageBreak' }); empty = false; }
-      else if ('image' in part) {
+      if (part === 'page') {
+        // A break in front of the text: the number goes with the text.
+        if (runs.some((r) => r.text.trim() !== '')) flush();
+        else runs = [];
+        out.push({ kind: 'pageBreak' });
+        empty = false;
+      } else if ('image' in part) {
         const picture = pictures.get(part.image);
         flush();
         if (!picture) missing++;
@@ -181,9 +181,12 @@ export function buildBlocks(doc: DocxRoot, styles: DocxStyles, lists: DocxLists,
         while (open[col] > 0) col++;
         const colSpan = Math.min(63, Math.max(1, Math.floor(c.colSpan ?? 1) || 1));
         const rowSpan = Math.max(1, Math.floor(c.rowSpan ?? 1) || 1);
-        const inner: Block[] = [];
-        body(c.children, inner, depth + 1);
-        cells.push({ col, colSpan, rowSpan, blocks: trim(inner) });
+        // `prepareDocx` puts a cell without paragraphs where a row starts further to the right.
+        if (c.children?.length) {
+          const inner: Block[] = [];
+          body(c.children, inner, depth + 1);
+          cells.push({ col, colSpan, rowSpan, blocks: trim(inner) });
+        }
         for (let i = col; i < col + colSpan; i++) open[i] = rowSpan;
         col += colSpan;
         nodes += colSpan;

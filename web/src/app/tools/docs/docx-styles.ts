@@ -8,11 +8,17 @@ import { Align } from '../../shared/pdf/layout';
 type Node = Record<string, unknown>;
 const isNode = (v: unknown): v is Node => typeof v === 'object' && v !== null && !Array.isArray(v);
 const list = (v: unknown): Node[] => (Array.isArray(v) ? v : [v]).map((x) => (x === '' ? {} : x)).filter(isNode);
-const child = (n: Node | undefined, name: string): Node | undefined => (n && Object.hasOwn(n, name) ? list(n[name])[0] : undefined);
+const child = (n: Node | undefined, name: string): Node | undefined => {
+  if (!n || !Object.hasOwn(n, name)) return undefined;
+  const v = n[name];
+  const first: unknown = Array.isArray(v) ? v[0] : v;
+  return first === '' ? {} : isNode(first) ? first : typeof first === 'string' ? {} : undefined;
+};
 const attr = (n: Node | undefined, name = 'val'): string | undefined => (n && typeof n[`@${name}`] === 'string' ? (n[`@${name}`] as string) : undefined);
 const val = (n: Node | undefined, name: string) => attr(child(n, name));
 const int = (s: string | undefined, max: number): number | undefined => (s !== undefined && /^\d{1,9}$/.test(s) ? Math.min(Number(s), max) : undefined);
-const on = (n: Node | undefined, name: string) => { const c = child(n, name); return !!c && !/^(false|0|none)$/.test(attr(c) ?? ''); };
+const flag = (c: Node | undefined): boolean | undefined => (c ? !/^(false|0|off|none)$/i.test(attr(c) ?? '') : undefined);
+const on = (n: Node | undefined, name: string) => flag(child(n, name)) === true;
 
 function parse(xml: string): Node {
   const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@', removeNSPrefix: true, parseTagValue: false, parseAttributeValue: false, trimValues: true });
@@ -20,23 +26,27 @@ function parse(xml: string): Node {
   return isNode(root) ? root : {};
 }
 
-interface Level { start: number; format: string; text: string; legal: boolean; restart?: number; symbol: boolean; style?: string }
+interface Level { start: number; format: string; text: string; legal: boolean; restart?: number; symbol: boolean; hidden: boolean; style?: string }
 interface List { abstractId: string; levels: Map<number, Level>; starts: Map<number, number> }
 
-export interface StyleLook { heading: number | null; align?: Align | 'left'; bold: boolean; italic: boolean; underline: boolean; hidden: boolean }
-const PLAIN: StyleLook = { heading: null, bold: false, italic: false, underline: false, hidden: false };
+/** What a style says about text. `undefined` means that it says nothing. */
+export type Mark = 'bold' | 'italic' | 'underline' | 'strike' | 'caps' | 'hidden';
+const MARKS: readonly (readonly [Mark, string])[] = [['bold', 'b'], ['italic', 'i'], ['underline', 'u'], ['strike', 'strike'], ['caps', 'caps'], ['hidden', 'vanish']];
+export interface StyleLook { heading: number | null; align?: Align | 'left'; pageBreakBefore?: boolean; hiddenRows?: boolean; marks: Partial<Record<Mark, boolean>> }
 
 export interface Marker { text: string; level: number }
 
 const MAX_LISTS = 5000;
 const LEVELS = 9;
+/** Word allows less in a level's text, and nobody reads a longer number. */
+const MAX_MARKER = 255;
 
 function readLevel(n: Node): Level {
   const alt = child(n, 'AlternateContent'); // newer number formats come with an older one to fall back on
   const format = val(n, 'numFmt') ?? val(child(alt, 'Fallback'), 'numFmt') ?? 'decimal';
   const fonts = child(child(n, 'rPr'), 'rFonts');
   return {
-    start: int(val(n, 'start'), 1e6) ?? 1, format, text: val(n, 'lvlText') ?? '', legal: on(n, 'isLgl'), restart: int(val(n, 'lvlRestart'), LEVELS),
+    start: int(val(n, 'start'), 1e6) ?? 1, format, text: (val(n, 'lvlText') ?? '').slice(0, MAX_MARKER), hidden: on(child(n, 'rPr'), 'vanish'), legal: on(n, 'isLgl'), restart: int(val(n, 'lvlRestart'), LEVELS),
     symbol: /symbol|wingdings|webdings/i.test(attr(fonts, 'ascii') ?? attr(fonts, 'hAnsi') ?? ''), style: val(n, 'pStyle'),
   };
 }
@@ -52,12 +62,22 @@ export function readAlign(jc: string | null | undefined): Align | 'left' | undef
 export class DocxStyles {
   private readonly styles = new Map<string, Node>();
   private readonly looks = new Map<string, StyleLook>();
+  private readonly inLists = new Map<string, { numId: string; level?: number } | null>();
+  /** What holds for everything that no style says something else about. */
+  readonly defaults: StyleLook;
+  /** The style of paragraphs that do not name one. */
+  readonly defaultParagraph: string | undefined;
 
   constructor(xml: string | null) {
-    if (xml) for (const s of list(child(parse(xml), 'styles')?.['style'])) {
+    const root = xml ? child(parse(xml), 'styles') : undefined;
+    for (const s of list(root?.['style'])) {
       const id = attr(s, 'styleId');
-      if (id !== undefined && !this.styles.has(id)) this.styles.set(id, s);
+      if (id === undefined || this.styles.has(id)) continue;
+      this.styles.set(id, s);
+      if (attr(s, 'type') === 'paragraph' && /^(1|true|on)$/.test(attr(s, 'default') ?? '')) this.defaultParagraph = id;
     }
+    const all = child(root, 'docDefaults');
+    this.defaults = this.read([{ rPr: child(child(all, 'rPrDefault'), 'rPr') ?? {}, pPr: child(child(all, 'pPrDefault'), 'pPr') ?? {} }]);
   }
 
   /** A style and everything it is based on, nearest first. */
@@ -75,7 +95,7 @@ export class DocxStyles {
   }
 
   look(id: string | null | undefined): StyleLook {
-    if (!id) return PLAIN;
+    if (!id) return this.defaults;
     let look = this.looks.get(id);
     if (!look) this.looks.set(id, (look = this.readLook(id)));
     return look;
@@ -90,14 +110,39 @@ export class DocxStyles {
       heading = m ? Number(m[1]) : /^title$/i.test(name) ? 1 : /^subtitle$/i.test(name) ? 3 : null;
       if (heading !== null) break;
     }
+    const own = this.read(chain);
+    return { ...own, heading, align: own.align ?? this.defaults.align, pageBreakBefore: own.pageBreakBefore ?? this.defaults.pageBreakBefore };
+  }
+
+  private read(chain: readonly Node[]): StyleLook {
     const first = (group: string, name: string) => { for (const s of chain) { const c = child(child(s, group), name); if (c) return c; } return undefined; };
-    const toggle = (name: string) => { const c = first('rPr', name); return !!c && on({ [name]: c }, name); };
-    const hidden = toggle('vanish');
-    return { heading, align: readAlign(attr(first('pPr', 'jc'))), bold: toggle('b'), italic: toggle('i'), underline: toggle('u'), hidden };
+    const marks: StyleLook['marks'] = {};
+    for (const [mark, name] of MARKS) { const v = flag(first('rPr', name)); if (v !== undefined) marks[mark] = v; }
+    return { heading: null, align: readAlign(attr(first('pPr', 'jc'))), pageBreakBefore: flag(first('pPr', 'pageBreakBefore')), hiddenRows: flag(first('trPr', 'hidden')), marks };
+  }
+
+  /**
+   * How text looks in the end. What the text says about itself wins. Bold and the like in both the paragraph's and the text's
+   * own style cancel each other, as in Word. Hidden is different: hidden in any of them is hidden, so nothing shows by mistake.
+   */
+  effective(mark: Mark, own: boolean | undefined, run: StyleLook | null, paragraph: StyleLook, table: StyleLook | null = null): boolean {
+    if (own !== undefined) return own;
+    const base = this.defaults.marks[mark] ?? false;
+    const p = paragraph.marks[mark];
+    const r = run?.marks[mark];
+    if (mark === 'hidden') return base || !!p || !!r || !!table?.marks.hidden;
+    if (mark === 'underline') return r ?? p ?? base;
+    return base || !!p !== !!r;
   }
 
   /** The list a paragraph style belongs to. */
   list(id: string): { numId: string; level?: number } | null {
+    let found = this.inLists.get(id);
+    if (found === undefined) this.inLists.set(id, (found = this.findList(id)));
+    return found;
+  }
+
+  private findList(id: string): { numId: string; level?: number } | null {
     for (const s of this.chain(id)) {
       const num = child(child(s, 'pPr'), 'numPr');
       const numId = val(num, 'numId');
@@ -121,6 +166,7 @@ export class DocxLists {
     for (const a of list(root?.['abstractNum'])) { const id = attr(a, 'abstractNumId'); if (id !== undefined) abstract.set(id, a); }
     const nums = new Map<string, Node>();
     for (const n of list(root?.['num'])) { const id = attr(n, 'numId'); if (id !== undefined && /^\d{1,9}$/.test(id) && nums.size < MAX_LISTS) nums.set(id, n); }
+    const read = new Map<string, Map<number, Level>>(); // many lists share one definition
     for (const [id, n] of nums) {
       let abstractId = val(n, 'abstractNumId') ?? '';
       // A list can take its levels from a list style, which points at another list.
@@ -131,13 +177,16 @@ export class DocxLists {
         if (next === undefined || next === abstractId) break;
         abstractId = next;
       }
-      const levels = new Map<number, Level>();
-      for (const l of list(abstract.get(abstractId)?.['lvl'])) levels.set(int(attr(l, 'ilvl'), LEVELS - 1) ?? 0, readLevel(l));
+      let levels = read.get(abstractId);
+      if (!levels) {
+        read.set(abstractId, (levels = new Map()));
+        for (const l of list(abstract.get(abstractId)?.['lvl'])) levels.set(int(attr(l, 'ilvl'), LEVELS - 1) ?? 0, readLevel(l));
+      }
       const starts = new Map<number, number>();
       for (const o of list(n['lvlOverride'])) {
         const at = int(attr(o, 'ilvl'), LEVELS - 1) ?? 0;
         const own = child(o, 'lvl');
-        if (own) levels.set(at, readLevel(own));
+        if (own) levels = new Map(levels).set(at, readLevel(own));
         const start = int(val(o, 'startOverride'), 1e6);
         if (start !== undefined) starts.set(at, start);
       }
@@ -190,6 +239,7 @@ export class DocxLists {
     } else counts[level] = (counts[level] ?? def.start - 1) + 1;
     for (const [i, l] of found.levels) if (i > level && (l.restart === undefined || (l.restart !== 0 && level < l.restart))) counts[i] = undefined;
 
+    if (def.hidden) return { text: '', level };
     if (def.format === 'bullet') return { text: bullet(def, level), level };
     if (def.format === 'none') return { text: '', level };
     const text = def.text.replace(/%([1-9])/g, (_, d: string) => {
@@ -198,7 +248,7 @@ export class DocxLists {
       if (!l || at > level || l.format === 'none') return '';
       return this.format(counts![at] ?? l.start, def.legal ? 'decimal' : l.format);
     });
-    return { text: text.trim(), level };
+    return { text: text.slice(0, MAX_MARKER).trim(), level };
   }
 
   private format(n: number, format: string): string {

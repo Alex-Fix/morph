@@ -51,7 +51,7 @@ async function report() {
   const ns = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
   const p = (text, level) => `<w:p><w:pPr>${level === undefined ? '' : `<w:numPr><w:ilvl w:val="${level}"/><w:numId w:val="1"/></w:numPr>`}</w:pPr><w:r><w:t>${text}</w:t></w:r></w:p>`;
   const lvl = (i, format, text) => `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="${format}"/><w:lvlText w:val="${text}"/></w:lvl>`;
-  doc.file('word/document.xml', `<?xml version="1.0"?><w:document ${ns}><w:body>${Object.values(WORDS).map((t) => p(t)).join('')}${p('Scope', 0)}${p('first', 1)}${p('second', 1)}${p('Price', 0)}
+  doc.file('word/document.xml', `<?xml version="1.0"?><w:document ${ns}><w:body>${Object.values(WORDS).map((t) => p(t)).join('')}<w:p><w:r><w:rPr><w:vanish></w:vanish></w:rPr><w:t>TOPSECRET</w:t></w:r></w:p>${p('Scope', 0)}${p('first', 1)}${p('second', 1)}${p('Price', 0)}
     <w:tbl><w:tr><w:tc>${p('Cell A')}</w:tc><w:tc>${p('Cell B')}</w:tc></w:tr></w:tbl>
     <w:p><w:r><w:drawing><wp:inline><wp:extent cx="1270000" cy="1270000"/><wp:docPr id="1" name="p"/><a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed="pic"/><a:srcRect r="50000"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:body></w:document>`);
   doc.file('word/numbering.xml', `<?xml version="1.0"?><w:numbering ${ns}><w:abstractNum w:abstractNumId="0">${lvl(0, 'decimal', '%1.')}${lvl(1, 'lowerLetter', '%2)')}</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`);
@@ -98,6 +98,7 @@ try {
     const bytes = Buffer.from(await link.evaluate(async (a) => Array.from(new Uint8Array(await (await fetch(a.href)).arrayBuffer()))));
     const text = await pdfText(bytes);
     for (const want of [...Object.values(WORDS), '1. Scope', 'a) first', 'b) second', '2. Price', 'Cell A', 'Cell B']) if (!text.includes(want)) problems.push(`The PDF made ${when} lacks "${want}". Text: ${JSON.stringify(text)}`);
+    if (text.includes('TOPSECRET')) problems.push(`The PDF made ${when} shows hidden text.`);
     const from = bytes.indexOf(Buffer.from([0xff, 0xd8, 0xff]));
     if (from < 0) { problems.push(`The PDF made ${when} has no picture.`); return; }
     const { data, info } = await sharp(bytes.subarray(from), { failOn: 'none' }).raw().toBuffer({ resolveWithObject: true });

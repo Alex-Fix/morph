@@ -4,10 +4,10 @@ import { cleanText } from '../../shared/pdf/clean-text';
 import { FontKey, LayoutError, PPage, SCRIPT_RISE, Seg, layout } from '../../shared/pdf/layout';
 import { BuiltBlocks, DocxNode, DocxRoot, Note, TooLongError, buildBlocks, findImages, mapText, usedFonts } from './docx-blocks';
 import { readDocx, unreadableDocx } from './docx-file';
-import { Placement, prepareDocx, readPlacement } from './docx-prepare';
+import { Picture, Placement, pictureIndex, prepareDocx } from './docx-prepare';
 import { mammothApi } from './mammoth-api';
 import { WordFamily, fontFile } from './pdf-fonts';
-import { PictureType, cleanJpeg, readPicture } from './picture-bytes';
+import { PictureType, cleanJpeg, cleanPng, readPicture } from './picture-bytes';
 
 export interface WordPdfOptions { page: 'a4' | 'letter'; family: WordFamily; pageNumbers: boolean }
 export interface WordPdfJob extends WordPdfOptions { blob: Blob; /** Folder of the font files, with a slash at the end. */ fontsUrl: string }
@@ -62,7 +62,7 @@ async function convert(job: WordPdfJob, host: WordPdfHost, progress: (fraction: 
     early = prepared.notes;
     const doc = await readModel(prepared.arrayBuffer);
     progress(0.3);
-    const placed = await embedPictures(pdf, findImages(doc), images, host);
+    const placed = await embedPictures(pdf, findImages(doc), prepared.pictures, images, host);
     built = buildBlocks(doc, prepared.styles, prepared.lists, placed);
   } catch (e) {
     if (e instanceof ToolError) throw e;
@@ -138,23 +138,24 @@ async function readModel(arrayBuffer: ArrayBuffer): Promise<DocxRoot> {
 }
 
 /** Puts every picture that can be shown into the PDF, each file once. */
-async function embedPictures(pdf: import('pdf-lib').PDFDocument, nodes: readonly DocxNode[], images: Map<number, PDFImage>, host: WordPdfHost): Promise<Map<DocxNode, { id: number; w: number; h: number }>> {
+async function embedPictures(pdf: import('pdf-lib').PDFDocument, nodes: readonly DocxNode[], pictures: readonly Picture[], images: Map<number, PDFImage>, host: WordPdfHost): Promise<Map<DocxNode, { id: number; w: number; h: number }>> {
   const placed = new Map<DocxNode, { id: number; w: number; h: number }>();
   const seen: { raw: Uint8Array; how: string; id: number; w: number; h: number }[] = [];
   let bytesLeft = MAX_PICTURE_BYTES_IN_ALL;
   let pixelsLeft = MAX_PNG_PIXELS_IN_ALL;
   for (const node of nodes) {
-    const place = readPlacement(node.altText);
-    if (place.skip || !node.readAsArrayBuffer || bytesLeft <= 0) continue;
+    const { place, read } = pictures[pictureIndex(node.altText) ?? -1] ?? {};
+    if (!place || !read || bytesLeft <= 0) continue;
     try {
-      const raw = new Uint8Array(await node.readAsArrayBuffer());
+      const raw = await read();
       bytesLeft -= raw.length;
       const how = JSON.stringify([place.crop, place.turn]);
       let entry = seen.find((s) => s.how === how && s.raw.length === raw.length && s.raw.every((x, i) => x === raw[i]));
       if (!entry) {
         const info = readPicture(raw);
         if (!info || info.w * info.h > MAX_PIXELS) continue;
-        let bytes: Uint8Array | null = info.type === 'jpeg' ? cleanJpeg(raw) : raw;
+        let bytes = info.type === 'jpeg' ? cleanJpeg(raw) : cleanPng(raw);
+        if (!bytes) continue;
         let { w, h } = info;
         if (place.crop || place.turn) {
           bytes = await host.redraw(bytes, info.type, place);

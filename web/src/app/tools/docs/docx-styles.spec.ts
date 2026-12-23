@@ -77,7 +77,24 @@ describe('styles', () => {
   });
   it('reads alignment, bold and the like, and what a style switches off again', () => {
     expect(s.look('T').align).toBe('center');
-    expect(s.look('B')).toMatchObject({ bold: true, italic: false, underline: true });
-    expect(s.look('Q')).toMatchObject({ bold: false, underline: false });
+    expect(s.look('B').marks).toEqual({ bold: true, italic: false, underline: true });
+    expect(s.look('Q').marks).toEqual({ bold: false, italic: false, underline: false });
+  });
+});
+
+describe('large and hostile lists', () => {
+  it('caps the text of a level and what it grows to', () => {
+    const l = lists(abs(1, `<w:lvl w:ilvl="0"><w:start w:val="700"/><w:numFmt w:val="lowerLetter"/><w:lvlText w:val="${'%1'.repeat(5000)}"/></w:lvl>`) + num(1, 1));
+    expect(l.next('1:0', null)!.text.length).toBeLessThanOrEqual(255);
+  });
+  it('reads a definition once, however many lists use it', () => {
+    const many = Array.from({ length: 5000 }, (_, i) => num(i + 1, 1)).join('');
+    const start = performance.now();
+    const l = lists(abs(1, level(0, 'decimal', '%1.').repeat(5000)) + many);
+    expect(performance.now() - start).toBeLessThan(5000); // it was 25 million levels
+    expect(l.next('5000:0', null)!.text).toBe('1.');
+  });
+  it('shows no number that the list hides', () => {
+    expect(lists(abs(1, level(0, 'decimal', '%1.', '<w:rPr><w:vanish/></w:rPr>')) + num(1, 1)).next('1:0', null)!.text).toBe('');
   });
 });

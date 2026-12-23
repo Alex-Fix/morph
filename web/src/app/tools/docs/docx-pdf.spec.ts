@@ -1,10 +1,10 @@
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFString } from 'pdf-lib';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ToolError } from '../../core/tool-runner/tool-runner';
-import { Fixture, docx, level, listed, para, picture, text } from './docx-fixture';
+import { Fixture, docx, level, listed, para, picture, text, wrapXml } from './docx-fixture';
 import { safeLink } from './docx-blocks';
 import { WordPdfHost, WordPdfOptions, docxToPdf } from './docx-pdf';
-import { markDocument, readPlacement } from './docx-prepare';
+import { MAX_XML_CHARS, pictureIndex, prepareDocx } from './docx-prepare';
 import { fontFile } from './pdf-fonts';
 
 // The tests run from web/. node:fs is loaded dynamically so the browser tsconfig needs no node types.
@@ -94,7 +94,7 @@ describe('text', () => {
   it('says what else is missing: headers, charts, equations, comments and tracked changes', async () => {
     const r = await make({
       body: para(text('a') + '<w:del w:id="1"><w:r><w:delText>gone</w:delText></w:r></w:del>' + '<w:ins w:id="2">' + text('new') + '</w:ins><m:oMath><m:r><m:t>x</m:t></m:r></m:oMath><w:r><w:commentReference w:id="0"/></w:r>'),
-      files: { 'word/header1.xml': '<w:hdr><w:p><w:r><w:t>H</w:t></w:r></w:p></w:hdr>', 'word/charts/chart1.xml': '<c/>' },
+      files: { 'word/header1.xml': wrapXml('hdr', para(text('H'))), 'word/charts/chart1.xml': '<c/>' },
       rels: [{ id: 'h', kind: 'header', target: 'header1.xml' }],
     });
     expect(new Set(r.notes)).toEqual(new Set(['headers', 'charts', 'equations', 'changes', 'comments']));
@@ -149,13 +149,118 @@ describe('pictures', () => {
     redraw.mockResolvedValueOnce(PNG);
     expect((await make({ body, files, rels })).missingPictures).toBe(0);
   });
-  it('passes size, crop and turn through the title, and trusts only its own titles', () => {
-    const title = /title="([^"]*)"/.exec(markDocument(picture('p', { cx: 1_270_000, cy: 635_000 })))![1];
-    expect(readPlacement(title)).toEqual({ w: 100, h: 50 });
-    for (const t of [null, 'A photo', 'morph:{}', 'morph:1,2', 'morph:1,1,0,0,0,0,45,0x']) expect(readPlacement(t)).toEqual({});
-    const old = markDocument('<v:imagedata r:id="p" o:title="me" croptop="1000f"/>');
-    expect(readPlacement(/o:title="([^"]*)"/.exec(old)![1])).toEqual({ skip: true });
-    expect(old).not.toContain('"me"');
+  const place = async (xml: string) => {
+    const { pictures } = await prepareDocx(await (await docx({ body: para(xml), files, rels })).arrayBuffer());
+    return pictures.map((x) => (x.read ? x.place : null));
+  };
+  it('reads size and turn, and trusts only its own numbers for pictures', async () => {
+    expect(await place(picture('p', { cx: 1_270_000, cy: 635_000, rot: 10_800_000 }))).toEqual([{ w: 100, h: 50, turn: 180 }]);
+    expect(pictureIndex('morph:3')).toBe(3);
+    for (const t of [null, 'A photo', 'morph:', 'morph:1,2', 'morph:-1']) expect(pictureIndex(t)).toBeUndefined();
+  });
+  it('leaves out every picture of which a part is hidden in a way it cannot copy', async () => {
+    const shape = (spPr: string, fill = '') => picture('p', { crop: fill }).replace('</pic:spPr>', `${spPr}</pic:spPr>`);
+    expect(await place(shape('<a:prstGeom prst="rect"/>', '<a:srcRect/><a:stretch><a:fillRect/></a:stretch>'))).toEqual([{ w: 100, h: 50 }]);
+    for (const xml of [
+      shape('<a:prstGeom prst="ellipse"/>'), shape('<a:prstGeom prst="roundRect"/>'), shape('<a:custGeom/>'),
+      shape('', '<a:srcRect l="60000" r="50000"/>'), shape('', '<a:srcRect l="abc"/>'), shape('', '<a:stretch><a:fillRect l="-20000"/></a:stretch>'), shape('', '<a:tile/>'),
+      picture('p').replace('<pic:pic>', '<w:wgp><pic:pic>').replace('</pic:pic>', '</pic:pic></w:wgp>'),
+    ]) expect(await place(xml)).toEqual([null]);
+  });
+  it('knows a crop with other prefixes', async () => {
+    const xml = picture('p', { crop: '<x:srcRect xmlns:x="http://schemas.openxmlformats.org/drawingml/2006/main" b="50000"></x:srcRect>' });
+    expect(await place(xml)).toEqual([{ w: 100, h: 50, crop: { l: 0, t: 0, r: 0, b: 0.5 } }]);
+  });
+  it('shows pictures of old drawings only when they are whole and in a plain frame', async () => {
+    const old = (image: string, shape = '<v:shape type="#_x0000_t75"', end = '</v:shape>') => `<w:r><w:pict>${shape} style="width:10pt"><v:imagedata r:id="p" ${image}/>${end}</w:pict></w:r>`;
+    expect(await place(old('o:title="me"') + old('croptop="0"', '<v:rect', '</v:rect>'))).toEqual([{}, {}]);
+    expect(await place(old('croptop="1000f"') + old('', '<v:oval', '</v:oval>') + old('', '<v:shape type="#star"') + old('', '<v:shape type="#_x0000_t75" path="m0,0"'))).toEqual([null, null, null, null]);
+    const r = await make({ body: para(text('x') + old('cropleft=".5"')), files, rels });
+    expect(r.missingPictures).toBe(1);
+    expect(await drawn(r.bytes)).toBe(0);
+  });
+  it('never puts a hidden picture into the PDF, in any way of hiding it', async () => {
+    const hiddenRun = picture('p').replace('<w:r>', '<w:r><w:rPr><w:vanish/></w:rPr>');
+    const styled = picture('p').replace('<w:r>', '<w:r><w:rPr><w:rStyle w:val="Gone"/></w:rPr>');
+    const flagged = picture('p').replace('<wp:docPr ', '<wp:docPr hidden="1" ');
+    const vml = '<w:r><w:pict><v:shape type="#_x0000_t75" style="width:1pt;visibility:hidden"><v:imagedata r:id="p"/></v:shape></w:pict></w:r>';
+    const newer = `<w:r><mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice Requires="wps"><w:drawing><wp:inline><wp:docPr hidden="true"/></wp:inline></w:drawing></mc:Choice><mc:Fallback>${vml.slice(5, -6)}</mc:Fallback></mc:AlternateContent></w:r>`;
+    const row = `<w:tbl><w:tr><w:trPr><w:hidden/></w:trPr><w:tc>${para(picture('p'))}</w:tc></w:tr><w:tr><w:tc>${para(text('y'))}</w:tc></w:tr></w:tbl>`;
+    for (const body of [para(text('x') + hiddenRun), para(text('x') + styled), para(text('x') + flagged), para(text('x') + vml), para(text('x') + newer), row]) {
+      const r = await make({ body, files, rels, styles: '<w:style w:type="character" w:styleId="Gone"><w:rPr><w:vanish/></w:rPr></w:style>' });
+      expect([r.missingPictures, r.notes, await drawn(r.bytes)]).toEqual([0, ['hidden'], 0]);
+    }
+  });
+});
+
+describe('hidden text', () => {
+  const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const shown = async (f: Fixture) => { const r = await make({ ...f, body: f.body + para(text('end', '<w:vanish w:val="0"/>')) }); return { text: (await lines(r.bytes)).flat().join('|'), hidden: r.notes.includes('hidden') }; };
+  const gone = { text: 'end', hidden: true };
+  it.each([
+    ['an empty element with a closing tag', { body: para(text('secret', '<w:vanish></w:vanish>')) }],
+    ['another prefix', { body: para(`<w:r><x:rPr xmlns:x="${W}"><x:vanish/></x:rPr><w:t>secret</w:t></w:r>`) }],
+    ['a comment inside', { body: para(text('secret', '<w:vanish><!-- /> --></w:vanish>')) }],
+    ['the style of the text', { body: para(text('secret', '<w:rStyle w:val="H"/>')), styles: '<w:style w:type="character" w:styleId="B"><w:rPr><w:vanish/></w:rPr></w:style><w:style w:type="character" w:styleId="H"><w:basedOn w:val="B"/></w:style>' }],
+    ['the default paragraph style', { body: para(text('secret')), styles: '<w:style w:type="paragraph" w:default="1" w:styleId="N"><w:rPr><w:vanish/></w:rPr></w:style>' }],
+    ['the defaults of the document', { body: para(text('secret')), styles: '<w:docDefaults><w:rPrDefault><w:rPr><w:vanish/></w:rPr></w:rPrDefault></w:docDefaults>' }],
+    ['a hidden table row', { body: `<w:tbl><w:tr><w:trPr><w:hidden></w:hidden></w:trPr><w:tc>${para(text('secret'))}</w:tc></w:tr></w:tbl>` }],
+    ['the table style', { body: `<w:tbl><w:tblPr><w:tblStyle w:val="T"/></w:tblPr><w:tr><w:tc>${para(text('secret'))}</w:tc></w:tr></w:tbl>`, styles: '<w:style w:type="table" w:styleId="T"><w:rPr><w:vanish/></w:rPr></w:style>' }],
+    ['a field around it', { body: para(`<w:fldSimple w:instr="X">${text('secret', '<w:vanish/>')}</w:fldSimple>`) }],
+  ] as [string, Fixture][])('stays out when hidden by %s', async (_, f) => expect(await shown(f)).toEqual(gone));
+  it('stays out of the notes too', async () => {
+    const r = await make({ body: para(text('a') + '<w:r><w:footnoteReference w:id="2"/></w:r>'), footnotes: `<w:footnote w:id="2">${para(text('note') + text('secret', '<w:vanish></w:vanish>'))}</w:footnote>` });
+    expect((await lines(r.bytes))[0].join(' ')).toMatch(/1 note$/);
+  });
+  it('shows no line and counts no number for a paragraph that is hidden with its end', async () => {
+    const item = (t: string, rPr = '') => para(text(t, rPr), `<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr><w:rPr>${rPr}</w:rPr>`);
+    const r = await make({ body: item('one') + item('secret', '<w:vanish/>') + item('two'), numbering: `<w:abstractNum w:abstractNumId="0">${level(0, 'decimal', '%1.')}</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>` });
+    expect((await lines(r.bytes))[0].join(' ')).toBe('1. one 2. two');
+  });
+  it('does not take text after a hidden start of a field with it', async () => {
+    const fld = (type: string) => `<w:r><w:rPr><w:vanish/></w:rPr><w:fldChar w:fldCharType="${type}"/></w:r>`;
+    expect((await shown({ body: para(`${fld('begin')}<w:r><w:rPr><w:vanish/></w:rPr><w:instrText>XE "x"</w:instrText></w:r>${fld('end')}${text('seen')}`) }))).toEqual({ text: 'seen|end', hidden: false });
+  });
+});
+
+describe('what Word files also have', () => {
+  const br = '<w:r><w:br w:type="page"/></w:r>';
+  const pages = async (f: Fixture) => (await lines((await make(f)).bytes)).map((l) => l.join(' '));
+  it('keeps the text of simple fields and of writing directions', async () => {
+    expect(await pages({ body: para(`${text('a ')}<w:fldSimple w:instr=" REF x ">${text('field')}</w:fldSimple><w:bdo w:val="ltr">${text(' b')}</w:bdo>`) })).toEqual(['a field b']);
+  });
+  it('starts a new page before a paragraph that asks for it, itself or by its style', async () => {
+    const styles = '<w:style w:type="paragraph" w:styleId="C"><w:pPr><w:pageBreakBefore/></w:pPr></w:style>';
+    expect(await pages({ styles, body: para(text('one'), '<w:pageBreakBefore/>') + para(text('two'), '<w:pStyle w:val="C"/>') + para(text('still two'), '<w:pStyle w:val="C"/><w:pageBreakBefore w:val="0"/>') + para(text('three'), '<w:pageBreakBefore/>') })).toEqual(['one', 'two still two', 'three']);
+  });
+  it('starts a new page for a new section, unless that one goes on on the same page', async () => {
+    const sect = (type = '') => `<w:sectPr>${type ? `<w:type w:val="${type}"/>` : ''}</w:sectPr>`;
+    expect(await pages({ body: para(text('one'), sect()) + para(text('two'), sect()) + para(text('still two'), sect('continuous')) + para(text('three'), sect('oddPage')) + sect('continuous') })).toEqual(['one', 'two still two', 'three']);
+  });
+  it('takes the number of a list to the page of its text', async () => {
+    const numbering = `<w:abstractNum w:abstractNumId="0">${level(0, 'decimal', '%1.')}</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>`;
+    const item = (inner: string) => para(inner, '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>');
+    expect(await pages({ numbering, body: item(text('one')) + item(br + text('two')) + item(text('three') + br) + para(text('end')) })).toEqual(['1. one', '2. two 3. three', 'end']);
+  });
+  it('lines paragraphs up like the default style says', async () => {
+    const x = async (styles: string, pPr = '') => (await read((await make({ styles, body: para(text('hi'), pPr) })).bytes))[0].find((i) => i.str === 'hi')!.transform[4];
+    const right = '<w:style w:type="paragraph" w:default="1" w:styleId="N"><w:pPr><w:jc w:val="right"/></w:pPr></w:style>';
+    expect(await x(right)).toBeGreaterThan(500);
+    expect(await x(right, '<w:jc w:val="left"/>')).toBeCloseTo(56);
+    expect(await x('<w:docDefaults><w:pPrDefault><w:pPr><w:jc w:val="right"/></w:pPr></w:pPrDefault></w:docDefaults>')).toBeGreaterThan(500);
+  });
+  it('lets text turn off what its style turns on', async () => {
+    loadFont.mockClear();
+    const styles = '<w:style w:type="paragraph" w:styleId="S"><w:rPr><w:b/><w:i/></w:rPr></w:style><w:style w:type="character" w:styleId="B"><w:rPr><w:b/></w:rPr></w:style>';
+    await make({ styles, body: para(text('plain', '<w:b w:val="0"/><w:i w:val="false"/>'), '<w:pStyle w:val="S"/>') + para(text('upright bold', '<w:i w:val="0"/>'), '<w:pStyle w:val="S"/>') + para(text('both cancel', '<w:rStyle w:val="B"/>'), '<w:pStyle w:val="S"/>') });
+    expect(loadFont.mock.calls.map(([u]) => /-(\w+)\.ttf/.exec(u)![1]).sort()).toEqual(['Bold', 'Italic', 'Regular']);
+  });
+  it('puts the cells of a row that starts further right in their columns', async () => {
+    const tc = (t: string) => `<w:tc>${para(text(t))}</w:tc>`;
+    const items = (await read((await make({ body: `<w:tbl><w:tr>${tc('a1')}${tc('b1')}</w:tr><w:tr><w:trPr><w:gridBefore w:val="1"/></w:trPr>${tc('b2')}</w:tr></w:tbl>` })).bytes))[0];
+    const at = (t: string) => items.find((i) => i.str === t)!.transform[4];
+    expect(at('b2')).toBeCloseTo(at('b1'));
+    expect(at('b2')).toBeGreaterThan(at('a1'));
   });
 });
 
@@ -175,4 +280,19 @@ describe('files that cannot be converted', () => {
     loadFont.mockRejectedValueOnce(new Error('text of the document'));
     expect(await failure(make({ body: para(text('x')) }))).toMatchObject({ kind: 'convert_failed', message: 'This document could not be turned into a PDF.' });
   });
+  it('counts list numbers as text, and all XML parts together', async () => {
+    const numbering = `<w:abstractNum w:abstractNumId="0">${level(0, 'decimal', 'x'.repeat(250))}</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>`;
+    expect((await failure(make({ numbering, body: listed(1, 0, 'x').repeat(13_000) }))).message).toBe('This document is too long for one PDF.');
+    const half = `<!--${' '.repeat(MAX_XML_CHARS / 2)}-->`;
+    expect((await failure(make({ body: half + para(text('x')), styles: half }))).kind).toBe('too_large');
+  }, 60_000);
+  it('never reads the comments', async () => {
+    const r = await make({ body: para(text('x')), files: { 'word/comments.xml': '<broken' }, rels: [{ id: 'c', kind: 'comments', target: 'comments.xml' }] });
+    expect(r.pages).toBe(1);
+  });
+  it('is quick with input made to be slow', async () => {
+    const start = performance.now();
+    await make({ body: para(text('x')) + `<w:p w:x="${"' ".repeat(100_000)}">${text(' '.repeat(200_000) + 'x')}</w:p>` + '<w:drawing>'.repeat(200) + '</w:drawing>'.repeat(200) });
+    expect(performance.now() - start).toBeLessThan(10_000);
+  }, 30_000);
 });
