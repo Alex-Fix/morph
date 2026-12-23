@@ -102,12 +102,16 @@ Measured in a production `ng build` in desktop Chrome, inside a module worker an
 
 - **Layout** moved from `tools/topdf/` to `shared/pdf/`, because tools may not import each other. Text to PDF gives the same pages as before.
 - **Fonts** are in `web/public/fonts/liberation-2.1.5/` with their licence, so `angular.json` needs no entry. `check:assets` compares every file with a stored hash.
-- **`jszip`** is now a direct dependency (same version `mammoth` already brought in), to read and rewrite the .docx parts before `mammoth` sees them.
-- **Pictures** have their size from Word, limited to the page. Cropped and turned ones are redrawn, so the part that was cut off is not in the PDF. Location and camera data in JPEGs is removed. Pictures Morph cannot draw (WMF, EMF, linked files) are counted on the page.
+- **What `mammoth` reads** is not the file itself but a new, small .docx written by `docx-prepare.ts`. It holds only elements the code knows and that are visible, so unknown content is left out instead of shown. This replaces the markers (`highlight`, picture title) of the spike. The XML is read with its namespaces (`docx-xml.ts`), so other prefixes or `<w:vanish></w:vanish>` make no difference. `jszip` and `@xmldom/xmldom` are now direct dependencies, in the versions `mammoth` already brought in.
+- **Pictures** have their size from Word, limited to the page. Cropped and turned ones are redrawn, so the part that was cut off is not in the PDF. When a part is hidden in a way Morph cannot copy (round or other shapes, groups, tiles, cropped pictures of old drawings), the picture is left out and counted, like those it cannot draw (WMF, EMF, linked files). Hidden pictures are never read.
+- **Picture files** are written again with only what is needed to show them. A JPEG ends at the end of its main image and keeps only JFIF, colour profile and Adobe colour data; a PNG keeps only its first picture.
+- **Hidden** means hidden by the text, its style, the paragraph or table style, the document defaults, or a hidden table row. If any of them says so it is left out, unless the text itself says it is visible.
+- **Pages:** page breaks, "page break before" and sections that start on a new page are kept. In a table row higher than a page each column breaks between its own lines. A heading stays with the picture or first table row below it.
+- **ZIP check:** a file with bytes in front of the ZIP, or with ZIP64 records, is not read, because the unzip library would read another list of files than the one checked. This also protects Word to HTML.
 - **Text:** hidden text is left out, tracked changes are shown as accepted, comments are left out, footnotes and endnotes are at the end. The page numbers in a table of contents are the ones Word saved, so they may not match the PDF.
 - **Notices:** headers and footers, charts, equations, hidden text, comments, tracked changes, unusual list numbers and right-to-left text each have one sentence, shown only when the document has them.
-- **Limits:** 25 MB file, 200 MB unpacked, 60 million characters of XML, 3 million characters of text, 500 pages, 40 megapixels a picture.
-- **Tab:** made when first opened, then kept, so looking at another tab does not lose the PDF. A file opened in Word to HTML is already chosen here.
+- **Limits:** 25 MB file, 200 MB unpacked, 60 million characters of XML in all parts together, 3 million characters of text and list numbers, 500 pages, 40 megapixels a picture.
+- **Tab:** made when first opened, then kept, so looking at another tab does not lose the PDF. Both Word tabs use the same file, whichever it was chosen in; another file drops the PDF of the old one.
 - **Speed** (desktop Chrome): a normal file well under a second, 294 pages of text and tables 8 seconds.
 
 ## Not verified
