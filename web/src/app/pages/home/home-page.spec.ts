@@ -9,6 +9,7 @@ import { GetExtension } from '../../core/extension/get-extension';
 import { PHONE_QUERY } from '../../core/layout/phone-layout';
 import { search } from '../../core/palette/palette-items';
 import { buildIndex } from '../../core/search/search';
+import { FAVORITES_KEY, RECENT_KEY } from '../../core/tools/tool-prefs';
 import { TOOLS } from '../../core/tools/tool-registry';
 import { HomePage } from './home-page';
 
@@ -123,7 +124,7 @@ describe('order of the page', () => {
     return (next: boolean) => { query.matches = next; query.dispatchEvent(new Event('change')); };
   }
   const parts = (el: HTMLElement) =>
-    Array.from(el.querySelectorAll('.lead, .about, input.search, .tip, .grid, app-stats-toggle'), (e) => e.classList[0] ?? e.tagName.toLowerCase());
+    Array.from(el.querySelectorAll('.lead, .about, .chips, input.search, .tip, .grid, app-stats-toggle'), (e) => e.classList[0] ?? e.tagName.toLowerCase());
   const tip = (presence: 'absent' | 'unknown') => TestBed.overrideProvider(GetExtension, { useValue: { presence: () => presence, tip: () => presence === 'absent', dismiss: () => undefined } });
 
   afterEach(() => vi.unstubAllGlobals());
@@ -133,6 +134,19 @@ describe('order of the page', () => {
     tip('unknown');
     const { el } = await open('en');
     expect(parts(el)).toEqual(['lead', 'search', 'grid', 'about', 'app-stats-toggle']);
+  });
+
+  it.each([true, false])('stored favorites and recents stay above search, and step aside while searching (phone: %s)', async (phone) => {
+    localStorage.setItem(FAVORITES_KEY, '["pdf"]');
+    localStorage.setItem(RECENT_KEY, '["json","csv"]');
+    screen(phone);
+    tip('unknown');
+    const { el, type } = await open('en');
+    const all = phone ? ['lead', 'chips', 'chips', 'search', 'grid', 'about', 'app-stats-toggle'] : ['lead', 'about', 'chips', 'chips', 'search', 'grid', 'app-stats-toggle'];
+    expect(parts(el)).toEqual(all);
+    expect(Array.from(el.querySelectorAll('.chips'), (c) => Array.from(c.querySelectorAll('a'), (a) => a.getAttribute('href')))).toEqual([['/pdf'], ['/json', '/csv']]);
+    await type('pdf');
+    expect(parts(el)).toEqual(all.filter((p) => p !== 'chips'));
   });
 
   it('desktop: the info cards stay above the tools', async () => {

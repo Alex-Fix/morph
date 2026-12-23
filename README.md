@@ -55,7 +55,7 @@ Tools are grouped by what you want to do: **Convert**, **Edit**, **Inspect**, **
 | Everyday utilities (`/utils`) | Convert units (length, weight, volume, area, time, pressure, energy, power, angle, fuel economy and more), make a strong password, switch number bases, and generate placeholder text. |
 | Text tools (`/text`) | Compare texts, test regular expressions and globs, change case or make slugs, count words with readability, inspect Unicode and invisible characters, make test data, and build tables. |
 
-On phones the home page puts search and the tools right after the introduction (with a short Privacy link), in compact cards, and the info tiles after the tools; wider windows keep the info tiles on top (`core/layout/phone-layout.ts`).
+On phones the home page starts with the introduction (with a short Privacy link), then Favorites and Recently used if there are any, then search and the tools in compact cards, and the info tiles last; wider windows keep the info tiles on top (`core/layout/phone-layout.ts`).
 
 The home page, the sidebar (the menu on a phone) and Quick open (Ctrl+K) share one search. Type what you want to do ("sign a pdf", "shrink photo", "word to pdf") in the language shown or in English: up to 3 job links ("Go straight to") open the right tab of a tool, and the matching tools follow. In the menu, Enter opens the first result and Escape clears the box. Where Morph cannot do a job, the link says what the closest tool really does.
 

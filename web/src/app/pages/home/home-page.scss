@@ -21,7 +21,7 @@ a.card:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 a { color: var(--link); }
 .search { width: 100%; max-width: 420px; height: 40px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--control-border); border-radius: 10px; background: var(--surface); color: var(--text); font: 16px var(--font); }
 .found { display: flex; flex-direction: column; gap: 16px; }
-.none { grid-column: 1 / -1; margin: 0; color: var(--text-2); }
+.none { grid-column: 1 / -1; min-width: 0; margin: 0; overflow-wrap: anywhere; color: var(--text-2); }
 @media (hover: none) and (pointer: coarse) { .search { height: 44px; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -35,6 +35,8 @@ a { color: var(--link); }
 @media (hover: none) and (pointer: coarse) { .star { width: 44px; height: 44px; top: 6px; right: 6px; } }
 .quick { display: flex; flex-direction: column; gap: 12px; }
 .quick-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.quick-head h2 { min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+.quick-head .link { flex: none; }
 .link { border: 0; background: none; padding: 8px 4px; font: inherit; font-size: 14px; color: var(--link); cursor: pointer; min-height: 44px; min-width: 44px; }
 .link:focus-visible { outline: 3px solid var(--focus); border-radius: 6px; }
 .chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -43,23 +45,32 @@ a { color: var(--link); }
 .chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .chip-icon { width: 30px; height: 30px; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 
-@media (hover: none) and (pointer: coarse) { .about a { display: inline-flex; align-items: center; min-height: 44px; } }
+@media (hover: none) and (pointer: coarse) {
+  /* A 44 px target on its own line; the negative margins keep it close to the text, with just enough room for the focus ring. */
+  .about a { display: block; width: fit-content; padding: 13px; margin: -9px -13px -13px; border-radius: 13px; }
+  .about a:focus-visible { outline: 3px solid var(--focus); outline-offset: -13px; }
+}
 .drop-hint { position: fixed; inset: 12px; z-index: 20; display: grid; place-items: center; border: 3px dashed var(--link); border-radius: 20px; background: color-mix(in srgb, var(--bg, #fff) 85%, transparent); font-size: 20px; font-weight: 600; text-align: center; padding: 24px; pointer-events: none; }
 
 /* Phones (PHONE_QUERY in core/layout/phone-layout.ts): compact cards with the icon beside the text. */
 @media (max-width: 720px), (max-height: 480px) and (pointer: coarse) {
   :host { gap: 20px; }
-  .grid { gap: 10px; }
+  /* Wide enough for long titles beside the icon and the star, also in two columns on a phone held sideways. */
+  .grid { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 10px; }
+  /* Clear of the sticky top bar (--topbar-h in app.scss) when reached with the keyboard. */
+  .card, .star { scroll-margin-top: calc(var(--topbar-h, 64px) + env(safe-area-inset-top) + 12px); }
   .card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'icon name pill' 'icon desc desc'; grid-template-rows: auto 1fr; align-items: start; gap: 2px 12px; padding: 12px 14px; }
   .top { display: contents; }
   .icon { grid-area: icon; width: 40px; height: 40px; border-radius: 10px; font-size: 13px; }
   .pill { grid-area: pill; }
-  .name { grid-area: name; }
+  .name { grid-area: name; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
   .desc { grid-area: desc; }
   /* Room for the star. */
   .wrap .name, .wrap .desc { padding-right: 36px; }
   .star { top: 6px; right: 4px; }
-  /* A 44 px target that does not make the line taller. */
-  .privacy-link { padding: 12px 8px; margin: 0 -8px; border-radius: 8px; }
-  .privacy-link:focus-visible { outline: 3px solid var(--focus); outline-offset: -8px; }
+  /* Room between the lines for the focus ring of the Privacy link. */
+  .lead { line-height: 1.6; }
+  /* A 44 px target that does not make the line taller; the ring is drawn close to the word. */
+  .privacy-link { padding: 13px; margin: 0 -13px; border-radius: 13px; }
+  .privacy-link:focus-visible { outline: 3px solid var(--focus); outline-offset: -13px; }
 }
