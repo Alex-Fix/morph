@@ -63,6 +63,7 @@ export class CSharpPage {
   private readonly doc = inject(DOCUMENT);
   private abort: AbortController | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private ticker: ReturnType<typeof setInterval> | undefined;
   private frame: number | undefined;
   private copiedTimer: ReturnType<typeof setTimeout> | undefined;
   private stick = true;
@@ -85,6 +86,8 @@ export class CSharpPage {
   /** True while a compiler is ready to use: after the first load, until something ends it. */
   protected readonly loaded = signal(false);
   protected readonly progress = signal(0);
+  /** Whole seconds the code has been running, shown next to the status (not announced). */
+  protected readonly elapsed = signal(0);
   protected readonly outcome = signal<Outcome>({ kind: 'none' });
   protected readonly error = signal<string | null>(null);
   protected readonly note = signal<string | null>(null);
@@ -118,10 +121,29 @@ export class CSharpPage {
   /** What the status line says. It stays in the page (a live region), so a screen reader announces each change. */
   protected readonly status = computed(() => {
     const p = this.phase();
+    if (p === 'loading' && this.progress() >= 1) return this.i18n.t('Starting C#…');
     if (p === 'loading') return this.i18n.t('Loading C#… {n}%', { n: Math.round(this.progress() * 100) });
     if (p === 'compiling') return this.i18n.t('Compiling…');
     if (p === 'running') return this.i18n.t('Running…');
     const o = this.outcome();
+    const cut = this.cutNote();
+    return cut ? `${this.outcomeText(o)} ${cut}` : this.outcomeText(o);
+  });
+
+  /** The outcome in one or two words for the output header, or nothing before the first run and while running. */
+  protected readonly badge = computed(() => {
+    if (this.phase() !== 'idle') return null;
+    const o = this.outcome();
+    switch (o.kind) {
+      case 'none': return null;
+      case 'done': return o.exitCode ? { mark: '✗', text: this.i18n.t('Failed') } : { mark: '✓', text: this.i18n.t('Done') };
+      case 'stopped': return { mark: '■', text: this.i18n.t('Stopped.') };
+      case 'timeout': return { mark: '■', text: this.i18n.t('Time limit') };
+      default: return { mark: '✗', text: this.i18n.t('Failed') };
+    }
+  });
+
+  private outcomeText(o: Outcome): string {
     switch (o.kind) {
       case 'none': return this.i18n.t('Ready.');
       case 'done': return o.exitCode ? this.i18n.t('Finished with exit code {code} in {time}.', { code: o.exitCode, time: this.seconds(o.ms) }) : this.i18n.t('Finished in {time}.', { time: this.seconds(o.ms) });
@@ -131,7 +153,7 @@ export class CSharpPage {
       case 'timeout': return this.i18n.t('Stopped: the time limit of {n} s was reached.', { n: o.seconds });
       case 'failed': return o.message;
     }
-  });
+  }
 
   private seconds(ms: number): string {
     return formatSeconds(ms, (n) => this.i18n.t('{n} s', { n }));
@@ -237,6 +259,7 @@ export class CSharpPage {
     const fromButton = this.doc.activeElement === this.runButton()?.nativeElement;
     this.resetResult();
     this.progress.set(0);
+    this.elapsed.set(0);
     this.phase.set(this.loaded() ? 'compiling' : 'loading');
     const abort = (this.abort = new AbortController());
     const limitMs = parseTimeLimit(this.limit());
@@ -258,6 +281,7 @@ export class CSharpPage {
         this.phase.set('running');
         started = performance.now();
         startTimer();
+        this.ticker = setInterval(() => this.elapsed.update((n) => n + 1), 1000);
       }
     };
     const work = <Op extends CSharpJob['op']>(job: Extract<CSharpJob, { op: Op }>): Promise<CSharpResult> =>
@@ -368,6 +392,8 @@ export class CSharpPage {
   private stopTimer() {
     if (this.timer !== undefined) clearTimeout(this.timer);
     this.timer = undefined;
+    if (this.ticker !== undefined) clearInterval(this.ticker);
+    this.ticker = undefined;
   }
 
   // ---- output
@@ -399,6 +425,7 @@ export class CSharpPage {
   protected clearOutput() {
     if (!this.hasAnyOutput()) return;
     this.log.clear();
+    this.outcome.set({ kind: 'none' });
     this.truncated.set(false);
     this.value.set(null);
     this.failure.set(null);

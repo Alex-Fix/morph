@@ -94,6 +94,34 @@ describe('CSharpPage', () => {
     expect(record.mock.lastCall![0]['error']).toMatchObject({ kind: 'memory_limit' });
   });
 
+  it('repeats the outcome next to the output, and says in the status line that output was cut', async () => {
+    const mark = (p: { el: HTMLElement }) => p.el.querySelector('.badge')?.textContent!.trim();
+    ran = (o) => { o.onEvent({ type: 'output', stream: 'out', text: 'whole line\nhalf a li' }); return { op: 'done', result: { ...OK, truncated: true } }; };
+    let p = await runPage();
+    expect(mark(p)).toBe('✓ Done');
+    expect(p.out().textContent).toBe('whole line\n');
+    expect(p.status()).toMatch(/^Finished in .+ s\. .+/);
+    p.button('Clear output').click();
+    await p.settle();
+    expect(mark(p)).toBeUndefined();
+    expect(p.status()).toBe('Ready.');
+    compiled = () => ({ op: 'errors', text: 'line 1, col 2: error CS1002: ; expected' });
+    p = await runPage();
+    expect(mark(p)).toBe('✗ Failed');
+  });
+
+  it('counts the seconds while code runs', async () => {
+    ran = untilAborted;
+    const p = await runPage();
+    expect(p.el.querySelector('.run-row .hint')).toBeNull();
+    await new Promise((r) => setTimeout(r, 1100));
+    await p.settle();
+    expect(p.el.querySelector('.run-row .hint')!.textContent).toBe('1 s');
+    p.button('Stop').click();
+    await p.settle();
+    expect(p.el.querySelector('.run-row .hint')).toBeNull();
+  });
+
   it('stops a run without counting it, and keeps the compiler for the next one', async () => {
     ran = untilAborted;
     const p = await runPage();

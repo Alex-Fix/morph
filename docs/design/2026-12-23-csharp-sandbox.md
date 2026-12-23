@@ -53,6 +53,8 @@ Attacks, layers and how to run the test: `web/csharp/README.md`.
 - **Program or statements** is decided from the syntax tree: a namespace, or a `Main` without statements next to it, makes a program. Both get the usual global `using`s.
 - **`/csharp/` holds two things**: the engine and the prerendered page (`csharp/index.html`). The cache rules (nginx, service worker) therefore match only `engine.json` and the hashed folder.
 - **`ng serve`** cannot send a header for single files, and its asset step comes before the proxy. So the engine is not a development asset; `proxy.conf.mjs` serves it with the policy.
+- **Outcome, cut output, seconds counter** work as in the Python sandbox (#208), and nothing on the page moves during the first run.
+- **The gate was run again** on the finished workers: Chrome and Firefox passed. After the last rebase, which changed `core/sandbox/sandbox-output.ts` (bundled into the run worker), it was repeated in Chrome only.
 - **Very deep nesting** (about 20,000 brackets) crashes the compile worker. The page says that the engine stopped, and the next run starts a new one.
 - **Statistics**: tool and converter `csharp`, `cs`, size, status and one of `compile_error`, `csharp_error`, `timeout`, `memory_limit`, `engine_crash`, `load_failed`, `not_supported`.
 

@@ -10,6 +10,7 @@ export const dict: Dict = {
   'Each line answers one call of Console.ReadLine(). After the last line, Console.ReadLine() returns null.': 'Her satır bir Console.ReadLine() çağrısını yanıtlar. Son satırdan sonra Console.ReadLine() null döndürür.',
   'Loading .NET and the C# compiler': '.NET ve C# derleyicisi yükleniyor',
   'Loading C#… {n}%': 'C# yükleniyor… %{n}',
+  'Starting C#…': 'C# başlatılıyor…',
   'Compiling…': 'Derleniyor…',
   'The code did not compile.': 'Kod derlenemedi.',
   'The code used more memory than the sandbox allows (512 MB).': 'Kod, korumalı alanın izin verdiğinden fazla bellek kullandı (512 MB).',

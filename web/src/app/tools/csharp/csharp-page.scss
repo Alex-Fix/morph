@@ -26,3 +26,11 @@ label.btn[aria-disabled='true'] input[type='file'] { cursor: default; }
 /* Live regions stay in the page (so a change is announced) but take no room while they are empty. */
 .live:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (hover: none) and (pointer: coarse) { textarea { font-size: 16px; } }
+/* The bar sits in the gap under the row, so nothing moves when it comes and goes. */
+.run-row { position: relative; }
+.run-row progress { position: absolute; left: 0; top: 100%; margin-top: 4px; }
+.out-title { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-width: 0; }
+.badge { font-weight: 400; color: var(--text-2); white-space: nowrap; }
+.badge .mark { font-weight: 700; }
+.badge.good .mark { color: var(--ok); }
+.badge.failed .mark { color: var(--bad); }

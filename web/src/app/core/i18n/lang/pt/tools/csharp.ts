@@ -10,6 +10,7 @@ export const dict: Dict = {
   'Each line answers one call of Console.ReadLine(). After the last line, Console.ReadLine() returns null.': 'Cada linha responde a uma chamada de Console.ReadLine(). Depois da última linha, Console.ReadLine() retorna null.',
   'Loading .NET and the C# compiler': 'Carregando o .NET e o compilador de C#',
   'Loading C#… {n}%': 'Carregando o C#… {n}%',
+  'Starting C#…': 'Iniciando o C#…',
   'Compiling…': 'Compilando…',
   'The code did not compile.': 'O código não compilou.',
   'The code used more memory than the sandbox allows (512 MB).': 'O código usou mais memória do que o sandbox permite (512 MB).',
