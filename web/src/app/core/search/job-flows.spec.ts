@@ -76,7 +76,7 @@ describe('a job used while already on its tool', () => {
   it.each(['menu Enter', 'menu link', 'Ctrl+K'] as const)('%s switches the tab, also the second time', async (name) => {
     const a = await open('/pdf');
     for (let i = 0; i < 2; i++) {
-      a.el.querySelectorAll<HTMLButtonElement>('main [role=radio]')[0].click();
+      a.el.querySelectorAll<HTMLButtonElement>('main .seg button')[0].click();
       await a.f.whenStable();
       expect(a.pressed()).toContain('Merge');
       await a.via[name]('sign a pdf');

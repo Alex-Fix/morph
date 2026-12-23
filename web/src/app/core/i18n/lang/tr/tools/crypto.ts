@@ -81,6 +81,7 @@ export const dict: Dict = {
   'Generate a new secret': 'Yeni gizli anahtar üret',
   'Show': 'Göster',
   'Hide': 'Gizle',
+  'Choose Show to check what you typed.': 'Yazdığınızı kontrol etmek için “Göster”i seçin.',
   'Base32 secret, e.g. JBSW Y3DP EHPK 3PXP': 'Base32 gizli anahtar, ör. JBSW Y3DP EHPK 3PXP',
   'Digits': 'Hane sayısı',
   'Period (seconds)': 'Süre (saniye)',

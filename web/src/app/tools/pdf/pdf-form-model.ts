@@ -71,7 +71,7 @@ export function unencodableChars(text: string, multiline: boolean): string[] {
 /** Printable form of the characters for a message: control characters get their code. */
 export function describeChars(chars: string[], max = 8): string {
   const shown = chars.slice(0, max).map((c) => (c.codePointAt(0)! < 0x20 ? `U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}` : c));
-  return shown.join(' ') + (chars.length > max ? ' …' : '');
+  return shown.join(', ') + (chars.length > max ? ', …' : '');
 }
 
 export function isTextLike(f: FormFieldInfo): boolean {

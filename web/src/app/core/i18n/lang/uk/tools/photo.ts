@@ -113,6 +113,8 @@ export const dict: Dict = {
   'Text from the image': 'Текст із зображення',
   'No text was found in this image. Try a sharper picture or another language.': 'На цьому зображенні тексту не знайдено. Спробуйте чіткіше зображення або іншу мову.',
   'Only the first image is used.': 'Використовується лише перше зображення.',
+  'Wrong letters? Check the language above and read the text again.': 'Не ті літери? Перевірте мову вище і зчитайте текст ще раз.',
+  'or drop it here': 'або перетягніть його сюди',
   'Only PNG, JPEG and WebP images can be read.': 'Можна читати лише зображення PNG, JPEG і WebP.',
   'This image is larger than {max}. Choose a smaller one.': 'Це зображення більше за {max}. Виберіть менше.',
   'That file is empty.': 'Цей файл порожній.',

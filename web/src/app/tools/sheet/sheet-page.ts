@@ -142,29 +142,26 @@ export class SheetPage {
 
   // ---- open
 
+  /** Opens a file. The sheet on screen stays until the new one is there, so a wrong file or Cancel loses nothing. */
   private async open(file: File) {
     this.mode.set('open');
-    this.dropExport();
-    this.preview.set(null);
-    this.source.set({ file, name: file.name });
     this.error.set(null);
     this.note.set(null);
     if (file.size > DEFAULT_LIMITS.maxInput) {
-      this.source.set(null);
-      this.release();
       this.error.set(this.i18n.t('This file is larger than 100 MB, which is the most this page opens.'));
       return;
     }
     const r = await this.run({ op: 'open', file, name: file.name }, 'open', file);
     if (r?.op === 'opened') {
       this.holding = true;
+      this.dropExport();
+      this.source.set({ file, name: file.name });
       this.kind.set(r.kind);
       this.sheets.set(r.sheets);
       this.active.set(r.active);
       this.show(r);
     } else {
-      this.source.set(null);
-      this.release();
+      this.release(); // whatever the worker kept is not the sheet on screen; the next job reads that file again
     }
   }
 
@@ -190,6 +187,7 @@ export class SheetPage {
     const r = await this.run({ op: 'view', file: s.file, name: s.name, sheet: index }, 'view', s.file);
     if (r?.op === 'view') {
       // The active sheet changes only once its view is there, so Convert never exports a sheet that is not on screen.
+      this.holding = true;
       this.active.set(index);
       this.show(r);
     } else {
@@ -214,13 +212,14 @@ export class SheetPage {
 
   protected async exportSheet() {
     const s = this.source();
-    if (!s || this.busy()) return;
+    if (!s || this.busy() || !this.preview()?.totalRows) return;
     this.dropExport();
     this.note.set(null);
     const f = this.format();
     const format = f === 'csv' ? ({ kind: 'csv', options: this.csv() } as const) : ({ kind: 'json', options: this.json() } as const);
     const r = await this.run({ op: 'export', file: s.file, name: s.name, sheet: this.active(), format }, f === 'csv' ? 'to-csv' : 'to-json', s.file);
     if (r?.op === 'export') {
+      this.holding = true;
       const many = this.sheets().length > 1;
       const sheetName = many ? this.sheets()[this.active()]?.name ?? null : null;
       this.resultUrl = URL.createObjectURL(r.blob);

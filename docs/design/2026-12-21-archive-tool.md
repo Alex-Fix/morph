@@ -36,3 +36,7 @@ File names, paths and content never leave the device. Stats through `StatsServic
 ## Not done
 
 Creating folders (dropped files go to the top level), ZIP64, encryption, 7z/RAR, streaming extraction of very large archives.
+
+## UI review fixes (issue #208)
+
+The open archive (and a finished "Extract all") stays on screen until a new file has been listed, so a wrong file or Cancel loses nothing. On phones the name of a result has its own line above the button.

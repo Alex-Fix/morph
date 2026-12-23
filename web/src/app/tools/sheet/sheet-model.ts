@@ -57,7 +57,7 @@ export const DEFAULT_LIMITS: Limits = {
 
 /** User-facing messages. The English text is the i18n key. */
 export const ERR = {
-  notSheet: 'This file is not an .xlsx, .xlsm or .ods spreadsheet.',
+  notSheet: 'This file is not an .xlsx, .xlsm or .ods spreadsheet. For a CSV file, use the "CSV to .xlsx" tab.',
   oldXls: 'Old .xls files, binary .xlsb files and password-protected workbooks are not supported. Save the file as .xlsx or .ods first.',
   tooBig: 'This file is larger than 100 MB, which is the most this page opens.',
   tooMany: 'This file has too many parts to be a normal spreadsheet. It was not opened.',

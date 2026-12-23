@@ -10,13 +10,13 @@ import { TOOLS } from '../../core/tools/tool-registry';
 import { formatBytes } from '../../core/offline/offline';
 import { ExtensionArrival } from '../../core/extension/extension-arrival';
 import { ExtensionBridge } from '../../core/extension/extension-bridge';
-import { MAX_IMAGE_BYTES, MAX_TEXT_BYTES, ExtensionError, Fragment, parseFragment, withoutFragment } from '../../core/extension/extension-protocol';
-import { takeCapturedFragment } from '../../core/extension/fragment';
+import { MAX_IMAGE_BYTES, MAX_TEXT_BYTES, ExtensionError, Fragment, hasBrokenId, parseFragment, withoutFragment } from '../../core/extension/extension-protocol';
+import { takeBrokenFragment, takeCapturedFragment } from '../../core/extension/fragment';
 import { SuggestTag } from '../../core/extension/suggest-tag';
 import { PickerRow, TEXT_TARGETS as TEXT_TOOLS, pickerRows, resolveTool, rowName } from '../../core/extension/tool-map';
 
 /** What the page shows while or after asking the browser extension for content. */
-type Ask = { state: 'loading' } | { state: 'error'; error: ExtensionError | 'no-extension' };
+type Ask = { state: 'loading' } | { state: 'error'; error: ExtensionError | 'no-extension' | 'bad-link' };
 
 /**
  * "Open with…": shows what was dropped on the home page, opened from the installed app or shared to Morph
@@ -71,6 +71,9 @@ export class OpenPage {
   /** The row Morph suggests for what arrived, if the text looks like something. */
   protected readonly suggestion = computed(() => this.rows().find((r) => r.hint) ?? null);
 
+  /** The line under the title: only when there is something to pick a tool for, and not when the banner above says the same. */
+  protected readonly intro = computed(() => !this.ask() && this.rows().length > 0 && (!this.waiting() || this.arrival.bannerClosed()));
+
   private focusedFor: string | null = null;
 
   constructor() {
@@ -102,15 +105,19 @@ export class OpenPage {
     });
     const frag = takeCapturedFragment() ?? this.readFragment();
     if (frag) void this.fetchFromExtension(frag);
+    else if (this.broken || takeBrokenFragment()) this.ask.set({ state: 'error', error: 'bad-link' });
     // A second share while this page is open arrives as new query parameters on the same page.
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(() => this.fromAddress());
   }
+
+  private broken = false;
 
   /** Fallback when the app was not started through main.ts: read and remove the fragment here. */
   private readFragment(): Fragment | null {
     const win = this.doc.defaultView;
     const f = win ? parseFragment(win.location.hash) : null;
-    if (f && win) { try { win.history.replaceState(win.history.state, '', withoutFragment(win.location)); } catch { /* ignore */ } }
+    this.broken = !!win && !f && hasBrokenId(win.location.hash);
+    if (win && (f || this.broken)) { try { win.history.replaceState(win.history.state, '', withoutFragment(win.location)); } catch { /* ignore */ } }
     return f;
   }
 

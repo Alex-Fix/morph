@@ -53,7 +53,7 @@
     </section>
 
     @if (p.totalRows === 0) {
-      <p class="hint">{{ i18n.t('This sheet is empty.') }}</p>
+      <p class="hint">{{ i18n.t('This sheet is empty, so there is nothing to save.') }}</p>
     } @else {
       <div class="grid" role="region" tabindex="0" [attr.aria-label]="i18n.t('Preview of the sheet')">
         <table>
@@ -76,6 +76,7 @@
       </div>
     }
 
+    @if (p.totalRows > 0) {
     <section [attr.aria-label]="i18n.t('Save as')">
       <div class="controls">
         <div class="segmented" role="group" [attr.aria-label]="i18n.t('Save as')">
@@ -125,6 +126,7 @@
         <button type="button" class="btn primary" [disabled]="busy() !== null" (click)="exportSheet()">{{ i18n.t('Convert') }}</button>
       </div>
     </section>
+    }
 
     @if (exported(); as x) {
       <section [attr.aria-label]="i18n.t('Result')">
@@ -181,6 +183,7 @@
     <label class="check"><input type="checkbox" [checked]="boldHeader()" (change)="boldHeader.set(on($event)); touchCreate()" /> {{ i18n.t('Make the first row bold') }}</label>
     <div class="controls">
       <button type="button" class="btn primary" [disabled]="busy() !== null || !canCreate()" (click)="create()">{{ i18n.t('Make .xlsx') }}</button>
+      @if (!canCreate()) { <span class="hint">{{ i18n.t('Paste CSV text or choose a CSV file first.') }}</span> }
     </div>
   </section>
 

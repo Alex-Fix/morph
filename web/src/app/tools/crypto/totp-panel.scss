@@ -3,6 +3,12 @@
 .secret-row input { flex: 1; min-width: 0; max-width: none; }
 .opts { align-items: flex-end; }
 .opts input[type='number'] { width: 120px; }
+.copy { height: 44px; padding: 0 18px; font-size: 15px; }
+.next .key { flex: none; }
+@media (max-width: 480px) {
+  .opts { display: grid; grid-template-columns: 1fr 1fr; align-items: end; }
+  .opts select, .opts input[type='number'] { width: 100%; }
+}
 .code-card { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 16px; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
 .ring { width: 64px; height: 64px; flex: none; }
 .ring circle { fill: none; stroke-width: 6; }

@@ -7,6 +7,9 @@
 
 @if (info(); as form) {
   <p class="hint num" role="status">{{ i18n.t('{fillable} of {total} fields can be filled.', { fillable: fillable().length, total: form.fields.length }) }}</p>
+  @if (hasText()) {
+    <p class="hint">{{ i18n.t('Text fields take Western European letters only: Cyrillic, Greek or Asian text cannot be saved here.') }}</p>
+  }
   @if (form.xfa) {
     <p class="warn" role="note">{{ i18n.t('This form also uses XFA, which this tool cannot handle, so some fields may be missing. The XFA part is left out of the saved file, so viewers show the fields you filled.') }}</p>
   }
@@ -102,11 +105,14 @@
     </section>
   }
 
-  <label class="check flatten"><input type="checkbox" [checked]="flatten()" [disabled]="busy()" (change)="flatten.set($any($event.target).checked)" aria-describedby="flatten-help" /> {{ i18n.t('Flatten (make the form non-editable)') }}</label>
+  <label class="check flatten"><input type="checkbox" [checked]="flatten()" [disabled]="busy()" (change)="setFlatten($any($event.target).checked)" aria-describedby="flatten-help" /> {{ i18n.t('Flatten (make the form non-editable)') }}</label>
   <p id="flatten-help" class="hint">{{ i18n.t('A flattened form can no longer be edited: the values become part of the page. Without this, viewers show the values and the fields stay editable.') }}</p>
 
   <footer class="status">
     <span class="num">{{ i18n.t('{n} changed', { n: changed().length }) }}</span>
+    @if (problems().size; as n) {
+      <button type="button" class="fix" (click)="showProblem()">{{ n === 1 ? i18n.t('Fix {n} field to save', { n }) : i18n.t('Fix {n} fields to save', { n }) }}</button>
+    }
     @if (busy()) {
       <button type="button" class="btn" (click)="cancel.emit()">{{ i18n.t('Cancel') }}</button>
     }

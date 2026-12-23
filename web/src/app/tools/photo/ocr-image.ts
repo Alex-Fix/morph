@@ -48,3 +48,13 @@ const LANG_BY_UI: Readonly<Record<string, string>> = { pl: 'pol', uk: 'ukr', de:
 export function defaultOcrLanguage(ui: string): string {
   return LANG_BY_UI[ui] ?? 'eng';
 }
+
+/** Rows for a box that shows `text`: 4 to 20, with long lines counted as wrapped at about 80 characters. */
+export function textRows(text: string): number {
+  let rows = 0;
+  for (const line of text.split('\n')) {
+    rows += Math.max(1, Math.ceil(line.length / 80));
+    if (rows >= 20) return 20;
+  }
+  return Math.max(4, rows);
+}

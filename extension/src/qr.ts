@@ -25,7 +25,7 @@ export function isQrAddress(address: unknown): address is string {
   }
 }
 
-/** The payload for the QR tool, or the "unsupported" failure (Morph: "Nothing came over") for an address that is not sent (it names no tool, so nothing is remembered). */
+/** The payload for the QR tool, or the "unsupported" failure (Morph: "There was nothing Morph can open") for an address that is not sent (it names no tool, so nothing is remembered). */
 export function buildQrPayload(address: string | undefined, via: "page" | "link", ctx: Context): Stored {
   if (!isQrAddress(address)) return errorPayload("unsupported", { ...ctx, tool: undefined });
   // The parser's own form (what the browser already reports for a page or link, so normally the same string).

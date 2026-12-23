@@ -26,27 +26,29 @@ const pathOf = (url: string) => url.split(/[?#]/)[0].replace(/^\/(pl|uk|de|es|fr
   template: `
     <!-- Always in the page, so a screen reader announces it when it is filled (a region that appears already full is often missed). -->
     <div class="sr" role="status">{{ announcement() }}</div>
-    @if (held(); as h) {
+    @if (shown(); as h) {
       <div class="banner">
         <div class="top">
           <span class="shield" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.8l5 2v4c0 3.2-2.4 5-5 6.2C5.4 12.8 3 11 3 7.8v-4z" /></svg>
           </span>
-          <div class="tx">
-            <b>{{ i18n.t('From the page you were on. Nothing was uploaded') }}</b>
-            <small>{{ meta() }}</small>
-          </div>
+          <b class="tx">{{ i18n.t('From the page you were on. Nothing was uploaded') }}</b>
           <button type="button" class="x" [attr.aria-label]="i18n.t('Dismiss')" (click)="dismiss()">
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
           </button>
         </div>
-        @if (h.opened && !onOpenPage()) {
+        <div class="sub">
+          <small class="meta" [attr.title]="meta()">{{ meta() }}</small>
+          @if (h.opened && !onOpenPage()) {
           <div class="acts">
             @if (canPutBack()) {
               <button type="button" id="putback-btn" class="btn primary" aria-describedby="putback-hint" [attr.aria-disabled]="status().s === 'sending' ? 'true' : null" (click)="putBack()">{{ i18n.t('Put result back') }}</button>
             }
             <button type="button" class="btn" (click)="show()">{{ i18n.t('Choose another tool') }}</button>
           </div>
+          }
+        </div>
+        @if (h.opened && !onOpenPage()) {
           @if (canPutBack()) { <small id="putback-hint" class="hint">{{ i18n.t('Replaces the text you selected in the page with the result.') }}</small> }
         }
         @if (putbackMessage(); as m) {
@@ -79,6 +81,7 @@ export class ExtensionBanner {
   private readonly router = inject(Router);
   private readonly dlg = viewChild.required<ElementRef<HTMLDialogElement>>('dlg');
   protected readonly held = this.arrival.held;
+  protected readonly shown = computed(() => (this.arrival.bannerClosed() ? null : this.held()));
   private readonly path = signal(pathOf(this.router.url));
   protected readonly onOpenPage = computed(() => this.path() === '/open');
 
@@ -179,6 +182,12 @@ export class ExtensionBanner {
   }
 
   protected dismiss() {
+    // On the Open page the list of tools under the banner still needs the content, so only the banner goes.
+    if (this.onOpenPage() && !this.held()?.opened) {
+      this.arrival.closeBanner();
+      document.querySelector<HTMLElement>('#main h1[tabindex]')?.focus({ preventScroll: true });
+      return;
+    }
     this.arrival.dismiss();
     // The button that had focus is gone with the chip; keep keyboard and screen reader users in the page, not on <body>.
     const main = document.getElementById('main');

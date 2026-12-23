@@ -69,3 +69,9 @@ File names, paths and content never leave the device and are never logged. Stats
 - Sheet picker: the active sheet changes only after its view loads; on cancel or failure the previous sheet (and the select) is restored, so Convert exports what is on screen.
 - CSV import: a BOM or strict UTF-8 decides; otherwise the file is read as Windows-1252 with a notice. An Encoding choice (UTF-8, Windows-1252/1251/1250/1254, UTF-16 LE/BE) re-decodes the file, and U+FFFD in the text shows a warning.
 - .xlsx writer: sheet names are escaped only for `& < > "` (no `_xHHHH_` escapes); the reserved name `History` becomes `Sheet1`.
+
+## UI review fixes (issue #208)
+
+- The open sheet stays on screen until a new file has loaded, so a wrong file, one that is too large, or Cancel loses nothing. The "not a spreadsheet" error points to the "CSV to .xlsx" tab.
+- An empty sheet shows no "Save as" part. "Make .xlsx" says what is missing while it is disabled.
+- On phones the name of a result has its own line above the buttons; the preview table is as wide as its content.

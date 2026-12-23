@@ -113,6 +113,8 @@ export const dict: Dict = {
   'Text from the image': 'Görseldeki metin',
   'No text was found in this image. Try a sharper picture or another language.': 'Bu görselde metin bulunamadı. Daha net bir görsel veya başka bir dil deneyin.',
   'Only the first image is used.': 'Yalnızca ilk görsel kullanılır.',
+  'Wrong letters? Check the language above and read the text again.': 'Harfler yanlış mı? Yukarıdaki dili kontrol edip metni yeniden okuyun.',
+  'or drop it here': 'veya buraya bırakın',
   'Only PNG, JPEG and WebP images can be read.': 'Yalnızca PNG, JPEG ve WebP görselleri okunabilir.',
   'This image is larger than {max}. Choose a smaller one.': 'Bu görsel {max} boyutundan büyük. Daha küçük bir tane seçin.',
   'That file is empty.': 'Bu dosya boş.',

@@ -471,7 +471,7 @@ export class PdfPage {
     }
   }
 
-  private clearDownloads() {
+  protected clearDownloads() {
     this.downloads().forEach((d) => URL.revokeObjectURL(d.url));
     this.downloads.set([]);
     this.images().forEach((i) => URL.revokeObjectURL(i.url));

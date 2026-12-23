@@ -12,12 +12,16 @@
 @if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 @if (note(); as n) { <p class="hint" role="status">{{ n }}</p> }
 
-<section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose images')">
+<section class="drop" [class.compact]="files().length > 0" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose images')">
+  @if (!files().length) {
   <p class="big">{{ mode() === 'ocr' ? i18n.t('Choose, drop or paste an image with text') : multiple() ? i18n.t('Choose or drop images, in the order you want the pages') : i18n.t('Choose or drop an image') }}</p>
-  <label class="btn primary">{{ files().length ? (multiple() ? i18n.t('Add more images') : i18n.t('Choose another image')) : (multiple() ? i18n.t('Choose images') : i18n.t('Choose an image')) }}
+  }
+  <label class="btn" [class.primary]="!files().length">{{ files().length ? (multiple() ? i18n.t('Add more images') : i18n.t('Choose another image')) : (multiple() ? i18n.t('Choose images') : i18n.t('Choose an image')) }}
     <input type="file" [accept]="mode() === 'ocr' ? 'image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp' : 'image/*'" [disabled]="busy()" [multiple]="multiple()" (change)="onPick($event)" hidden />
   </label>
-  @if (mode() === 'ocr') {
+  @if (files().length) {
+    <span class="hint">{{ i18n.t('or drop it here') }}</span>
+  } @else if (mode() === 'ocr') {
     <p class="hint">{{ i18n.t('PNG, JPEG or WebP, up to {max}. You can also paste an image with Ctrl+V or Cmd+V. Nothing is uploaded; it all happens on this device.', { max: ocrMax }) }}</p>
   } @else {
   <p class="hint">{{ i18n.t('PNG, JPEG, WebP and other formats your browser can open (on iPhone that includes HEIC). Nothing is uploaded; it all happens on this device.') }}</p>
@@ -28,6 +32,7 @@
   <ul class="files" [attr.aria-label]="i18n.t('Selected images')">
     @for (f of files(); track $index) {
       <li>
+        @if (thumb(); as t) { <img class="thumb" [src]="t" alt="" (error)="thumb.set(null)" /> }
         <span class="name">{{ f.name || i18n.t('Pasted image') }}</span><span class="size num">{{ bytes(f.size) }}</span>
         @if (multiple()) {
           <button type="button" class="btn" [disabled]="$index === 0" [attr.aria-label]="i18n.t('Move {name} up', { name: f.name })" (click)="move($index, -1)">{{ i18n.t('Up') }}</button>
@@ -113,7 +118,7 @@
         <button type="button" class="btn" (click)="cancelOcr()">{{ i18n.t('Cancel') }}</button>
         <span class="hint" role="status">{{ i18n.t('Reading the text…') }}</span>
       } @else {
-        <button type="button" class="btn primary" (click)="readText()">{{ i18n.t('Read text') }}</button>
+        <button type="button" class="btn primary" [disabled]="checking()" (click)="readText()">{{ i18n.t('Read text') }}</button>
       }
     } @else {
     <button type="button" class="btn primary" [disabled]="busy()" (click)="run()">{{ busy() ? i18n.t('Working…') + (progress() ? ' ' + progress() : '') : mode() === 'pdf' ? i18n.t('Create PDF') : mode() === 'strip' ? i18n.t('Remove metadata') : i18n.t('Resize') }}</button>
@@ -128,7 +133,7 @@
     } @else {
       <label class="field wide">
         <span class="vh">{{ i18n.t('Text from the image') }}</span>
-        <textarea readonly rows="12" spellcheck="false" [value]="ocrText()"></textarea>
+        <textarea readonly [rows]="ocrRows()" spellcheck="false" [value]="ocrText()"></textarea>
       </label>
       <div class="controls">
         <button type="button" class="btn" (click)="copyText()">{{ copied() ? i18n.t('Copied') : i18n.t('Copy') }}</button>
@@ -137,6 +142,7 @@
           <a class="btn primary" [href]="href" [download]="ocrName()">{{ i18n.t('Download .txt') }}</a>
         }
       </div>
+      <p class="hint">{{ i18n.t('Wrong letters? Check the language above and read the text again.') }}</p>
     }
   </section>
 }

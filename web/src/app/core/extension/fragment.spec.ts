@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { captureFragment, takeCapturedFragment } from './fragment';
+import { captureFragment, takeBrokenFragment, takeCapturedFragment } from './fragment';
 
 const win = (hash: string) => {
   const replaceState = vi.fn();
@@ -13,6 +13,14 @@ describe('captureFragment', () => {
     expect(replaceState).toHaveBeenCalledWith({ n: 1 }, '', '/uk/open?a=1');
     expect(takeCapturedFragment()?.id).toBe('abcDEF0123456789_-xyz');
     expect(takeCapturedFragment()).toBeNull();
+  });
+  it('remembers, once, that the id was broken, and removes it too', () => {
+    const { w, replaceState } = win('#x=abc');
+    expect(captureFragment(w)).toBeNull();
+    expect(replaceState).toHaveBeenCalledWith({ n: 1 }, '', '/uk/open?a=1');
+    expect(takeCapturedFragment()).toBeNull();
+    expect(takeBrokenFragment()).toBe(true);
+    expect(takeBrokenFragment()).toBe(false);
   });
   it('leaves an address without an id alone', () => {
     const { w, replaceState } = win('#something');
