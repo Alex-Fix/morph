@@ -2,11 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
 import { EMPTY } from 'rxjs';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './app';
 import { CHROME_RUNTIME } from './core/extension/extension-bridge';
 import { STORE_LISTING_URL } from './core/extension/extension-ids';
 import { EXTENSION_TIP_KEY, GetExtension, LISTING_SHOWN, USER_AGENT_DATA } from './core/extension/get-extension';
+import { I18n } from './core/i18n/i18n.service';
 
 describe('menu entry of the browser extension', () => {
   beforeEach(() => {
@@ -44,5 +45,36 @@ describe('menu entry of the browser extension', () => {
 
   it('is not there while the listing is hidden', () => {
     expect(open(false)()).toBeNull();
+  });
+});
+
+describe('menu search', () => {
+  beforeEach(() => {
+    Element.prototype.scrollIntoView ??= () => undefined;
+  });
+  afterEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it('finds tools by words of the translated card description', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: SwUpdate, useValue: { isEnabled: false, versionUpdates: EMPTY, unrecoverable: EMPTY } },
+        { provide: CHROME_RUNTIME, useValue: null },
+      ],
+    });
+    const f = TestBed.createComponent(App);
+    const i18n = TestBed.inject(I18n);
+    i18n.set('de');
+    await vi.waitFor(() => expect(i18n.shown()).toBe('de'));
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement;
+    const input = el.querySelector<HTMLInputElement>('input.menu-search')!;
+    input.value = 'Stopp-Taste';
+    input.dispatchEvent(new Event('input'));
+    await f.whenStable();
+    expect(Array.from(el.querySelectorAll('nav .group .row a.item'), (a) => a.getAttribute('href'))).toEqual(['/python', '/javascript'].sort((a, b) => a.localeCompare(b)));
   });
 });
