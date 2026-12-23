@@ -1,5 +1,5 @@
-import { dataFileName } from '../../core/sandbox/sandbox-files';
 import { DataFile, OutFile } from '../../core/sandbox/sandbox-model';
+import { capped, count, isArrayBuffer, parseOutFiles } from '../../core/sandbox/sandbox-protocol';
 import { TIME_LIMITS } from '../../core/sandbox/time-limit';
 import { JsJob } from './js-job';
 import { ERR, FAILURE_KINDS, FailureKind, LIMITS, RunStatus } from './js-model';
@@ -10,18 +10,6 @@ import { ERR, FAILURE_KINDS, FailureKind, LIMITS, RunStatus } from './js-model';
  */
 
 const LIMIT_MS = new Set<number>(TIME_LIMITS.map((l) => l.seconds * 1000));
-const abByteLength = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, 'byteLength')!.get!;
-
-/** A real ArrayBuffer (from any realm), checked by its internal slot rather than by its prototype or tag, which can be faked. */
-export function isArrayBuffer(v: unknown): v is ArrayBuffer {
-  try {
-    abByteLength.call(v);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /** Worker side: a job from the page, or null when it does not have the expected shape. */
 export function parseJob(data: unknown): JsJob | null {
   if (!data || typeof data !== 'object') return null;
@@ -57,9 +45,6 @@ export interface PageResult {
 }
 
 const STATUSES: readonly RunStatus[] = ['ok', 'error', 'timeout'];
-const capped = (v: unknown, max: number): string | undefined => (typeof v === 'string' ? (v.length > max ? v.slice(0, max) : v) : undefined);
-const count = (v: unknown, max: number): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(Math.floor(v), max) : 0);
-
 /** Page side: the worker's answer to a run, or null when it is not a valid one (the page then treats the engine as broken). */
 export function parseRunResult(data: unknown): PageResult | null {
   if (!data || typeof data !== 'object') return null;
@@ -68,23 +53,6 @@ export function parseRunResult(data: unknown): PageResult | null {
   const r = d['result'] as Record<string, unknown>;
   if (!STATUSES.includes(r['status'] as RunStatus)) return null;
   const status = r['status'] as RunStatus;
-  // Files: the names are cleaned again, the limits checked again, and the bytes wrapped as a download that no browser renders.
-  const files: OutFile[] = [];
-  let skipped = count(r['skippedFiles'], 1_000_000);
-  const taken = new Set<string>();
-  let total = 0;
-  for (const f of Array.isArray(r['files']) ? (r['files'] as unknown[]) : []) {
-    const name = f && typeof f === 'object' ? (f as Record<string, unknown>)['name'] : undefined;
-    const bytes = f && typeof f === 'object' ? (f as Record<string, unknown>)['data'] : undefined;
-    if (typeof name !== 'string' || !isArrayBuffer(bytes) || files.length >= LIMITS.maxOutputFiles || bytes.byteLength > LIMITS.maxOutputFileBytes || total + bytes.byteLength > LIMITS.maxOutputTotalBytes) {
-      skipped++;
-      continue;
-    }
-    const clean = dataFileName(name, taken);
-    taken.add(clean);
-    total += bytes.byteLength;
-    files.push({ name: clean, blob: new Blob([bytes], { type: 'application/octet-stream' }) });
-  }
   return {
     status,
     error: status === 'error' ? capped(r['error'], LIMITS.maxErrorChars + 100) : undefined,
@@ -94,8 +62,7 @@ export function parseRunResult(data: unknown): PageResult | null {
     importFailed: r['importFailed'] === true,
     memory: r['memory'] === true,
     truncated: r['truncated'] === true,
-    files,
-    skippedFiles: skipped,
+    ...parseOutFiles(r['files'], r['skippedFiles']),
     ms: count(r['ms'], 24 * 3600 * 1000),
     restart: r['restart'] === true,
   };

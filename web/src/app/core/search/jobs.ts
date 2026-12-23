@@ -56,6 +56,7 @@ export const JOBS: readonly Job[] = [
   { id: 'utils-password', tool: 'utils', mode: 'password', label: 'Make a strong password', words: 'make create generate generator strong random secure safe password' },
   { id: 'utils-bases', tool: 'utils', mode: 'bases', label: 'Convert number bases', words: 'convert number base binary hex hexadecimal octal decimal' },
   { id: 'utils-lorem', tool: 'utils', mode: 'lorem', label: 'Make placeholder text', words: 'make generate lorem ipsum placeholder dummy filler sample text' },
+  { id: 'csharp-run', must: ['csharp dotnet cs'], tool: 'csharp', label: 'Run C# code', words: 'run compile execute start test try csharp cs dotnet code program snippet script online compiler playground' },
   // Jobs Morph cannot do yet. #235 (trim video) and #236 (Word to PDF) replace their entries.
   { id: 'gap-trim-video', must: ['trim cut shorten clip'], gap: true, tool: 'audio', mode: 'convert', label: 'Trim only the sound of a video', words: 'trim cut shorten clip video mp4' },
   { id: 'gap-word-pdf', must: ['word docx', 'pdf'], gap: true, tool: 'docs', mode: 'docx', label: 'Turn a Word file into HTML (no PDF yet)', words: 'convert save word docx document to pdf convert' },

@@ -1,0 +1,28 @@
+C# sandbox files served from this folder
+========================================
+
+This folder holds the engine of Morph's C# sandbox:
+
+  files/*.wasm        the .NET runtime and its libraries as WebAssembly, the C# compiler
+                      (Roslyn: Microsoft.CodeAnalysis*.wasm) and two small programs of
+                      Morph that call them (Morph.CSharpSandbox.*.wasm)
+  run.worker.js       Morph's workers, with the JavaScript loader of .NET bundled inside
+  compile.worker.js
+
+Changes made by Morph's build: unused library code is left out by the .NET publish step, the
+maximum memory written in dotnet.native.*.wasm is lowered to 512 MB, and import() is replaced
+in the bundled JavaScript loader.
+
+Licences
+--------
+
+.NET {DOTNET}
+    MIT. Source code: https://github.com/dotnet/dotnet
+Roslyn (Microsoft.CodeAnalysis.CSharp) {ROSLYN}
+    MIT. Copyright (c) .NET Foundation and Contributors. Source code: https://github.com/dotnet/roslyn
+
+The licence text of .NET, which is also the text for Roslyn, and the notices for the code
+inside .NET that comes from others follow.
+
+----------------------------------------------------------------------------
+

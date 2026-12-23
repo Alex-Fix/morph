@@ -212,16 +212,11 @@ export class JavascriptPage {
 
   protected removeFile(a: Attached, ev: Event) {
     if (this.phase() !== 'idle') return;
-    const list = this.attached();
-    const i = list.indexOf(a);
-    this.attached.set(list.filter((x) => x !== a));
-    // The button goes away with its row: focus the next Remove button, or the previous one, or Add files.
-    const host = (ev.currentTarget as HTMLElement | null)?.closest('ul');
-    setTimeout(() => {
-      const buttons = host?.querySelectorAll<HTMLButtonElement>('button') ?? [];
-      const next = buttons[Math.min(i, buttons.length - 1)];
-      (next ?? this.addFiles()?.nativeElement)?.focus();
-    });
+    // The button goes away with its row: first move the focus to the next Remove button, or the previous one, or Add files.
+    const buttons = Array.from((ev.currentTarget as HTMLElement).closest('ul')?.querySelectorAll('button') ?? []);
+    const i = buttons.indexOf(ev.currentTarget as HTMLButtonElement);
+    (buttons[i + 1] ?? buttons[i - 1] ?? this.addFiles()?.nativeElement)?.focus();
+    this.attached.update((list) => list.filter((x) => x !== a));
   }
 
   // ---- running

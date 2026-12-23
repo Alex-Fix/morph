@@ -35,6 +35,10 @@ describe('csp-lib', () => {
     expect(p).not.toMatch(/script-src[^;]*'unsafe-inline'/);
     expect(p).not.toMatch(/https?:\/\//);
   });
+  it('gives sandbox workers a policy without any address', () => {
+    // web/csharp/worker/seal.ts compares the policy it runs under with exactly these directives.
+    expect(csp.buildSandboxCsp()).toBe("default-src 'none'; script-src 'wasm-unsafe-eval'");
+  });
   it('writes nginx and _headers output with every header', () => {
     const p = csp.buildCsp([]);
     const nginx = csp.nginxSnippet(p);
@@ -45,6 +49,39 @@ describe('csp-lib', () => {
     }
     expect(nginx).toContain('add_header Content-Security-Policy "');
     expect(nginx.split('\n').filter((l: string) => l.startsWith('add_header')).every((l: string) => l.endsWith('always;'))).toBe(true);
+  });
+});
+
+describe('the C# sandbox workers get their own policy everywhere', () => {
+  const read = async (p: string): Promise<string> => {
+    const name = 'node:fs';
+    return ((await import(/* @vite-ignore */ name)) as { readFileSync(p: string, enc: string): string }).readFileSync(p, 'utf8');
+  };
+  it('in _headers, by full address', () => {
+    const h = csp.headersFile(csp.buildCsp([]), ['/csharp/0123456789abcdef/run.worker.js']);
+    expect(h).toContain(`\n/csharp/0123456789abcdef/run.worker.js\n  Content-Security-Policy: ${csp.buildSandboxCsp()}\n`);
+  });
+  it('in nginx, for both scripts and nothing else', async () => {
+    const conf = await read('docker/default.conf.template');
+    const m = /location ~ (\S+) \{[^}]*sandbox-headers\.conf[^}]*\}/.exec(conf)!;
+    expect(m[0]).not.toContain('security-headers.conf');
+    const re = new RegExp(m[1]);
+    for (const n of ['run', 'compile']) expect(re.test(`/csharp/0123456789abcdef/${n}.worker.js`)).toBe(true);
+    expect(re.test('/csharp/0123456789abcdef/files/a.wasm')).toBe(false);
+    expect(await read('Dockerfile')).toContain('sandbox-headers.conf /etc/nginx/morph/');
+  });
+  it('and the page /csharp, which shares their folder, is not cached for a year', async () => {
+    const conf = await read('docker/default.conf.template');
+    expect(conf).toContain('location ~ ^/csharp/[0-9a-f]+/ {');
+    expect(conf).not.toMatch(/location (= )?\/csharp/);
+    expect(await read('ngsw-config.json')).toContain('["/csharp/engine.json", "/csharp/*/**"]');
+  });
+  it('in ng serve, which takes /csharp/ from the proxy file and not from its assets', async () => {
+    const angular = JSON.parse(await read('angular.json')) as { projects: { web: { architect: Record<string, { options?: Record<string, unknown>; configurations?: Record<string, { assets?: unknown[] }> }> } } };
+    const { serve, build } = angular.projects.web.architect;
+    expect(serve.options?.['proxyConfig']).toBe('proxy.conf.mjs');
+    expect(JSON.stringify(build.configurations?.['development']?.assets ?? [])).not.toContain('csharp');
+    expect(await read('proxy.conf.mjs')).toContain('buildSandboxCsp()');
   });
 });
 

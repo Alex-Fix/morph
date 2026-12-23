@@ -19,7 +19,8 @@
     <li>@for (p of i18n.rich('The Background remover’s model (4.4 MB), when you use that tool. It comes from this site, is stored in this browser only, and can be removed on the [offline use] page. Your pictures are never uploaded.'); track $index) { @if (p.link) {<a routerLink="/offline">{{ p.text }}</a>} @else {<ng-container>{{ p.text }}</ng-container>} }</li>
     <li>{{ i18n.t('Nothing you write in the Python sandbox is saved. The code, the input and the output stay in that tab and are gone when you close it or leave the page.') }}</li>
     <li>{{ i18n.t('Nothing you write in the JavaScript sandbox is saved. The code, the input and the output stay in that tab and are gone when you close it or leave the page.') }}</li>
-    <li>{{ i18n.t('The code editor (in the Python and JavaScript sandboxes and the SQLite tool) never saves your code or your queries.') }}</li>
+    <li>{{ i18n.t('Nothing you write in the C# sandbox is saved. The code, the input and the output stay in that tab and are gone when you close it or leave the page.') }}</li>
+    <li>{{ i18n.t('The code editor (in the Python, JavaScript and C# sandboxes and the SQLite tool) never saves your code or your queries.') }}</li>
     <li>{{ i18n.t('Your favorite tools, recently used tools and theme. They are kept in this browser only, and clearing this site\'s data removes them.') }}</li>
   </ul>
 </section>

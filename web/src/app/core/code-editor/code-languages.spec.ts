@@ -10,8 +10,9 @@ describe('code languages', () => {
       expect(support.language.parser.parse('x').length, lang).toBe(1);
     }
   });
-  it('indents Python by 4, JavaScript and SQL by 2', () => {
+  it('indents Python and C# by 4, JavaScript and SQL by 2', () => {
     expect(indentWidth('python')).toBe(4);
+    expect(indentWidth('csharp')).toBe(4);
     expect(indentWidth('sql')).toBe(2);
     expect(indentWidth('javascript')).toBe(2);
   });
@@ -27,6 +28,16 @@ describe('code languages', () => {
     expect(cls('// note')).toBe('tok-comment');
     expect(cls('log')).toBe('tok-function');
     expect(cls('A')).toBe('tok-type');
+  });
+  it('highlights C# keywords, strings, numbers and comments', async () => {
+    const code = '// note\npublic class A { string s = $"hi {1}"; string p = @"c:\\x"; int n = 42; }\n';
+    const parts = await highlight(code, 'csharp');
+    expect(parts.map((p) => p.text).join('')).toBe(code);
+    const cls = (t: string) => parts.find((p) => p.text === t)?.cls;
+    expect(cls('public')).toBe('tok-keyword');
+    expect(cls('42')).toBe('tok-number');
+    expect(cls('// note')).toBe('tok-comment');
+    expect(parts.find((p) => p.text.includes('c:'))?.cls).toBe('tok-string');
   });
   it('highlights Python keywords, strings, numbers, comments, calls and class names', async () => {
     const code = 'def f(x):\n    # note\n    return print("hi", 42)\nclass A: pass\n';

@@ -98,6 +98,21 @@ describe('JavascriptPage', () => {
     expect(input.disabled).toBe(false);
   });
 
+  it('moves the focus to Add files when the last file is removed', async () => {
+    answer = () => ({ op: 'done', result: OK });
+    const p = await runPage();
+    document.body.append(p.el);
+    const input = p.el.querySelector<HTMLInputElement>('input[type=file]')!;
+    Object.defineProperty(input, 'files', { value: [new File(['x'], 'a.txt')], configurable: true });
+    input.dispatchEvent(new Event('change'));
+    await p.settle();
+    p.el.querySelector<HTMLButtonElement>('ul.list button')!.click();
+    await p.settle();
+    expect(p.el.querySelector('ul.list button')).toBeNull();
+    expect(document.activeElement).toBe(input);
+    p.el.remove();
+  });
+
   it('names an added file that cannot be read, and does not count or restart the engine', async () => {
     answer = () => ({ op: 'done', result: OK });
     const p = await runPage();

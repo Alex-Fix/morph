@@ -13,6 +13,8 @@ const LETTERS: Readonly<Record<string, string>> = { ł: 'l', ß: 'ss', ı: 'i', 
 export function fold(s: string): string {
   return s
     .toLowerCase()
+    .replace(/(?<![\p{L}\p{N}])c ?#/gu, 'csharp') // the sign would be dropped, and "c" is no word
+    .replace(/(?<![\p{L}\p{N}])\.net(?![\p{L}\p{N}])/gu, ' dotnet')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .replace(/[łßıœæøґ]/g, (c) => LETTERS[c])

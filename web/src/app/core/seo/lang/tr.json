@@ -76,6 +76,10 @@
    "name": "JavaScript korumalı alanı",
    "description": "JavaScript kodunu tarayıcıda ayrı bir motorda çalıştırın; süre sınırı ve durdur düğmesi var, ağ erişimi yok. Cihazınızda QuickJS ile çalışır; hiçbir şey yüklenmez veya kaydedilmez."
   },
+  "csharp": {
+   "name": "C# korumalı alanı",
+   "description": "C# kodunu tarayıcıda derleyip çalıştırın; süre sınırı ve durdur düğmesi var, ağ erişimi yok. Cihazınızda .NET ile çalışır; hiçbir şey yüklenmez veya kaydedilmez."
+  },
   "python": {
    "name": "Python sandbox",
    "description": "Python kodunu tarayıcıda çalıştırın; süre sınırı ve durdur düğmesi var, ağ erişimi yok. Cihazınızda Pyodide ile çalışır; hiçbir şey yüklenmez veya kaydedilmez."

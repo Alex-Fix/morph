@@ -61,6 +61,14 @@
       }
     },
     {
+      "name": "csharp",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": ["/csharp/engine.json", "/csharp/*/**"]
+      }
+    },
+    {
       "name": "sqlite-wasm",
       "installMode": "lazy",
       "updateMode": "lazy",

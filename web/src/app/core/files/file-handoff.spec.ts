@@ -29,6 +29,11 @@ describe('matchTools', () => {
     expect(ids('x', 'text/javascript')).toEqual(['javascript']);
     expect(matchTools({ name: 'a.js', type: '', size: 5 })[0].text).toBe(true);
   });
+  it('sends .cs and .csx files to the C# sandbox as text', () => {
+    expect(ids('Program.cs')).toEqual(['csharp']);
+    expect(ids('a.CSX')).toEqual(['csharp']);
+    expect(matchTools({ name: 'a.cs', type: '', size: 5 })[0].text).toBe(true);
+  });
   it('marks text hand-overs and skips huge text files', () => {
     expect(matchTools({ name: 'a.json', type: '', size: 5 }).find((m) => m.tool === 'json')?.text).toBe(true);
     expect(ids('a.json', '', 3_000_000)).not.toContain('json');

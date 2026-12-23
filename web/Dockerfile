@@ -5,11 +5,21 @@
 #
 # The build context is the repository root (the model and language-data scripts live in deploy/). SITE_URL is the public address (it ends up in canonical links, the sitemap and
 # the social cards), so build one image per site. Runtime settings are environment variables, see web/docker/README.md.
+# Exactly the .NET SDK that web/csharp/global.json asks for, only to build the engine of the C# sandbox. Change both together.
+FROM mcr.microsoft.com/dotnet/sdk:11.0.101-alpine3.24 AS dotnet
+
 FROM public.ecr.aws/docker/library/node:22-alpine AS build
 ARG SITE_URL
-WORKDIR /app
+RUN apk add --no-cache ca-certificates-bundle libgcc libssl3 libstdc++ zlib
+COPY --from=dotnet /usr/share/dotnet /usr/share/dotnet
+ENV PATH="$PATH:/usr/share/dotnet" DOTNET_ROOT=/usr/share/dotnet DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 DOTNET_CLI_TELEMETRY_OPTOUT=1
+WORKDIR /app/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
+# The C# engine in a layer of its own: it takes a minute or two and seldom changes.
+COPY web/csharp/ csharp/
+COPY web/src/app/core/sandbox/ src/app/core/sandbox/
+RUN npm run build:csharp
 COPY web/ .
 # The version the app shows and sends with its usage statistics comes from package.json, so a release tag (v1.2.3 or v1.2.3-rc1) is
 # written there before the build. Anything else (a pull request build, "dev") keeps the version in the file.
@@ -37,10 +47,10 @@ RUN apk upgrade --no-cache \
  && rm -f /etc/nginx/conf.d/default.conf /usr/share/nginx/html/* \
  && mkdir -p /etc/nginx/morph \
  && chown -R 101:0 /etc/nginx/morph
-COPY --from=build /app/dist/web/browser/ /usr/share/nginx/html/
+COPY --from=build /app/web/dist/web/browser/ /usr/share/nginx/html/
 COPY --from=data /data/models/ /usr/share/nginx/models/
 COPY --from=data /data/ocr-lang/ /usr/share/nginx/ocr-lang/
-COPY --from=build /app/dist/web/security-headers.conf /etc/nginx/morph/security-headers.conf
+COPY --from=build /app/web/dist/web/security-headers.conf /app/web/dist/web/sandbox-headers.conf /etc/nginx/morph/
 COPY web/docker/hsts.conf /etc/nginx/morph/hsts.conf
 COPY web/docker/default.conf.template /etc/nginx/templates/default.conf.template
 # Lets a deployment check which build is running: GET /version.txt

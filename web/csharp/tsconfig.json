@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "noEmit": true, "types": [], "lib": ["ES2022", "ESNext.Disposable", "WebWorker"], "allowImportingTsExtensions": false },
+  "files": ["worker/run.worker.ts", "worker/compile.worker.ts", "worker/globals.d.ts", "gate/js-only.worker.ts"]
+}

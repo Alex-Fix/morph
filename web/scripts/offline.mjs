@@ -1,7 +1,7 @@
 // Offline support checks.
 //   node scripts/offline.mjs           writes dist/offline.json: the heavy files that are not cached on first load, with sizes
 //   node scripts/offline.mjs --verify  reads dist/ngsw.json and fails when a page could not open offline
-// The heavy files are everything the service worker caches lazily: the ffmpeg core, the speech engine's WebAssembly runtime (ort) and the PDF font files the OCR engine (worker and WebAssembly, /ocr/) the SQLite engine (WebAssembly, /sqlite/) the Python runtime (Pyodide, /pyodide/) and the JavaScript engine (QuickJS-ng, /quickjs/). The OCR language data is not part of the build (the host serves /ocr-lang/) and the engine keeps each language in the browser after its first use.
+// The heavy files are everything the service worker caches lazily: the ffmpeg core, the speech engine's WebAssembly runtime (ort) and the PDF font files the OCR engine (worker and WebAssembly, /ocr/) the SQLite engine (WebAssembly, /sqlite/) the Python runtime (Pyodide, /pyodide/) the JavaScript engine (QuickJS-ng, /quickjs/) and the C# engine (.NET and Roslyn, /csharp/). The OCR language data is not part of the build (the host serves /ocr-lang/) and the engine keeps each language in the browser after its first use.
 // The speech models themselves are not part of the build (nginx serves /models/) and are saved by the page when the visitor asks.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -43,7 +43,13 @@ if (!verify) {
     if (!quickjs.some((f) => f.url.endsWith('/' + need))) throw new Error(`No ${need} under dist/quickjs: the JavaScript tool would not work offline.`);
   // The JavaScript engine is loaded from /quickjs/ only. A copy at the site root would be prefetched by every visitor (the app group takes /*.wasm).
   for (const name of readdirSync(dist)) if (/^quickjs.*\.wasm$/.test(name)) throw new Error(`dist/${name}: the JavaScript engine must only be served from /quickjs/, not from the site root.`);
-  const files = [...ffmpeg, ...ort, ...fonts, ...ocr, ...sqlite, ...pyodide, ...quickjs];
+  const csharp = list('csharp').filter((f) => f.url !== '/csharp/index.html'); // the page /csharp lands in the same folder
+  const engineFile = join(dist, 'csharp', 'engine.json');
+  if (!existsSync(engineFile)) throw new Error('No engine under dist/csharp: run npm run build:csharp before ng build.');
+  const engine = JSON.parse(readFileSync(engineFile, 'utf8'));
+  for (const need of ['run.worker.js', 'compile.worker.js', 'NOTICE.txt', ...engine.files.map((f) => `files/${f.name}`)])
+    if (!csharp.some((f) => f.url === `/csharp/${engine.version}/${need}`)) throw new Error(`No ${need} under dist/csharp/${engine.version}: the C# tool would not work offline.`);
+  const files = [...ffmpeg, ...ort, ...fonts, ...ocr, ...sqlite, ...pyodide, ...quickjs, ...csharp];
   const bytes = files.reduce((n, f) => n + f.size, 0);
   writeFileSync(join(dist, 'offline.json'), JSON.stringify({ files, bytes }));
   console.log(`Offline: ${files.length} heavy files, ${(bytes / 1048576).toFixed(1)} MB listed in offline.json`);
@@ -59,6 +65,7 @@ if (!verify) {
   const sqliteGroup = group('sqlite-wasm');
   const pyodideGroup = group('pyodide');
   const quickjsGroup = group('quickjs');
+  const csharpGroup = group('csharp');
   const problems = [];
   if (!app || app.installMode !== 'prefetch') problems.push('the "app" asset group must prefetch');
   if (!lazy || lazy.installMode !== 'lazy') problems.push('the "ffmpeg-core" asset group must exist and be lazy');
@@ -70,13 +77,15 @@ if (!verify) {
   if (!sqliteGroup || sqliteGroup.installMode !== 'lazy') problems.push('the "sqlite-wasm" asset group must exist and be lazy');
   if (!pyodideGroup || pyodideGroup.installMode !== 'lazy') problems.push('the "pyodide" asset group must exist and be lazy');
   if (!quickjsGroup || quickjsGroup.installMode !== 'lazy' || quickjsGroup.updateMode !== 'lazy') problems.push('the "quickjs" asset group must exist and be lazy');
+  if (!csharpGroup || csharpGroup.installMode !== 'lazy' || csharpGroup.updateMode !== 'lazy') problems.push('the "csharp" asset group must exist and be lazy');
   const pyodideUrls = new Set(pyodideGroup?.urls ?? []);
   const quickjsUrls = new Set(quickjsGroup?.urls ?? []);
+  const csharpUrls = new Set(csharpGroup?.urls ?? []);
   const sqliteUrls = new Set(sqliteGroup?.urls ?? []);
   const ocrUrls = new Set(ocrGroup?.urls ?? []);
   const fontUrls = new Set(fontsGroup?.urls ?? []);
   const ortUrls = new Set(ortGroup?.urls ?? []);
-  const lazyUrls = new Set([...(lazy?.urls ?? []), ...ortUrls, ...fontUrls, ...ocrUrls, ...sqliteUrls, ...pyodideUrls, ...quickjsUrls]);
+  const lazyUrls = new Set([...(lazy?.urls ?? []), ...ortUrls, ...fontUrls, ...ocrUrls, ...sqliteUrls, ...pyodideUrls, ...quickjsUrls, ...csharpUrls]);
   const jqUrls = new Set(jq?.urls ?? []);
   // Every script, style, wasm and the page shell must be installed up front, or a tool page would fail offline.
   for (const f of walk(dist)) {
@@ -89,6 +98,7 @@ if (!verify) {
     if (/^\/jq\//.test(u)) { if (!jqUrls.has(u)) problems.push(`${u} is not in the lazy jq group`); continue; }
     if (/^\/pyodide\//.test(u)) { if (!pyodideUrls.has(u)) problems.push(`${u} is not in the lazy pyodide group`); continue; }
     if (/^\/quickjs\//.test(u)) { if (!quickjsUrls.has(u)) problems.push(`${u} is not in the lazy quickjs group`); continue; }
+    if (/^\/csharp\//.test(u) && u !== '/csharp/index.html') { if (!csharpUrls.has(u)) problems.push(`${u} is not in the lazy csharp group`); continue; }
     if (/^\/quickjs[^/]*\.wasm$/.test(u)) { problems.push(`${u}: the JavaScript engine must only be served from /quickjs/`); continue; }
     if (/^\/sqlite\//.test(u)) { if (!sqliteUrls.has(u)) problems.push(`${u} is not in the lazy sqlite group`); continue; }
     if (/^\/ffmpeg\//.test(u)) { if (!lazyUrls.has(u)) problems.push(`${u} is not in the lazy ffmpeg group`); continue; }
@@ -98,7 +108,7 @@ if (!verify) {
   if (ngsw.index !== '/index.html') problems.push('the navigation fallback must be /index.html');
   const listed = JSON.parse(readFileSync(join(dist, 'offline.json'), 'utf8')).files.map((f) => f.url);
   for (const u of listed) if (!lazyUrls.has(u)) problems.push(`${u} is listed in offline.json but not cached by the service worker`);
-  for (const g of ['ffmpeg-core', 'jq-wasm', 'ort-wasm', 'pdf-fonts', 'ocr', 'sqlite-wasm', 'pyodide', 'quickjs']) for (const u of group(g)?.urls ?? []) if (prefetched.has(u)) problems.push(`${u} is in the lazy group ${g} but also prefetched`);
+  for (const g of ['ffmpeg-core', 'jq-wasm', 'ort-wasm', 'pdf-fonts', 'ocr', 'sqlite-wasm', 'pyodide', 'quickjs', 'csharp']) for (const u of group(g)?.urls ?? []) if (prefetched.has(u)) problems.push(`${u} is in the lazy group ${g} but also prefetched`);
   if (problems.length) {
     console.error('Offline check failed:\n - ' + problems.join('\n - '));
     process.exit(1);

@@ -10,6 +10,7 @@ import { dict as t_cards } from './tools/cards';
 import { dict as t_archive } from './tools/archive';
 import { dict as t_python } from './tools/python';
 import { dict as t_javascript } from './tools/javascript';
+import { dict as t_csharp } from './tools/csharp';
 import { dict as t_sqlite } from './tools/sqlite';
 import { dict as t_bgremove } from './tools/bgremove';
 import { dict as t_audio } from './tools/audio';
@@ -57,6 +58,7 @@ export const dict: Readonly<Record<string, string>> = {
   ...t_archive,
   ...t_python,
   ...t_javascript,
+  ...t_csharp,
   ...t_sqlite,
   ...t_bgremove,
   ...t_batch,
