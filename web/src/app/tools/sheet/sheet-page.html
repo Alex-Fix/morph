@@ -1,6 +1,6 @@
 <div class="page-drop" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)">
 <header class="head">
-  <h1>{{ i18n.t('Spreadsheet') }}</h1>
+  <h1>{{ i18n.t('Convert an Excel file') }}</h1>
   <div class="segmented" role="group" [attr.aria-label]="i18n.t('What do you want to do?')">
     <button type="button" [attr.aria-pressed]="mode() === 'open'" [disabled]="busy() !== null" (click)="setMode('open')">{{ i18n.t('Open a spreadsheet') }}</button>
     <button type="button" [attr.aria-pressed]="mode() === 'create'" [disabled]="busy() !== null" (click)="setMode('create')">{{ i18n.t('CSV to .xlsx') }}</button>

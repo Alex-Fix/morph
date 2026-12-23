@@ -1,6 +1,6 @@
 <div class="page-drop" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)">
 <header class="head">
-  <h1>{{ i18n.t('Batch image converter') }}</h1>
+  <h1>{{ i18n.t('Convert many images') }}</h1>
   <label class="btn primary">{{ i18n.t(entries().length ? 'Add more images' : 'Choose images') }}
     <input type="file" accept="image/*" multiple [disabled]="busy()" (change)="onPick($event)" />
   </label>

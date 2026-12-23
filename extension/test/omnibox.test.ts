@@ -6,11 +6,13 @@ const t = (key: string) => key;
 const ids = (term: string) => rankTools(term, TOOLS).map((tool) => tool.id);
 
 describe("ranking", () => {
-  it("puts an exact id first, then an exact alias, then a name prefix", () => {
+  it("puts an exact id first, then an exact alias, then the start of an id or alias, then of a name", () => {
     expect(ids("json")[0]).toBe("json");
     expect(ids("jwt")[0]).toBe("hash");
     expect(ids("b64")[0]).toBe("hash");
     expect(ids("backg")[0]).toBe("bgremove");
+    expect(ids("edit")[0]).toBe("csv");
+    expect(ids("comp").slice(0, 2)).toEqual(["photo", "text"]);
   });
 
   it("is case-insensitive and limited to five", () => {
@@ -19,7 +21,7 @@ describe("ranking", () => {
   });
 
   it("finds a word inside a name and returns nothing for no match", () => {
-    expect(ids("converter")).toContain("image");
+    expect(ids("converter")).toContain("utils");
     expect(ids("zzzzqqq")).toEqual([]);
     expect(ids("   ")).toEqual([]);
   });
@@ -46,13 +48,33 @@ describe("input", () => {
     expect(parseInput("text a\nb", TOOLS)).toMatchObject({ tool: { id: "text" }, text: "a\nb" });
   });
   it("does not take a loose first word for a tool", () => {
-    // "for" starts the name "Formatters", but with text after it only an exact id or alias names a tool.
+    // "for" starts the id "format", but with text after it only an exact id or alias names a tool.
     expect(parseInput("for the win", TOOLS)).toEqual({ tool: undefined, text: "for the win" });
     expect(parseInput("conv hello", TOOLS)).toEqual({ tool: undefined, text: "conv hello" });
-    // A word on its own that is a prefix of a name still opens that tool (the person typed the start of its name).
+    // A word on its own that starts an id or an alias opens that tool.
     expect(parseInput("backg", TOOLS)).toMatchObject({ tool: { id: "bgremove" }, text: "" });
-    // An id inside a name is not enough.
-    expect(parseInput("remover", TOOLS)).toEqual({ tool: undefined, text: "remover" });
+    // A word inside a name is not enough.
+    expect(parseInput("database", TOOLS)).toEqual({ tool: undefined, text: "database" });
+  });
+  it("takes the start of a name for a suggestion only, because names are phrases", () => {
+    // They start "Edit a CSV file", "Make a QR code" and "Fix or convert subtitles".
+    for (const word of ["edit", "make", "fix"]) {
+      expect(parseInput(word, TOOLS), word).toEqual({ tool: undefined, text: word });
+      expect(buildSuggestions(word, TOOLS, [], t).length, word).toBeGreaterThan(0);
+    }
+  });
+  it("still opens the tools by the nouns of their earlier names", () => {
+    const nouns = {
+      toolkit: "photo",
+      remover: "bgremove",
+      optimizer: "svg",
+      document: "docs",
+      spreadsheet: "sheet",
+      archives: "archive",
+      formatters: "format",
+      utilities: "utils",
+    };
+    for (const [word, id] of Object.entries(nouns)) expect(parseInput(word, TOOLS).tool?.id, word).toBe(id);
   });
   it("treats unknown words as text for the picker", () => {
     expect(parseInput("zzzz hello there", TOOLS)).toEqual({ tool: undefined, text: "zzzz hello there" });
@@ -64,7 +86,7 @@ describe("suggestions", () => {
   it("lists recent tools for an empty input and skips ids that no longer exist", () => {
     const rows = buildSuggestions("", TOOLS, ["bgremove", "gone-tool", "hash"], t);
     expect(rows.map((r) => r.content)).toEqual(["bgremove", "hash"]);
-    expect(rows[0]?.description).toContain("<match>Background remover</match>");
+    expect(rows[0]?.description).toContain("<match>Remove background</match>");
   });
 
   it("returns the tool id as content, with the text after it", () => {

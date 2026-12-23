@@ -15,9 +15,9 @@ export function scoreTool(tool: Tool, term: string): number {
   const aliases = tool.aliases.map((alias) => alias.toLowerCase());
   if (id === term) return 100;
   if (aliases.includes(term)) return 90;
-  if (name.startsWith(term)) return 80;
-  if (id.startsWith(term)) return 70;
-  if (aliases.some((alias) => alias.startsWith(term))) return 60;
+  if (id.startsWith(term)) return 80;
+  if (aliases.some((alias) => alias.startsWith(term))) return 70;
+  if (name.startsWith(term)) return 60;
   if (name.split(/[^a-z0-9]+/).some((word) => word.startsWith(term))) return 50;
   if (name.includes(term)) return 40;
   if (aliases.some((alias) => alias.includes(term))) return 30;
@@ -36,14 +36,17 @@ export function rankTools(term: string, tools: readonly Tool[], limit = MAX_SUGG
     .map((row) => row.tool);
 }
 
-/** Score of an id, an alias or a name prefix ("json", "jwt", "backg"); a looser match is only a suggestion. */
+/**
+ * Score of an id or an alias, or the start of one ("json", "jwt", "backg"). The start of a name is only a suggestion:
+ * names are phrases, so "edit" would open "Edit a CSV file".
+ */
 const NAMES_A_TOOL = 70;
-/** With text after the first word, only an exact id or alias names the tool ("m for the win" is text, not Formatters). */
+/** With text after the first word, only an exact id or alias names the tool ("m for the win" is text, not "format"). */
 const NAMES_A_TOOL_WITH_TEXT = 90;
 
 /**
  * What was typed after the keyword: the first word names a tool when it is an exact id or alias (or, when it stands
- * alone, a prefix of an id or a name); anything else is text for the picker. The rest after the word is the text.
+ * alone, the start of an id or an alias); anything else is text for the picker. The rest after the word is the text.
  */
 export function parseInput(input: string, tools: readonly Tool[]): { tool: Tool | undefined; text: string } {
   const trimmed = input.trimStart();

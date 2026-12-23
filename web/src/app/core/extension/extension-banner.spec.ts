@@ -109,7 +109,7 @@ describe('ExtensionBanner', () => {
     expect(el.querySelector('.acts button')?.textContent).toContain('Choose another tool');
     const names = Array.from(el.querySelectorAll('dialog .name')).map((n) => n.textContent);
     expect(names).not.toContain('JSON formatter');
-    expect(names).toContain('Encode & decode');
+    expect(names).toContain('Encode and decode text');
     await router.navigateByUrl('/uk/yaml');
     fixture.detectChanges();
     expect(arrival.held()).toBeNull();

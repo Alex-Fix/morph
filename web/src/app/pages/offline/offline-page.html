@@ -65,7 +65,7 @@
     }
   </ul>
   @if (speech.anyReady()) { <p class="num">{{ i18n.t('The speech models use about {size} on this device.', { size: size(speech.readyBytes()) }) }}</p> }
-  <p><a routerLink="/audio">{{ i18n.t('Open Audio converter to download a model') }}</a></p>
+  <p><a routerLink="/audio">{{ i18n.t('Open “Convert audio” to download a model') }}</a></p>
 </section>
 
 <section class="card" aria-labelledby="tl">

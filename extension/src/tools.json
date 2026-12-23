@@ -1,21 +1,39 @@
 [
   {
-    "id": "json",
-    "name": "JSON formatter",
-    "route": "/json",
-    "aliases": ["pretty"]
-  },
-  {
-    "id": "csv",
-    "name": "CSV viewer and editor",
-    "route": "/csv",
-    "aliases": []
+    "id": "photo",
+    "name": "Resize a photo",
+    "route": "/photo",
+    "aliases": ["ocr", "compress", "resize", "exif", "toolkit"]
   },
   {
     "id": "image",
-    "name": "Image converter",
+    "name": "Convert an image",
     "route": "/image",
     "aliases": ["png", "jpg", "jpeg", "webp", "convert"]
+  },
+  {
+    "id": "imgedit",
+    "name": "Crop or rotate an image",
+    "route": "/imgedit",
+    "aliases": ["crop", "favicon"]
+  },
+  {
+    "id": "bgremove",
+    "name": "Remove background",
+    "route": "/bgremove",
+    "aliases": ["bg", "background", "cutout", "remover"]
+  },
+  {
+    "id": "batch",
+    "name": "Convert many images",
+    "route": "/batch",
+    "aliases": []
+  },
+  {
+    "id": "svg",
+    "name": "Make an SVG smaller",
+    "route": "/svg",
+    "aliases": ["optimizer"]
   },
   {
     "id": "pdf",
@@ -24,38 +42,176 @@
     "aliases": ["merge", "split"]
   },
   {
-    "id": "svg",
-    "name": "SVG optimizer",
-    "route": "/svg",
+    "id": "docs",
+    "name": "Convert a Word file",
+    "route": "/docs",
+    "aliases": ["docx", "word", "documents"]
+  },
+  {
+    "id": "topdf",
+    "name": "Text to PDF",
+    "route": "/topdf",
+    "aliases": ["txt"]
+  },
+  {
+    "id": "sheet",
+    "name": "Convert an Excel file",
+    "route": "/sheet",
+    "aliases": ["xlsx", "xls", "ods", "excel", "spreadsheet"]
+  },
+  {
+    "id": "csv",
+    "name": "Edit a CSV file",
+    "route": "/csv",
     "aliases": []
   },
   {
-    "id": "batch",
-    "name": "Batch image converter",
-    "route": "/batch",
-    "aliases": []
+    "id": "archive",
+    "name": "ZIP files",
+    "route": "/archive",
+    "aliases": ["zip", "tar", "gz", "archives"]
+  },
+  {
+    "id": "markdown",
+    "name": "Markdown editor",
+    "route": "/markdown",
+    "aliases": ["md"]
+  },
+  {
+    "id": "video",
+    "name": "Convert a video",
+    "route": "/video",
+    "aliases": ["mp4", "ffmpeg", "trim"]
+  },
+  {
+    "id": "audio",
+    "name": "Convert audio",
+    "route": "/audio",
+    "aliases": ["mp3", "wav", "whisper"]
   },
   {
     "id": "subtitles",
-    "name": "Subtitles",
+    "name": "Fix or convert subtitles",
     "route": "/subtitles",
     "aliases": ["srt", "vtt", "ass"]
   },
   {
-    "id": "archive",
-    "name": "Archives",
-    "route": "/archive",
-    "aliases": ["zip", "tar", "gz"]
+    "id": "utils",
+    "name": "Unit converter",
+    "route": "/utils",
+    "aliases": ["units", "password", "utilities"]
   },
   {
-    "id": "sheet",
-    "name": "Spreadsheet",
-    "route": "/sheet",
-    "aliases": ["xlsx", "xls", "ods", "excel"]
+    "id": "qr",
+    "name": "Make a QR code",
+    "route": "/qr",
+    "aliases": ["qrcode"]
+  },
+  {
+    "id": "text",
+    "name": "Compare or count text",
+    "route": "/text",
+    "aliases": ["regex", "diff", "slug"]
+  },
+  {
+    "id": "crypto",
+    "name": "Encrypt text and get 2FA codes",
+    "route": "/crypto",
+    "aliases": ["totp", "2fa", "cert", "csr"]
+  },
+  {
+    "id": "json",
+    "name": "JSON formatter",
+    "route": "/json",
+    "aliases": ["pretty"]
+  },
+  {
+    "id": "data",
+    "name": "Data format converter",
+    "route": "/data",
+    "aliases": ["toml", "xml", "csv"]
+  },
+  {
+    "id": "yaml",
+    "name": "YAML to JSON and back",
+    "route": "/yaml",
+    "aliases": ["yml"]
+  },
+  {
+    "id": "format",
+    "name": "JSON diff and SQL formatter",
+    "route": "/format",
+    "aliases": ["diff", "sql", "html", "css", "formatters"]
+  },
+  {
+    "id": "query",
+    "name": "JSON query",
+    "route": "/query",
+    "aliases": ["jq", "jsonpath"]
+  },
+  {
+    "id": "types",
+    "name": "JSON to code types",
+    "route": "/types",
+    "aliases": ["typescript", "csharp", "schema"]
+  },
+  {
+    "id": "hash",
+    "name": "Hash, Base64 & JWT",
+    "route": "/hash",
+    "aliases": ["b64", "base64", "jwt", "sha", "sha256", "md5"]
+  },
+  {
+    "id": "encode",
+    "name": "Encode and decode text",
+    "route": "/encode",
+    "aliases": ["url", "urlencode", "html", "hex", "unicode"]
+  },
+  {
+    "id": "time",
+    "name": "Timestamps, time zones and cron",
+    "route": "/time",
+    "aliases": ["cron", "unix", "timestamp"]
+  },
+  {
+    "id": "ids",
+    "name": "UUID and ULID generator",
+    "route": "/ids",
+    "aliases": ["uuid", "ulid"]
+  },
+  {
+    "id": "gen",
+    "name": "Test data, JWT and cron builder",
+    "route": "/gen",
+    "aliases": ["jwt", "cron", "mock"]
+  },
+  {
+    "id": "color",
+    "name": "Color codes and contrast",
+    "route": "/color",
+    "aliases": ["colour", "hex", "rgb", "contrast"]
+  },
+  {
+    "id": "curl",
+    "name": "curl converter",
+    "route": "/curl",
+    "aliases": ["fetch"]
+  },
+  {
+    "id": "openapi",
+    "name": "OpenAPI viewer",
+    "route": "/openapi",
+    "aliases": ["swagger"]
+  },
+  {
+    "id": "datauri",
+    "name": "Image to Base64 (data URI)",
+    "route": "/datauri",
+    "aliases": ["base64image"]
   },
   {
     "id": "sqlite",
-    "name": "SQLite",
+    "name": "SQLite database viewer",
     "route": "/sqlite",
     "aliases": ["sql", "db"]
   },
@@ -76,161 +232,5 @@
     "name": "Python sandbox",
     "route": "/python",
     "aliases": ["py"]
-  },
-  {
-    "id": "markdown",
-    "name": "Markdown editor",
-    "route": "/markdown",
-    "aliases": ["md"]
-  },
-  {
-    "id": "topdf",
-    "name": "Text to PDF",
-    "route": "/topdf",
-    "aliases": ["txt"]
-  },
-  {
-    "id": "bgremove",
-    "name": "Background remover",
-    "route": "/bgremove",
-    "aliases": ["bg", "background", "cutout"]
-  },
-  {
-    "id": "imgedit",
-    "name": "Image editor",
-    "route": "/imgedit",
-    "aliases": ["crop", "favicon"]
-  },
-  {
-    "id": "photo",
-    "name": "Image toolkit",
-    "route": "/photo",
-    "aliases": ["ocr", "compress", "resize", "exif"]
-  },
-  {
-    "id": "docs",
-    "name": "Document converters",
-    "route": "/docs",
-    "aliases": ["docx", "word"]
-  },
-  {
-    "id": "video",
-    "name": "Video converter",
-    "route": "/video",
-    "aliases": ["mp4", "ffmpeg", "trim"]
-  },
-  {
-    "id": "audio",
-    "name": "Audio converter",
-    "route": "/audio",
-    "aliases": ["mp3", "wav", "whisper"]
-  },
-  {
-    "id": "crypto",
-    "name": "Crypto helpers",
-    "route": "/crypto",
-    "aliases": ["totp", "2fa", "cert", "csr"]
-  },
-  {
-    "id": "hash",
-    "name": "Hash, Base64 & JWT",
-    "route": "/hash",
-    "aliases": ["b64", "base64", "jwt", "sha", "sha256", "md5"]
-  },
-  {
-    "id": "qr",
-    "name": "QR code",
-    "route": "/qr",
-    "aliases": ["qrcode"]
-  },
-  {
-    "id": "ids",
-    "name": "UUID & ULID",
-    "route": "/ids",
-    "aliases": ["uuid", "ulid"]
-  },
-  {
-    "id": "time",
-    "name": "Time & cron",
-    "route": "/time",
-    "aliases": ["cron", "unix", "timestamp"]
-  },
-  {
-    "id": "color",
-    "name": "Color",
-    "route": "/color",
-    "aliases": ["colour", "hex", "rgb", "contrast"]
-  },
-  {
-    "id": "gen",
-    "name": "JWT, cron & mock data",
-    "route": "/gen",
-    "aliases": ["jwt", "cron", "mock"]
-  },
-  {
-    "id": "format",
-    "name": "Formatters & JSON diff",
-    "route": "/format",
-    "aliases": ["diff", "sql", "html", "css"]
-  },
-  {
-    "id": "data",
-    "name": "Data converter",
-    "route": "/data",
-    "aliases": ["toml", "xml", "csv"]
-  },
-  {
-    "id": "query",
-    "name": "JSON query",
-    "route": "/query",
-    "aliases": ["jq", "jsonpath"]
-  },
-  {
-    "id": "curl",
-    "name": "curl converter",
-    "route": "/curl",
-    "aliases": ["fetch"]
-  },
-  {
-    "id": "datauri",
-    "name": "Base64 image (data URI)",
-    "route": "/datauri",
-    "aliases": ["base64image"]
-  },
-  {
-    "id": "openapi",
-    "name": "OpenAPI viewer",
-    "route": "/openapi",
-    "aliases": ["swagger"]
-  },
-  {
-    "id": "yaml",
-    "name": "YAML ⇄ JSON",
-    "route": "/yaml",
-    "aliases": ["yml"]
-  },
-  {
-    "id": "encode",
-    "name": "Encode & decode",
-    "route": "/encode",
-    "aliases": ["url", "urlencode", "html", "hex", "unicode"]
-  },
-  {
-    "id": "types",
-    "name": "JSON to types",
-    "route": "/types",
-    "aliases": ["typescript", "csharp", "schema"]
-  },
-  {
-    "id": "utils",
-    "name": "Everyday utilities",
-    "route": "/utils",
-    "aliases": ["units", "password"]
-  },
-  {
-    "id": "text",
-    "name": "Text tools",
-    "route": "/text",
-    "aliases": ["regex", "diff", "slug"]
   }
 ]

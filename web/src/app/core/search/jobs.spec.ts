@@ -64,11 +64,11 @@ describe('tab buttons', () => {
       for (const q of [label, t(label)]) expect(find(index, q, NONE).tools.map((x) => x.id), `${tool}: ${q}`).toContain(tool);
     }
   });
-  it.each(['en', ...CODES] as const)('%s: the PDF and Image toolkit buttons lead to a job on that tab', (code) => {
+  it.each(['en', ...CODES] as const)('%s: the PDF and photo tool buttons lead to a job on that tab', (code) => {
     const t = (x: string) => DICTS[code]?.[x] ?? x;
     const index = buildIndex(t);
     const missing: string[] = [];
-    // "Text & images" is too general for a job link, and the Turkish "Düzenle" starts the name of the image editor. Both still find the tool.
+    // "Text & images" is too general for a job link, and the Turkish "Düzenle" is in the name of the CSV tool. Both still find the tool.
     const general = [t('Text & images'), 'Düzenle'];
     for (const tool of ['pdf', 'photo'] as const) for (const tab of tabList(tool)) {
       const q = t(tab.label);

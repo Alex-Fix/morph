@@ -21,7 +21,7 @@ export const dict: Dict = {
   'Saved. This is now the copy the page returns to if you stop a query.': 'Kaydedildi. Bir sorguyu durdurursanız sayfa artık bu kopyaya döner.',
   'Only the first {n} rows were exported.': 'Yalnızca ilk {n} satır dışa aktarıldı.',
   'Imported {rows} rows into a new table.': '{rows} satır yeni bir tabloya aktarıldı.',
-  'SQLite': 'SQLite',
+  'SQLite database viewer': 'SQLite veritabanı görüntüleyici',
   'Unsaved changes': 'Kaydedilmemiş değişiklikler',
   'Download database': 'Veritabanını indir',
   'Open another file': 'Başka dosya aç',

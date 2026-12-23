@@ -21,7 +21,7 @@ export const dict: Dict = {
   'Saved. This is now the copy the page returns to if you stop a query.': 'Gespeichert. Das ist jetzt die Kopie, zu der die Seite zurückkehrt, wenn Sie eine Abfrage anhalten.',
   'Only the first {n} rows were exported.': 'Es wurden nur die ersten {n} Zeilen exportiert.',
   'Imported {rows} rows into a new table.': '{rows} Zeilen in eine neue Tabelle importiert.',
-  'SQLite': 'SQLite',
+  'SQLite database viewer': 'SQLite-Datenbank-Viewer',
   'Unsaved changes': 'Ungespeicherte Änderungen',
   'Download database': 'Datenbank herunterladen',
   'Open another file': 'Andere Datei öffnen',

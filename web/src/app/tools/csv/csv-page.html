@@ -1,6 +1,6 @@
 <header class="head">
   <div>
-    <h1>{{ i18n.t('CSV viewer and editor') }}</h1>
+    <h1>{{ i18n.t('Edit a CSV file') }}</h1>
     @if (data(); as d) {
       <p class="sub num">{{ fileLabel() === 'Pasted text' ? i18n.t('Pasted text') : fileLabel() }} · {{ i18n.t('{n} rows', { n: d.rows.length }) }} · {{ i18n.t('{n} columns', { n: d.headers.length }) }}@if (dirty()) { · <strong>{{ i18n.t('unsaved changes') }}</strong> }</p>
     }

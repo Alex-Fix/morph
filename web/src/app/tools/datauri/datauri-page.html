@@ -1,5 +1,5 @@
 <header class="head">
-  <h1>{{ i18n.t('Base64 image (data URI)') }}</h1>
+  <h1>{{ i18n.t('Image to Base64 (data URI)') }}</h1>
   <div class="segmented" role="group" [attr.aria-label]="i18n.t('Mode')">
     <button type="button" [attr.aria-pressed]="mode() === 'encode'" (click)="setMode('encode')">{{ i18n.t('Image to data URI') }}</button>
     <button type="button" [attr.aria-pressed]="mode() === 'decode'" (click)="setMode('decode')">{{ i18n.t('Data URI to image') }}</button>

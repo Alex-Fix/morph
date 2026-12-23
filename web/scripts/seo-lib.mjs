@@ -38,9 +38,15 @@ export function parseTools(source) {
 export const seoTitle = (name) => `${name} online, free and private | ${SITE_NAME}`;
 export const seoDescription = (description) => (description.length + TAIL.length <= 160 ? description + TAIL : description);
 
-export function category(group) {
-  return group === 'Inspect' || group === 'Generate' ? 'DeveloperApplication' : group === 'Convert' || group === 'Edit' ? 'MultimediaApplication' : 'UtilitiesApplication';
-}
+/** The schema.org category of each group in tool-registry.ts (seo.spec.ts fails when a group is missing). */
+export const CATEGORIES = {
+  'Photos and images': 'MultimediaApplication',
+  'PDF and documents': 'UtilitiesApplication',
+  'Video and audio': 'MultimediaApplication',
+  Everyday: 'UtilitiesApplication',
+  Developer: 'DeveloperApplication',
+};
+export const category = (group) => CATEGORIES[group] ?? 'UtilitiesApplication';
 
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const jsonForHtml = (o) => JSON.stringify(o).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');

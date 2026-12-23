@@ -41,35 +41,35 @@
    "description": "JSON formatieren oder minimieren und Syntaxfehler schon beim Tippen finden."
   },
   "csv": {
-   "name": "CSV-Betrachter und -Editor",
-   "description": "Eine große CSV-Datei als sortierbare, durchsuchbare Tabelle öffnen, Zellen, Zeilen und Spalten bearbeiten und herunterladen."
+   "name": "CSV-Datei bearbeiten",
+   "description": "Eine große CSV-Datei als Tabelle öffnen. Sortieren, durchsuchen, Zellen, Zeilen und Spalten ändern und dann herunterladen."
   },
   "image": {
-   "name": "Bildkonverter",
-   "description": "Zwischen PNG, JPEG und WebP umwandeln, direkt im Browser."
+   "name": "Bild umwandeln",
+   "description": "Ein Bild in JPG, PNG oder WebP umwandeln, zum Beispiel einen PNG-Screenshot in JPG."
   },
   "pdf": {
    "name": "PDF-Werkzeuge",
-   "description": "PDFs zusammenführen, teilen, umsortieren, komprimieren, signieren und schwärzen, Formulare ausfüllen oder Text extrahieren und Seiten als PNG- oder JPEG-Bilder speichern. Alles in Ihrem Browser."
+   "description": "Ein PDF zusammenführen, teilen, unterschreiben oder verkleinern, ein Formular ausfüllen, Text schwärzen, Seiten umsortieren oder Seiten als Text oder Bilder speichern."
   },
   "svg": {
-   "name": "SVG-Optimierer",
-   "description": "Eine SVG-Datei verkleinern, indem Editordaten, Kommentare und überflüssige Stellen entfernt werden, und mit dem Original vergleichen."
+   "name": "SVG verkleinern",
+   "description": "Ein SVG-Logo oder eine SVG-Zeichnung verkleinern, indem versteckte Editordaten entfernt werden, und mit dem Original vergleichen."
   },
   "batch": {
-   "name": "Stapel-Bildkonverter",
-   "description": "Viele Bilder auf einmal umwandeln und verkleinern und dann gemeinsam als ZIP-Datei herunterladen."
+   "name": "Viele Bilder umwandeln",
+   "description": "Bis zu 200 Bilder auf einmal umwandeln und verkleinern und als eine ZIP-Datei zurückbekommen."
   },
   "subtitles": {
-   "name": "Untertitel",
-   "description": "Untertitel zwischen SRT, WebVTT und ASS umwandeln, Zeiten korrigieren (Verschiebung, Bildrate, Zwei-Punkt-Anpassung), die Textkodierung ändern und Zeilen bearbeiten. Nichts wird hochgeladen."
+   "name": "Untertitel anpassen oder umwandeln",
+   "description": "Untertitel korrigieren, die zu früh oder zu spät kommen, zwischen SRT, WebVTT und ASS umwandeln und die Zeilen bearbeiten."
   },
   "archive": {
-   "name": "Archive",
-   "description": "ZIP-, TAR-, TAR.GZ- und GZ-Archive öffnen, den Inhalt ansehen und Dateien entpacken oder eigene Dateien zu ZIP oder TAR.GZ packen. Nichts wird hochgeladen."
+   "name": "ZIP-Dateien",
+   "description": "Eine ZIP-Datei öffnen und Dateien herausholen oder eigene Dateien in eine packen. Öffnet auch TAR-, TAR.GZ- und GZ-Dateien."
   },
   "sqlite": {
-   "name": "SQLite",
+   "name": "SQLite-Datenbank-Viewer",
    "description": "SQLite-Datenbankdateien öffnen, Tabellen durchsuchen, SQL ausführen, Zeilen bearbeiten und Daten als CSV, JSON oder neue .db-Datei exportieren. Alles im Browser, nichts wird hochgeladen."
   },
   "javascript": {
@@ -86,74 +86,74 @@
   },
   "bgremove": {
    "name": "Hintergrund entfernen",
-   "description": "Entfernen Sie den Hintergrund eines Fotos mit einem kleinen KI-Modell direkt im Browser. Speichern Sie ein transparentes PNG oder fügen Sie eine Farbe oder einen unscharfen Hintergrund ein. Nichts wird hochgeladen."
+   "description": "Eine Person oder ein Produkt freistellen und mit transparentem, unscharfem oder farbigem Hintergrund speichern. Das KI-Modell läuft auf diesem Gerät."
   },
   "sheet": {
-   "name": "Tabellenkalkulation",
-   "description": ".xlsx- und .ods-Dateien öffnen, ein Blatt wählen und als CSV oder JSON speichern oder CSV in eine .xlsx-Datei umwandeln. Nichts wird hochgeladen."
+   "name": "Excel-Datei umwandeln",
+   "description": "Eine Excel-Datei (.xlsx) oder OpenDocument-Datei (.ods) öffnen und ein Blatt als CSV oder JSON speichern oder eine CSV-Datei in Excel umwandeln."
   },
   "markdown": {
    "name": "Markdown-Editor",
-   "description": "Markdown mit Live-Vorschau und Werkzeugleiste schreiben, als .md oder HTML kopieren oder herunterladen und HTML zurück in Markdown umwandeln."
+   "description": "Formatierten Text in Markdown mit Live-Vorschau schreiben, als .md oder HTML speichern oder HTML zurück in Markdown umwandeln."
   },
   "topdf": {
    "name": "Text zu PDF",
-   "description": "Markdown oder reinen Text in ein sauberes PDF verwandeln, mit Seitengröße, Schriftart und Seitenzahlen."
+   "description": "Text oder Notizen einfügen und als sauberes PDF speichern, mit Seitengröße, Schriftart und Seitenzahlen nach Wahl. Auch Markdown funktioniert."
   },
   "imgedit": {
-   "name": "Bildeditor",
-   "description": "Ein Bild zuschneiden, drehen und spiegeln, ein Favicon und App-Symbolpaket erstellen oder zwei Bilder vergleichen."
+   "name": "Foto zuschneiden oder drehen",
+   "description": "Ein Bild zuschneiden, drehen oder spiegeln. Erstellt auch Website-Symbole (Favicons) und vergleicht zwei Bilder."
   },
   "photo": {
-   "name": "Bild-Werkzeugkasten",
-   "description": "Fotos verkleinern und komprimieren, versteckte Standort- und Kameradaten ansehen und entfernen, Bilder zu einem PDF zusammenfassen oder den Text in einem Bild auslesen (OCR)."
+   "name": "Fotogröße ändern",
+   "description": "Ein Foto für eine E-Mail verkleinern. Entfernt auch versteckte Standortdaten, macht aus Fotos ein einziges PDF und kopiert den Text aus einem Bild."
   },
   "docs": {
-   "name": "Dokumentkonverter",
-   "description": "Word-Dateien in PDF oder sauberes HTML und Markdown in HTML umwandeln sowie zwischen CSV und JSON konvertieren."
+   "name": "Word-Datei umwandeln",
+   "description": "Eine Word-Datei (.docx) in ein PDF oder eine Webseite (HTML) umwandeln. Wandelt auch Markdown in HTML um und konvertiert zwischen CSV und JSON."
   },
   "video": {
-   "name": "Videokonverter",
-   "description": "Format oder Größe eines Videos ändern oder es auf einen Teil kürzen."
+   "name": "Video umwandeln",
+   "description": "Ein Video in MP4, WebM oder GIF umwandeln, verkleinern oder auf den gewünschten Teil kürzen."
   },
   "audio": {
-   "name": "Audiokonverter",
-   "description": "Audio in MP3, M4A, OGG, FLAC oder WAV umwandeln, kürzen oder den Ton aus einem Video herausziehen."
+   "name": "Audio umwandeln",
+   "description": "Eine Tondatei in MP3, M4A, OGG, FLAC oder WAV umwandeln, kürzen, den Ton aus einem Video holen oder Sprache in Text umwandeln."
   },
   "crypto": {
-   "name": "Krypto-Helfer",
-   "description": "Einen Download mit seiner Prüfsumme abgleichen, Text mit einem Passwort verschlüsseln und ein Zertifikat oder einen öffentlichen Schlüssel lesen. Erzeugt außerdem Einmalcodes für 2FA (TOTP)."
+   "name": "Text verschlüsseln, 2FA-Codes abrufen",
+   "description": "Text mit einem Passwort schützen, 2FA-Anmeldecodes (TOTP) abrufen, einen Download mit seiner Prüfsumme abgleichen oder ein Zertifikat lesen."
   },
   "hash": {
    "name": "Hash, Base64 und JWT",
    "description": "SHA-Hashes von Text oder Dateien, Base64- und URL-Kodierung und ein JWT-Decoder, um ein vorhandenes Token zu lesen."
   },
   "qr": {
-   "name": "QR-Code",
-   "description": "Text oder einen Link in einen QR-Code verwandeln, den Sie als PNG oder SVG speichern können."
+   "name": "QR-Code erstellen",
+   "description": "Aus einem Link oder Text einen QR-Code machen, den ein Handy scannen kann. Als PNG oder SVG speichern."
   },
   "ids": {
-   "name": "UUID und ULID",
+   "name": "UUID- und ULID-Generator",
    "description": "UUID v4 und v7 oder ULID erzeugen, einzeln oder tausendfach."
   },
   "time": {
-   "name": "Zeit und Cron",
+   "name": "Zeitstempel, Zeitzonen und Cron",
    "description": "Unix-Zeitstempel und Daten umrechnen, eine Uhrzeit in vielen Zeitzonen sehen und lesen, was ein Cron-Ausdruck bedeutet und wann er in jeder Zeitzone als Nächstes läuft."
   },
   "color": {
-   "name": "Farbe",
+   "name": "Farbcodes und Kontrast",
    "description": "HEX, RGB, HSL und OKLCH umrechnen, den Textkontrast nach WCAG prüfen und die Hauptfarben aus einem Bild ziehen."
   },
   "gen": {
-   "name": "JWT, Cron und Testdaten",
+   "name": "Testdaten, JWT und Cron erstellen",
    "description": "Ein neues signiertes Test-JWT bauen, einen Cron-Zeitplan mit einfachen Auswahlen zusammenstellen und gefälschte Zeilen als JSON, CSV oder SQL erzeugen."
   },
   "format": {
-   "name": "Formatierer und JSON-Vergleich",
+   "name": "JSON-Vergleich und SQL-Formatierer",
    "description": "Zwei JSON-Dokumente vergleichen und SQL, HTML und CSS aufräumen."
   },
   "data": {
-   "name": "Datenkonverter",
+   "name": "Datenformat-Konverter",
    "description": "Wandeln Sie zwischen JSON, YAML, TOML, XML und CSV um, mit Optionen für Einrückung, Trennzeichen und XML-Attribute."
   },
   "query": {
@@ -165,7 +165,7 @@
    "description": "Einen curl-Befehl in fetch-, axios-, Python-, HTTPie- oder Go-Code umwandeln oder eine Anfrage bauen und den curl-Befehl erhalten."
   },
   "datauri": {
-   "name": "Base64-Bild (Data-URI)",
+   "name": "Bild zu Base64 (Data-URI)",
    "description": "Wandeln Sie ein Bild in eine Base64-Data-URI mit HTML- und CSS-Snippets um oder fügen Sie eine Data-URI ein, um das Bild zu sehen und zu speichern."
   },
   "openapi": {
@@ -173,24 +173,24 @@
    "description": "Ein OpenAPI- oder Swagger-Dokument (JSON oder YAML) durchsuchen: Endpunkte, Parameter, Request- und Response-Bodys, Schemas und curl-Beispiele. Nichts wird abgerufen."
   },
   "yaml": {
-   "name": "YAML ⇄ JSON",
+   "name": "YAML in JSON und zurück",
    "description": "YAML in JSON umwandeln und zurück, mit klaren Fehlern, die auf die Zeile zeigen."
   },
   "encode": {
-   "name": "Kodieren und Dekodieren",
+   "name": "Text kodieren und dekodieren",
    "description": "URL-, HTML-Entity-, Unicode-Escape- und Hex-Kodierung und -Dekodierung."
   },
   "types": {
-   "name": "JSON zu Typen",
+   "name": "JSON zu Code-Typen",
    "description": "TypeScript-, C#-, Go-, Python-, Java-, Kotlin-, Rust- oder JSON-Schema-Typen aus einem JSON-Beispiel erzeugen."
   },
   "utils": {
-   "name": "Alltagshelfer",
-   "description": "Einheiten umrechnen (Länge, Gewicht, Volumen, Fläche, Zeit, Druck, Energie, Leistung, Winkel, Verbrauch und mehr), starke Passwörter erzeugen, Zahlensysteme wechseln und Platzhaltertext erzeugen."
+   "name": "Einheitenrechner",
+   "description": "Meilen in Kilometer, Pfund in Kilogramm und andere Einheiten umrechnen. Erstellt auch sichere Passwörter, rechnet Zahlensysteme um und erzeugt Platzhaltertext."
   },
   "text": {
-   "name": "Textwerkzeuge",
-   "description": "Texte vergleichen, reguläre Ausdrücke und Globs testen, Groß- und Kleinschreibung ändern oder Slugs erzeugen, Wörter mit Lesbarkeit zählen, Unicode und unsichtbare Zeichen prüfen, Testdaten erzeugen und Tabellen bauen."
+   "name": "Texte vergleichen, Wörter zählen",
+   "description": "Sehen, was sich zwischen zwei Texten geändert hat, Wörter zählen oder Groß- und Kleinschreibung ändern. Testet auch reguläre Ausdrücke und zeigt versteckte Zeichen."
   }
  }
 }

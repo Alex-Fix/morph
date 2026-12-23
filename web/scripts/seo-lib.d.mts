@@ -15,6 +15,7 @@ export const FEEDBACK_DESCRIPTION: string;
 export function parseTools(source: string): SeoTool[];
 export function seoTitle(name: string): string;
 export function seoDescription(description: string): string;
+export const CATEGORIES: Readonly<Record<string, string>>;
 export function category(group: string): string;
 export function esc(s: string): string;
 export function absolute(site: string | undefined, path: string): string | null;

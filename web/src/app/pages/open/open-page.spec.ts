@@ -85,9 +85,9 @@ describe('OpenPage with the browser extension', () => {
     const { el, fixture, navigate } = await render(HASH, { ok: true, v: 1, kind: 'text', text: '*/5 * * * *' });
     const live = el.querySelector('[role=status].sr-only')!;
     expect(live.textContent).toContain('Looks like a cron expression');
-    expect(live.textContent).toContain('Suggested first: Time & cron');
+    expect(live.textContent).toContain('Suggested first: Timestamps, time zones and cron');
     const first = el.querySelector<HTMLButtonElement>('button.tool')!;
-    expect(first.textContent).toContain('Time & cron');
+    expect(first.textContent).toContain('Timestamps, time zones and cron');
     expect(first.textContent).toContain('Looks like a cron expression');
     first.click();
     fixture.detectChanges();
@@ -125,7 +125,7 @@ describe('OpenPage with the browser extension', () => {
   it('shows the image picker with a Blob preview that is revoked when the page is left', async () => {
     const { el, fixture } = await render(HASH, { ok: true, v: 1, kind: 'image', mime: 'image/png', base64: PNG });
     expect(el.querySelector('img.thumb')?.getAttribute('src')).toBe('blob:x');
-    expect(el.textContent).toContain('Background remover');
+    expect(el.textContent).toContain('Remove background');
     fixture.destroy();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:x');
   });

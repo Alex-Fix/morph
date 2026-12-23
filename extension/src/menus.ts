@@ -47,7 +47,7 @@ export const MENU_ENTRIES: readonly MenuEntry[] = [
 
 const CONTEXT = { image: "image", text: "selection", page: "page", link: "link" } as const;
 
-/** Most "Open in <tool>" entries from Morph's pinned and recent tools (pinned first). */
+/** Most "Open “<tool>”" entries from Morph's pinned and recent tools (pinned first). */
 export const MAX_SYNCED_ENTRIES = 5;
 /** Tools that take a selected text (names Morph's tool-map accepts for text; a test keeps this in step). */
 export const TEXT_TOOLS: readonly string[] = [

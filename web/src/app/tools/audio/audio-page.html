@@ -1,6 +1,6 @@
 <header class="head">
   <div>
-    <h1>{{ i18n.t('Audio converter') }}</h1>
+    <h1>{{ i18n.t('Convert audio') }}</h1>
     @if (file(); as f) { <p class="hint num">{{ f.name }} · {{ ext() }} · {{ bytes(f.size) }}</p> }
   </div>
   <label class="btn">{{ file() ? i18n.t('Choose another file') : i18n.t('Choose an audio or video file') }}

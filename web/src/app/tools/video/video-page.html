@@ -1,6 +1,6 @@
 <header class="head">
   <div>
-    <h1>{{ i18n.t('Video converter') }}</h1>
+    <h1>{{ i18n.t('Convert a video') }}</h1>
     @if (file(); as f) {
       <p class="sub num">{{ f.name }} · {{ inputExt() }} · {{ bytes(f.size) }}</p>
     }

@@ -10,7 +10,7 @@ import { PHONE_QUERY } from '../../core/layout/phone-layout';
 import { search } from '../../core/palette/palette-items';
 import { buildIndex } from '../../core/search/search';
 import { FAVORITES_KEY, RECENT_KEY } from '../../core/tools/tool-prefs';
-import { TOOLS } from '../../core/tools/tool-registry';
+import { TOOLS, TOOLS_BY_GROUP } from '../../core/tools/tool-registry';
 import { HomePage } from './home-page';
 
 const CODES = LANGS.map((l) => l.id).filter((l): l is Exclude<Lang, 'en'> => l !== 'en');
@@ -63,6 +63,25 @@ describe('home cards in every language', () => {
   });
 });
 
+describe('tool groups', () => {
+  it.each(['en', 'de', 'uk'] as const)('%s: the cards stand under the group headings, and search results in one list', async (code) => {
+    const { el, type } = await open(code);
+    const tr = code === 'en' ? (s: string) => s : t(code);
+    const groups = () => Array.from(el.querySelectorAll('.tools .group'), (g) => ({
+      name: el.querySelector(`#${g.getAttribute('aria-labelledby')}`)!.textContent,
+      tools: Array.from(g.querySelectorAll('a.card'), (a) => a.getAttribute('href')),
+    }));
+    const all = TOOLS_BY_GROUP.map((g) => ({ name: tr(g.name), tools: g.tools.map((x) => `/${x.id}`) }));
+    expect(groups()).toEqual(all);
+    expect(el.querySelectorAll('.tools h3').length).toBe(all.length);
+    await type('pdf');
+    expect(groups()).toEqual([]);
+    expect(el.querySelectorAll('.tools .grid').length).toBe(1);
+    await type('');
+    expect(groups()).toEqual(all);
+  });
+});
+
 describe('search by translated words', () => {
   it.each(CODES)('%s: the home box and the palette find each tool by its translated description', async (code) => {
     const { type, hrefs } = await open(code);
@@ -100,7 +119,7 @@ describe('search by translated words', () => {
   });
 });
 
-describe('PDF and Image toolkit help', () => {
+describe('help of the PDF and photo tools', () => {
   // The first step tells the reader which button to press, so it has to use the words on the buttons.
   const modes = {
     pdf: ['Merge', 'Split', 'Pages', 'Arrange', 'Compress', 'Sign', 'Redact', 'Fill form', 'Text & images'],
@@ -124,7 +143,7 @@ describe('order of the page', () => {
     return (next: boolean) => { query.matches = next; query.dispatchEvent(new Event('change')); };
   }
   const parts = (el: HTMLElement) =>
-    Array.from(el.querySelectorAll('.lead, .about, .chips, input.search, .tip, .grid, app-stats-toggle'), (e) => e.classList[0] ?? e.tagName.toLowerCase());
+    Array.from(el.querySelectorAll('.lead, .about, .chips, input.search, .tip, .tools, app-stats-toggle'), (e) => e.classList[0] ?? e.tagName.toLowerCase());
   const tip = (presence: 'absent' | 'unknown') => TestBed.overrideProvider(GetExtension, { useValue: { presence: () => presence, tip: () => presence === 'absent', dismiss: () => undefined } });
 
   afterEach(() => vi.unstubAllGlobals());
@@ -133,7 +152,7 @@ describe('order of the page', () => {
     screen(true);
     tip('unknown');
     const { el } = await open('en');
-    expect(parts(el)).toEqual(['lead', 'search', 'grid', 'about', 'app-stats-toggle']);
+    expect(parts(el)).toEqual(['lead', 'search', 'tools', 'about', 'app-stats-toggle']);
   });
 
   it.each([true, false])('stored favorites and recents stay above search, and step aside while searching (phone: %s)', async (phone) => {
@@ -142,7 +161,7 @@ describe('order of the page', () => {
     screen(phone);
     tip('unknown');
     const { el, type } = await open('en');
-    const all = phone ? ['lead', 'chips', 'chips', 'search', 'grid', 'about', 'app-stats-toggle'] : ['lead', 'about', 'chips', 'chips', 'search', 'grid', 'app-stats-toggle'];
+    const all = phone ? ['lead', 'chips', 'chips', 'search', 'tools', 'about', 'app-stats-toggle'] : ['lead', 'about', 'chips', 'chips', 'search', 'tools', 'app-stats-toggle'];
     expect(parts(el)).toEqual(all);
     expect(Array.from(el.querySelectorAll('.chips'), (c) => Array.from(c.querySelectorAll('a'), (a) => a.getAttribute('href')))).toEqual([['/pdf'], ['/json', '/csv']]);
     await type('pdf');
@@ -153,7 +172,7 @@ describe('order of the page', () => {
     screen(false);
     tip('unknown');
     const { el } = await open('en');
-    expect(parts(el)).toEqual(['lead', 'about', 'search', 'grid', 'app-stats-toggle']);
+    expect(parts(el)).toEqual(['lead', 'about', 'search', 'tools', 'app-stats-toggle']);
     expect(el.querySelector('.lead a')).toBeNull();
   });
 
@@ -162,7 +181,7 @@ describe('order of the page', () => {
     tip('absent');
     const { el, type } = await open('en');
     const order = parts(el);
-    expect(order.slice(order.indexOf('search'), order.indexOf('grid') + 1)).toEqual(['search', 'tip', 'grid']);
+    expect(order.slice(order.indexOf('search'), order.indexOf('tools') + 1)).toEqual(['search', 'tip', 'tools']);
     const host = el.querySelector<HTMLElement>('app-extension-tip')!;
     expect(host.style.display).toBe('');
     await type('pdf');
@@ -177,10 +196,10 @@ describe('order of the page', () => {
     const { el, show } = await open('en');
     resize(true);
     await show('en');
-    expect(parts(el)).toEqual(['lead', 'search', 'grid', 'about', 'app-stats-toggle']);
+    expect(parts(el)).toEqual(['lead', 'search', 'tools', 'about', 'app-stats-toggle']);
     resize(false);
     await show('en');
-    expect(parts(el)).toEqual(['lead', 'about', 'search', 'grid', 'app-stats-toggle']);
+    expect(parts(el)).toEqual(['lead', 'about', 'search', 'tools', 'app-stats-toggle']);
   });
 
   it.each(LANGS.map((l) => l.id))('%s: phone: the lead ends with a translated Privacy link', async (code) => {

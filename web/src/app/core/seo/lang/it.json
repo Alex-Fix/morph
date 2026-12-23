@@ -41,35 +41,35 @@
       "description": "Formatta o minimizza JSON e trova gli errori di sintassi mentre scrivi."
     },
     "csv": {
-      "name": "Visualizzatore ed editor CSV",
-      "description": "Apri un CSV grande come tabella con ordinamento e ricerca, modifica celle, righe e colonne e scarica il risultato."
+      "name": "Modificare un file CSV",
+      "description": "Apri un file CSV grande come tabella. Ordina e cerca, cambia celle, righe e colonne, poi scaricalo."
     },
     "image": {
-      "name": "Convertitore di immagini",
-      "description": "Converti tra PNG, JPEG e WebP direttamente nel browser."
+      "name": "Convertire un’immagine",
+      "description": "Trasforma un’immagine in JPG, PNG o WebP, per esempio uno screenshot PNG in JPG."
     },
     "pdf": {
       "name": "Strumenti PDF",
-      "description": "Unisci, dividi, riordina, comprimi, firma e oscura PDF, compila moduli, oppure estrai il testo e salva le pagine come immagini PNG o JPEG. Tutto nel tuo browser."
+      "description": "Unisci, dividi, firma o riduci un PDF, compila un modulo, oscura il testo, riordina le pagine o salvale come testo o immagini."
     },
     "svg": {
-      "name": "Ottimizzatore SVG",
-      "description": "Riduci un file SVG eliminando dati dell'editor, commenti e cifre superflue, e confrontalo con l'originale."
+      "name": "Ridurre un SVG",
+      "description": "Riduci un logo o un disegno SVG eliminando i dati nascosti dell’editor e confrontalo con l’originale."
     },
     "batch": {
-      "name": "Convertitore di immagini in blocco",
-      "description": "Converti e comprimi molte immagini in una volta, poi scaricale tutte insieme in un unico file ZIP."
+      "name": "Convertire molte immagini",
+      "description": "Converti e riduci fino a 200 immagini in una volta e ricevile in un unico file ZIP."
     },
     "subtitles": {
-     "name": "Sottotitoli",
-     "description": "Converti i sottotitoli tra SRT, WebVTT e ASS, correggi i tempi (spostamento, frame rate, sincronizzazione a due punti), cambia la codifica del testo e modifica le righe. Non viene caricato nulla."
+     "name": "Correggere o convertire sottotitoli",
+     "description": "Correggi i sottotitoli in anticipo o in ritardo, convertili tra SRT, WebVTT e ASS e modifica le righe."
     },
     "archive": {
-      "name": "Archivi",
-      "description": "Apri archivi ZIP, TAR, TAR.GZ e GZ, guarda il contenuto ed estrai i file, oppure comprimi i tuoi in ZIP o TAR.GZ. Non viene caricato nulla."
+      "name": "File ZIP",
+      "description": "Apri un file ZIP ed estrai i file, oppure comprimi i tuoi in uno ZIP. Apre anche file TAR, TAR.GZ e GZ."
     },
   "sqlite": {
-   "name": "SQLite",
+   "name": "Visualizzatore di database SQLite",
    "description": "Apri file di database SQLite, sfoglia le tabelle, esegui SQL, modifica le righe ed esporta i dati come CSV, JSON o nuovo file .db. Tutto nel browser, nulla viene caricato."
   },
   "javascript": {
@@ -85,75 +85,75 @@
    "description": "Esegui codice Python nel browser, con limite di tempo e pulsante di arresto, senza accesso alla rete. Funziona con Pyodide sul tuo dispositivo; nulla viene caricato o salvato."
   },
   "bgremove": {
-   "name": "Rimozione sfondo",
-   "description": "Rimuovi lo sfondo da una foto con un piccolo modello di IA che gira nel browser. Salva un PNG trasparente o riempi con un colore o uno sfondo sfocato. Non viene caricato nulla."
+   "name": "Rimuovere lo sfondo",
+   "description": "Ritaglia una persona o un prodotto e salva il risultato con lo sfondo trasparente, sfocato o colorato. Il modello di IA gira su questo dispositivo."
   },
   "sheet": {
-   "name": "Foglio di calcolo",
-   "description": "Apri file .xlsx e .ods, scegli un foglio e salvalo come CSV o JSON, oppure trasforma il CSV in un file .xlsx. Non viene caricato nulla."
+   "name": "Convertire un file Excel",
+   "description": "Apri un file Excel (.xlsx) o OpenDocument (.ods) e salva un foglio come CSV o JSON, oppure trasforma un file CSV in Excel."
   },
     "markdown": {
       "name": "Editor Markdown",
-      "description": "Scrivi in Markdown con anteprima dal vivo e barra degli strumenti, copia o scarica come .md o HTML e riconverti l'HTML in Markdown."
+      "description": "Scrivi testo formattato in Markdown con anteprima dal vivo, salvalo come .md o HTML oppure riconverti l’HTML in Markdown."
     },
     "topdf": {
       "name": "Da testo a PDF",
-      "description": "Trasforma Markdown o testo semplice in un PDF ordinato, scegliendo dimensione della pagina, carattere e numeri di pagina."
+      "description": "Incolla testo o appunti e salvali come PDF ordinato, con dimensione della pagina, carattere e numeri di pagina a scelta. Funziona anche con Markdown."
     },
     "imgedit": {
-      "name": "Editor di immagini",
-      "description": "Ritaglia, ruota e specchia le immagini, crea favicon e un set di icone per app oppure confronta due immagini."
+      "name": "Ritagliare o ruotare una foto",
+      "description": "Ritaglia, ruota o capovolgi un’immagine. Crea anche icone per siti web (favicon) e confronta due immagini."
     },
     "photo": {
-      "name": "Kit per immagini",
-      "description": "Ridimensiona e comprimi le foto, guarda e rimuovi i dati nascosti su luogo e fotocamera, unisci le immagini in un PDF oppure leggi il testo in un’immagine (OCR)."
+      "name": "Ridimensionare una foto",
+      "description": "Rimpicciolisci una foto per inviarla via e-mail. Rimuove anche i dati nascosti sulla posizione, unisce le foto in un PDF e copia il testo da un’immagine."
     },
     "docs": {
-      "name": "Convertitori di documenti",
-      "description": "Trasforma file Word in PDF o HTML pulito, Markdown in HTML e converti tra CSV e JSON."
+      "name": "Convertire un file Word",
+      "description": "Trasforma un file Word (.docx) in un PDF o in una pagina web (HTML). Trasforma anche Markdown in HTML e converte tra CSV e JSON."
     },
     "video": {
-      "name": "Convertitore video",
-      "description": "Cambia il formato o le dimensioni di un video, oppure taglialo per tenerne solo una parte."
+      "name": "Convertire un video",
+      "description": "Converti un video in MP4, WebM o GIF, rendilo più piccolo o taglialo per tenere solo la parte che vuoi."
     },
     "audio": {
-      "name": "Convertitore audio",
-      "description": "Converti l'audio in MP3, M4A, OGG, FLAC o WAV, tagliala oppure estraine la traccia da un video."
+      "name": "Convertire l’audio",
+      "description": "Trasforma un file audio in MP3, M4A, OGG, FLAC o WAV, taglialo, estrai l’audio da un video o trasforma il parlato in testo."
     },
     "crypto": {
-      "name": "Strumenti crittografici",
-      "description": "Verifica un download con il checksum, cifra un testo con una password e leggi un certificato o una chiave pubblica. Genera anche codici monouso 2FA (TOTP)."
+      "name": "Cifrare testo e ottenere codici 2FA",
+      "description": "Proteggi un testo con una password, ottieni codici di accesso 2FA (TOTP), verifica un download con il suo checksum o leggi un certificato."
     },
     "hash": {
       "name": "Hash, Base64 e JWT",
       "description": "Hash SHA di testo o file, codifica Base64 e URL e un decodificatore JWT per leggere un token che hai già."
     },
     "qr": {
-      "name": "Codice QR",
-      "description": "Trasforma un testo o un link in un codice QR che puoi salvare come PNG o SVG."
+      "name": "Creare un codice QR",
+      "description": "Trasforma un link o un testo in un codice QR da scansionare con il telefono. Salvalo come PNG o SVG."
     },
     "ids": {
-      "name": "UUID e ULID",
+      "name": "Generatore di UUID e ULID",
       "description": "Genera identificatori UUID v4 e v7 oppure ULID, uno alla volta o mille per volta."
     },
     "time": {
-      "name": "Ora e cron",
+      "name": "Timestamp, fusi orari e cron",
       "description": "Converti timestamp Unix e date, guarda l'ora in diversi fusi orari e scopri cosa significa un'espressione cron e quando verrà eseguita la prossima volta in qualsiasi fuso."
     },
     "color": {
-      "name": "Colore",
+      "name": "Codici colore e contrasto",
       "description": "Converti HEX, RGB, HSL e OKLCH, controlla il contrasto del testo secondo WCAG ed estrai i colori principali da un'immagine."
     },
     "gen": {
-      "name": "JWT, cron e dati di prova",
+      "name": "Generatore di dati di prova, JWT e cron",
       "description": "Crea un nuovo JWT di prova firmato, costruisci una pianificazione cron con semplici scelte e genera righe fittizie come JSON, CSV o SQL."
     },
     "format": {
-      "name": "Formattatori e confronto JSON",
+      "name": "Confronto JSON e formattatore SQL",
       "description": "Confronta due documenti JSON e riordina SQL, HTML e CSS."
     },
     "data": {
-     "name": "Convertitore di dati",
+     "name": "Convertitore di formati di dati",
      "description": "Converti tra JSON, YAML, TOML, XML e CSV, con opzioni per indentazione, delimitatore e attributi XML."
     },
     "query": {
@@ -165,7 +165,7 @@
      "description": "Trasforma un comando curl in codice fetch, axios, Python, HTTPie o Go, oppure crea una richiesta e ottieni il comando curl."
     },
     "datauri": {
-     "name": "Immagine Base64 (data URI)",
+     "name": "Da immagine a Base64 (data URI)",
      "description": "Trasforma un’immagine in un data URI Base64 con snippet HTML e CSS, oppure incolla un data URI per vedere l’immagine e salvarla."
     },
     "openapi": {
@@ -173,24 +173,24 @@
      "description": "Esplora un documento OpenAPI o Swagger (JSON o YAML): endpoint, parametri, corpi di richiesta e risposta, schemi ed esempi curl. Nulla viene scaricato."
     },
     "yaml": {
-      "name": "YAML ⇄ JSON",
+      "name": "Da YAML a JSON e viceversa",
       "description": "Converti YAML in JSON e viceversa, con errori chiari che indicano la riga."
     },
     "encode": {
-      "name": "Codifica e decodifica",
+      "name": "Codificare e decodificare testo",
       "description": "Codifica e decodifica di URL, entità HTML, sequenze di escape Unicode ed esadecimale."
     },
     "types": {
-      "name": "Da JSON a tipi",
+      "name": "Da JSON a tipi di codice",
       "description": "Genera tipi TypeScript, C#, Go, Python, Java, Kotlin, Rust o JSON Schema a partire da un esempio JSON."
     },
     "utils": {
-      "name": "Utilità di tutti i giorni",
-      "description": "Converti unità (lunghezza, massa, volume, area, tempo, pressione, energia, potenza, angolo, consumo di carburante e altre), crea password robuste, cambia basi numeriche e genera testo segnaposto."
+      "name": "Convertitore di unità",
+      "description": "Converti miglia in chilometri, libbre in chilogrammi e altre unità. Crea anche password sicure, cambia base numerica e genera testo segnaposto."
     },
     "text": {
-      "name": "Strumenti per il testo",
-      "description": "Confronta testi, testa espressioni regolari e pattern glob, cambia maiuscole e minuscole o crea slug, conta le parole con una stima della leggibilità, controlla Unicode e caratteri invisibili, crea dati di prova e costruisci tabelle."
+      "name": "Confrontare testi o contare parole",
+      "description": "Guarda che cosa è cambiato tra due testi, conta le parole o cambia maiuscole e minuscole. Prova anche espressioni regolari e mostra i caratteri nascosti."
     }
   }
 }

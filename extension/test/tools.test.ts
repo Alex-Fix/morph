@@ -26,8 +26,8 @@ describe("tools.json against the Morph registry", () => {
     }
   });
 
-  it("lists every tool of the registry, so the lists cannot drift", () => {
-    expect(TOOLS.map((tool) => tool.id).sort()).toEqual(registered.map((r) => r.id).sort());
+  it("lists every tool of the registry in the same order, so the lists cannot drift", () => {
+    expect(TOOLS.map((tool) => tool.id)).toEqual(registered.map((r) => r.id));
   });
 
   it("has a route in app.routes.ts for every tool, and the route is /<id>", () => {

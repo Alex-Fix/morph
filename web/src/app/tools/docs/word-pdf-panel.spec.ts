@@ -132,7 +132,7 @@ describe('Word to PDF tab', () => {
   });
 });
 
-describe('Document converters page', () => {
+describe('Word page', () => {
   it('keeps the PDF while another tab is shown, and starts with the file of the first tab', async () => {
     run.mockResolvedValue(result());
     const f = TestBed.createComponent(DocsPage);

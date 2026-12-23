@@ -41,35 +41,35 @@
    "description": "Formatuj lub minifikuj JSON i wyłapuj błędy składni na bieżąco."
   },
   "csv": {
-   "name": "Przeglądarka i edytor CSV",
-   "description": "Otwórz duży plik CSV jako tabelę z sortowaniem i wyszukiwaniem, edytuj komórki, wiersze i kolumny, a potem pobierz wynik."
+   "name": "Edytuj plik CSV",
+   "description": "Otwórz duży plik CSV jako tabelę. Sortuj i szukaj, zmieniaj komórki, wiersze i kolumny, a potem ją pobierz."
   },
   "image": {
-   "name": "Konwerter obrazów",
-   "description": "Konwertuj między PNG, JPEG i WebP, prosto w przeglądarce."
+   "name": "Konwertuj obraz",
+   "description": "Zmień obraz na JPG, PNG lub WebP, na przykład zrzut ekranu PNG na JPG."
   },
   "pdf": {
    "name": "Narzędzia PDF",
-   "description": "Łącz, dziel, porządkuj, kompresuj, podpisuj i zaczerniaj pliki PDF, wypełniaj formularze albo wyodrębniaj tekst i zapisuj strony jako obrazy PNG lub JPEG. Wszystko w przeglądarce."
+   "description": "Połącz, podziel, podpisz lub zmniejsz PDF, wypełnij formularz, zaczernij tekst, zmień kolejność stron albo zapisz strony jako tekst lub obrazy."
   },
   "svg": {
-   "name": "Optymalizator SVG",
-   "description": "Zmniejsz plik SVG, usuwając dane edytora, komentarze i zbędne cyfry, i porównaj go z oryginałem."
+   "name": "Zmniejsz SVG",
+   "description": "Zmniejsz logo lub rysunek SVG, usuwając ukryte dane edytora, i porównaj go z oryginałem."
   },
   "batch": {
-   "name": "Wsadowy konwerter obrazów",
-   "description": "Konwertuj i zmniejszaj wiele obrazów naraz, a potem pobierz je razem jako jeden plik ZIP."
+   "name": "Konwertuj wiele obrazów",
+   "description": "Konwertuj i zmniejsz do 200 obrazów naraz i odbierz je jako jeden plik ZIP."
   },
   "subtitles": {
-   "name": "Napisy",
-   "description": "Konwertuj napisy między SRT, WebVTT i ASS, popraw czas (przesunięcie, liczba klatek, synchronizacja dwupunktowa), zmień kodowanie tekstu i edytuj linie. Nic nie jest wysyłane."
+   "name": "Popraw lub konwertuj napisy",
+   "description": "Popraw napisy, które pojawiają się za wcześnie lub za późno, konwertuj je między SRT, WebVTT i ASS i edytuj linie."
   },
   "archive": {
-   "name": "Archiwa",
-   "description": "Otwieraj archiwa ZIP, TAR, TAR.GZ i GZ, zobacz ich zawartość i rozpakuj pliki albo spakuj własne pliki do ZIP lub TAR.GZ. Nic nie jest wysyłane."
+   "name": "Pliki ZIP",
+   "description": "Otwórz plik ZIP i wyjmij z niego pliki albo spakuj własne. Otwiera też pliki TAR, TAR.GZ i GZ."
   },
   "sqlite": {
-   "name": "SQLite",
+   "name": "Przeglądarka baz danych SQLite",
    "description": "Otwieraj pliki baz SQLite, przeglądaj tabele, uruchamiaj SQL, edytuj wiersze i eksportuj dane jako CSV, JSON lub nowy plik .db. Wszystko w przeglądarce, nic nie jest wysyłane."
   },
   "javascript": {
@@ -85,75 +85,75 @@
    "description": "Uruchamiaj kod Pythona w przeglądarce, z limitem czasu i przyciskiem zatrzymania, bez dostępu do sieci. Działa dzięki Pyodide na Twoim urządzeniu; nic nie jest wysyłane ani zapisywane."
   },
   "bgremove": {
-   "name": "Usuwanie tła",
-   "description": "Usuń tło ze zdjęcia małym modelem AI działającym w przeglądarce. Zapisz przezroczysty PNG albo wstaw kolor lub rozmyte tło. Nic nie jest wysyłane."
+   "name": "Usuń tło",
+   "description": "Wytnij osobę lub produkt i zapisz z przezroczystym, rozmytym lub kolorowym tłem. Model AI działa na tym urządzeniu."
   },
   "sheet": {
-   "name": "Arkusz kalkulacyjny",
-   "description": "Otwieraj pliki .xlsx i .ods, wybierz arkusz i zapisz go jako CSV lub JSON albo zamień CSV na plik .xlsx. Nic nie jest wysyłane."
+   "name": "Konwertuj plik Excel",
+   "description": "Otwórz plik Excel (.xlsx) lub OpenDocument (.ods) i zapisz arkusz jako CSV lub JSON albo zamień plik CSV w Excel."
   },
   "markdown": {
    "name": "Edytor Markdown",
-   "description": "Pisz w Markdown z podglądem na żywo i paskiem narzędzi, kopiuj lub pobieraj jako .md albo HTML i zamieniaj HTML z powrotem na Markdown."
+   "description": "Pisz sformatowany tekst w Markdown z podglądem na żywo, zapisz go jako .md lub HTML albo zamień HTML z powrotem na Markdown."
   },
   "topdf": {
    "name": "Tekst na PDF",
-   "description": "Zamień Markdown lub zwykły tekst na czytelny PDF z wyborem rozmiaru strony, czcionki i numerów stron."
+   "description": "Wklej tekst lub notatki i zapisz je jako czytelny PDF z wybranym rozmiarem strony, czcionką i numerami stron. Działa też z Markdown."
   },
   "imgedit": {
-   "name": "Edytor obrazów",
-   "description": "Przycinaj, obracaj i odbijaj obraz, twórz favicon i zestaw ikon aplikacji albo porównuj dwa obrazy."
+   "name": "Kadruj lub obróć obraz",
+   "description": "Przytnij, obróć lub odbij obraz. Tworzy też ikony stron internetowych (favicon) i porównuje dwa obrazy."
   },
   "photo": {
-   "name": "Zestaw do obrazów",
-   "description": "Zmieniaj rozmiar i kompresuj zdjęcia, zobacz i usuń ukryte dane o lokalizacji i aparacie, połącz obrazy w PDF albo odczytaj tekst z obrazu (OCR)."
+   "name": "Zmień rozmiar zdjęcia",
+   "description": "Zmniejsz zdjęcie, aby wysłać je e-mailem. Usuwa też ukryte dane o lokalizacji, łączy zdjęcia w jeden PDF i kopiuje tekst z obrazka."
   },
   "docs": {
-   "name": "Konwertery dokumentów",
-   "description": "Zamień pliki Word na PDF lub czysty HTML, Markdown na HTML oraz konwertuj między CSV i JSON."
+   "name": "Konwertuj plik Word",
+   "description": "Zamień plik Word (.docx) na PDF lub stronę internetową (HTML). Zamienia też Markdown na HTML oraz CSV na JSON i odwrotnie."
   },
   "video": {
-   "name": "Konwerter wideo",
-   "description": "Zmień format lub rozmiar wideo albo przytnij je do jednego fragmentu."
+   "name": "Konwertuj wideo",
+   "description": "Zamień wideo na MP4, WebM lub GIF, zmniejsz je albo przytnij do wybranego fragmentu."
   },
   "audio": {
-   "name": "Konwerter audio",
-   "description": "Konwertuj dźwięk do MP3, M4A, OGG, FLAC lub WAV, przytnij go albo wyciągnij ścieżkę dźwiękową z wideo."
+   "name": "Konwertuj audio",
+   "description": "Zamień plik dźwiękowy na MP3, M4A, OGG, FLAC lub WAV, przytnij go, wyciągnij dźwięk z wideo albo zamień mowę na tekst."
   },
   "crypto": {
-   "name": "Narzędzia kryptograficzne",
-   "description": "Sprawdź pobrany plik z sumą kontrolną, zaszyfruj tekst hasłem i odczytaj certyfikat lub klucz publiczny. Generuje też jednorazowe kody 2FA (TOTP)."
+   "name": "Szyfruj tekst i generuj kody 2FA",
+   "description": "Zabezpiecz tekst hasłem, uzyskaj kody logowania 2FA (TOTP), sprawdź pobrany plik z jego sumą kontrolną albo odczytaj certyfikat."
   },
   "hash": {
    "name": "Hash, Base64 i JWT",
    "description": "Skróty SHA tekstu lub plików, kodowanie Base64 i URL oraz dekoder JWT do odczytania posiadanego tokenu."
   },
   "qr": {
-   "name": "Kod QR",
-   "description": "Zamień tekst lub link w kod QR, który zapiszesz jako PNG lub SVG."
+   "name": "Utwórz kod QR",
+   "description": "Zamień link lub tekst w kod QR do zeskanowania telefonem. Zapisz go jako PNG lub SVG."
   },
   "ids": {
-   "name": "UUID i ULID",
+   "name": "Generator UUID i ULID",
    "description": "Generuj identyfikatory UUID v4 i v7 lub ULID, po jednym albo tysiąc naraz."
   },
   "time": {
-   "name": "Czas i cron",
+   "name": "Znaczniki czasu, strefy czasowe i cron",
    "description": "Konwertuj znaczniki czasu Unix i daty, zobacz godzinę w wielu strefach czasowych i sprawdź, co oznacza wyrażenie cron i kiedy uruchomi się następnym razem w dowolnej strefie."
   },
   "color": {
-   "name": "Kolor",
+   "name": "Kody kolorów i kontrast",
    "description": "Konwertuj HEX, RGB, HSL i OKLCH, sprawdzaj kontrast tekstu według WCAG i wyciągaj główne kolory z obrazu."
   },
   "gen": {
-   "name": "JWT, cron i dane testowe",
+   "name": "Generator danych testowych, JWT i cron",
    "description": "Zbuduj nowy podpisany testowy JWT, ułóż harmonogram cron prostymi wyborami i generuj fałszywe wiersze jako JSON, CSV lub SQL."
   },
   "format": {
-   "name": "Formatery i różnice JSON",
+   "name": "Różnice JSON i formatowanie SQL",
    "description": "Porównaj dwa dokumenty JSON i uporządkuj SQL, HTML oraz CSS."
   },
   "data": {
-   "name": "Konwerter danych",
+   "name": "Konwerter formatów danych",
    "description": "Konwertuj między JSON, YAML, TOML, XML i CSV, z opcjami wcięcia, separatora i atrybutów XML."
   },
   "query": {
@@ -165,7 +165,7 @@
    "description": "Zamień polecenie curl na kod fetch, axios, Python, HTTPie lub Go albo zbuduj żądanie i uzyskaj polecenie curl."
   },
   "datauri": {
-   "name": "Obraz Base64 (data URI)",
+   "name": "Obraz na Base64 (data URI)",
    "description": "Zamień obraz na data URI Base64 z fragmentami HTML i CSS albo wklej data URI, aby zobaczyć obraz i go zapisać."
   },
   "openapi": {
@@ -173,24 +173,24 @@
    "description": "Przeglądaj dokument OpenAPI lub Swagger (JSON albo YAML): endpointy, parametry, treści żądań i odpowiedzi, schematy oraz przykłady curl. Nic nie jest pobierane."
   },
   "yaml": {
-   "name": "YAML ⇄ JSON",
+   "name": "YAML na JSON i z powrotem",
    "description": "Konwertuj YAML na JSON i z powrotem, z czytelnymi błędami wskazującymi linię."
   },
   "encode": {
-   "name": "Kodowanie i dekodowanie",
+   "name": "Koduj i dekoduj tekst",
    "description": "Kodowanie i dekodowanie URL, encji HTML, sekwencji Unicode i szesnastkowe."
   },
   "types": {
-   "name": "JSON na typy",
+   "name": "JSON na typy w kodzie",
    "description": "Generuj typy TypeScript, C#, Go, Python, Java, Kotlin, Rust lub JSON Schema z przykładu JSON."
   },
   "utils": {
-   "name": "Codzienne narzędzia pomocnicze",
-   "description": "Przeliczaj jednostki (długość, masa, objętość, powierzchnia, czas, ciśnienie, energia, moc, kąt, zużycie paliwa i inne), twórz silne hasła, zmieniaj systemy liczbowe i generuj tekst zastępczy."
+   "name": "Przelicznik jednostek",
+   "description": "Przelicz mile na kilometry, funty na kilogramy i inne jednostki. Tworzy też silne hasła, zamienia systemy liczbowe i generuje tekst zastępczy."
   },
   "text": {
-   "name": "Narzędzia tekstowe",
-   "description": "Porównuj teksty, testuj wyrażenia regularne i wzorce glob, zmieniaj wielkość liter lub twórz slugi, licz słowa z oceną czytelności, sprawdzaj Unicode i niewidoczne znaki, twórz dane testowe i buduj tabele."
+   "name": "Porównaj tekst lub policz słowa",
+   "description": "Zobacz, co się zmieniło między dwoma tekstami, policz słowa albo zmień wielkość liter. Testuje też wyrażenia regularne i pokazuje ukryte znaki."
   }
  }
 }
