@@ -1,6 +1,8 @@
-import { ASS_DEFAULT_STYLE, Cue, MAX_CUES, MAX_INPUT, MAX_TIMING_LINE, Notice, SubFormat, SubtitleDoc, SubtitleError, parseTimestamp } from './subtitle-types';
+import { ASS_DEFAULT_STYLE, Cue, MAX_CUES, MAX_INPUT, MAX_TIMING_LINE, Notice, SubFormat, SubtitleDoc, SubtitleError, counted, parseTimestamp } from './subtitle-types';
 
 const NOT_SUBTITLES = 'This does not look like SRT, WebVTT or ASS subtitles.';
+
+const skippedLines = (n: number): Notice => counted(n, '1 line was not a subtitle and was skipped.', '{n} lines were not subtitles and were skipped.');
 
 const splitLines = (text: string): string[] => text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/);
 
@@ -36,7 +38,7 @@ export const hasUnkeptVttMarkup = (text: string): boolean => /<\/?(?![ibus]>|[vc
 
 const finish = (format: SubFormat, cues: Cue[], notices: Notice[], lossy = false): SubtitleDoc => {
   const backwards = cues.filter((c) => c.end < c.start).length;
-  if (backwards) notices.push({ text: '{n} cues end before they start.', params: { n: backwards } });
+  if (backwards) notices.push(counted(backwards, '1 subtitle ends before it starts.', '{n} subtitles end before they start.'));
   return { format, cues, notices, lossy };
 };
 
@@ -82,7 +84,7 @@ function parseBlocks(lines: string[], format: 'srt' | 'vtt'): SubtitleDoc {
     skipped++;
   }
   flush();
-  if (skipped) notices.push({ text: '{n} lines were not subtitles and were skipped.', params: { n: skipped } });
+  if (skipped) notices.push(skippedLines(skipped));
   return finish(format, cues, notices, lossy);
 }
 
@@ -188,7 +190,7 @@ function parseAss(lines: string[]): SubtitleDoc {
     if (plain.drawing && plain.text === '') continue;
     cues.push({ id: 0, start, end, text: plain.text });
   }
-  if (bad) notices.push({ text: '{n} lines were not subtitles and were skipped.', params: { n: bad } });
+  if (bad) notices.push(skippedLines(bad));
   cues.sort((a, b) => a.start - b.start);
   cues.forEach((c, i) => (c.id = i));
   return finish('ass', cues, notices, lossy);

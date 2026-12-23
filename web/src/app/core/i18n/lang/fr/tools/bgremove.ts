@@ -58,4 +58,6 @@ export const dict: Dict = {
   'Painting stopped.': 'Peinture arrêtée.',
   'Undo last stroke': 'Annuler le dernier trait',
   'With the brush on, move to the picture with Tab, move the cursor with the arrow keys (Shift for bigger steps) and press Space or Enter to start or stop painting. Escape stops.': 'Avec le pinceau activé, allez à l’image avec Tab, déplacez le curseur avec les flèches (Maj pour de plus grands pas) et appuyez sur Espace ou Entrée pour commencer ou arrêter de peindre. Échap arrête.',
+  'Painting stopped. Nothing changed.': 'Peinture arrêtée. Rien n’a changé.',
+  'All brush strokes undone.': 'Tous les traits de pinceau sont annulés.',
 };

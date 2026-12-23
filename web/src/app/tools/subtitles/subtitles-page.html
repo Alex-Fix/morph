@@ -1,31 +1,34 @@
 <div class="page-drop" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)">
 <header class="head">
   <h1>{{ i18n.t('Subtitles') }}</h1>
-  @if (hasSource()) { <button type="button" class="btn" (click)="clear()">{{ i18n.t('Start over') }}</button> }
+  @if (hasSource()) { <button type="button" class="btn" (click)="startOver()">{{ i18n.t('Start over') }}</button> }
 </header>
 
 @if (loadError(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 
-<section class="drop" [class.over]="dragging()" [attr.aria-label]="i18n.t('Choose or drop a subtitle file')">
-  <p class="big">{{ i18n.t(fileName() ? 'Choose another file' : 'Choose or drop a subtitle file') }}</p>
-  <label class="btn primary">{{ i18n.t('Choose a file') }}
-    <input type="file" accept=".srt,.vtt,.ass,.ssa,.txt,text/vtt,text/plain" (change)="onPick($event)" />
+<!-- One element for both looks, so the file picker keeps its focus: a drop zone at first, one line once there is something to work on. -->
+<section [class.drop]="!compact()" [class.source]="compact()" [class.card]="compact() && fileName()" [class.over]="dragging()" [attr.aria-label]="i18n.t('Choose or drop a subtitle file')">
+  @if (!compact()) { <p class="big">{{ i18n.t('Choose or drop a subtitle file') }}</p> }
+  @if (fileName(); as n) { <p class="file num">{{ n }}@if (bytes(); as b) { ({{ size(b.length) }}) }</p> }
+  <label class="btn" [class.primary]="!compact()">{{ bytes() ? i18n.t('Choose another file') : i18n.t('Choose a file') }}
+    <input #fileInput type="file" accept=".srt,.vtt,.ass,.ssa,.txt,text/vtt,text/plain" (change)="onPick($event)" />
   </label>
-  <p class="hint">{{ i18n.t('SRT, WebVTT and ASS or SSA files up to 5 MB. You can also paste the text below. Nothing is uploaded.') }}</p>
+  @if (!compact()) { <p class="hint">{{ i18n.t('SRT, WebVTT and ASS or SSA files up to 5 MB. You can also paste the text below. Nothing is uploaded.') }}</p> }
 </section>
 
+@if (bytes() === null) {
 <section [attr.aria-label]="i18n.t('Subtitle text')">
   <div class="pane-head"><span>{{ i18n.t('Or paste the subtitle text') }}</span><app-fullscreen /></div>
-  <textarea class="paste" [attr.aria-label]="i18n.t('Subtitle text')" spellcheck="false" autocapitalize="off" autocomplete="off" [disabled]="bytes() !== null"
-    [ngModel]="bytes() ? '' : typed()" (ngModelChange)="setTyped($event)"></textarea>
+  <textarea class="paste" [attr.aria-label]="i18n.t('Subtitle text')" spellcheck="false" autocapitalize="off" autocomplete="off"
+    [ngModel]="typed()" (paste)="pasting = true" (ngModelChange)="setTyped($event)"></textarea>
 </section>
+}
 
-@if (parsed().error; as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
+@if (parsed().error; as e) { @if (!loadError()) { <p class="err" role="alert">{{ i18n.t(e) }}</p> } }
 
 @if (parsed().doc; as doc) {
   <section [attr.aria-label]="i18n.t('File')">
     <dl>
-      @if (fileName(); as n) { <div><dt>{{ i18n.t('File') }}</dt><dd class="num">{{ n }}@if (bytes(); as b) { ({{ size(b.length) }}) }</dd></div> }
       <div><dt>{{ i18n.t('Format found') }}</dt><dd class="num">{{ formatName(doc.format) }}</dd></div>
       <div><dt>{{ i18n.t('Subtitles') }}</dt><dd class="num">{{ doc.cues.length.toLocaleString() }}</dd></div>
     </dl>
@@ -39,13 +42,13 @@
       @if (d.guessed && encoding() === 'auto') {
         <p class="hint" role="status">{{ i18n.t('This file is not valid UTF-8, so the encoding was guessed. If letters look wrong, pick another one.') }}</p>
       }
-      @if (d.badChars > 0) { <p class="hint" role="status">{{ i18n.t('{n} characters could not be read.', { n: d.badChars }) }}</p> }
+      @if (d.badChars > 0) { <p class="hint" role="status">{{ d.badChars === 1 ? i18n.t('1 character could not be read.') : i18n.t('{n} characters could not be read.', { n: d.badChars }) }}</p> }
     }
   </section>
 
   <section [attr.aria-label]="i18n.t('Output')">
     <div class="controls">
-      <div class="segmented" role="group" [attr.aria-label]="i18n.t('Convert to')">
+      <div class="segmented formats" role="group" [attr.aria-label]="i18n.t('Convert to')">
         <button type="button" [attr.aria-pressed]="target() === 'same'" (click)="target.set('same')">{{ i18n.t('Same format') }}</button>
         @for (f of formats; track f) { <button type="button" [attr.aria-pressed]="target() === f" (click)="target.set(f)">{{ formatName(f) }}</button> }
       </div>
@@ -118,23 +121,25 @@
 
   <section [attr.aria-label]="i18n.t('Result')">
     <div class="pane-head">
-      <span>{{ i18n.t('{n} subtitles, written as {format}', { n: result().cues.length, format: formatName(outFormat()) }) }}</span>
+      <span>{{ result().cues.length === 1 ? i18n.t('1 subtitle, written as {format}', { format: formatName(outFormat()) }) : i18n.t('{n} subtitles, written as {format}', { n: result().cues.length, format: formatName(outFormat()) }) }}</span>
       <span class="actions">
         <button type="button" class="btn" [disabled]="!output()" (click)="copy()">{{ i18n.t(copied() ? 'Copied' : 'Copy') }}</button>
         <button type="button" class="btn primary" [disabled]="!output()" (click)="download()">{{ i18n.t('Download') }}</button>
       </span>
     </div>
+    @if (tagHint(); as h) { <p class="hint">{{ h }}</p> }
     <div class="table-wrap">
-      <table>
+      <!-- The roles keep the table a table for screen readers when phones show each row as a card. -->
+      <table role="table">
         <caption class="sr-only">{{ i18n.t('Preview') }}</caption>
-        <thead><tr><th scope="col">#</th><th scope="col">{{ i18n.t('Start') }}</th><th scope="col">{{ i18n.t('End') }}</th><th scope="col">{{ i18n.t('Text') }}</th></tr></thead>
-        <tbody>
+        <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">#</th><th role="columnheader" scope="col">{{ i18n.t('Start') }}</th><th role="columnheader" scope="col">{{ i18n.t('End') }}</th><th role="columnheader" scope="col">{{ i18n.t('Text') }}</th></tr></thead>
+        <tbody role="rowgroup">
           @for (c of rows(); track c.id; let i = $index) {
-            <tr>
-              <td class="num">{{ i + 1 }}</td>
-              <td class="num">{{ time(outFormat(), c.start) }}</td>
-              <td class="num">{{ time(outFormat(), c.end) }}</td>
-              <td>
+            <tr role="row">
+              <td role="cell" class="num">{{ i + 1 }}</td>
+              <td role="cell" class="num">{{ time(outFormat(), c.start) }}</td>
+              <td role="cell" class="num end">{{ time(outFormat(), c.end) }}</td>
+              <td role="cell" class="text" (keydown.escape)="escapeEdit($event, c.id)">
                 @if (editing() === c.id) {
                   <textarea class="cell-edit" [id]="editAreaId(c.id)" [attr.aria-label]="i18n.t('Edit the text of subtitle {n}', { n: i + 1 })" [ngModel]="c.text" (ngModelChange)="setEdit(c.id, $event)"></textarea>
                   <button type="button" class="btn" (click)="stopEdit(c.id)">{{ i18n.t('Done') }}</button>

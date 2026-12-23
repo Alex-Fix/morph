@@ -69,6 +69,9 @@ export class OutputBatcher {
   }
 }
 
+/** Longest unfinished last line that is dropped when the output was cut. */
+const MAX_PARTIAL_LINE = 10_000;
+
 export interface Segment { stream: Stream; text: string }
 
 /** Page side: the output shown. Adjacent chunks of one stream are joined; the size and the number of segments are capped. */
@@ -116,9 +119,26 @@ export class OutputLog {
     this.chars += text.length;
   }
 
-  /** Marks the output as cut by the worker (it dropped text beyond the limit). */
+  /** Marks the output as cut by the worker (it dropped text beyond the limit) and removes the line the cut went through. */
   markTruncated(): void {
     this.truncated = true;
+    if (!this.tooManySegments) this.dropPartialLine();
+  }
+
+  /** Ends the output at a line break, unless that would throw away a very long last line. */
+  private dropPartialLine(): void {
+    let drop = 0;
+    for (let i = this.segments.length - 1; i >= 0; i--) {
+      const { text } = this.segments[i];
+      const keep = text.lastIndexOf('\n') + 1;
+      drop += text.length - keep;
+      if (drop > MAX_PARTIAL_LINE) return;
+      if (keep === 0) continue;
+      this.segments.length = i + 1;
+      this.segments[i].text = text.slice(0, keep);
+      this.chars -= drop;
+      return;
+    }
   }
 
   clear(): void {

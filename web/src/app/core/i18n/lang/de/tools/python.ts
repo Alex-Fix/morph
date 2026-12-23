@@ -66,4 +66,6 @@ export const dict: Dict = {
   'Write or paste Python code, or pick an example. The first run loads the Python runtime once (about 13 MB).': 'Schreiben oder fügen Sie Python-Code ein oder wählen Sie ein Beispiel. Beim ersten Ausführen wird die Python-Laufzeit einmal geladen (etwa 13 MB).',
   'Press Run (Ctrl+Enter). In the editor, Tab indents; press Esc, then Tab to move on. Use the Input box for input(), and Stop if the code runs too long.': 'Drücken Sie auf Ausführen (Strg+Eingabe). Im Editor rückt Tab ein; drücken Sie Esc und dann Tab, um weiterzugehen. Das Eingabefeld füttert input(); mit Stopp beenden Sie Code, der zu lange läuft.',
   'Read the output and errors below, then copy or download them. Nothing is uploaded or saved.': 'Lesen Sie unten die Ausgabe und die Fehler, dann kopieren Sie sie oder laden sie herunter. Nichts wird hochgeladen oder gespeichert.',
+  'Starting Python…': 'Python wird gestartet …',
+  'The input is not echoed in the output.': 'Die Eingabe erscheint nicht in der Ausgabe.',
 };

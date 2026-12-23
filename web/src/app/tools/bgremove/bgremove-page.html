@@ -7,7 +7,7 @@
     }
   </div>
   <label class="btn" [class.primary]="!picture()" [class.disabled]="stage() === 'saving'">{{ i18n.t(picture() ? 'Choose another image' : 'Choose an image') }}
-    <input type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" [disabled]="stage() === 'saving'" (change)="onPick($event)" />
+    <input #fileInput type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" [disabled]="stage() === 'saving'" (change)="onPick($event)" />
   </label>
 </header>
 
@@ -15,20 +15,21 @@
   <div class="err" role="alert">
     <span>{{ failureText() }}</span>
     @if (canRetry()) { <button type="button" class="btn" (click)="retry()">{{ i18n.t('Try again') }}</button> }
+    @else if (picture()) { <button type="button" class="btn" (click)="fileInput.focus(); fileInput.click()">{{ i18n.t('Choose another image') }}</button> }
   </div>
 }
 <!-- Always in the page, so screen readers watch it before anything is said. Download progress is announced in quarters. -->
 <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ announce() }}</div>
-@if (notice(); as n) { <p class="hint">{{ n }}</p> }
+@if (!picture()) { @if (notice(); as n) { <p class="hint">{{ n.text }}</p> } }
 
-@if (busy()) {
+@if (busy() && stage() !== 'saving') {
   <div class="work">
     <span>{{ stageText() }}</span>
     @if (stage() === 'model') {
       <progress max="100" [value]="modelPct()" [attr.aria-label]="i18n.t('Download progress')"></progress>
       <span class="hint num">{{ bytes(model.savedBytes()) }} / {{ bytes(model.model.bytes) }}</span>
     }
-    @if (stage() !== 'saving') { <button type="button" class="btn" (click)="cancel()">{{ i18n.t('Cancel') }}</button> }
+    <button type="button" class="btn" (click)="cancel()">{{ i18n.t('Cancel') }}</button>
   </div>
 }
 
@@ -36,16 +37,18 @@
   <div class="layout">
     <section class="stage" [attr.aria-label]="i18n.t('Preview')">
       <div class="frame" [class.paint]="tool() !== 'off' && ready()">
-        <div class="canvas-wrap">
-          <canvas #view class="view" role="img" [attr.aria-label]="i18n.t('Preview of the result')" aria-describedby="bg-canvas-help"
+        <div class="canvas-wrap" [style.width]="viewWidth()">
+          <canvas #view class="view" [class.zoomed]="zoom() >= 2" role="img" [attr.aria-label]="i18n.t('Preview of the result')" aria-describedby="bg-canvas-help"
             [attr.tabindex]="tool() !== 'off' && ready() ? 0 : null"
-            (pointerdown)="onPointerDown($event)" (pointermove)="onPointerMove($event)" (pointerup)="onPointerUp()" (pointercancel)="onPointerUp()"
+            (pointerdown)="onPointerDown($event)" (pointermove)="onPointerMove($event)" (pointerup)="onPointerUp($event)" (pointercancel)="onPointerUp($event)"
             (keydown)="onKeyDown($event)" (focus)="onFocus()" (blur)="onBlur()"></canvas>
           @if (cursorStyle(); as c) {
             @if (canvasFocused() && tool() !== 'off') { <span class="cursor" [class.on]="kbPainting()" aria-hidden="true" [style.left]="c.left" [style.top]="c.top" [style.width]="c.width"></span> }
           }
         </div>
       </div>
+      <!-- Always in the page, with room for its text, so a stroke does not move the picture. -->
+      <p class="hint slot">{{ brushNote() }}</p>
       <p id="bg-canvas-help" class="hint">{{ i18n.t('With the brush on, move to the picture with Tab, move the cursor with the arrow keys (Shift for bigger steps) and press Space or Enter to start or stop painting. Escape stops.') }}</p>
     </section>
 
@@ -93,17 +96,20 @@
           </label>
           <p class="hint">{{ i18n.t('Paint on the preview with a mouse, finger or pen. Restore brings back parts that were removed; Erase removes more.') }}</p>
         }
-        @if (strokes() > 0) { <button type="button" class="btn" (click)="undoStroke()">{{ i18n.t('Undo last stroke') }}</button> }
-        @if (hasEdits()) { <button type="button" class="btn" (click)="resetBrush()">{{ i18n.t('Undo all brush strokes') }}</button> }
+        @if (brushUsed()) {
+          <button type="button" class="btn" [attr.aria-disabled]="strokes() > 0 ? null : 'true'" (click)="undoStroke()">{{ i18n.t('Undo last stroke') }}</button>
+          <button type="button" class="btn" [attr.aria-disabled]="hasEdits() ? null : 'true'" (click)="resetBrush()">{{ i18n.t('Undo all brush strokes') }}</button>
+        }
       </div>
 
       <div class="group">
-        <button type="button" class="btn" [attr.aria-pressed]="showOriginal()" [disabled]="!ready()" (click)="showOriginal.set(!showOriginal())">{{ i18n.t('Show original') }}</button>
+        <button type="button" class="btn" [attr.aria-pressed]="showOriginal()" [attr.aria-disabled]="ready() ? null : 'true'" (click)="toggleOriginal()">{{ i18n.t('Show original') }}</button>
         <div class="controls">
-          <button type="button" class="btn primary" [disabled]="!ready()" (click)="download('png')">{{ i18n.t('Download PNG') }}</button>
-          <button type="button" class="btn" [disabled]="!ready()" (click)="download('webp')">{{ i18n.t('Download WebP') }}</button>
-          <button type="button" class="btn" [disabled]="!ready()" (click)="copy()">{{ i18n.t(copied() ? 'Copied' : 'Copy image') }}</button>
+          <button type="button" class="btn primary" [attr.aria-disabled]="ready() ? null : 'true'" (click)="download('png')">{{ i18n.t('Download PNG') }}</button>
+          <button type="button" class="btn" [attr.aria-disabled]="ready() ? null : 'true'" (click)="download('webp')">{{ i18n.t('Download WebP') }}</button>
+          <button type="button" class="btn" [attr.aria-disabled]="ready() ? null : 'true'" (click)="copy()">{{ i18n.t(copied() ? 'Copied' : 'Copy image') }}</button>
         </div>
+        <p class="hint slot">{{ fileNote() }}</p>
         @if (p.decoded.scaled) {
           <p class="hint">{{ i18n.t('The image is larger than {max} pixels, so the result is scaled down to {w} × {h}.', { max: 4096, w: p.decoded.width, h: p.decoded.height }) }}</p>
         }

@@ -58,4 +58,6 @@ export const dict: Dict = {
   'Painting stopped.': 'Малювання завершено.',
   'Undo last stroke': 'Скасувати останній мазок',
   'With the brush on, move to the picture with Tab, move the cursor with the arrow keys (Shift for bigger steps) and press Space or Enter to start or stop painting. Escape stops.': 'Коли пензель увімкнено, перейдіть до зображення клавішею Tab, рухайте курсор стрілками (Shift для більших кроків) і натисніть пробіл або Enter, щоб почати чи зупинити малювання. Esc зупиняє.',
+  'Painting stopped. Nothing changed.': 'Малювання завершено. Нічого не змінилося.',
+  'All brush strokes undone.': 'Усі мазки пензля скасовано.',
 };
