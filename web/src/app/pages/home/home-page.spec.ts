@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HELP } from '../../core/help/help-data';
 import { LANGS, Lang } from '../../core/i18n/i18n';
 import { I18n } from '../../core/i18n/i18n.service';
 import { DICTS } from '../../core/i18n/test-dicts';
+import { GetExtension } from '../../core/extension/get-extension';
+import { PHONE_QUERY } from '../../core/layout/phone-layout';
 import { search } from '../../core/palette/palette-items';
 import { buildIndex } from '../../core/search/search';
 import { TOOLS } from '../../core/tools/tool-registry';
@@ -110,5 +112,69 @@ describe('PDF and Image toolkit help', () => {
       const step = tr(HELP[tool].steps[0]).toLocaleLowerCase(code);
       expect(labels.map(tr).filter((l) => !step.includes(l.toLocaleLowerCase(code))), tool).toEqual([]);
     }
+  });
+});
+
+describe('order of the page', () => {
+  /** A window whose phone query can change, as when a phone or a window is resized. */
+  function screen(phone: boolean) {
+    const query = Object.assign(new EventTarget(), { matches: phone });
+    vi.stubGlobal('matchMedia', (q: string) => (q === PHONE_QUERY ? query : Object.assign(new EventTarget(), { matches: false })));
+    return (next: boolean) => { query.matches = next; query.dispatchEvent(new Event('change')); };
+  }
+  const parts = (el: HTMLElement) =>
+    Array.from(el.querySelectorAll('.lead, .about, input.search, .tip, .grid, app-stats-toggle'), (e) => e.classList[0] ?? e.tagName.toLowerCase());
+  const tip = (presence: 'absent' | 'unknown') => TestBed.overrideProvider(GetExtension, { useValue: { presence: () => presence, tip: () => presence === 'absent', dismiss: () => undefined } });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('phone: search and tools come right after the lead, the info cards after the tools', async () => {
+    screen(true);
+    tip('unknown');
+    const { el } = await open('en');
+    expect(parts(el)).toEqual(['lead', 'search', 'grid', 'about', 'app-stats-toggle']);
+  });
+
+  it('desktop: the info cards stay above the tools', async () => {
+    screen(false);
+    tip('unknown');
+    const { el } = await open('en');
+    expect(parts(el)).toEqual(['lead', 'about', 'search', 'grid', 'app-stats-toggle']);
+    expect(el.querySelector('.lead a')).toBeNull();
+  });
+
+  it.each([true, false])('the extension tip sits below the search box and steps aside while searching (phone: %s)', async (phone) => {
+    screen(phone);
+    tip('absent');
+    const { el, type } = await open('en');
+    const order = parts(el);
+    expect(order.slice(order.indexOf('search'), order.indexOf('grid') + 1)).toEqual(['search', 'tip', 'grid']);
+    const host = el.querySelector<HTMLElement>('app-extension-tip')!;
+    expect(host.style.display).toBe('');
+    await type('pdf');
+    expect(host.style.display).toBe('none');
+    await type('');
+    expect(host.style.display).toBe('');
+  });
+
+  it('follows a resize, with one set of info cards', async () => {
+    const resize = screen(false);
+    tip('unknown');
+    const { el, show } = await open('en');
+    resize(true);
+    await show('en');
+    expect(parts(el)).toEqual(['lead', 'search', 'grid', 'about', 'app-stats-toggle']);
+    resize(false);
+    await show('en');
+    expect(parts(el)).toEqual(['lead', 'about', 'search', 'grid', 'app-stats-toggle']);
+  });
+
+  it.each(LANGS.map((l) => l.id))('%s: phone: the lead ends with a translated Privacy link', async (code) => {
+    screen(true);
+    const { el } = await open(code);
+    const link = el.querySelector<HTMLAnchorElement>('.lead a')!;
+    expect(link.getAttribute('href')).toBe('/privacy');
+    expect(link.textContent).toBe(code === 'en' ? 'Privacy' : DICTS[code]!['Privacy']);
+    expect(el.querySelector('.lead')!.textContent).toMatch(/\S \S+$/);
   });
 });

@@ -6,6 +6,7 @@ import { ExtensionTip } from '../../core/extension/extension-tip';
 import { FileHandoff } from '../../core/files/file-handoff';
 import { StatsToggle } from '../../core/stats/stats-toggle';
 import { I18n } from '../../core/i18n/i18n.service';
+import { phoneLayout } from '../../core/layout/phone-layout';
 import { JobLinks } from '../../core/search/job-links';
 import { ToolSearch } from '../../core/search/tool-search';
 import { TOOLS, ToolInfo } from '../../core/tools/tool-registry';
@@ -22,6 +23,8 @@ import { ToolPrefs } from '../../core/tools/tool-prefs';
 export class HomePage {
   protected readonly prefs = inject(ToolPrefs);
   protected readonly i18n = inject(I18n);
+  /** On phones the tools come first and the info cards follow them. */
+  protected readonly phone = phoneLayout();
   protected readonly query = signal('');
   protected readonly dragging = signal(false);
   private readonly files = inject(FileHandoff);
