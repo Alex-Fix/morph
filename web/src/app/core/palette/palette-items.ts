@@ -57,7 +57,7 @@ export const ALIASES: Record<string, string> = {
   color: 'hex rgb hsl oklch contrast wcag accessibility palette',
   crypto: 'certificate csr x509 pem checksum encrypt password aes public key ssl tls totp 2fa otp authenticator one-time code mfa hotp otpauth',
   csv: 'excel spreadsheet table sort',
-  pdf: 'fill form form acroform fill pdf form flatten merge split pages combine extract pdf to text pdf to image pdf to png pdf to jpg extract text ocr convert images',
+  pdf: 'sign signature redact black out compress shrink fill form form acroform fill pdf form flatten merge split pages combine extract pdf to text pdf to image pdf to png pdf to jpg extract text ocr convert images',
   svg: 'vector optimize compress icon',
   imgedit: 'crop rotate flip favicon icon compare',
   gen: 'jwt mock fake data cron builder',
@@ -76,7 +76,7 @@ export const ALIASES: Record<string, string> = {
 /** Every ready tool, the pages, and the actions. */
 export function allItems(t: (text: string) => string = (x) => x): PaletteItem[] {
   const tools: PaletteItem[] = TOOLS.filter((x) => x.ready).map((x) => ({
-    id: `tool:${x.id}`, kind: 'Tool', label: t(x.name), hint: t(x.group), url: `/${x.id}`, keywords: `${x.name} ${x.group} ${x.description} ${ALIASES[x.id] ?? ''}`,
+    id: `tool:${x.id}`, kind: 'Tool', label: t(x.name), hint: t(x.group), url: `/${x.id}`, keywords: `${x.name} ${x.group} ${x.description} ${t(x.description)} ${ALIASES[x.id] ?? ''}`,
   }));
   const other = [...PAGES, ...ACTIONS].map((i) => ({ ...i, label: t(i.label), hint: t(i.hint), keywords: `${i.label} ${i.keywords}` }));
   return [...tools, ...other];

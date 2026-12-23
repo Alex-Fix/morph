@@ -1,7 +1,7 @@
 <header class="head">
   <div>
     <h1>{{ i18n.t('PDF tools') }}</h1>
-    <p class="sub">{{ i18n.t('Merge, split, reorder and rotate PDF pages, or pull out their text and images, on this device. Nothing is uploaded.') }}</p>
+    <p class="sub">{{ i18n.t('Merge, split, reorder, rotate, compress, sign or redact PDFs, fill in forms, or pull out text and images, all on this device. Nothing is uploaded.') }}</p>
   </div>
   <div class="seg" role="radiogroup" [attr.aria-label]="i18n.t('Operation')">
     <button type="button" role="radio" [attr.aria-checked]="mode() === 'merge'" [class.on]="mode() === 'merge'" (click)="setMode('merge')">{{ i18n.t('Merge') }}</button>

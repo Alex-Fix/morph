@@ -50,7 +50,7 @@
     },
     "pdf": {
       "name": "PDF araçları",
-      "description": "PDF’leri birleştirin, bölün ve yeniden sıralayın ya da metni çıkarıp sayfaları PNG veya JPEG görsel olarak kaydedin, hepsi tarayıcıda."
+      "description": "PDF’leri birleştirin, bölün, yeniden sıralayın, sıkıştırın, imzalayın ve karartın, formları doldurun ya da metni çıkarıp sayfaları PNG veya JPEG görsel olarak kaydedin. Hepsi tarayıcınızda."
     },
     "svg": {
       "name": "SVG optimize edici",
@@ -102,7 +102,7 @@
     },
     "photo": {
       "name": "Görsel araç seti",
-      "description": "Fotoğrafları yeniden boyutlandırıp sıkıştırın, gizli konum ve kamera verilerini görün ve silin ya da görselleri PDF'te birleştirin."
+      "description": "Fotoğrafları yeniden boyutlandırıp sıkıştırın, gizli konum ve kamera verilerini görün ve silin, görselleri PDF’te birleştirin ya da bir görseldeki metni okuyun (OCR)."
     },
     "docs": {
       "name": "Belge dönüştürücüler",

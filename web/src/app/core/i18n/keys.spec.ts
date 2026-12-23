@@ -1,4 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { HELP } from '../help/help-data';
+import { TOOLS } from '../tools/tool-registry';
 
 // The tests run from web/. node:fs is loaded dynamically so the browser tsconfig needs no node types.
 type Fs = { readFileSync(p: string, enc?: string): any; readdirSync(p: string): any };
@@ -64,5 +66,27 @@ describe('dictionary files', () => {
     for (const d of ['tools', 'pages', 'shared', 'core']) walk(`src/app/${d}`);
     check('src/app/app.html');
     expect(missing).toEqual([]);
+  });
+
+  // These reach i18n.t through a variable, so the literal check above cannot see them.
+  it('contain every tool name, home card description and help step, translated', () => {
+    const missing: string[] = [];
+    const texts = [...TOOLS.map((t) => t.description), ...Object.values(HELP).flatMap((h) => h.steps)];
+    for (const code of CODES) {
+      const all = new Map<string, string>();
+      for (const f of files(code)) for (const [k, v] of entries(f)) all.set(k, v);
+      for (const t of TOOLS) if (!all.get(t.name)) missing.push(`${code} name: ${t.name}`);
+      for (const k of texts) if (!all.get(k) || all.get(k) === k) missing.push(`${code}: ${k}`);
+    }
+    expect(missing).toEqual([]);
+  });
+
+  it('keep no home card description that the registry no longer has', () => {
+    const live = new Set(TOOLS.map((t) => t.description));
+    for (const code of CODES) expect([...entries(`${LANG_DIR}/${code}/tools/cards.ts`).keys()].filter((k) => !live.has(k)), code).toEqual([]);
+  });
+
+  it('address the reader as "Sie" in the German home cards', () => {
+    for (const v of entries(`${LANG_DIR}/de/tools/cards.ts`).values()) expect(v).not.toMatch(/\b(du|dein\w*|dir|dich)\b/i);
   });
 });

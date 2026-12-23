@@ -50,7 +50,7 @@
     },
     "pdf": {
       "name": "Ferramentas PDF",
-      "description": "Una, divida e reordene PDFs, ou extraia o texto e guarde as páginas como imagens PNG ou JPEG, tudo no navegador."
+      "description": "Una, divida, reordene, comprima, assine e censure PDFs, preencha formulários, ou extraia o texto e salve as páginas como imagens PNG ou JPEG. Tudo no seu navegador."
     },
     "svg": {
       "name": "Otimizador de SVG",
@@ -102,7 +102,7 @@
     },
     "photo": {
       "name": "Kit de imagens",
-      "description": "Redimensione e comprima fotos, veja e remova dados ocultos de local e câmera ou combine imagens em um PDF."
+      "description": "Redimensione e comprima fotos, veja e remova dados ocultos de local e câmera, combine imagens em um PDF ou leia o texto de uma imagem (OCR)."
     },
     "docs": {
       "name": "Conversores de documentos",

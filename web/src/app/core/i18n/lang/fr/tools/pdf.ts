@@ -52,7 +52,7 @@ export const dict: Dict = {
   'This PDF is password-protected. Remove the password and try again.': 'Ce PDF est protégé par mot de passe. Supprimez le mot de passe et réessayez.',
   'This file is not a valid PDF, or it is damaged.': 'Ce fichier n’est pas un PDF valide ou il est endommagé.',
   'Add at least two PDFs to merge.': 'Ajoutez au moins deux PDF à fusionner.',
-  'Merge, split, reorder and rotate PDF pages, or pull out their text and images, on this device. Nothing is uploaded.': 'Fusionnez, divisez, réorganisez et pivotez des pages PDF, ou extrayez-en le texte et les images, le tout sur cet appareil. Rien n\'est envoyé.',
+  'Merge, split, reorder, rotate, compress, sign or redact PDFs, fill in forms, or pull out text and images, all on this device. Nothing is uploaded.': 'Fusionnez, divisez, réorganisez, pivotez, compressez, signez ou caviardez des PDF, remplissez des formulaires, ou extrayez le texte et les images, le tout sur cet appareil. Rien n’est envoyé.',
   'Text & images': 'Texte et images',
   'Text and image settings': 'Réglages du texte et des images',
   'Pages to read': 'Pages à lire',
