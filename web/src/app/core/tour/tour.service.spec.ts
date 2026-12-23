@@ -1,7 +1,13 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { describe, expect, it, beforeEach, vi } from 'vitest';
-import { BANNER_KEY, TOUR_KEY, TourService } from './tour.service';
+import { SwUpdate } from '@angular/service-worker';
+import { EMPTY } from 'rxjs';
+import { App } from '../../app';
+import { HomePage } from '../../pages/home/home-page';
+import { CHROME_RUNTIME } from '../extension/extension-bridge';
+import { TOOLS } from '../tools/tool-registry';
+import { BANNER_KEY, TOUR_KEY, TOUR_STEPS, TourService } from './tour.service';
 
 const make = () => { TestBed.resetTestingModule(); TestBed.configureTestingModule({ providers: [provideRouter([{ path: '**', children: [] }])] }); return TestBed.inject(TourService); };
 
@@ -50,5 +56,29 @@ describe('TourService invitation', () => {
     expect(s.showBanner()).toBe(false);
     get.mockRestore();
     set.mockRestore();
+  });
+});
+
+describe('tour targets', () => {
+  it('each exist on the rendered home page, so no step loses its highlight', async () => {
+    localStorage.setItem(TOUR_KEY, 'done'); // no welcome dialog
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: '', component: HomePage }]),
+        { provide: SwUpdate, useValue: { isEnabled: false, versionUpdates: EMPTY, unrecoverable: EMPTY } },
+        { provide: CHROME_RUNTIME, useValue: null },
+      ],
+    });
+    const f = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/');
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement;
+    const missing = TOUR_STEPS.flatMap((s) => s.targets).filter((t) => !el.querySelector(t));
+    // Only listed while a menu group is open; the group button after it takes over.
+    expect(missing).toEqual(['#tools-nav .star']);
+    const card = TOUR_STEPS.find((s) => s.title === 'Open any tool')!.targets[0];
+    expect(el.querySelector(card)!.getAttribute('href')).toBe(`/${TOOLS[0].id}`);
+    localStorage.clear();
   });
 });

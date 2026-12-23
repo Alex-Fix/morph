@@ -277,7 +277,7 @@
     "message": "Se una scorciatoia non fa nulla, forse la usa già il browser o un’altra estensione (Alt+M, ad esempio, scrive un carattere su alcune tastiere). Scegline un’altra nelle impostazioni delle scorciatoie del browser."
   },
   "menuOpenTool": {
-    "message": "Apri in $TOOL$",
+    "message": "Apri «$TOOL$»",
     "placeholders": {
       "tool": {
         "content": "$1"

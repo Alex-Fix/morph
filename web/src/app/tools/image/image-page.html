@@ -1,6 +1,6 @@
 <header class="head">
   <div>
-    <h1>{{ i18n.t('Image converter') }}</h1>
+    <h1>{{ i18n.t('Convert an image') }}</h1>
     @if (source(); as s) {
       <p class="sub num">{{ s.file.name || i18n.t('Pasted image') }} · {{ label(s.format) }} · {{ bytes(s.file.size) }}</p>
     }

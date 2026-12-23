@@ -1,5 +1,5 @@
 <header class="head">
-  <h1>{{ i18n.t('QR code') }}</h1>
+  <h1>{{ i18n.t('Make a QR code') }}</h1>
   <label class="level">{{ i18n.t('Error correction') }}
     <select (change)="setLevel($any($event.target).value)">
       @for (l of levels; track l.id) { <option [value]="l.id" [selected]="l.id === level()">{{ i18n.t(l.label) }}</option> }

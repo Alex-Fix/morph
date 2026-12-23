@@ -36,7 +36,7 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
     { keys: ['Ctrl+B'], what: 'Bold the selected text', id: 'md-bold' },
     { keys: ['Ctrl+I'], what: 'Italic for the selected text', id: 'md-italic' },
   ] },
-  { title: 'CSV viewer and editor', rows: [
+  { title: 'Edit a CSV file', rows: [
     { keys: ['Ctrl+Z'], what: 'Undo the last table edit', id: 'csv-undo' },
     { keys: ['Ctrl+Shift+Z', 'Ctrl+Y'], what: 'Redo the table edit', id: 'csv-redo' },
     { keys: ['Ctrl+V'], what: 'Open the CSV text you pasted' },

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Lang } from '../i18n/i18n';
 import { DICTS } from '../i18n/test-dicts';
 import { TOOLS } from '../tools/tool-registry';
+import { JOBS } from './jobs';
 import { Places, inOrder, fold, match, matchWord, queryWords, rankAll, split } from './match';
 import { Habits, MAX_JOBS, buildIndex, find } from './search';
 import { PHRASES } from './test-phrases';
@@ -121,6 +122,29 @@ describe('find', () => {
       }
     }
   });
+  // The names before #227 (docs/design/2026-12-23-tool-names-and-groups.md). Not first for "Text tools": those words also fit the jobs of "PDF tools".
+  it.each([
+    ['Image toolkit', 'photo'], ['Image converter', 'image'], ['Image editor', 'imgedit'], ['Background remover', 'bgremove'],
+    ['Batch image converter', 'batch'], ['SVG optimizer', 'svg'], ['Document converters', 'docs'], ['Spreadsheet', 'sheet'],
+    ['CSV viewer and editor', 'csv'], ['Archives', 'archive'], ['Video converter', 'video'], ['Audio converter', 'audio'],
+    ['Subtitles', 'subtitles'], ['Everyday utilities', 'utils'], ['QR code', 'qr'], ['Text tools', 'text'],
+    ['Crypto helpers', 'crypto'], ['Data converter', 'data'], ['YAML ⇄ JSON', 'yaml'], ['Formatters & JSON diff', 'format'],
+    ['JSON to types', 'types'], ['Encode & decode', 'encode'], ['Time & cron', 'time'], ['UUID & ULID', 'ids'],
+    ['JWT, cron & mock data', 'gen'], ['Color', 'color'], ['Base64 image (data URI)', 'datauri'], ['SQLite', 'sqlite'],
+  ] as const)('still finds a tool by its earlier English name: %s', (name, id) => {
+    expect(tools(name).slice(0, id === 'text' ? 2 : 1)).toContain(id);
+  });
+  it('leads from the text of every job link to that job, in any language: no tool name hides it', () => {
+    for (const lang of Object.keys(DICTS) as Lang[]) {
+      for (const j of JOBS) {
+        const label = DICTS[lang]?.[j.label] ?? j.label;
+        const found = run(lang, label);
+        // The one exception: "Convert units" may give the tool "Unit converter" itself, because the units are its first tab.
+        if (j.id === 'utils-units' && !found.jobs.length) expect(found.tools[0].id, `${lang}: ${label}`).toBe('utils');
+        else expect(found.jobs[0]?.id, `${lang}: ${label}`).toBe(j.id);
+      }
+    }
+  });
   it('shows both directions, the right one first', () => {
     expect(jobs('word to pdf')).toEqual(['docs-word-pdf', 'gap-pdf-word']);
     expect(jobs('pdf to word')).toEqual(['gap-pdf-word', 'docs-word-pdf']);
@@ -138,7 +162,7 @@ describe('find', () => {
   it('finds part of a tool name, after the better matches', () => {
     expect(tools('matter')).toEqual(['json', 'format']);
     expect(tools('mat')).toEqual([]);
-    expect(tools('konverter', 'de')).toEqual(expect.arrayContaining(['image', 'video', 'audio']));
+    expect(tools('rechner', 'de')).toContain('utils');
   });
   it('orders equal tools by recent and favorite ones', () => {
     const plain = tools('compress');

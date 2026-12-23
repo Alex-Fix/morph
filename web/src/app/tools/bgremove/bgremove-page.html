@@ -1,7 +1,7 @@
 <div class="page-drop" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)">
 <header class="head">
   <div>
-    <h1>{{ i18n.t('Background remover') }}</h1>
+    <h1>{{ i18n.t('Remove background') }}</h1>
     @if (picture(); as p) {
       <p class="hint num">{{ p.name }} · {{ p.decoded.width }} × {{ p.decoded.height }} · {{ bytes(p.size) }}</p>
     }

@@ -15,7 +15,7 @@ import { StatsService } from './core/stats/stats.service';
 import { JobLinks } from './core/search/job-links';
 import { jobUrl, samePage } from './core/search/search';
 import { ToolSearch } from './core/search/tool-search';
-import { GROUPS, TOOLS, ToolInfo } from './core/tools/tool-registry';
+import { TOOLS, TOOLS_BY_GROUP, ToolInfo } from './core/tools/tool-registry';
 import { STORE_LISTING_URL } from './core/extension/extension-ids';
 import { GetExtension } from './core/extension/get-extension';
 import { ExtensionSync } from './core/extension/extension-sync';
@@ -70,7 +70,7 @@ export class App implements OnInit {
     return jobs ? `${jobs}, ${tools}` : tools;
   });
   protected readonly noMatch = computed(() => this.searching() && this.found().tools.length === 0);
-  protected readonly groups = GROUPS.map((g) => ({ name: g, tools: TOOLS.filter((t) => t.group === g) })).filter((g) => g.tools.length);
+  protected readonly groups = TOOLS_BY_GROUP;
   protected readonly favoriteTools = computed(() => this.prefs.favorites().map((id) => TOOLS.find((t) => t.id === id)).filter((t): t is ToolInfo => !!t));
   /** Tool groups start closed to keep the list short; the group of the tool you are on opens by itself. */
   protected readonly opened = signal<ReadonlySet<string>>(new Set());

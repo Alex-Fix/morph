@@ -45,7 +45,7 @@ export function buildIndex(t: Translate = (x) => x): SearchIndex {
       job,
       names: names.get(job.tool) ?? [],
       must: (job.must ?? []).map((group, i) => [...split(group), ...(i === 0 ? split(hidden(t, `search:${job.id}:must`)) : [])]),
-      // The tool's name counts like the search words: "convert" in "Document converters" must not outweigh the typed order.
+      // The tool's name counts like the search words: "convert" in "Convert a Word file" must not outweigh the typed order.
       places: [wordsOf(t, job.label), [], [...(names.get(job.tool) ?? []), split(job.words), split(hidden(t, `search:${job.id}`))], []],
     })),
   };
@@ -84,7 +84,7 @@ export function find(index: SearchIndex, query: string, habits: Habits): Found {
   const exact = hits.filter((h) => h.match.misses === 0).map((h) => h.item.tool);
   // Job links stand above the tools, so one with a missing word shows only when nothing has them all.
   const jobs = findJobs(index, words, habits, exact.length > 0).slice(0, MAX_JOBS).map((e) => e.job);
-  // Part of a tool's name counts as a last resort, so "konverter" still finds "Bildkonverter".
+  // Part of a tool's name counts as a last resort, so "rechner" still finds "Einheitenrechner".
   const inside = index.tools.filter((e) => words.every((w) => w.length >= 4 && e.places[0].some((name) => name.some((n) => n.includes(w))))).map((e) => e.tool);
   // The tool of a job link is always listed: tools with all the words first, then these, then the weaker ones.
   const tools = new Set([...exact, ...jobs.map((j) => TOOLS.find((t) => t.id === j.tool)!), ...inside, ...hits.map((h) => h.item.tool)]);

@@ -277,7 +277,7 @@
     "message": "If a shortcut does nothing, the browser or another extension may already use it (Alt+M, for example, types a character on some keyboards). Choose a different one in the browser’s shortcut settings."
   },
   "menuOpenTool": {
-    "message": "Open in $TOOL$",
+    "message": "Open “$TOOL$”",
     "placeholders": {
       "tool": {
         "content": "$1"

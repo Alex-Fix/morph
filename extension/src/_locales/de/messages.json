@@ -277,7 +277,7 @@
     "message": "Tut ein Kürzel nichts, belegt es vielleicht schon der Browser oder eine andere Erweiterung (Alt+M erzeugt auf manchen Tastaturen z. B. ein Zeichen). Wählen Sie in den Tastenkürzel-Einstellungen des Browsers ein anderes."
   },
   "menuOpenTool": {
-    "message": "In $TOOL$ öffnen",
+    "message": "„$TOOL$“ öffnen",
     "placeholders": {
       "tool": {
         "content": "$1"

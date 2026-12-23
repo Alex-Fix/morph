@@ -35,8 +35,24 @@
 </div>
 <!-- Hidden while searching, so it never sits between the box and its results; kept alive, so its one second limit does not start again. -->
 <app-extension-tip [style.display]="searching() ? 'none' : null" />
-<section class="grid" [attr.aria-label]="i18n.t('Tools')">
-  @for (t of tools(); track t.id) {
+<section class="tools" [attr.aria-label]="i18n.t('Tools')">
+  @if (searching()) {
+    <div class="grid">
+      <ng-container *ngTemplateOutlet="cards; context: { $implicit: tools() }" />
+      @if (!tools().length) { <p class="none">{{ i18n.t('No tool matches “{q}”.', { q: query() }) }}</p> }
+    </div>
+  } @else {
+    @for (g of groups; track g.name) {
+      <section class="group" [attr.aria-labelledby]="'group-' + $index">
+        <h3 [id]="'group-' + $index">{{ i18n.t(g.name) }}</h3>
+        <div class="grid"><ng-container *ngTemplateOutlet="cards; context: { $implicit: g.tools }" /></div>
+      </section>
+    }
+  }
+</section>
+
+<ng-template #cards let-list>
+  @for (t of list; track t.id) {
     @if (t.ready) {
       <div class="wrap">
         <a class="card" [routerLink]="['/', t.id]">
@@ -53,16 +69,14 @@
         <div class="desc">{{ i18n.t(t.description) }}</div>
       </div>
     }
-  } @empty {
-    <p class="none">{{ i18n.t('No tool matches “{q}”.', { q: query() }) }}</p>
   }
-</section>
+</ng-template>
 
 <ng-template #about>
   <section class="about" [attr.aria-label]="i18n.t('About Morph')">
-    <div><div class="p-title">{{ i18n.t('Private by design') }}</div><div class="p-text">{{ i18n.t('Conversion runs locally with WebAssembly and web workers. There are no accounts and no ads.') }}</div></div>
+    <div><div class="p-title">{{ i18n.t('Private by design') }}</div><div class="p-text">{{ i18n.t('Your browser does the work, not a server. There are no accounts and no ads.') }}</div></div>
     <div><div class="p-title">{{ i18n.t('Works offline') }}</div><div class="p-text">{{ i18n.t('Install Morph as an app. The tools you have used keep working without a connection.') }} <a routerLink="/offline">{{ i18n.t('Set up offline use') }}</a></div></div>
-    <div><div class="p-title">{{ i18n.t('Everyday tools') }}</div><div class="p-text">{{ i18n.t('Images, PDFs, video, JSON, CSV, developer and text tools, with more to come.') }}</div></div>
+    <div><div class="p-title">{{ i18n.t('Everyday tools') }}</div><div class="p-text">{{ i18n.t('Photos, PDFs, video, documents and tools for developers.') }}</div></div>
   </section>
 </ng-template>
 @if (phone()) { <ng-container [ngTemplateOutlet]="about" /> }

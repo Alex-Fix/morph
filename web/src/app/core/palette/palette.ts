@@ -75,7 +75,7 @@ export class Palette {
       // Keep the highlighted row in view while moving with the arrow keys.
       const i = this.active();
       this.results();
-      queueMicrotask(() => this.doc.getElementById('pal-' + i)?.scrollIntoView({ block: 'nearest' }));
+      queueMicrotask(() => this.doc.getElementById('pal-' + i)?.scrollIntoView?.({ block: 'nearest' }));
     });
   }
 

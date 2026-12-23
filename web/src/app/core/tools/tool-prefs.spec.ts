@@ -71,6 +71,15 @@ describe('ToolPrefs', () => {
     expect(p.recent()).toEqual([]);
     expect(MAX_FAVORITES).toBeGreaterThan(10);
   });
+  it('keeps favorites and recent tools saved before the tools were renamed and regrouped (#227)', () => {
+    const favorites = ['json', 'csv', 'image', 'pdf', 'svg', 'batch', 'subtitles', 'archive', 'sheet', 'sqlite', 'markdown', 'topdf', 'bgremove', 'imgedit', 'photo', 'docs', 'video', 'audio', 'crypto', 'hash', 'qr', 'utils', 'text', 'format'];
+    const recent = ['photo', 'utils', 'crypto', 'archive', 'yaml', 'gen'];
+    localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+    localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
+    const p = TestBed.inject(ToolPrefs);
+    expect(p.favorites()).toEqual(favorites);
+    expect(p.recent()).toEqual(recent);
+  });
   it('survives corrupt stored data', () => {
     localStorage.setItem(FAVORITES_KEY, '{{{');
     localStorage.setItem(RECENT_KEY, '"text"');

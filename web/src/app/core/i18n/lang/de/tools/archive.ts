@@ -2,7 +2,7 @@ type Dict = Readonly<Record<string, string>>;
 
 /** archive page texts: English text -> translation. */
 export const dict: Dict = {
-  'Archives': 'Archive',
+  'ZIP files': 'ZIP-Dateien',
   'What do you want to do?': 'Was möchten Sie tun?',
   'Open an archive': 'Archiv öffnen',
   'Create an archive': 'Archiv erstellen',

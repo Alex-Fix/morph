@@ -10,7 +10,7 @@ The right-click menu shows up to five "Open in <tool>" entries first, taken from
 - A tool that takes a picture (`image`, `photo`, `bgremove`) is offered on an image, and opens it with that image.
 - Any other tool (PDF, CSV, ...) is offered on a plain page and opens that tool with no content. Such page-only tools are therefore not shown while text is selected or on an image (the menu has no entry for them there).
 - The cap of five counts tools, not menu items: a tool that fits one context makes one item, so the menu in a given context may show fewer than five.
-- Titles use the tool's English name from the tool list ("Open in JSON formatter"); the "Open in" part is translated in all nine languages. Translating tool names would need Morph's dictionaries in the extension, which is not worth the size.
+- Titles use the tool's English name from the tool list (Open “JSON formatter”; until #227 "Open in JSON formatter"); the rest of the title is translated in all nine languages. Translating tool names would need Morph's dictionaries in the extension, which is not worth the size.
 
 ## How Morph tells the extension
 

@@ -2,7 +2,7 @@ type Dict = Readonly<Record<string, string>>;
 
 /** Background remover page texts: English text -> translation. */
 export const dict: Dict = {
-  'Background remover': 'Arka plan kaldırıcı',
+  'Remove background': 'Arka planı kaldır',
   'Preview of the result': 'Sonucun önizlemesi',
   'Background': 'Arka plan',
   'Transparent': 'Saydam',

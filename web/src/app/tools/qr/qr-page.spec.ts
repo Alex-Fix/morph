@@ -10,7 +10,7 @@ function render(handed?: string) {
     providers: [provideRouter([]), { provide: StatsService, useValue: { record: vi.fn(() => Promise.resolve()) } }],
   });
   vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-  if (handed !== undefined) TestBed.inject(Handoff).send(handed, { tool: 'qr', label: 'QR code' });
+  if (handed !== undefined) TestBed.inject(Handoff).send(handed, { tool: 'qr', label: 'Make a QR code' });
   const fixture = TestBed.createComponent(QrPage);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;

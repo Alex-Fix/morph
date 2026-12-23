@@ -98,9 +98,9 @@ describe("synced menu", () => {
     expect(items.slice(1, 6).map((i) => [i.id, i.contexts[0], i.title])).toEqual([
       ["tool:pdf:page", "page", "[menuOpenTool:PDF tools]"],
       ["tool:json:text", "selection", "[menuOpenTool:JSON formatter]"],
-      ["tool:photo:image", "image", "[menuOpenTool:Image toolkit]"],
+      ["tool:photo:image", "image", "[menuOpenTool:Resize a photo]"],
       ["tool:hash:text", "selection", "[menuOpenTool:Hash, Base64 & JWT]"],
-      ["tool:qr:text", "selection", "[menuOpenTool:QR code]"],
+      ["tool:qr:text", "selection", "[menuOpenTool:Make a QR code]"],
     ]);
     expect(items[6]?.id).toBe("image-bgremove");
     expect(

@@ -1,6 +1,6 @@
 <div class="page-drop" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)">
 <header class="head">
-  <h1>{{ i18n.t('SQLite') }}</h1>
+  <h1>{{ i18n.t('SQLite database viewer') }}</h1>
   @if (open()) {
     <div class="controls">
       @if (dirty()) { <span class="badge warn" role="status">{{ i18n.t('Unsaved changes') }}</span> }

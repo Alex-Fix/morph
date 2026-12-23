@@ -46,6 +46,10 @@ describe("locales", () => {
     }
   });
 
+  it.each(LANGUAGES)("%s puts the tool name of a menu entry in quotation marks", (lang) => {
+    expect(load(lang).menuOpenTool?.message).toMatch(/[“„«]\s?\$TOOL\$\s?[”“»]/);
+  });
+
   it('addresses the reader as "Sie" in German', () => {
     const du = Object.entries(load("de")).filter(([, entry]) => usesDu(entry.message));
     expect(du).toEqual([]);

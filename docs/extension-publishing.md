@@ -6,7 +6,7 @@ Store texts: `extension/store/`. Images: `~/morph-store-assets/` on the owner's 
 
 ## 1. Release Morph first
 
-Do this **before you submit**, not only before you publish. The reviewer tests the extension against https://morph.alexfix.dev. On 2026-12-22 that site ran v0.1.1, which cannot receive anything from the extension, lacks some of its tools (Background remover, OCR) and has no extension section on its privacy page. The store refuses extensions that do not work.
+Do this **before you submit**, not only before you publish. The reviewer tests the extension against https://morph.alexfix.dev. On 2026-12-22 that site ran v0.1.1, which cannot receive anything from the extension, lacks some of its tools (Remove background, OCR) and has no extension section on its privacy page. The store refuses extensions that do not work.
 
 1. Merge everything that belongs to the release and wait for CI on `main`.
 2. Tag the release on `main` (for example `v0.2.0`) and push the tag. `.github/workflows/images.yml` builds and pushes the images. It needs the repository variable `SITE_URL`.
@@ -58,7 +58,7 @@ Test with a real mouse and keyboard; automated tests could not cover these:
 - [ ] "QR code of this page" and "QR code of this link"; scan one with a phone.
 - [ ] Alt+M with text selected, Alt+Shift+M, Alt+Shift+R (drag a rectangle), Alt+Shift+V.
 - [ ] Select text in a text field, right-click, "Hash (SHA-256)", then "Put result back".
-- [ ] `m`, a space and `json` in the address bar.
+- [ ] `m`, a space and `json` in the address bar. `m edit` only suggests "Edit a CSV file" and opens the picker.
 - [ ] Settings page: allow and stop "Allow reading images from other sites", hide a menu entry, switch the toolbar button to the popup.
 
 ## 4. Account

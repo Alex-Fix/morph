@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as lib from '../../../../scripts/seo-lib.mjs';
-import { TOOLS } from '../tools/tool-registry';
+import { GROUPS, TOOLS } from '../tools/tool-registry';
 import { HOME_DESCRIPTION, HOME_TITLE, FEEDBACK_DESCRIPTION, FEEDBACK_TITLE, GUIDE_DESCRIPTION, GUIDE_TITLE, OFFLINE_DESCRIPTION, OFFLINE_TITLE, SHORTCUTS_DESCRIPTION, SHORTCUTS_TITLE, PRIVACY_DESCRIPTION, PRIVACY_TITLE, seoDescription, seoTitle } from './seo-text';
 import { pageMeta } from './seo.service';
 import { LANGS } from '../i18n/i18n';
@@ -52,6 +52,11 @@ describe('titles and descriptions', () => {
     }
     expect(titles.size).toBe(TOOLS.filter((x) => x.ready).length);
     expect(descriptions.size).toBe(titles.size);
+  });
+  it('every tool group has a chosen schema.org category', () => {
+    expect(Object.keys(lib.CATEGORIES).sort()).toEqual([...GROUPS].sort());
+    expect(lib.category('Developer')).toBe('DeveloperApplication');
+    expect(lib.category('Photos and images')).toBe('MultimediaApplication');
   });
   it('fall back to the home wording for the home page, privacy and unknown paths', () => {
     expect(pageMeta('/').title).toBe(HOME_TITLE);
@@ -215,7 +220,7 @@ describe('SeoService', () => {
       const seo = TestBed.inject(SeoService);
       await seo.apply('/pdf?x=1#top');
       const meta = (sel: string) => document.querySelector<HTMLMetaElement>(sel)?.content;
-      expect(meta('meta[name="description"]')).toContain('Merge, split, reorder, compress, sign and redact PDFs');
+      expect(meta('meta[name="description"]')).toContain('Merge, split, sign or shrink a PDF');
       expect(meta('meta[property="og:title"]')).toBe(seoTitle('PDF tools'));
       expect(meta('meta[property="og:url"]')).toBe('https://morph.example/pdf');
       expect(document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!.href).toBe('https://morph.example/pdf');

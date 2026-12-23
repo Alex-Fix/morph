@@ -9,7 +9,7 @@ import { I18n } from '../../core/i18n/i18n.service';
 import { phoneLayout } from '../../core/layout/phone-layout';
 import { JobLinks } from '../../core/search/job-links';
 import { ToolSearch } from '../../core/search/tool-search';
-import { TOOLS, ToolInfo } from '../../core/tools/tool-registry';
+import { TOOLS, TOOLS_BY_GROUP, ToolInfo } from '../../core/tools/tool-registry';
 import { ToolPrefs } from '../../core/tools/tool-prefs';
 
 @Component({
@@ -64,5 +64,7 @@ export class HomePage {
   private readonly found = computed(() => (this.searching() ? this.search.find(this.query()) : { jobs: [], tools: TOOLS }));
   protected readonly jobs = computed(() => this.found().jobs);
   protected readonly jobCount = computed(() => this.search.jobCount(this.jobs().length));
+  /** What a search found, as one list; every tool when the box is empty, which the page then shows by group. */
   protected readonly tools = computed(() => this.found().tools);
+  protected readonly groups = TOOLS_BY_GROUP;
 }

@@ -1,5 +1,5 @@
 <header class="head">
-  <h1>{{ i18n.t('SVG optimizer') }}</h1>
+  <h1>{{ i18n.t('Make an SVG smaller') }}</h1>
   <label class="field inline">{{ i18n.t('Decimal places') }}
     <select (change)="setPrecision($any($event.target).value)">
       @for (p of [0, 1, 2, 3, 4, 5]; track p) { <option [value]="p" [selected]="p === options().precision">{{ p }}</option> }

@@ -16,7 +16,7 @@ export const STEPS: readonly GuideStep[] = [
   { id: 'tour', title: 'Take the guided tour', body: 'A 5-stop walk through the real screen: search, tools, favorites, themes and feedback. Use Next, or the keyboard; Esc stops it.', auto: 'tour' },
   { id: 'find', title: 'Find a tool', body: 'The home page lists every tool. Type what you want to do in the search box, for example "sign a pdf", "shrink photo" or "json". Links above the tools open the right tab. On a phone, open the Menu at the top.', link: { to: '/', label: 'Open the tool list' } },
   { id: 'quick', title: 'Jump with the keyboard', body: 'Press Ctrl+K (⌘K on a Mac) anywhere to open quick open: type part of a tool name, use the arrow keys and press Enter. Results from JSON, YAML, Encode and Hash have a “Send to…” menu that passes the text to the next tool, in memory only.' },
-  { id: 'convert', title: 'Convert a file', body: 'Choose or drop a file and pick what to turn it into. It never leaves your device, so even large or private files are fine. Try a photo in the Image toolkit.', link: { to: '/image', label: 'Open the Image toolkit' } },
+  { id: 'convert', title: 'Convert a file', body: 'Choose or drop a file and pick what to turn it into. It never leaves your device, so even large or private files are fine. Try it with a photo in “Convert an image”.', link: { to: '/image', label: 'Open “Convert an image”' } },
   { id: 'json', title: 'Try a tool right here', body: 'Paste some JSON below and format it. This is the same code the JSON tool uses.' },
   { id: 'favorite', title: 'Pin your favorites', body: 'Select the star next to a tool in the sidebar (or on the home page) to keep it at the top. Morph also remembers recently used tools.', link: { to: '/', label: 'Pick a favorite' }, auto: 'favorite' },
   { id: 'theme', title: 'Choose a look', body: 'Auto follows your device. Pick Light, Dark or another theme here; it is remembered on this device only.', auto: 'theme' },
@@ -35,10 +35,10 @@ export interface Recipe {
 }
 
 export const RECIPES: readonly Recipe[] = [
-  { id: 'shrink-photo', title: 'Shrink a photo for e-mail', steps: ['Choose the photo and open the Resize & compress tab.', 'Set the width to about 1600 and leave the height empty. Pick JPEG and a quality around 75%.', 'Check the new size, then download the photo.'], link: { to: '/photo', label: 'Open the Image toolkit' } },
-  { id: 'remove-location', title: 'Remove the location from a photo', steps: ['Choose the photo and pick the Remove metadata tool.', 'Read what the photo hides, such as where and with what it was taken.', 'Select Remove metadata, then download the clean copy and share that one instead.'], link: { to: '/photo', label: 'Open the Image toolkit' } },
+  { id: 'shrink-photo', title: 'Shrink a photo for e-mail', steps: ['Choose the photo and open the Resize & compress tab.', 'Set the width to about 1600 and leave the height empty. Pick JPEG and a quality around 75%.', 'Check the new size, then download the photo.'], link: { to: '/photo', label: 'Open “Resize a photo”' } },
+  { id: 'remove-location', title: 'Remove the location from a photo', steps: ['Choose the photo and pick the Remove metadata tool.', 'Read what the photo hides, such as where and with what it was taken.', 'Select Remove metadata, then download the clean copy and share that one instead.'], link: { to: '/photo', label: 'Open “Resize a photo”' } },
   { id: 'merge-pdfs', title: 'Merge PDFs into one', steps: ['Pick Merge and choose the PDF files.', 'Move the files up or down until they are in the order you want.', 'Select Merge PDFs and download the result.'], link: { to: '/pdf', label: 'Open PDF tools' } },
-  { id: 'small-gif', title: 'Make a GIF much smaller', steps: ['Choose the GIF in the Video converter.', 'Pick MP4 or WebM. A short video is often many times smaller than the same GIF.', 'Convert it, watch the preview and download it.'], link: { to: '/video', label: 'Open the Video converter' } },
+  { id: 'small-gif', title: 'Make a GIF much smaller', steps: ['Choose the GIF in “Convert a video”.', 'Pick MP4 or WebM. A short video is often many times smaller than the same GIF.', 'Convert it, watch the preview and download it.'], link: { to: '/video', label: 'Open “Convert a video”' } },
 ];
 
 const IDS: ReadonlySet<string> = new Set(STEPS.map((s) => s.id));

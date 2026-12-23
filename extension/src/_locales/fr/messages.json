@@ -277,7 +277,7 @@
     "message": "Si un raccourci ne fait rien, le navigateur ou une autre extension l’utilise peut-être déjà (Alt+M, par exemple, saisit un caractère sur certains claviers). Choisissez-en un autre dans les réglages de raccourcis du navigateur."
   },
   "menuOpenTool": {
-    "message": "Ouvrir dans $TOOL$",
+    "message": "Ouvrir « $TOOL$ »",
     "placeholders": {
       "tool": {
         "content": "$1"

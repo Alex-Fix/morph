@@ -9,7 +9,7 @@ Morph is a client-rendered app. Crawlers and AI agents that do not run JavaScrip
 
 ## How it is built
 
-- `web/src/app/core/tools/tool-registry.ts` is the single source: id, name, group, description of each tool. Write descriptions as one clear sentence about what the tool does, with the words people search for ("convert", "PDF", "JSON", "compress"). Under about 160 characters.
+- `web/src/app/core/tools/tool-registry.ts` is the single source: id, name, group, description of each tool. Write descriptions as one to three short sentences about what the tool does, with the words people search for ("convert", "PDF", "JSON", "compress").
 - `npm run build` runs `ng build`, then `scripts/seo.mjs`, then `ngsw-config` again so the service worker's file hashes match the rewritten pages. Plain `ng build` skips the SEO output; use it only for quick local builds. The script reads the registry and writes into `dist/web/browser/`:
   - `<id>/index.html` for every ready tool and `privacy/index.html`: unique `<title>`, meta description, canonical, Open Graph, Twitter card, JSON-LD (`WebApplication`, `BreadcrumbList`), and a short text fallback inside `<app-root>`.
   - `index.html` (home) with `WebSite`, `WebApplication` and an `ItemList` of all tools.
@@ -21,7 +21,13 @@ Morph is a client-rendered app. Crawlers and AI agents that do not run JavaScrip
 
 ## Checklist for a new or changed tool
 
-1. Registry entry has a precise name and a one-sentence description. No marketing words, no "best", no claims that are not true.
+1. Registry entry has a precise name and a short description. No marketing words, no "best", no claims that are not true. Names (`docs/design/2026-12-23-tool-names-and-groups.md`):
+   - Everyday tools say what you do ("Resize a photo"); developer tools keep the noun people search for ("JSON formatter").
+   - In a tool with job links (`core/search/jobs.ts`) the name covers only its first tab. Search hides a job link when all typed words are in one tool's name, so a name with the words of another job ("Convert or trim a video") hides that job. The same goes for each translated name together with the English one.
+   - At most 32 characters in English; a translated full title at most 75. Never the same text as a job label.
+   - Descriptions of everyday tools: 60 to 200 characters, an example first, no "nothing is uploaded" (short ones get that sentence in search results).
+   - After a rename, put the old English words into `ALIASES` and the old nouns into the aliases of `extension/src/tools.json`.
+   - A new group also needs a line in `CATEGORIES` of `scripts/seo-lib.mjs`.
 2. Keep each registry entry on one line with single-quoted id, name, group and description (the build fails loudly if the parser cannot read an entry). Run `npm run build` (with `SITE_URL=https://example.test` to see the full output). Open `dist/web/browser/<id>/index.html` and check: one `<h1>`, title under 60 characters, description 70-160 characters, canonical, JSON-LD parses.
 3. `sitemap.xml` and `llms.txt` list the tool. The `seo` unit tests pass (they fail when a tool is missing or the title/description wording differs between the build script and the app).
 4. The fallback text matches what the page really does; it must never promise features the tool lacks.

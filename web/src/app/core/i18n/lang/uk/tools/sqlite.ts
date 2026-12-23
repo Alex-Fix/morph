@@ -21,7 +21,7 @@ export const dict: Dict = {
   'Saved. This is now the copy the page returns to if you stop a query.': 'Збережено. Тепер сторінка повертається саме до цієї копії, якщо зупинити запит.',
   'Only the first {n} rows were exported.': 'Експортовано лише перші {n} рядків.',
   'Imported {rows} rows into a new table.': 'Імпортовано рядків: {rows}, у нову таблицю.',
-  'SQLite': 'SQLite',
+  'SQLite database viewer': 'Переглядач баз даних SQLite',
   'Unsaved changes': 'Незбережені зміни',
   'Download database': 'Завантажити базу даних',
   'Open another file': 'Відкрити інший файл',

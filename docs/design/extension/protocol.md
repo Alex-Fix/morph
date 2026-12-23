@@ -59,12 +59,12 @@ when the name is unknown or the tool cannot take the content, so a wrong or new 
 | URL encode or decode | `url` | Encode & decode |
 | Hash | `hash` | Hash, Base64 & JWT, Hash mode |
 | Compare with... | `diff` | Formatters & JSON diff, the text on the left, the right side empty |
-| Remove background | `bgremove` | Background remover |
-| Extract text (OCR) | `ocr` | Image toolkit in OCR mode |
-| Compress or convert | `photo` | Image toolkit, default mode |
-| QR code of this page / of this link | `qr` | QR code tool, the address as the text (see below) |
+| Remove background | `bgremove` | Remove background |
+| Extract text (OCR) | `ocr` | Resize a photo, in OCR mode |
+| Compress or convert | `photo` | Resize a photo, default mode |
+| QR code of this page / of this link | `qr` | Make a QR code, the address as the text (see below) |
 | Open in Morph... (no tool) | none | the picker |
-| Capture visible area / Capture a region (a screenshot, an image) | the person's choice in the settings or popup: `ocr`, `bgremove`, `photo`, or none | OCR, Background remover, Image toolkit, or the picker |
+| Capture visible area / Capture a region (a screenshot, an image) | the person's choice in the settings or popup: `ocr`, `bgremove`, `photo`, or none | OCR, Remove background, Resize a photo, or the picker |
 
 - Text names: `json`, `hash`, `base64`, `jwt`, `url`, `diff`, plus any Morph tool id that takes text (`yaml`, `data`, `query`, `format`, `types`, `encode`, `qr`, `text`).
 - Image names: `image`, `photo`, `bgremove`, `ocr`, plus other ready Morph image tools (`datauri`).

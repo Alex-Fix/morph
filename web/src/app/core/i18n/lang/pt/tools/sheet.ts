@@ -3,6 +3,7 @@ type Dict = Readonly<Record<string, string>>;
 /** sheet page texts: English text -> translation. */
 export const dict: Dict = {
   'Spreadsheet': 'Folha de cálculo',
+  'Convert an Excel file': 'Converter um arquivo Excel',
   'Open a spreadsheet': 'Abrir uma folha de cálculo',
   'CSV to .xlsx': 'CSV para .xlsx',
   'Making the spreadsheet…': 'A criar a folha de cálculo…',

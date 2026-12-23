@@ -277,7 +277,7 @@
     "message": "Jeśli skrót nic nie robi, może go już używać przeglądarka lub inne rozszerzenie (np. Alt+M wpisuje znak na niektórych klawiaturach). Wybierz inny w ustawieniach skrótów przeglądarki."
   },
   "menuOpenTool": {
-    "message": "Otwórz w narzędziu $TOOL$",
+    "message": "Otwórz „$TOOL$”",
     "placeholders": {
       "tool": {
         "content": "$1"

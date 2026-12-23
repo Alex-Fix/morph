@@ -3,6 +3,7 @@ type Dict = Readonly<Record<string, string>>;
 /** subtitles page texts: English text -> translation. */
 export const dict: Dict = {
   'Subtitles': 'Napisy',
+  'Fix or convert subtitles': 'Popraw lub konwertuj napisy',
   'Choose or drop a subtitle file': 'Wybierz lub upuść plik z napisami',
   'SRT, WebVTT and ASS or SSA files up to 5 MB. You can also paste the text below. Nothing is uploaded.': 'Pliki SRT, WebVTT oraz ASS lub SSA do 5 MB. Możesz też wkleić tekst poniżej. Nic nie jest wysyłane.',
   'Subtitle text': 'Tekst napisów',
