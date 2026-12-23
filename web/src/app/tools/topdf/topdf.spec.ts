@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blocksFrom, inline, markdownBlocks } from './markdown-blocks';
-import { cleanText, makePdf } from './render-pdf';
+import { makePdf } from './render-pdf';
+import { cleanText } from '../../shared/pdf/clean-text';
 import { Lexer } from 'marked';
 
 const blocks = (md: string) => blocksFrom(Lexer.lex(md, { gfm: true }));

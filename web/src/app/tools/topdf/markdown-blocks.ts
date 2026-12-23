@@ -1,6 +1,6 @@
 import type { Token, Tokens } from 'marked';
 import { ToolError } from '../../core/tool-runner/tool-runner';
-import { Block, FontKey, Run } from './layout';
+import { Block, FontKey, Run } from '../../shared/pdf/layout';
 
 const NAMED: Record<string, string> = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', copy: '©', reg: '®', trade: '™', mdash: '—', ndash: '–', hellip: '…',
