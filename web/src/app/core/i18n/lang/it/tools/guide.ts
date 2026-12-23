@@ -26,7 +26,7 @@ export const dict: Dict = {
   'Take the guided tour': 'Fai il tour guidato',
   'A 5-stop walk through the real screen: search, tools, favorites, themes and feedback. Use Next, or the keyboard; Esc stops it.': 'Un giro in 5 tappe sullo schermo reale: ricerca, strumenti, preferiti, temi e feedback. Usa Avanti o la tastiera; Esc lo interrompe.',
   'Find a tool': 'Trova uno strumento',
-  'The home page lists every tool. Type in the search box to narrow it down, for example "pdf" or "json". On a phone, open the Menu at the top.': 'La home elenca tutti gli strumenti. Scrivi nella casella di ricerca per restringere l’elenco, per esempio «pdf» o «json». Sul telefono, apri il Menu in alto.',
+  'The home page lists every tool. Type what you want to do in the search box, for example "sign a pdf", "shrink photo" or "json". Links above the tools open the right tab. On a phone, open the Menu at the top.': 'La home elenca tutti gli strumenti. Scrivi nella casella di ricerca che cosa vuoi fare, per esempio «firmare pdf», «ridurre foto» o «json». I link sopra gli strumenti aprono subito la scheda giusta. Sul telefono, apri il Menu in alto.',
   'Open the tool list': 'Apri l’elenco degli strumenti',
   'Jump with the keyboard': 'Muoviti con la tastiera',
   'Press Ctrl+K (⌘K on a Mac) anywhere to open quick open: type part of a tool name, use the arrow keys and press Enter. Results from JSON, YAML, Encode and Hash have a “Send to…” menu that passes the text to the next tool, in memory only.': 'Premi Ctrl+K (⌘K su Mac) ovunque per aprire l’apertura rapida: scrivi parte del nome di uno strumento, usa le frecce e premi Invio. I risultati di JSON, YAML, Encode e Hash hanno un menu «Invia a…» che passa il testo allo strumento successivo, solo in memoria.',

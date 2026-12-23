@@ -12,6 +12,8 @@ import { TranscribePanel } from './transcribe-panel';
 import { Peaks, formatClock, minGap } from './waveform';
 import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
+import { followTab } from '../../core/search/follow-tab';
+import { Tab } from '../../core/search/tabs';
 
 interface Output { blob: Blob; url: string; name: string; label: string }
 interface Wave { peaks: Peaks; duration: number }
@@ -32,7 +34,7 @@ export class AudioPage {
   private player: SelectionPlayer | null = null;
   private loadId = 0;
 
-  protected readonly mode = signal<'convert' | 'transcribe'>('convert');
+  protected readonly mode = signal<Tab<'audio'>>('convert');
   protected readonly formats = AUDIO_FORMATS;
   protected readonly bitrates = BITRATES;
   protected readonly label = labelOf;
@@ -106,6 +108,7 @@ export class AudioPage {
       this.dropWave();
       this.revoke();
     });
+    followTab('audio', (tab) => this.setMode(tab));
   }
 
   protected onPick(ev: Event) {
@@ -208,7 +211,7 @@ export class AudioPage {
     this.clearOutput();
   }
 
-  protected setMode(m: 'convert' | 'transcribe') {
+  protected setMode(m: Tab<'audio'>) {
     if (this.locked()) return;
     this.player?.stop();
     this.mode.set(m);

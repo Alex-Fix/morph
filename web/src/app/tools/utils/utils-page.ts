@@ -8,8 +8,10 @@ import { BaseError, convertAll } from './bases';
 import { lorem, Unit as LoremUnit, MAX_COUNT } from './lorem';
 import { entropyBits, generatePassword, MAX_LENGTH, MIN_LENGTH, PasswordError, PasswordOptions, secureInt, strength } from './password';
 import { CATEGORIES, convertUnit, formatNumber, parseQuantity, UnitError } from './units';
+import { followTab } from '../../core/search/follow-tab';
+import { Tab, tabList } from '../../core/search/tabs';
 
-type Mode = 'units' | 'password' | 'bases' | 'lorem';
+type Mode = Tab<'utils'>;
 
 @Component({
   selector: 'app-utils-page',
@@ -23,12 +25,7 @@ export class UtilsPage {
   private readonly handoff = inject(Handoff);
   protected readonly i18n = inject(I18n);
 
-  protected readonly modes: readonly { id: Mode; label: string }[] = [
-    { id: 'units', label: 'Units' },
-    { id: 'password', label: 'Password' },
-    { id: 'bases', label: 'Number bases' },
-    { id: 'lorem', label: 'Lorem ipsum' },
-  ];
+  protected readonly modes = tabList('utils');
   protected readonly mode = signal<Mode>('units');
   protected readonly copied = signal<string | null>(null);
 
@@ -83,6 +80,7 @@ export class UtilsPage {
     if (q) { this.category.set(q.category); this.amount.set(q.amount); this.from.set(q.from); this.to.set(q.to); }
     this.newPassword();
     this.newLorem();
+    followTab('utils', (tab) => this.setMode(tab));
   }
 
   protected setMode(m: Mode) {

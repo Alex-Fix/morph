@@ -34,8 +34,11 @@
 </ng-template>
 
 <h2>{{ i18n.t('All tools') }}</h2>
-<input class="search" type="search" [attr.aria-label]="i18n.t('Search tools')" [placeholder]="i18n.t('Search tools')" autocomplete="off" autocapitalize="off" [ngModel]="query()" (ngModelChange)="query.set($event)" />
-<p class="sr-only" role="status">{{ tools().length === 1 ? i18n.t('1 tool') : i18n.t('{n} tools', { n: tools().length }) }}</p>
+<div class="found">
+  <input class="search" type="search" [attr.aria-label]="i18n.t('Search tools')" [placeholder]="i18n.t('Search tools')" autocomplete="off" autocapitalize="off" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+  <p class="sr-only" role="status">@if (jobCount(); as j) { {{ j }}, }{{ tools().length === 1 ? i18n.t('1 tool') : i18n.t('{n} tools', { n: tools().length }) }}</p>
+  @if (jobs().length) { <app-job-links [jobs]="jobs()" /> }
+</div>
 <section class="grid" [attr.aria-label]="i18n.t('Tools')">
   @for (t of tools(); track t.id) {
     @if (t.ready) {

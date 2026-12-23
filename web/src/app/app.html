@@ -11,29 +11,46 @@
     <a class="brand" routerLink="/"><img class="logo" src="icons/icon.svg" alt="" width="28" height="28" /><span>Morph</span></a>
     <input class="menu-search" type="search" [attr.aria-label]="i18n.t('Search tools in the menu')" [placeholder]="i18n.t('Search tools')" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="query()" (ngModelChange)="query.set($event)" (keydown.enter)="openFirst()" (keydown.escape)="clearQuery($event)" />
     @if (noMatch()) { <p class="no-match" role="status">{{ i18n.t('No tool matches "{q}".', { q: query() }) }}</p> }
-    <a class="item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ i18n.t('All tools') }}</a>
-    <a class="item guide-item" routerLink="/guide" routerLinkActive="active"><span class="q" aria-hidden="true">?</span><span>{{ i18n.t('Guide: how to use Morph') }}</span>@if (!tour.finished()) { <span class="dot" aria-hidden="true"></span><span class="sr-only"> ({{ i18n.t('tour not finished') }})</span> }</a>
-    @if (favoriteTools().length) {
-      <div class="group" role="group" [attr.aria-label]="i18n.t('Favorite tools')">
-        <div class="label">{{ i18n.t('Favorites') }}</div>
-        @for (t of favoriteTools(); track t.id) {
-          <ng-container *ngTemplateOutlet="row; context: { $implicit: t, fav: true }" />
-        }
-      </div>
-    }
-    @for (g of groups(); track g.name) {
-      <div class="group">
-        <button type="button" class="label glabel" [attr.aria-expanded]="isOpen(g.name)" (click)="toggleGroup(g.name)"><span>{{ i18n.t(g.name) }}</span><span class="chev" aria-hidden="true">›</span></button>
-        @if (isOpen(g.name)) {
-          @for (t of g.tools; track t.id) {
+    @if (searching()) {
+      @if (!noMatch()) { <p class="sr-only" role="status">@if (jobCount(); as j) { {{ j }}, }{{ found().tools.length === 1 ? i18n.t('1 tool') : i18n.t('{n} tools', { n: found().tools.length }) }}</p> }
+      @if (found().jobs.length) { <app-job-links [jobs]="found().jobs" [compact]="true" /> }
+      @if (found().tools.length) {
+        <div class="group" role="group" [attr.aria-label]="i18n.t('Tools')">
+          @for (t of found().tools; track t.id) {
             @if (t.ready) {
               <ng-container *ngTemplateOutlet="row; context: { $implicit: t }" />
             } @else {
               <span class="item soon" aria-disabled="true">{{ i18n.t(t.name) }}</span>
             }
           }
-        }
-      </div>
+        </div>
+      }
+    }
+    <a class="item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ i18n.t('All tools') }}</a>
+    <a class="item guide-item" routerLink="/guide" routerLinkActive="active"><span class="q" aria-hidden="true">?</span><span>{{ i18n.t('Guide: how to use Morph') }}</span>@if (!tour.finished()) { <span class="dot" aria-hidden="true"></span><span class="sr-only"> ({{ i18n.t('tour not finished') }})</span> }</a>
+    @if (!searching()) {
+      @if (favoriteTools().length) {
+        <div class="group" role="group" [attr.aria-label]="i18n.t('Favorite tools')">
+          <div class="label">{{ i18n.t('Favorites') }}</div>
+          @for (t of favoriteTools(); track t.id) {
+            <ng-container *ngTemplateOutlet="row; context: { $implicit: t, fav: true }" />
+          }
+        </div>
+      }
+      @for (g of groups; track g.name) {
+        <div class="group">
+          <button type="button" class="label glabel" [attr.aria-expanded]="isOpen(g.name)" (click)="toggleGroup(g.name)"><span>{{ i18n.t(g.name) }}</span><span class="chev" aria-hidden="true">›</span></button>
+          @if (isOpen(g.name)) {
+            @for (t of g.tools; track t.id) {
+              @if (t.ready) {
+                <ng-container *ngTemplateOutlet="row; context: { $implicit: t }" />
+              } @else {
+                <span class="item soon" aria-disabled="true">{{ i18n.t(t.name) }}</span>
+              }
+            }
+          }
+        </div>
+      }
     }
     <div class="foot">
       <button type="button" class="item quick" (click)="palette.open(); menuOpen.set(false)">{{ i18n.t('Quick open') }} <kbd>{{ shortcut() }}</kbd></button>

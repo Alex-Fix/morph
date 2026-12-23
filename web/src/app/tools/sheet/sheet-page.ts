@@ -13,8 +13,10 @@ import { DEFAULT_LIMITS, SheetMeta, Truncation } from './sheet-model';
 import { exportName } from './sheet-names';
 import { SHEET_RUNNER } from './sheet-runner';
 import { WorkbookKind } from './sheet-read';
+import { followTab } from '../../core/search/follow-tab';
+import { Tab } from '../../core/search/tabs';
 
-type Mode = 'open' | 'create';
+type Mode = Tab<'sheet'>;
 type Format = 'csv' | 'json';
 type Busy = 'open' | 'view' | 'export' | 'create';
 
@@ -92,6 +94,7 @@ export class SheetPage {
     });
     const held = inject(FileHandoff).take('sheet');
     if (held?.[0]) void this.open(held[0]);
+    followTab('sheet', (tab) => this.setMode(tab));
   }
 
   protected setMode(m: Mode) {

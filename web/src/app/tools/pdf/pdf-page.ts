@@ -14,8 +14,10 @@ import { FileHandoff } from '../../core/files/file-handoff';
 import { OCR_LANGUAGES, ocrLanguage } from '../../core/ocr/ocr-assets';
 import { buildZip, ZipError } from '../../core/files/zip';
 import { ImageFormat, MAX_PAGES_PER_RUN, PageText, TEXT_FILE_NAME, ZIP_FILE_NAME, formatDocumentText, hasAnyText, imageName } from './pdf-text';
+import { followTab } from '../../core/search/follow-tab';
+import { Tab } from '../../core/search/tabs';
 
-type Mode = 'merge' | 'split' | 'organize' | 'arrange' | 'compress' | 'sign' | 'redact' | 'fill' | 'text';
+type Mode = Tab<'pdf'>;
 
 interface Entry {
   key: number;
@@ -155,6 +157,7 @@ export class PdfPage {
       this.stopArrange();
       this.clearDownloads();
     });
+    followTab('pdf', (tab) => this.setMode(tab));
   }
 
   protected setMode(m: Mode) {

@@ -5,7 +5,8 @@ import { HELP } from '../../core/help/help-data';
 import { LANGS, Lang } from '../../core/i18n/i18n';
 import { I18n } from '../../core/i18n/i18n.service';
 import { DICTS } from '../../core/i18n/test-dicts';
-import { allItems, search } from '../../core/palette/palette-items';
+import { search } from '../../core/palette/palette-items';
+import { buildIndex } from '../../core/search/search';
 import { TOOLS } from '../../core/tools/tool-registry';
 import { HomePage } from './home-page';
 
@@ -62,12 +63,12 @@ describe('home cards in every language', () => {
 describe('search by translated words', () => {
   it.each(CODES)('%s: the home box and the palette find each tool by its translated description', async (code) => {
     const { type, hrefs } = await open(code);
-    const items = allItems(t(code));
+    const index = buildIndex(t(code));
     for (const tool of TOOLS.filter((x) => x.ready)) {
       const q = t(code)(tool.description);
       await type(`  ${q}  `);
       expect(hrefs(), tool.id).toContain(`/${tool.id}`);
-      expect(search(items, q, [], []).map((i) => i.id), tool.id).toContain(`tool:${tool.id}`);
+      expect(search(index, q, { recent: [], favorites: [] }).map((i) => i.id), tool.id).toContain(`tool:${tool.id}`);
     }
   });
 

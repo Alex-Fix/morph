@@ -7,7 +7,8 @@ import { ThemeService } from '../theme/theme.service';
 import { TourService } from '../tour/tour.service';
 import { Shortcuts } from '../shortcuts/shortcuts.service';
 import { ToolPrefs } from '../tools/tool-prefs';
-import { PaletteItem, allItems, search } from './palette-items';
+import { ToolSearch } from '../search/tool-search';
+import { PaletteItem, search } from './palette-items';
 
 /** Whether this looks like a Mac, to show the right shortcut name. */
 export function shortcutLabel(platform: string): string {
@@ -44,7 +45,7 @@ export function isMac(): boolean {
         </ul>
         @if (!results().length) { <p class="none">{{ i18n.t('Nothing matches "{q}".', { q: query() }) }}</p> }
         <p class="keys" aria-hidden="true">{{ i18n.t('↑ ↓ to move · Enter to open · Esc to close') }}</p>
-        <p class="sr-only" role="status">{{ results().length === 1 ? i18n.t('1 result') : i18n.t('{n} results', { n: results().length }) }}</p>
+        <p class="sr-only" role="status">@if (jobCount(); as j) { {{ j }}, }{{ results().length === 1 ? i18n.t('1 result') : i18n.t('{n} results', { n: results().length }) }}</p>
       </div>
     </dialog>
   `,
@@ -59,12 +60,14 @@ export class Palette {
   private readonly dlg = viewChild.required<ElementRef<HTMLDialogElement>>('dlg');
   private readonly box = viewChild.required<ElementRef<HTMLInputElement>>('box');
   protected readonly i18n = inject(I18n);
-  private readonly items = computed(() => allItems((x) => this.i18n.t(x)));
+  protected readonly tools = inject(ToolSearch);
   private opener: HTMLElement | null = null;
 
   protected readonly query = signal('');
   protected readonly active = signal(0);
-  protected readonly results = computed(() => search(this.items(), this.query(), this.prefs.recent(), this.prefs.favorites()));
+  protected readonly results = computed(() => search(this.tools.index(), this.query(), { recent: this.prefs.recent(), favorites: this.prefs.favorites() }));
+
+  protected readonly jobCount = computed(() => this.tools.jobCount(this.results().filter((r) => r.kind === 'Job').length));
 
   constructor() {
     effect(() => {

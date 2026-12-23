@@ -26,7 +26,7 @@ export const dict: Dict = {
   'Take the guided tour': 'Rehberli tanıtıma katılın',
   'A 5-stop walk through the real screen: search, tools, favorites, themes and feedback. Use Next, or the keyboard; Esc stops it.': 'Gerçek ekranda 5 duraklı bir gezinti: arama, araçlar, favoriler, temalar ve geri bildirim. İleri’yi veya klavyeyi kullanın; Esc durdurur.',
   'Find a tool': 'Bir araç bulun',
-  'The home page lists every tool. Type in the search box to narrow it down, for example "pdf" or "json". On a phone, open the Menu at the top.': 'Ana sayfa tüm araçları listeler. Daraltmak için arama kutusuna yazın, örneğin “pdf” veya “json”. Telefonda üstteki Menü’yü açın.',
+  'The home page lists every tool. Type what you want to do in the search box, for example "sign a pdf", "shrink photo" or "json". Links above the tools open the right tab. On a phone, open the Menu at the top.': 'Ana sayfa tüm araçları listeler. Arama kutusuna ne yapmak istediğinizi yazın, örneğin “pdf imzala”, “fotoğraf küçült” veya “json”. Araçların üstündeki bağlantılar doğru sekmeyi açar. Telefonda üstteki Menü’yü açın.',
   'Open the tool list': 'Araç listesini aç',
   'Jump with the keyboard': 'Klavyeyle atlayın',
   'Press Ctrl+K (⌘K on a Mac) anywhere to open quick open: type part of a tool name, use the arrow keys and press Enter. Results from JSON, YAML, Encode and Hash have a “Send to…” menu that passes the text to the next tool, in memory only.': 'Hızlı açmayı başlatmak için herhangi bir yerde Ctrl+K (Mac’te ⌘K) tuşuna basın: bir aracın adının bir kısmını yazın, ok tuşlarını kullanın ve Enter’a basın. JSON, YAML, Encode ve Hash sonuçlarında, metni yalnızca bellekte sonraki araca aktaran bir “Şuraya gönder…” menüsü bulunur.',
