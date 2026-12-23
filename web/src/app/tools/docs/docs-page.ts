@@ -9,6 +9,7 @@ import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
 import { followTab } from '../../core/search/follow-tab';
 import { Tab, tabList } from '../../core/search/tabs';
+import { WordPdfPanel } from './word-pdf-panel';
 
 type Mode = Tab<'docs'>;
 type Direction = 'csv-to-json' | 'json-to-csv';
@@ -17,7 +18,7 @@ const SAMPLE_MD = '# Hello\n\nWrite **Markdown** here.\n\n- one\n- two\n';
 
 @Component({
   selector: 'app-docs-page',
-  imports: [FormsModule],
+  imports: [FormsModule, WordPdfPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './docs-page.html',
   styleUrl: './docs-page.scss',
@@ -33,6 +34,11 @@ export class DocsPage {
   protected readonly busy = signal(false);
   protected readonly copied = signal(false);
   protected readonly dragging = signal(false);
+
+  /** The Word to PDF tab is made when it is first opened and then kept, so a look at another tab does not throw the PDF away. */
+  protected readonly pdfOpened = signal(false);
+  /** The Word file last opened in the first tab: Word to PDF starts with it. */
+  protected readonly wordFile = signal<File | null>(null);
 
   // docx
   protected readonly docx = signal<{ html: string; text: string; warnings: number; name: string } | null>(null);
@@ -71,6 +77,7 @@ export class DocsPage {
 
   protected setMode(m: Mode) {
     this.mode.set(m);
+    if (m === 'wordpdf') this.pdfOpened.set(true);
     this.error.set(null);
     this.copied.set(false);
     this.clearDownload();
@@ -123,6 +130,7 @@ export class DocsPage {
       this.error.set('Choose a .docx file. Older .doc files are not supported; save it as .docx first.');
       return;
     }
+    this.wordFile.set(file);
     this.busy.set(true);
     this.error.set(null);
     this.docx.set(null);

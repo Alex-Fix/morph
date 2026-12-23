@@ -110,7 +110,7 @@
     },
     "docs": {
       "name": "Belge dönüştürücüler",
-      "description": "Word ve Markdown dosyalarını temiz HTML'ye çevirin, CSV ile JSON arasında dönüştürün."
+      "description": "Word dosyalarını PDF’ye veya temiz HTML’ye, Markdown’ı HTML’ye çevirin, CSV ile JSON arasında dönüştürün."
     },
     "video": {
       "name": "Video dönüştürücü",

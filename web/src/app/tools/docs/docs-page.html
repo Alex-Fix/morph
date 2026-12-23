@@ -11,6 +11,8 @@
 
 @if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 
+@if (pdfOpened()) { <app-word-pdf-panel [start]="wordFile()" [hidden]="mode() !== 'wordpdf'" /> }
+
 @switch (mode()) {
   @case ('docx') {
     <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose a Word file')">

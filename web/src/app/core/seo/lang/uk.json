@@ -110,7 +110,7 @@
   },
   "docs": {
    "name": "Конвертери документів",
-   "description": "Перетворюйте файли Word і Markdown на чистий HTML та конвертуйте між CSV і JSON."
+   "description": "Перетворюйте файли Word на PDF або чистий HTML, Markdown на HTML, а також CSV на JSON і навпаки."
   },
   "video": {
    "name": "Конвертер відео",
