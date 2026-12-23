@@ -5,8 +5,8 @@
 #
 # The build context is the repository root (the model and language-data scripts live in deploy/). SITE_URL is the public address (it ends up in canonical links, the sitemap and
 # the social cards), so build one image per site. Runtime settings are environment variables, see web/docker/README.md.
-# The .NET SDK that global.json asks for, only to build the engine of the C# sandbox.
-FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine AS dotnet
+# Exactly the .NET SDK that web/csharp/global.json asks for, only to build the engine of the C# sandbox. Change both together.
+FROM mcr.microsoft.com/dotnet/sdk:11.0.101-alpine3.24 AS dotnet
 
 FROM public.ecr.aws/docker/library/node:22-alpine AS build
 ARG SITE_URL
@@ -17,7 +17,6 @@ WORKDIR /app/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 # The C# engine in a layer of its own: it takes a minute or two and seldom changes.
-COPY global.json /app/
 COPY web/csharp/ csharp/
 COPY web/src/app/core/sandbox/ src/app/core/sandbox/
 RUN npm run build:csharp

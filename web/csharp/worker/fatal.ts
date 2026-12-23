@@ -16,3 +16,17 @@ export function fatalReason(lines: readonly string[]): string | null {
   }
   return reason.join('\n').slice(0, 5000);
 }
+
+export interface Ending { memory: boolean; error: string | null; exitCode: number | null }
+
+/**
+ * How the runtime ended. A program that exits or throws while it holds much memory has not run out of it, so a nearly
+ * full memory counts only when nothing else explains the end.
+ */
+export function ending(reason: any, said: readonly string[], outOfMemory: boolean, nearlyFull: boolean): Ending {
+  const code = typeof reason === 'number' ? reason : reason?.name === 'ExitStatus' && typeof reason.status === 'number' ? (reason.status as number) : null;
+  const fatal = fatalReason(said);
+  if (outOfMemory || fatal?.startsWith('System.OutOfMemoryException') || (fatal === null && code === null && nearlyFull)) return { memory: true, error: null, exitCode: null };
+  const error = fatal ?? (code === null ? String(reason?.message ?? reason) : null);
+  return { memory: false, error, exitCode: error === null ? code : null };
+}

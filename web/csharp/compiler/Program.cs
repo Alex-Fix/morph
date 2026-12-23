@@ -66,34 +66,53 @@ public static partial class Compiler
                 .Any(m => m.Identifier.ValueText == "Main" && m.Modifiers.Any(SyntaxKind.StaticKeyword));
     }
 
-    /// Returns JSON: { ok, mode, ms, diagnostics: [{line,col,id,message}] }. Only errors, at most 100.
+    static CSharpCompilation Create(string source, bool program)
+    {
+        var parse = new CSharpParseOptions(LanguageVersion.Latest, DocumentationMode.None, program ? SourceCodeKind.Regular : SourceCodeKind.Script);
+        var tree = CSharpSyntaxTree.ParseText(source, parse, path: "Main.cs", encoding: Encoding.UTF8);
+        var opts = new CSharpCompilationOptions(program ? OutputKind.ConsoleApplication : OutputKind.DynamicallyLinkedLibrary, optimizationLevel: OptimizationLevel.Debug,
+            allowUnsafe: false, metadataReferenceResolver: null, sourceReferenceResolver: null, nullableContextOptions: NullableContextOptions.Annotations, concurrentBuild: false, deterministic: program, usings: program ? null : Usings);
+        return program
+            ? CSharpCompilation.Create("UserProgram", new[] { tree, GlobalUsings }, Refs, opts)
+            : CSharpCompilation.CreateScriptCompilation("UserScript", tree, Refs, opts, previousScriptCompilation: null, returnType: null, globalsType: null);
+    }
+
+    /// The errors, by place; keeps the program for TakeDll and TakePdb when there are none.
+    static List<Diagnostic> Emit(CSharpCompilation comp)
+    {
+        using var pe = new MemoryStream();
+        using var pdb = new MemoryStream();
+        var result = comp.Emit(pe, pdb, options: new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb));
+        _lastDll = result.Success ? pe.ToArray() : Array.Empty<byte>();
+        _lastPdb = result.Success ? pdb.ToArray() : Array.Empty<byte>();
+        return result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).OrderBy(d => d.Location.SourceSpan.Start).ToList();
+    }
+
+    /// Statements that compile neither as a script nor as a program: true when they were meant as a script, so its errors
+    /// are the ones to show. That is when they use what only a script has: a value on the last line, or types before statements.
+    static bool MeantAsScript(SyntaxTree regular, List<Diagnostic> errors)
+    {
+        if (errors.All(d => d.Id == "CS8803")) return false; // only the order is wrong, and that message says so
+        return errors.Any(d => d.Id is "CS8803" or "CS0106" or "CS0116")
+            || regular.GetRoot().GetLastToken().Kind() is not (SyntaxKind.SemicolonToken or SyntaxKind.CloseBraceToken);
+    }
+
+    /// Returns JSON: { ok, mode, ms, diagnostics: [{line,col,id,message}] }. Only errors, by line, at most 100.
     [JSExport]
     public static string Compile(string source)
     {
         var sw = Stopwatch.StartNew();
-        SyntaxTree Parse(SourceCodeKind kind) => CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest, DocumentationMode.None, kind), path: "Main.cs", encoding: Encoding.UTF8);
-        var tree = Parse(SourceCodeKind.Regular);
-        bool program = IsProgram(tree);
-        if (!program) tree = Parse(SourceCodeKind.Script);
-        CSharpCompilation comp;
-        if (program)
+        bool program = IsProgram(CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest)));
+        var errors = Emit(Create(source, program));
+        // A script does not know everything that the statements of a program may use: `using var`, `args`, extension
+        // methods, spans, ref locals. So what fails as a script gets a second chance as a program.
+        if (!program && errors.Count > 0)
         {
-            var opts = new CSharpCompilationOptions(OutputKind.ConsoleApplication, optimizationLevel: OptimizationLevel.Debug,
-                allowUnsafe: false, metadataReferenceResolver: null, sourceReferenceResolver: null, nullableContextOptions: NullableContextOptions.Annotations, concurrentBuild: false, deterministic: true);
-            comp = CSharpCompilation.Create("UserProgram", new[] { tree, GlobalUsings }, Refs, opts);
+            var second = Create(source, true);
+            var others = Emit(second);
+            if (others.Count == 0 || !MeantAsScript(second.SyntaxTrees[0], others)) (program, errors) = (true, others);
         }
-        else
-        {
-            var opts = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, optimizationLevel: OptimizationLevel.Debug,
-                allowUnsafe: false, metadataReferenceResolver: null, sourceReferenceResolver: null, nullableContextOptions: NullableContextOptions.Annotations, concurrentBuild: false, usings: Usings);
-            comp = CSharpCompilation.CreateScriptCompilation("UserScript", tree, Refs, opts, previousScriptCompilation: null, returnType: null, globalsType: null);
-        }
-        using var pe = new MemoryStream();
-        using var pdb = new MemoryStream();
-        var emitOpts = new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb);
-        EmitResult result = comp.Emit(pe, pdb, options: emitOpts);
-        var diags = result.Diagnostics
-            .Where(d => d.Severity == DiagnosticSeverity.Error)
+        var diags = errors
             .Take(100)
             .Select(d =>
             {
@@ -106,11 +125,9 @@ public static partial class Compiler
                     ["message"] = d.GetMessage(),
                 };
             }).ToList();
-        if (result.Success) { _lastDll = pe.ToArray(); _lastPdb = pdb.ToArray(); }
-        else { _lastDll = Array.Empty<byte>(); _lastPdb = Array.Empty<byte>(); }
         return JsonSerializer.Serialize(new Dictionary<string, object>
         {
-            ["ok"] = result.Success,
+            ["ok"] = errors.Count == 0,
             ["mode"] = program ? "program" : "script",
             ["ms"] = sw.Elapsed.TotalMilliseconds,
             ["diagnostics"] = diags,

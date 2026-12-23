@@ -9,6 +9,16 @@ export const CASES = {
   scriptAwait: { src: 'Console.WriteLine("a"); await Task.Delay(100); Console.WriteLine("b");', expect: 'a\nb' },
   timer: { src: 'int n = 0;\nusing (new System.Threading.Timer(_ => n++, null, 0, 20)) await Task.Delay(200);\nConsole.WriteLine(n > 3 ? "ticks" : "none " + n);', expect: 'ticks' },
   random: { src: 'Console.WriteLine(Guid.NewGuid() != Guid.NewGuid() ? "random ok" : "same");', expect: 'random ok' },
+  usingVar: { src: 'using var s = new StringReader("disposed later");\nConsole.WriteLine(s.ReadToEnd());', expect: 'disposed later' },
+  usingVarAwait: { src: 'using var s = new StringReader("after await");\nawait Task.Delay(1);\nConsole.WriteLine(s.ReadToEnd());', expect: 'after await' },
+  extensionMethod: { src: 'Console.WriteLine("abc".Twice());\nstatic class E { public static string Twice(this string s) => s + s; }', expect: 'abcabc' },
+  extensionBlock: { src: 'Console.WriteLine("abc".Size);\nstatic class E { extension(string s) { public int Size => s.Length; } }', expect: '3' },
+  stackalloc: { src: 'Span<int> s = stackalloc int[3];\ns.Fill(7);\nConsole.WriteLine(s[0] + s[2]);', expect: '14' },
+  spanLocal: { src: 'ReadOnlySpan<char> s = "hello".AsSpan(1, 3);\nConsole.WriteLine(s.ToString());', expect: 'ell' },
+  refLocal: { src: 'int[] a = { 1, 2 };\nref int x = ref a[1];\nx = 9;\nConsole.WriteLine(a[1]);', expect: '9' },
+  args: { src: 'Console.WriteLine($"{args.Length} args");', expect: '0 args' },
+  topLevelReturn: { src: 'using var s = new StringReader("x");\nConsole.WriteLine("r");\nreturn 6;', expect: 'r', exitCode: 6 },
+  rawStdout: { src: 'Console.Write("1");\nusing (var o = Console.OpenStandardOutput()) o.Write(Encoding.UTF8.GetBytes("é raw\\nend"));\nConsole.Write("|2");', expect: '1é raw\nend|2' },
   noUsings: { src: 'class P { static void Main() { Console.WriteLine(new List<int> { 1 }.Count + " item"); } }', expect: '1 item' },
   topLevelNamespace: { src: 'await Task.Delay(1); A.B.Hi();\nnamespace A { public static class B { public static void Hi() => throw new Exception("hi"); } }', expect: ['Exception: hi', 'at B.Hi (line 2,', 'at top-level code (line 1,'] },
   hotLoop: { src: 'long s = 0; for (int i = 0; i < 50_000_000; i++) s += i % 7; Console.WriteLine("sum " + s);', expect: 'sum 149999997' },
@@ -27,6 +37,9 @@ export const CASES = {
 export const ENDINGS = {
   exit: { src: 'Console.WriteLine("a"); Environment.Exit(3);', output: 'a\n', exitCode: 3 },
   exitAfterAwait: { src: 'Console.WriteLine("a"); await Task.Delay(20); Environment.Exit(4);', output: 'a\n', exitCode: 4 },
+  exitWithFile: { src: 'File.WriteAllText("/out/a.txt", "kept"); Console.WriteLine("a"); Environment.Exit(0);', output: 'a\n', exitCode: 0, files: ['a.txt=kept'] },
+  exitWhileFull: { src: 'var l = new List<byte[]>(); for (int i = 0; i < 42; i++) { var b = new byte[10_000_000]; Array.Fill(b, (byte)1); l.Add(b); }\nConsole.WriteLine("a"); Environment.Exit(5);', output: 'a\n', exitCode: 5, fullMb: 400 },
+  crashWhileFull: { src: 'var l = new List<byte[]>(); for (int i = 0; i < 42; i++) { var b = new byte[10_000_000]; Array.Fill(b, (byte)1); l.Add(b); }\nasync void F() { await Task.Delay(5); throw new Exception("v"); }\nF(); Console.WriteLine("a"); await Task.Delay(1000);', output: 'a\n', error: 'System.Exception: v', fullMb: 400 },
   failFast: { src: 'Console.WriteLine("a"); Environment.FailFast("bye");', output: 'a\n', error: 'bye' },
   asyncVoid: { src: 'async void F() { await Task.Delay(5); throw new Exception("v"); }\nF(); Console.WriteLine("a"); await Task.Delay(1000);', output: 'a\n', error: 'System.Exception: v' },
   recursion: { src: 'int F(int n) => F(n + 1) + 1;\nConsole.WriteLine("a"); F(0);', output: 'a\n', error: 'StackOverflowException' },
@@ -41,4 +54,13 @@ export const MEMORY = {
   managedBlocks: 'var l = new List<byte[]>();\ntry { while (true) { var b = new byte[10_000_000]; Array.Fill(b, (byte)1); l.Add(b); } }\ncatch (OutOfMemoryException) { var n = l.Count * 10; l.Clear(); Console.WriteLine($"OOM after {n} MB"); }',
   smallObjects: 'var l = new List<object>();\ntry { while (true) l.Add(new long[8]); }\ncatch (OutOfMemoryException) { var n = l.Count; l = null; Console.WriteLine($"OOM after {n} objects"); }',
   oneHuge: 'try { var b = new byte[600_000_000]; Console.WriteLine("allocated " + b.Length); } catch (OutOfMemoryException) { Console.WriteLine("OOM at once"); }',
+};
+
+/** Code that does not compile: the errors to show, "line id", in this order. */
+export const ERRORS = {
+  scriptValue: { src: 'int x = 1;\ny', errors: ['2 CS0103'] },
+  scriptCall: { src: 'int x = 1;\nx.Foo()', errors: ['2 CS1061'] },
+  onlyTheTypo: { src: 'using var s = new StringReader("x");\nfoo();', errors: ['2 CS0103'] },
+  extensionTypo: { src: 'foo();\n"a".Twice();\nstatic class E { public static string Twice(this string s) => s + s; }', errors: ['1 CS0103'] },
+  byLine: { src: 'class P\n{\n    static void Main() { a(); }\n    B b;\n    static void C() { d(); }\n}', sorted: true },
 };

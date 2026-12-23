@@ -48,14 +48,6 @@ public static partial class Runner
     [JSExport]
     public static void PutFile(string name, byte[] data) => File.WriteAllBytes("/data/" + name, data);
 
-    /// The files the program left in /out, as JSON: [[name, size]]. Links are left out: one to a device never ends.
-    [JSExport]
-    public static string ListOut() => !Directory.Exists("/out") ? "[]" : JsonSerializer.Serialize(
-        new DirectoryInfo("/out").EnumerateFiles().Where(f => f.LinkTarget == null).OrderBy(f => f.Name, StringComparer.Ordinal).Take(1000).Select(f => new object[] { f.Name, f.Length }).ToArray());
-
-    [JSExport]
-    public static byte[] TakeOut(string name) => File.ReadAllBytes("/out/" + name);
-
     [JSExport]
     public static void Prepare(string stdin)
     {

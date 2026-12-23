@@ -24,10 +24,10 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
-      # The engine of the C# sandbox (web/csharp) is built from source.
+      # The engine of the C# sandbox (web/csharp) is built from source, with exactly the SDK its lock files belong to.
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: global.json
+          global-json-file: web/csharp/global.json
       - run: npm ci
       # Everything here is a devDependency (esbuild bundles the shipped code), so audit all of it: --omit=dev would check nothing.
       - run: npm audit --audit-level=high

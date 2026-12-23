@@ -45,6 +45,7 @@ window.gate = {
     const answer = message ? await w.ask(message, timeout) : null;
     await new Promise((r) => setTimeout(r, settle));
     w.worker.terminate();
+    if (answer?.files) answer.texts = answer.files.map((f) => `${f.name}=${new TextDecoder().decode(f.data)}`);
     return { ready: w.ready, answer, outside: w.outside, bootMs, ms: performance.now() - t0 };
   },
   async stored() {

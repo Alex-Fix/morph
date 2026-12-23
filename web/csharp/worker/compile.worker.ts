@@ -17,7 +17,9 @@ self.onmessage = async (e: MessageEvent<{ files: EngineFiles; port: MessagePort;
     const failed = compiler.AddRuntimeReferences(REFERENCES + (e.data.interop ? ',System.Runtime.InteropServices.JavaScript' : ''));
     if (failed) throw new Error(`references: ${failed}`);
     await compiler.PrimeThreadPool();
-    compiler.Compile('1'); // the first time is slow (a second or more): do it while the page still says "loading"
+    // The first time is slow (a second or more). Do it while the page still says "loading", as a script and as a program (`args`).
+    compiler.Compile('1');
+    compiler.Compile('_ = args;');
     const left = [...sealInternal(runtime.INTERNAL), ...sealScope(self)];
     if (left.length) throw new Error(`seal_failed: ${left.join(',')}`);
     port.onmessage = (m) => {

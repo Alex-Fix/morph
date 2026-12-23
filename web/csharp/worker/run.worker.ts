@@ -1,9 +1,10 @@
 /// <reference lib="webworker" />
 /** Runs one compiled program. The page starts a fresh worker for every run and ends it afterwards. */
-import { DataFile, SANDBOX_LIMITS as LIMITS } from '../../src/app/core/sandbox/sandbox-model';
+import { DataFile } from '../../src/app/core/sandbox/sandbox-model';
 import { Chunk, OutputBatcher } from '../../src/app/core/sandbox/sandbox-output';
 import { EngineFiles, Hooks, startRuntime } from './engine';
-import { fatalReason, isOutOfMemory } from './fatal';
+import { ending, isOutOfMemory } from './fatal';
+import { ByteText, takeFiles } from './leftovers';
 import { policyIsStrict, sealInternal, sealScope } from './seal';
 import { jsAttacks } from '../gate/js-attacks';
 
@@ -36,15 +37,24 @@ self.onmessage = async (e: MessageEvent<Boot>) => {
     const hooks: Hooks = {};
     const { runtime, api } = await startRuntime(files, 'Morph.CSharpSandbox.Runner.dll', hooks);
     const runner = api['Runner'];
+    const fs = runtime.Module.FS;
     const clock = performance.now.bind(performance);
     const batcher = new OutputBatcher(clock);
     const send = (chunks: Chunk[]) => {
       for (let i = 0; i < chunks.length; i++) post({ type: 'output', stream: chunks[i].stream, text: chunks[i].text });
     };
+    // What goes to the standard output stream itself, a line at a time.
+    const bytes = new ByteText();
+    const sendBytes = (text = bytes.take()) => {
+      if (text) send(batcher.write('out', text));
+    };
+    hooks.onByte = (byte) => sendBytes(bytes.add(byte));
     // The one thing the program can call out here. It passes on text and nothing else, whatever it is called with.
     runtime.setModuleImports('morph', {
       write: (error: unknown, text: unknown) => {
-        if (typeof text === 'string') send(batcher.write(error === true ? 'err' : 'out', text));
+        if (typeof text !== 'string') return;
+        sendBytes();
+        send(batcher.write(error === true ? 'err' : 'out', text));
       },
     });
 
@@ -52,13 +62,12 @@ self.onmessage = async (e: MessageEvent<Boot>) => {
     const said: string[] = [];
     const wasmBytes = () => runtime.Module.HEAPU8.byteLength;
     /** The runtime itself ended: memory full, Environment.Exit, or an exception nobody can catch. */
-    const ended = (reason: any, memory = wasmBytes() > NEARLY_FULL) => {
+    const ended = (reason: any, memory = false) => {
       if (over) return;
       over = true;
+      sendBytes();
       send(batcher.flush());
-      const code = typeof reason === 'number' ? reason : reason?.name === 'ExitStatus' ? reason.status : undefined;
-      const crash = fatalReason(said) ?? (typeof code === 'number' ? null : String(reason?.message ?? reason));
-      post({ type: 'ended', memory, error: memory ? null : crash, exitCode: memory || crash !== null ? null : code, truncated: batcher.truncated, wasmMb: wasmBytes() / 2 ** 20 });
+      post({ type: 'ended', ...ending(reason, said, memory, wasmBytes() > NEARLY_FULL), ...takeFiles(fs), truncated: batcher.truncated, wasmMb: wasmBytes() / 2 ** 20 });
     };
     // After an await the program runs in callbacks of the runtime. Its end arrives here then, not at the call below. (A trap of WebAssembly itself is an error of the worker, which the page sees.)
     hooks.onEnd = (code) => ended(code);
@@ -81,8 +90,9 @@ self.onmessage = async (e: MessageEvent<Boot>) => {
         for (const f of job.files ?? []) runner.PutFile(f.name, new Uint8Array(f.data));
         const result = JSON.parse(await runner.Run(job.dll, job.pdb, job.script));
         if (over) return;
-        const out = takeFiles(runner);
+        const out = takeFiles(fs);
         over = true;
+        sendBytes();
         send(batcher.flush());
         post({ type: 'ran', result, ...out, truncated: batcher.truncated, wasmMb: wasmBytes() / 2 ** 20 });
       } catch (err) {
@@ -94,23 +104,3 @@ self.onmessage = async (e: MessageEvent<Boot>) => {
     post({ type: 'failed', error: String(err) });
   }
 };
-
-/** What the program left in /out, within the limits. */
-function takeFiles(runner: any): { files: DataFile[]; skipped: number } {
-  const files: DataFile[] = [];
-  let skipped = 0;
-  let total = 0;
-  for (const [name, size] of JSON.parse(runner.ListOut()) as [string, number][]) {
-    if (files.length >= LIMITS.maxOutputFiles || size > LIMITS.maxOutputFileBytes || total + size > LIMITS.maxOutputTotalBytes) {
-      skipped++;
-      continue;
-    }
-    try {
-      files.push({ name, data: runner.TakeOut(name).slice().buffer });
-      total += size;
-    } catch {
-      skipped++; // a name the file system does not give back
-    }
-  }
-  return { files, skipped };
-}

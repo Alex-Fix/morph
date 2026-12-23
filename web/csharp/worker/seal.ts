@@ -30,7 +30,10 @@ export function sealScope(scope: object): string[] {
   for (let o: object | null = scope; o && o !== Object.prototype; o = Object.getPrototypeOf(o)) {
     for (const key of Object.getOwnPropertyNames(o)) {
       // What the browser does not let go of is fine only as a plain value (a shadow left by lockdownScope, TEMPORARY, PERSISTENT).
-      if (!KEEP.has(key) && !['undefined', 'number'].includes(typeof Object.getOwnPropertyDescriptor(o, key)?.value)) left.push(key);
+      if (KEEP.has(key)) continue;
+      const d = Object.getOwnPropertyDescriptor(o, key);
+      // An accessor has no `value`, which must not read as "undefined": its getter may hand out anything.
+      if (d && !('value' in d && ['undefined', 'number'].includes(typeof d.value))) left.push(key);
     }
   }
   return left;

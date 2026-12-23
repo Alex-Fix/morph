@@ -20,6 +20,10 @@ Exit code 0: passed. 1: failed. 2: incomplete, .NET could not start in this brow
 
 It needs about 2 GB of free memory. If the browser is killed ("Target crashed"), free some or set `JOBS=2` (attacks at the same time, normally 4).
 
+## A new .NET version
+
+The SDK is pinned exactly (`global.json` here), because its lock files name the packs of that SDK: a newer patch would fail with NU1004. To move on: change `global.json`, the SDK tag in `web/Dockerfile`, restore without locked mode (`dotnet restore csharp/compiler --force-evaluate`, the same for `runner`), put the new version and SHA-512 of the runtime pack into `packs.json` (the build prints the hash; compare it with nuget.org), then run the gate. The server keeps its own, floating SDK (`global.json` at the root).
+
 Run it again after every change of the .NET version, of `worker/`, or of the policy.
 
 The layers, each tested alone and together: the worker's own Content-Security-Policy (`buildSandboxCsp`), removed globals, an emptied `INTERNAL` object, and a bundle without `import()`. The worker refuses to start when it does not run under the strict policy.

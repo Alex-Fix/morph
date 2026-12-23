@@ -2,7 +2,7 @@
 // with the .NET loader inside, so a worker needs no script or file request of its own.
 // Output: csharp/out/site/, what the site serves as /csharp/ (engine.json and one folder named after its content), and
 // csharp/out/dist/, the same files as the attack test wants them.
-//   node csharp/scripts/build.mjs                the files that ship (needs the .NET SDK of global.json)
+//   node csharp/scripts/build.mjs                the files that ship (needs the .NET SDK of csharp/global.json)
 //   node csharp/scripts/build.mjs --if-needed    the same, but only when something changed since the last build
 //   node csharp/scripts/build.mjs --gate         also the variants of the attack test (csharp/gate/gate.mjs)
 import { execFileSync } from 'node:child_process';
@@ -21,6 +21,7 @@ const site = path.join(out, 'site');
 const stamp = path.join(out, 'site.stamp');
 const gate = process.argv.includes('--gate');
 const skipPublish = process.argv.includes('--skip-publish');
+const packages = process.env.NUGET_PACKAGES ?? path.join(os.homedir(), '.nuget/packages');
 export const MEMORY_LIMIT_MB = 512;
 /** The page tells visitors "about 8 MB" (CSHARP_DOWNLOAD_BYTES in src/app/tools/csharp/csharp-assets.ts, help, README). */
 const MAX_DOWNLOAD_MB = 9;
@@ -34,11 +35,9 @@ function inputs() {
       for (const f of fs.readdirSync(file).sort()) if (!['bin', 'obj'].includes(f)) add(path.join(file, f));
     } else hash.update(path.relative(web, file)).update('\0').update(fs.readFileSync(file)).update('\0');
   };
-  for (const f of ['bcl-roots.props', 'NOTICE.txt', 'compiler', 'runner', 'worker', 'scripts', 'gate/js-attacks.ts']) add(path.join(root, f));
+  for (const f of ['bcl-roots.props', 'global.json', 'packs.json', 'NOTICE.txt', 'compiler', 'runner', 'worker', 'scripts', 'gate/js-attacks.ts']) add(path.join(root, f));
   add(path.join(web, 'src/app/core/sandbox'));
   hash.update(JSON.parse(fs.readFileSync(path.join(web, 'node_modules/esbuild/package.json'), 'utf8')).version);
-  const globalJson = path.resolve(web, '../global.json');
-  if (fs.existsSync(globalJson)) hash.update(fs.readFileSync(globalJson));
   return hash.digest('hex');
 }
 
@@ -51,7 +50,7 @@ fs.rmSync(stamp, { force: true });
 try {
   if (!skipPublish) execFileSync('dotnet', ['--version'], { cwd: root, stdio: 'ignore' });
 } catch {
-  console.error('The C# sandbox needs the .NET SDK named in global.json on the PATH. See web/csharp/README.md.');
+  console.error('The C# sandbox needs exactly the .NET SDK named in web/csharp/global.json, with dotnet on the PATH. See web/csharp/README.md.');
   process.exit(1);
 }
 
@@ -61,6 +60,7 @@ function publish(project, name, extra = []) {
   fs.rmSync(target, { recursive: true, force: true });
   fs.rmSync(path.join(root, project, 'obj/Release'), { recursive: true, force: true });
   execFileSync('dotnet', ['publish', path.join(root, project), '-c', 'Release', '-o', target, '-p:RestoreLockedMode=true', '-v', 'quiet', '-clp:ErrorsOnly', ...extra], {
+    cwd: root, // for its global.json
     stdio: 'inherit',
     env: { ...process.env, DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1' },
   });
@@ -162,12 +162,25 @@ function copyEngine(host, name) {
   fs.writeFileSync(path.join(to, 'files.json'), JSON.stringify(list));
 }
 
+/** The lock files do not cover the runtime pack (dotnet.native.wasm and its scripts), so its package is compared with packs.json. */
+function verifyPacks(host) {
+  const pinned = JSON.parse(fs.readFileSync(path.join(root, 'packs.json'), 'utf8'));
+  const { project } = JSON.parse(fs.readFileSync(path.join(root, host, 'obj/project.assets.json'), 'utf8'));
+  for (const { name, version } of Object.values(project.frameworks).flatMap((f) => f.downloadDependencies ?? [])) {
+    const v = /\d+\.\d+\.\d+[-.\w]*/.exec(version)[0];
+    const id = name.toLowerCase();
+    const sha512 = createHash('sha512').update(fs.readFileSync(path.join(packages, id, v, `${id}.${v}.nupkg`))).digest('base64');
+    if (pinned[name]?.version !== v || pinned[name].sha512 !== sha512) throw new Error(`${name} ${v} is not the package named in csharp/packs.json (its SHA-512 is ${sha512})`);
+  }
+}
+
 publish('compiler', 'compiler');
 publish('runner', 'runner');
 if (gate) {
   publish('compiler', 'compiler-attack', ['-p:RootInterop=true']);
   publish('runner', 'runner-attack', ['-p:RootInterop=true']);
 }
+for (const host of ['compiler', 'runner']) verifyPacks(host);
 fs.rmSync(dist, { recursive: true, force: true });
 for (const [host, name] of [['compiler', 'compiler'], ['runner', 'runner'], ...(gate ? [['compiler-attack', 'compiler-attack'], ['runner-attack', 'runner-attack']] : [])]) copyEngine(host, name);
 await bundle('compile.worker.ts', 'compiler', 'compile.worker.js');
@@ -183,7 +196,6 @@ if (gate) {
 
 /** The licence texts of the exact versions that were built. */
 function notice() {
-  const packages = process.env.NUGET_PACKAGES ?? path.join(os.homedir(), '.nuget/packages');
   const version = (host, id) => {
     const libraries = JSON.parse(fs.readFileSync(path.join(root, host, 'obj/project.assets.json'), 'utf8'));
     const found = Object.keys(libraries.libraries).find((k) => k.toLowerCase().startsWith(`${id}/`)) ?? Object.values(libraries.project.frameworks)[0].downloadDependencies?.find((d) => d.name.toLowerCase() === id)?.version;
@@ -223,6 +235,7 @@ function notice() {
   const size = all.reduce((n, d) => n + d.length, 0);
   const zipped = all.reduce((n, d) => n + gzipSync(d, { level: 6 }).length, 0);
   if (zipped > MAX_DOWNLOAD_MB * 1e6) throw new Error(`the download is ${mb(zipped)} MB; the page says about 8 MB`);
-  fs.writeFileSync(stamp, wanted);
+  // With --skip-publish the .NET hosts may be older than their sources, so this build does not count as up to date.
+  if (!skipPublish) fs.writeFileSync(stamp, wanted);
   console.log(`C# engine ${version}: ${files.size} files, ${mb(size)} MB, ${mb(zipped)} MB gzipped.`);
 }

@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import * as playwright from 'playwright-core';
-import { CASES, ENDINGS, MEMORY } from './cases.mjs';
+import { CASES, ENDINGS, ERRORS, MEMORY } from './cases.mjs';
 import { startServer } from './server.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -177,7 +177,8 @@ for (const [name, c] of Object.entries(ENDINGS)) {
   await compile(c.src);
   const r = await run(shipped, '');
   const a = r.answer;
-  check(a?.type === 'ended' && a.output === c.output && a.memory === !!c.memory && a.error === (c.error ?? null) && a.exitCode === (c.exitCode ?? null), `${name}: ${JSON.stringify(a)}`);
+  delete a?.files; // `texts` has them in readable form
+  check(a?.type === 'ended' && a.output === c.output && a.memory === !!c.memory && a.error === (c.error ?? null) && a.exitCode === (c.exitCode ?? null) && String(a.texts) === String(c.files ?? []) && !(a.wasmMb < c.fullMb), `${name}: ${JSON.stringify(a)}`);
 }
 {
   await compile('File.WriteAllText("/out/b.txt", File.ReadAllText("/data/a.txt") + "!");\nFile.CreateSymbolicLink("/out/link", "/dev/zero");\nDirectory.CreateDirectory("/out/folder");');
@@ -186,6 +187,12 @@ for (const [name, c] of Object.entries(ENDINGS)) {
     return r.answer.files?.map((f) => `${f.name}=${new TextDecoder().decode(f.data)}`) ?? r.answer;
   }, shipped);
   check(String(files) === 'b.txt=hé!', `files in /data and /out, without links and folders: ${JSON.stringify(files)}`);
+}
+for (const [name, c] of Object.entries(ERRORS)) {
+  const { result } = await page.evaluate((s) => gate.compile(s), c.src);
+  const got = result?.diagnostics.map((d) => `${d.line} ${d.id}`) ?? [];
+  const lines = got.map((g) => parseInt(g));
+  check(result?.ok === false && (c.sorted ? got.length > 1 && lines.every((l, i) => !i || l >= lines[i - 1]) : String(got) === String(c.errors)), `errors ${name}: ${got.join(', ')}`);
 }
 for (const [name, src] of Object.entries(MEMORY)) {
   await compile(src);
