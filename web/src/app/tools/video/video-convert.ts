@@ -1,18 +1,14 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile } from '@ffmpeg/util';
 import { ToolError } from '../../core/tool-runner/tool-runner';
+import { loadFfmpeg } from './ffmpeg-load';
 import { buildArgs, inputFileName, mimeOf, outputFileName, VideoJob, VideoResult } from './video-format';
 
 /** Runs ffmpeg.wasm (single-thread core, served from our own assets). Loaded on first use only. */
 export async function convertVideo(job: VideoJob, progress: (fraction: number) => void): Promise<VideoResult> {
   const ffmpeg = new FFmpeg();
   ffmpeg.on('progress', ({ progress: p }) => progress(Math.min(1, Math.max(0, p))));
-  const base = job.coreBaseUrl.endsWith('/') ? job.coreBaseUrl : `${job.coreBaseUrl}/`;
-  try {
-    await ffmpeg.load({ classWorkerURL: `${base}worker/worker.js`, coreURL: `${base}ffmpeg-core.js`, wasmURL: `${base}ffmpeg-core.wasm` });
-  } catch {
-    throw new ToolError('Could not load the video engine.', 'load_failed');
-  }
+  await loadFfmpeg(ffmpeg, job.coreBaseUrl);
   const input = inputFileName(job.inputExt);
   const output = outputFileName(job.to);
   try {

@@ -1,4 +1,3 @@
-import { OfflineService } from '../../core/offline/offline.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
@@ -6,6 +5,9 @@ import { VideoToolService } from './video-tool.service';
 import { VIDEO_FORMATS, VideoFormat, formatBytes, inputExtOf, isVideoFile, labelOf, outputName } from './video-format';
 import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
+import { followTab } from '../../core/search/follow-tab';
+import { Tab, tabList } from '../../core/search/tabs';
+import { VideoTrimPanel } from './video-trim-panel';
 
 interface Output {
   blob: Blob;
@@ -15,22 +17,26 @@ interface Output {
 
 @Component({
   selector: 'app-video-page',
-  imports: [RouterLink],
+  imports: [RouterLink, VideoTrimPanel],
   providers: [VideoToolService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './video-page.html',
   styleUrl: './video-page.scss',
 })
 export class VideoPage {
-  private readonly tool = inject(VideoToolService);
-  protected readonly offline = inject(OfflineService);
+  protected readonly tool = inject(VideoToolService);
   protected readonly i18n = inject(I18n);
 
+  protected readonly modes = tabList('video');
+  protected readonly mode = signal<Tab<'video'>>('convert');
   protected readonly file = signal<File | null>(null);
   protected readonly output = signal<Output | null>(null);
   protected readonly target = signal<VideoFormat>('mp4');
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
+  /** True while the Trim tab works; the file and the tab are locked then. */
+  protected readonly trimBusy = signal(false);
+  protected readonly locked = computed(() => this.busy() || this.trimBusy());
   protected readonly progress = signal(0);
   protected readonly dragging = signal(false);
 
@@ -52,6 +58,11 @@ export class VideoPage {
       this.abort?.abort();
       this.revokeOutput();
     });
+    followTab('video', (tab) => this.setMode(tab));
+  }
+
+  protected setMode(m: Tab<'video'>) {
+    if (!this.locked()) this.mode.set(m);
   }
 
   protected onPick(ev: Event) {
@@ -85,7 +96,7 @@ export class VideoPage {
   }
 
   private load(file: File) {
-    if (this.busy()) return;
+    if (this.locked()) return;
     if (!isVideoFile(file.type, file.name)) {
       this.error.set('Please choose a video file.');
       return;

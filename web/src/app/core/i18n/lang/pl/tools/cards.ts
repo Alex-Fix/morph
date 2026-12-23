@@ -21,7 +21,7 @@ export const dict: Dict = {
   'Crop, rotate and flip an image, make a favicon and app-icon pack, or compare two images.': 'Przycinaj, obracaj i odbijaj obraz, twórz favicon i zestaw ikon aplikacji albo porównuj dwa obrazy.',
   'Resize and compress photos, see and remove hidden location and camera data, combine images into a PDF, or read the text in a picture (OCR).': 'Zmieniaj rozmiar i kompresuj zdjęcia, zobacz i usuń ukryte dane o lokalizacji i aparacie, połącz obrazy w PDF albo odczytaj tekst z obrazu (OCR).',
   'Turn Word files and Markdown into clean HTML, and convert between CSV and JSON.': 'Zamień pliki Word i Markdown na czysty HTML oraz konwertuj między CSV i JSON.',
-  'Change the format or size of a video with ffmpeg.': 'Zmień format lub rozmiar wideo za pomocą ffmpeg.',
+  'Change the format or size of a video, or trim it to keep only one part.': 'Zmień format lub rozmiar wideo albo przytnij je do jednego fragmentu.',
   'Convert audio to MP3, M4A, OGG, FLAC or WAV, trim it, pull the sound out of a video, or turn speech into text with subtitles.': 'Konwertuj dźwięk do MP3, M4A, OGG, FLAC lub WAV, przytnij go, wyciągnij ścieżkę dźwiękową z wideo albo zamień mowę na tekst z napisami.',
   'Check a download against its checksum, encrypt text with a password, read a certificate, certificate request (CSR) or public key, and make 2FA one-time codes (TOTP).': 'Sprawdź pobrany plik z sumą kontrolną, zaszyfruj tekst hasłem, odczytaj certyfikat, żądanie certyfikatu (CSR) lub klucz publiczny i generuj jednorazowe kody 2FA (TOTP).',
   'SHA hashes of text or files, Base64 and URL encoding, and a JWT decoder to read a token you already have.': 'Skróty SHA tekstu lub plików, kodowanie Base64 i URL oraz dekoder JWT do odczytania posiadanego tokenu.',

@@ -45,7 +45,7 @@ describe('job list', () => {
         for (const w of own) expect(all, `${code}: ${j.id}: ${w}`).toContain(w);
         if (own.length) expect(j.must, j.id).toBeDefined();
       }
-      for (const id of ['photo-resize', 'audio-extract', 'audio-speech', 'gap-trim-video']) expect(split(d[`search:${id}:must`] ?? '').length, `${code}: ${id}`).toBeGreaterThan(2);
+      for (const id of ['photo-resize', 'audio-extract', 'audio-speech', 'video-trim']) expect(split(d[`search:${id}:must`] ?? '').length, `${code}: ${id}`).toBeGreaterThan(2);
       const known = new Set(['search:filler', ...JOBS.flatMap((j) => [`search:${j.id}`, `search:${j.id}:must`])]);
       expect(Object.keys(d).filter((k) => k.startsWith('search:') && !known.has(k)), code).toEqual([]);
     }

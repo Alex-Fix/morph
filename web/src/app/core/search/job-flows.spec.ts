@@ -107,6 +107,7 @@ describe('a job used while already on its tool', () => {
 
 describe('a job link for a tool that is busy', () => {
   it.each([
+    ['/video', 'app-video-page', 'trim a video', 'Convert', true],
     ['/audio', 'app-audio-page', 'speech to text', 'Convert', true],
     ['/archive', 'app-archive-page', 'make a zip', 'Open an archive', 'all'],
     ['/sheet', 'app-sheet-page', 'csv to excel', 'Open a spreadsheet', 'export'],
@@ -122,9 +123,21 @@ describe('a job link for a tool that is busy', () => {
     await a.at(url);
     expect(a.pressed()).toContain(tab);
     // Nothing is left pending: when the work ends the tab does not jump.
-    busy.set(url === '/audio' ? false : null);
+    busy.set(value === true ? false : null);
     await a.f.whenStable();
     expect(a.pressed()).toContain(tab);
+  });
+});
+
+describe('video before a file is chosen', () => {
+  it('shows both tabs, and a job link opens Trim', async () => {
+    const a = await open('/video?do=trim');
+    await a.at('/video');
+    expect(Array.from(a.el.querySelectorAll('main .modes button'), (b) => b.textContent!.trim())).toEqual(['Convert', 'Trim']);
+    expect(a.pressed()).toContain('Trim');
+    expect(a.el.querySelector('main .drop .hint')!.textContent).toContain('Keep one part');
+    await a.via['Ctrl+K']('mov to mp4');
+    await vi.waitFor(() => expect(a.pressed()).toContain('Convert'));
   });
 });
 
