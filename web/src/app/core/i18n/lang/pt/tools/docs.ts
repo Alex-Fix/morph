@@ -46,6 +46,7 @@ export const dict: Dict = {
   'Charts and diagrams were left out.': 'Os gráficos e diagramas foram omitidos.',
   'Equations were left out.': 'As equações foram omitidas.',
   'Hidden text was left out.': 'O texto oculto foi omitido.',
+  'Some text in boxes or inserted documents was left out.': 'Parte do texto de caixas de texto ou documentos inseridos foi omitida.',
   'Comments were left out.': 'Os comentários foram omitidos.',
   'Tracked changes are shown as if they had been accepted.': 'As alterações controladas aparecem como se tivessem sido aceitas.',
   'Some list numbers may look different from Word.': 'Alguns números de listas podem ficar diferentes do Word.',

@@ -22,6 +22,7 @@ export const NOTE_TEXTS: Readonly<Record<Note, string>> = {
   comments: 'Comments were left out.',
   changes: 'Tracked changes are shown as if they had been accepted.',
   numbers: 'Some list numbers may look different from Word.',
+  boxes: 'Some text in boxes or inserted documents was left out.',
   rtl: 'Text that runs from right to left, such as Hebrew, is not in the right order.',
 };
 

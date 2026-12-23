@@ -46,6 +46,7 @@ export const dict: Dict = {
   'Charts and diagrams were left out.': 'Diagramme und Schaubilder fehlen.',
   'Equations were left out.': 'Formeln fehlen.',
   'Hidden text was left out.': 'Ausgeblendeter Text fehlt.',
+  'Some text in boxes or inserted documents was left out.': 'Ein Teil des Textes aus Textfeldern oder eingefügten Dokumenten fehlt.',
   'Comments were left out.': 'Kommentare fehlen.',
   'Tracked changes are shown as if they had been accepted.': 'Nachverfolgte Änderungen erscheinen so, als wären sie angenommen.',
   'Some list numbers may look different from Word.': 'Einige Listennummern sehen möglicherweise anders aus als in Word.',

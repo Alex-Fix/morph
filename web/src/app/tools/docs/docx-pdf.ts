@@ -184,6 +184,7 @@ async function drawer(fonts: ReadonlyMap<FontKey, PDFFont>, images: ReadonlyMap<
   const ink = rgb(0.1, 0.1, 0.1);
   const link = rgb(0.02, 0.33, 0.7);
   const grey = rgb(0.6, 0.6, 0.6);
+  const actions = new Map<string, import('pdf-lib').PDFRef>(); // each address once: a link can be on thousands of pieces
 
   return (page: PDFPage, content: PPage, label: string | null) => {
     const top = page.getHeight();
@@ -212,8 +213,12 @@ async function drawer(fonts: ReadonlyMap<FontKey, PDFFont>, images: ReadonlyMap<
         if (s.strike) across(0.28);
         if (s.link) {
           const ctx = page.doc.context;
-          const action = ctx.obj({ Type: 'Action', S: 'URI' });
-          action.set(PDFName.of('URI'), PDFString.of(s.link)); // checked and escaped by safeLink
+          let action = actions.get(s.link);
+          if (!action) {
+            const uri = ctx.obj({ Type: 'Action', S: 'URI' });
+            uri.set(PDFName.of('URI'), PDFString.of(s.link)); // checked and escaped by safeLink
+            actions.set(s.link, (action = ctx.register(uri)));
+          }
           page.node.addAnnot(ctx.register(ctx.obj({ Type: 'Annot', Subtype: 'Link', Rect: [s.x, at - s.size * 0.25, s.x + w, at + s.size * 0.9], Border: [0, 0, 0], A: action })));
         }
       }

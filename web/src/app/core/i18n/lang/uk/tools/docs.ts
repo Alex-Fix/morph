@@ -46,6 +46,7 @@ export const dict: Dict = {
   'Charts and diagrams were left out.': 'Діаграми та схеми пропущено.',
   'Equations were left out.': 'Формули пропущено.',
   'Hidden text was left out.': 'Прихований текст пропущено.',
+  'Some text in boxes or inserted documents was left out.': 'Частину тексту з текстових полів або вставлених документів пропущено.',
   'Comments were left out.': 'Коментарі пропущено.',
   'Tracked changes are shown as if they had been accepted.': 'Відстежувані зміни показано так, ніби їх прийнято.',
   'Some list numbers may look different from Word.': 'Деякі номери у списках можуть відрізнятися від Word.',

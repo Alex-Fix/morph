@@ -46,6 +46,7 @@ export const dict: Dict = {
   'Charts and diagrams were left out.': 'Grafikler ve şemalar çıkarıldı.',
   'Equations were left out.': 'Denklemler çıkarıldı.',
   'Hidden text was left out.': 'Gizli metin çıkarıldı.',
+  'Some text in boxes or inserted documents was left out.': 'Metin kutularındaki veya eklenen belgelerdeki bazı metinler çıkarıldı.',
   'Comments were left out.': 'Yorumlar çıkarıldı.',
   'Tracked changes are shown as if they had been accepted.': 'İzlenen değişiklikler kabul edilmiş gibi gösterilir.',
   'Some list numbers may look different from Word.': 'Bazı liste numaraları Word’dekinden farklı görünebilir.',

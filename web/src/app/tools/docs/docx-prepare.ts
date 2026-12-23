@@ -7,7 +7,7 @@ import JSZip from 'jszip';
 import { Note } from './docx-blocks';
 import { unpackedTooLarge, unreadableDocx } from './docx-file';
 import { DocxLists, DocxStyles, Mark, StyleLook } from './docx-styles';
-import { XmlElement, attrOf, child, elements, escapeXml, everything, nameOf, parseXml, toggle } from './docx-xml';
+import { XmlElement, anyOn, attrOf, child, children, elements, escapeXml, everything, nameOf, parseXml, toggle } from './docx-xml';
 
 /** All XML parts together. Text this long is far more than 500 pages, and reading it would need gigabytes of memory. */
 export const MAX_XML_CHARS = 60_000_000;
@@ -34,6 +34,7 @@ function share(e: XmlElement, side: string): number {
 
 /** Size, crop and turn of a picture. Null when a part of it is hidden in a way that is not understood here. */
 export function placementOf(pic: XmlElement, extent: XmlElement | undefined): Placement | null {
+  for (const e of everything(pic)) if (nameOf(e) === 'mc:AlternateContent') return null; // which of them would Word show?
   const out: Placement = {};
   const w = Number(attrOf(extent, 'cx')) / EMU_PER_POINT;
   const h = Number(attrOf(extent, 'cy')) / EMU_PER_POINT;
@@ -84,7 +85,14 @@ const INNER = new Set(['v:shape', 'v:roundrect', 'v:rect', 'v:oval', 'v:group', 
 /** Where an element stands: the styles that count for it, and whether page breaks count there. */
 interface Place { paragraph: StyleLook; table: StyleLook | null; inner: boolean }
 
-interface Relations { links: Map<string, string>; images: Map<string, string | null> }
+interface Relations { /** Addresses, each with a short id of its own. */ links: Map<string, { short: string; target: string }>; images: Map<string, string | null> }
+
+/** What can be seen. In the code of a field (between its start and its result) Word shows none of it. */
+const VISIBLE = new Set([
+  'w:t', 'w:tab', 'w:noBreakHyphen', 'w:softHyphen', 'w:cr', 'w:br', 'w:sym', 'w:footnoteReference', 'w:endnoteReference', 'w:commentReference', 'w:drawing', 'w:pict', 'w:object',
+]);
+/** Left out on purpose, or already told. Text in anything else that is not known here is worth a notice. */
+const SILENT = /^(m:.*|w:(del|moveFrom|rt|\w*Pr))$/;
 
 /** Writes the visible part of one XML part (the text, or the notes). */
 class Writer {
@@ -93,10 +101,16 @@ class Writer {
   private seen = 0;
   /** Parts of fields from paragraphs that are gone: a field can start in one paragraph and end in another. */
   private carried = '';
+  private code: ReadonlySet<XmlElement> = new Set();
 
-  constructor(private readonly styles: DocxStyles, private readonly rels: Relations, private readonly open: (path: string) => (() => Promise<Uint8Array>) | undefined, private readonly pictures: Picture[], private readonly notes: Set<Note>, private readonly breakAfter: ReadonlySet<XmlElement>) {}
+  constructor(private readonly styles: DocxStyles, private readonly rels: Relations, private readonly open: (path: string) => (() => Promise<Uint8Array>) | undefined, private readonly pictures: Picture[], private readonly notes: Set<Note>, private readonly breakAfter: ReadonlySet<XmlElement>, private readonly spend: (chars: number) => void) {}
+
+  private emit(...xml: string[]): void {
+    for (const x of xml) { this.spend(x.length); this.out.push(x); }
+  }
 
   write(parent: XmlElement): string {
+    this.code = fieldCode(parent);
     this.children(parent, { paragraph: this.styles.defaults, table: null, inner: false });
     return this.out.join('');
   }
@@ -106,12 +120,13 @@ class Writer {
   }
 
   private show(xml: string): void {
-    this.out.push(xml);
+    this.emit(xml);
     this.seen++;
   }
 
   private element(e: XmlElement, at: Place): void {
     const name = nameOf(e);
+    if (VISIBLE.has(name) && this.code.has(e)) return;
     if (WRAPPERS.has(name)) {
       if (name.startsWith('v:') && vmlHidden(e)) { this.hide(e); return; }
       this.children(e, INNER.has(name) ? { ...at, inner: true } : at);
@@ -125,10 +140,10 @@ class Writer {
       case 'w:hyperlink': {
         const id = attrOf(e, 'r:id');
         const anchor = attrOf(e, 'w:anchor');
-        const known = id !== undefined && this.rels.links.has(id);
-        if (known) this.out.push(`<w:hyperlink r:id="${escapeXml(id)}"${anchor ? ` w:anchor="${escapeXml(anchor)}"` : ''}>`);
+        const known = id === undefined ? undefined : this.rels.links.get(id);
+        if (known) this.emit(`<w:hyperlink r:id="${known.short}"${anchor ? ` w:anchor="${escapeXml(anchor)}"` : ''}>`);
         this.children(e, at);
-        if (known) this.out.push('</w:hyperlink>');
+        if (known) this.emit('</w:hyperlink>');
         break;
       }
       case 'w:sdt': {
@@ -140,42 +155,50 @@ class Writer {
         const checked = child(box, 'w14:checked');
         const on = checked !== undefined && !/^(false|0)$/.test(attrOf(checked, 'w14:val') ?? '');
         const start = this.out.length;
-        this.out.push(`<w:sdt><w:sdtPr><w14:checkbox><w14:checked w14:val="${on ? 1 : 0}"/></w14:checkbox></w:sdtPr><w:sdtContent>`);
+        this.emit(`<w:sdt><w:sdtPr><w14:checkbox><w14:checked w14:val="${on ? 1 : 0}"/></w14:checkbox></w:sdtPr><w:sdtContent>`);
         this.children(content, at);
-        this.out.push('</w:sdtContent></w:sdt>');
+        this.emit('</w:sdtContent></w:sdt>');
         if (this.seen === from) this.out.length = start; // hidden: without its text the box would come back
         break;
       }
       case 'w:footnoteReference': this.show(`<w:footnoteReference w:id="${escapeXml(attrOf(e, 'w:id') ?? '')}"/>`); break;
       case 'w:endnoteReference': this.show(`<w:endnoteReference w:id="${escapeXml(attrOf(e, 'w:id') ?? '')}"/>`); break;
-      case 'w:commentReference': this.out.push('<w:commentReference w:id="0"/>'); break;
+      case 'w:commentReference': this.emit('<w:commentReference w:id="0"/>'); break;
       case 'w:t': this.show(`<w:t>${escapeXml(e.textContent ?? '')}</w:t>`); break;
       case 'w:tab': case 'w:noBreakHyphen': case 'w:softHyphen': this.show(`<${name}/>`); break;
       case 'w:cr': this.show('<w:br/>'); break;
       case 'w:br': { const type = attrOf(e, 'w:type'); this.show(type ? `<w:br w:type="${escapeXml(type)}"/>` : '<w:br/>'); break; }
       case 'w:sym': this.show(`<w:sym w:font="${escapeXml(attrOf(e, 'w:font') ?? '')}" w:char="${escapeXml(attrOf(e, 'w:char') ?? '')}"/>`); break;
       case 'w:fldChar': case 'w:instrText': this.field(e); break;
-      case 'w:drawing': this.drawing(e); break;
-      case 'w:pict': this.out.push('<w:pict>'); this.children(e, at); this.out.push('</w:pict>'); break;
+      case 'w:drawing': this.drawing(e, at); break;
+      case 'w:pict': this.emit('<w:pict>'); this.children(e, at); this.emit('</w:pict>'); break;
       case 'v:imagedata': this.picture(vmlWhole(e) ? {} : null, attrOf(e, 'r:id')); break;
       default: // not known here, so it is not in the PDF
+        if (name === 'w:altChunk' || (!SILENT.test(name) && hasText(e))) this.notes.add('boxes');
     }
   }
 
-  /** Word offers new content with an older form to fall back on. `mammoth` reads the older one, so that is what is written. */
+  /**
+   * Word shows the new form of content that has an older one to fall back on. The two can differ, so the older one is only used
+   * for a picture of something that cannot be shown here (a drawing by hand, say), and never for text.
+   */
   private alternate(e: XmlElement, at: Place): void {
+    if (hiddenPart(e)) { this.hide(e); return; }
     const all = [...elements(e)];
-    for (const c of all) for (const x of everything(c)) if (nameOf(x) === 'wp:docPr' && hiddenDrawing(x)) { this.hide(e); return; }
-    const used = all.find((c) => nameOf(c) === 'mc:Fallback') ?? all.find((c) => nameOf(c) === 'mc:Choice');
-    if (used) this.children(used, at);
+    const choice = all.find((c) => nameOf(c) === 'mc:Choice');
+    const older = all.find((c) => nameOf(c) === 'mc:Fallback');
+    if (choice && (!older || hasText(choice) || [...everything(choice)].some((x) => nameOf(x) === 'pic:pic'))) { this.children(choice, at); return; }
+    if (!older) return;
+    if (choice && hasText(older)) { this.notes.add('boxes'); return; }
+    this.children(older, at);
   }
 
   private field(e: XmlElement): void {
-    if (nameOf(e) === 'w:instrText') { this.out.push(`<w:instrText>${escapeXml(e.textContent ?? '')}</w:instrText>`); return; }
+    if (nameOf(e) === 'w:instrText') { this.emit(`<w:instrText>${escapeXml(e.textContent ?? '')}</w:instrText>`); return; }
     const type = attrOf(e, 'w:fldCharType') ?? '';
     const box = child(child(e, 'w:ffData'), 'w:checkBox');
     const on = toggle(child(box, 'w:checked') ?? child(box, 'w:default')) === true;
-    this.out.push(`<w:fldChar w:fldCharType="${escapeXml(type)}">${box ? `<w:ffData><w:checkBox>${on ? '<w:checked/>' : ''}</w:checkBox></w:ffData>` : ''}</w:fldChar>`);
+    this.emit(`<w:fldChar w:fldCharType="${escapeXml(type)}">${box ? `<w:ffData><w:checkBox>${on ? '<w:checked/>' : ''}</w:checkBox></w:ffData>` : ''}</w:fldChar>`);
     if (box) this.seen++;
   }
 
@@ -187,80 +210,81 @@ class Writer {
       const name = nameOf(x);
       if (name === 'w:fldChar') fields += `<w:fldChar w:fldCharType="${escapeXml(attrOf(x, 'w:fldCharType') ?? '')}"/>`;
       else if (name === 'w:instrText') fields += `<w:instrText>${escapeXml((x.textContent ?? '').replace(/FORMCHECKBOX/g, ''))}</w:instrText>`;
+      else if (this.code.has(x)) continue;
       else if (name === 'w:t' || name === 'pic:pic' || name === 'v:imagedata' || name === 'w:sym') content = true;
     }
     if (content) this.notes.add('hidden');
-    if (fields) this.out.push(nameOf(e) === 'w:r' ? `<w:r>${fields}</w:r>` : fields);
+    if (fields) this.emit(nameOf(e) === 'w:r' ? `<w:r>${fields}</w:r>` : fields);
   }
 
   private run(e: XmlElement, at: Place): void {
     const props = child(e, 'w:rPr');
-    const id = attrOf(child(props, 'w:rStyle'), 'w:val');
+    const id = this.styles.used('character', attrOf(child(props, 'w:rStyle'), 'w:val'));
     const style = id === undefined ? null : this.styles.look(id);
+    if (this.styles.effective('hidden', anyOn(children(e, 'w:rPr'), 'w:vanish'), style, at.paragraph, at.table)) { this.hide(e); return; }
     const is = (mark: Mark, name: string) => this.styles.effective(mark, toggle(child(props, name)), style, at.paragraph, at.table);
-    if (is('hidden', 'w:vanish')) { this.hide(e); return; }
     const place = attrOf(child(props, 'w:vertAlign'), 'w:val');
-    this.out.push('<w:r><w:rPr>', is('bold', 'w:b') ? '<w:b/>' : '', is('italic', 'w:i') ? '<w:i/>' : '', is('underline', 'w:u') ? '<w:u w:val="single"/>' : '',
+    this.emit('<w:r><w:rPr>', is('bold', 'w:b') ? '<w:b/>' : '', is('italic', 'w:i') ? '<w:i/>' : '', is('underline', 'w:u') ? '<w:u w:val="single"/>' : '',
       is('strike', 'w:strike') ? '<w:strike/>' : '', is('caps', 'w:caps') ? '<w:caps/>' : '', place ? `<w:vertAlign w:val="${escapeXml(place)}"/>` : '', '</w:rPr>');
     this.children(e, at);
-    this.out.push('</w:r>');
+    this.emit('</w:r>');
   }
 
   private paragraph(e: XmlElement, at: Place): void {
     const props = child(e, 'w:pPr');
-    const id = attrOf(child(props, 'w:pStyle'), 'w:val') ?? this.styles.defaultParagraph;
+    const id = this.styles.used('paragraph', attrOf(child(props, 'w:pStyle'), 'w:val'));
     const paragraph = this.styles.look(id);
     const inside = { ...at, paragraph };
     const start = this.out.length;
     const from = this.seen;
-    if (!at.inner && (toggle(child(props, 'w:pageBreakBefore')) ?? paragraph.pageBreakBefore)) this.out.push(PAGE_BREAK);
+    if (!at.inner && (toggle(child(props, 'w:pageBreakBefore')) ?? paragraph.pageBreakBefore)) this.emit(PAGE_BREAK);
 
     const mark = child(props, 'w:rPr');
     const align = attrOf(child(props, 'w:jc'), 'w:val');
     const num = child(props, 'w:numPr');
     const level = attrOf(child(num, 'w:ilvl'), 'w:val');
     const numId = attrOf(child(num, 'w:numId'), 'w:val');
-    this.out.push('<w:p><w:pPr>', id ? `<w:pStyle w:val="${escapeXml(id)}"/>` : '', align ? `<w:jc w:val="${escapeXml(align)}"/>` : '',
+    this.emit('<w:p><w:pPr>', id ? `<w:pStyle w:val="${this.styles.short(id)}"/>` : '', align ? `<w:jc w:val="${escapeXml(align)}"/>` : '',
       level !== undefined || numId !== undefined ? `<w:numPr>${level === undefined ? '' : `<w:ilvl w:val="${escapeXml(level)}"/>`}${numId === undefined ? '' : `<w:numId w:val="${escapeXml(numId)}"/>`}</w:numPr>` : '',
       child(mark, 'w:del') ? '<w:rPr><w:del/></w:rPr>' : '', '</w:pPr>');
-    if (this.carried) { this.out.push(`<w:r>${this.carried}</w:r>`); this.carried = ''; }
     const body = this.out.length;
+    if (this.carried) { this.emit(`<w:r>${this.carried}</w:r>`); this.carried = ''; }
     this.children(e, inside);
 
-    const markStyle = attrOf(child(mark, 'w:rStyle'), 'w:val');
-    if (this.seen === from && this.styles.effective('hidden', toggle(child(mark, 'w:vanish')), markStyle === undefined ? null : this.styles.look(markStyle), paragraph, at.table)) {
+    const markStyle = this.styles.used('character', attrOf(child(mark, 'w:rStyle'), 'w:val'));
+    if (this.seen === from && this.styles.effective('hidden', anyOn(children(props, 'w:rPr'), 'w:vanish'), markStyle === undefined ? null : this.styles.look(markStyle), paragraph, at.table)) {
       // Nothing left and its end is hidden too: Word shows no line and counts no number for it.
       this.carried = (this.out.slice(body).join('').match(/<w:(fldChar|instrText)\b[^>]*>[^<]*(<\/w:\1>)?/g) ?? []).join('');
       this.out.length = start;
-    } else this.out.push('</w:p>');
-    if (this.breakAfter.has(e)) this.out.push(PAGE_BREAK);
+    } else this.emit('</w:p>');
+    if (this.breakAfter.has(e)) this.emit(PAGE_BREAK);
   }
 
   private table(e: XmlElement, at: Place): void {
-    const id = attrOf(child(child(e, 'w:tblPr'), 'w:tblStyle'), 'w:val');
+    const id = this.styles.used('table', attrOf(child(child(e, 'w:tblPr'), 'w:tblStyle'), 'w:val'));
     const table = id === undefined ? null : this.styles.look(id);
     const inside: Place = { ...at, table: table?.marks.hidden || !at.table ? table : at.table, inner: true };
-    this.out.push('<w:tbl>');
+    this.emit('<w:tbl>');
     for (const row of this.unwrapped(e, 'w:tr')) {
       const props = child(row, 'w:trPr');
       if (child(props, 'w:del')) continue;
-      if (toggle(child(props, 'w:hidden')) ?? table?.hiddenRows) { this.hide(row); continue; }
-      this.out.push('<w:tr>');
+      if (anyOn(children(row, 'w:trPr'), 'w:hidden') ?? table?.hiddenRows) { this.hide(row); continue; }
+      this.emit('<w:tr>');
       const before = Math.min(MAX_GRID, Math.floor(Number(attrOf(child(props, 'w:gridBefore'), 'w:val')) || 0));
-      if (before > 0) this.out.push(`<w:tc><w:tcPr><w:gridSpan w:val="${before}"/></w:tcPr></w:tc>`); // no paragraph: an empty place, not a cell
+      if (before > 0) this.emit(`<w:tc><w:tcPr><w:gridSpan w:val="${before}"/></w:tcPr></w:tc>`); // no paragraph: an empty place, not a cell
       for (const cell of this.unwrapped(row, 'w:tc')) {
         const cellProps = child(cell, 'w:tcPr');
         const span = attrOf(child(cellProps, 'w:gridSpan'), 'w:val');
         const merge = child(cellProps, 'w:vMerge');
-        this.out.push('<w:tc><w:tcPr>', span && /^\d{1,4}$/.test(span) ? `<w:gridSpan w:val="${span}"/>` : '', merge ? `<w:vMerge w:val="${attrOf(merge, 'w:val') === 'restart' ? 'restart' : 'continue'}"/>` : '', '</w:tcPr>');
+        this.emit('<w:tc><w:tcPr>', span && /^\d{1,4}$/.test(span) ? `<w:gridSpan w:val="${span}"/>` : '', merge ? `<w:vMerge w:val="${attrOf(merge, 'w:val') === 'restart' ? 'restart' : 'continue'}"/>` : '', '</w:tcPr>');
         const start = this.out.length;
         this.children(cell, inside);
-        if (this.out.length === start) this.out.push('<w:p/>');
-        this.out.push('</w:tc>');
+        if (this.out.length === start) this.emit('<w:p/>');
+        this.emit('</w:tc>');
       }
-      this.out.push('</w:tr>');
+      this.emit('</w:tr>');
     }
-    this.out.push('</w:tbl>');
+    this.emit('</w:tbl>');
   }
 
   /** Rows and cells can stand inside form fields and tracked changes. */
@@ -270,24 +294,29 @@ class Writer {
       if (n === name) yield e;
       else if (n === 'w:sdt') { const c = child(e, 'w:sdtContent'); if (c) yield* this.unwrapped(c, name); }
       else if (n === 'w:customXml' || n === 'w:ins' || n === 'w:moveTo') yield* this.unwrapped(e, name);
+      else if (!SILENT.test(n) && hasText(e)) this.notes.add('boxes');
     }
   }
 
-  private drawing(e: XmlElement): void {
+  private drawing(e: XmlElement, at: Place): void {
+    if (hiddenPart(e)) { this.hide(e); return; }
     for (const frame of elements(e)) {
       const name = nameOf(frame);
       if (name !== 'wp:inline' && name !== 'wp:anchor') continue;
-      const about = child(frame, 'wp:docPr');
-      if (about && hiddenDrawing(about)) { this.hide(e); continue; }
       const data = child(child(frame, 'a:graphic'), 'a:graphicData');
-      const pics = data ? [...everything(data)].filter((x) => nameOf(x) === 'pic:pic') : [];
+      const inside = data ? [...everything(data)] : [];
+      const pics = inside.filter((x) => nameOf(x) === 'pic:pic');
+      const link = attrOf(child(child(frame, 'wp:docPr'), 'a:hlinkClick'), 'r:id');
       for (const pic of pics) {
-        const own = child(child(pic, 'pic:nvPicPr'), 'pic:cNvPr');
-        if (own && hiddenDrawing(own)) { this.notes.add('hidden'); continue; }
         const alone = pics.length === 1 && pic.parentNode === data; // in a group, the size and what covers what are those of the group
-        const link = attrOf(child(about, 'a:hlinkClick'), 'r:id');
         this.picture(alone ? placementOf(pic, child(frame, 'wp:extent')) : null, attrOf(child(child(pic, 'pic:blipFill'), 'a:blip'), 'r:embed'), link);
       }
+      const boxes = inside.filter((x) => nameOf(x) === 'w:txbxContent' && !isInside(x, 'w:txbxContent', data!));
+      if (boxes.some((x) => isInside(x, 'mc:AlternateContent', data!))) { this.notes.add('boxes'); continue; } // which one shows is not clear
+      if (!boxes.length) continue;
+      this.emit('<w:pict>'); // `mammoth` puts what stands in one below the paragraph
+      for (const box of boxes) this.children(box, { ...at, inner: true });
+      this.emit('</w:pict>');
     }
   }
 
@@ -295,9 +324,51 @@ class Writer {
   private picture(place: Placement | null, id: string | undefined, link?: string): void {
     const path = id === undefined ? undefined : this.rels.images.get(id);
     const read = place && path ? this.open(path) : undefined;
+    const known = link === undefined ? undefined : this.rels.links.get(link);
     const number = this.pictures.push({ place: place ?? {}, ...(read ? { read } : {}) }) - 1;
-    this.show(`<wp:inline><wp:docPr title="morph:${number}">${link !== undefined && this.rels.links.has(link) ? `<a:hlinkClick r:id="${escapeXml(link)}"/>` : ''}</wp:docPr><a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed="morph-picture"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline>`);
+    this.show(`<wp:inline><wp:docPr title="morph:${number}">${known ? `<a:hlinkClick r:id="${known.short}"/>` : ''}</wp:docPr><a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed="morph-picture"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline>`);
   }
+}
+
+/** Whether text stands anywhere in an element. */
+function hasText(e: XmlElement): boolean {
+  for (const x of everything(e)) if (nameOf(x) === 'w:t' && (x.textContent ?? '').trim()) return true;
+  return false;
+}
+
+/** Whether a drawing, or any part of one, is marked as hidden. */
+function hiddenPart(e: XmlElement): boolean {
+  for (const x of everything(e)) if ((x.localName === 'docPr' || x.localName === 'cNvPr') && hiddenDrawing(x)) return true;
+  return false;
+}
+
+function isInside(e: XmlElement, name: string, top: XmlElement): boolean {
+  for (let p = e.parentNode as XmlElement | null; p && p !== top; p = p.parentNode as XmlElement | null) if (nameOf(p) === name) return true;
+  return false;
+}
+
+/** Everything that stands in the code of a field. A field that never ends is not one: its text would take the rest of the document along. */
+function fieldCode(root: XmlElement): Set<XmlElement> {
+  const ended = new Set<XmlElement>();
+  const open: XmlElement[] = [];
+  for (const e of everything(root)) {
+    if (nameOf(e) !== 'w:fldChar') continue;
+    const type = attrOf(e, 'w:fldCharType');
+    if (type === 'begin') open.push(e);
+    else if (type === 'end') { const start = open.pop(); if (start) ended.add(start); }
+  }
+  const out = new Set<XmlElement>();
+  const inCode: boolean[] = [];
+  let depth = 0; // how many of the open fields are still in their code
+  for (const e of everything(root)) {
+    if (nameOf(e) === 'w:fldChar') {
+      const type = attrOf(e, 'w:fldCharType');
+      if (type === 'begin') { const real = ended.has(e); inCode.push(real); if (real) depth++; }
+      else if (type === 'separate') { if (inCode[inCode.length - 1]) { inCode[inCode.length - 1] = false; depth--; } }
+      else if (type === 'end' && inCode.pop()) depth--;
+    } else if (depth > 0) out.add(e);
+  }
+  return out;
 }
 
 const hiddenDrawing = (e: XmlElement) => /^(1|true|on)$/i.test(attrOf(e, 'hidden') ?? '');
@@ -321,6 +392,8 @@ export async function prepareDocx(input: ArrayBuffer): Promise<Prepared> {
     if ((budget -= text.length) < 0) throw unpackedTooLarge();
     return text;
   };
+  let written = MAX_XML_CHARS;
+  const spend = (chars: number) => { if ((written -= chars) < 0) throw unpackedTooLarge(); };
   const open = (path: string) => { const file = zip.file(path); return file ? () => file.async('uint8array') : undefined; };
   /** The relations of a part: files by kind, web addresses and pictures by id. */
   const relationsOf = async (path: string) => {
@@ -335,7 +408,7 @@ export async function prepareDocx(input: ArrayBuffer): Promise<Prepared> {
       const id = attrOf(r, 'Id');
       if (nameOf(r) !== 'rel:Relationship' || !kind || target === undefined) continue;
       const external = attrOf(r, 'TargetMode') === 'External';
-      if (kind === 'hyperlink') { if (id !== undefined) rels.links.set(id, target); continue; }
+      if (kind === 'hyperlink') { if (id !== undefined) rels.links.set(id, { short: `h${rels.links.size}`, target }); continue; }
       const file = external ? null : resolve(folder, target);
       if (kind === 'image') { if (id !== undefined) rels.images.set(id, file); } else if (file !== null) parts.set(kind, [...(parts.get(kind) ?? []), file]);
     }
@@ -356,21 +429,21 @@ export async function prepareDocx(input: ArrayBuffer): Promise<Prepared> {
   const save = (name: string, body: string, own: Relations) => {
     clean.file(`word/${name}.xml`, body);
     if (name !== 'document') relations.push({ id: `morph-${name}`, kind: name, target: `${name}.xml` });
-    return relationXml([{ id: 'morph-picture', kind: 'image', target: 'media/none.png' }, ...[...own.links].map(([id, target]) => ({ id, kind: 'hyperlink', target, external: true }))]);
+    return relationXml([{ id: 'morph-picture', kind: 'image', target: 'media/none.png' }, ...[...own.links.values()].map(({ short, target }) => ({ id: short, kind: 'hyperlink', target, external: true }))]);
   };
 
   const root = parseXml(xml);
   const body = child(root, 'w:body');
   if (nameOf(root) !== 'w:document' || !body) throw unreadableDocx();
   if (Object.keys(zip.files).some((f) => /\/(charts\/chart|diagrams\/data)[^/]*\.xml$/.test(f))) notes.add('charts');
-  const main = new Writer(styles, rels, open, pictures, notes, readSections(root, notes)).write(body);
+  const main = new Writer(styles, rels, open, pictures, notes, readSections(root, notes), spend).write(body);
   const mainRels = save('document', `${XML}<w:document ${NS}><w:body>${main}</w:body></w:document>`, rels);
   for (const [name, one] of [['footnotes', 'footnote'], ['endnotes', 'endnote']] as const) {
     const text = await read(part(name));
     if (text === null) continue;
     const own = (await relationsOf(part(name))).rels;
     const all = [...elements(parseXml(text))].filter((n) => nameOf(n) === `w:${one}` && !/^(separator|continuationSeparator|continuationNotice)$/.test(attrOf(n, 'w:type') ?? ''))
-      .map((n) => `<w:${one} w:id="${escapeXml(attrOf(n, 'w:id') ?? '')}">${new Writer(styles, own, open, pictures, notes, new Set()).write(n)}</w:${one}>`);
+      .map((n) => `<w:${one} w:id="${escapeXml(attrOf(n, 'w:id') ?? '')}">${new Writer(styles, own, open, pictures, notes, new Set(), spend).write(n)}</w:${one}>`);
     clean.file(`word/_rels/${name}.xml.rels`, save(name, `${XML}<w:${name} ${NS}>${all.join('')}</w:${name}>`, own));
   }
   if (!lists.empty) save('numbering', lists.labelledXml(), { links: new Map(), images: new Map() });

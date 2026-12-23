@@ -28,7 +28,7 @@ export interface DocxNode {
 export interface DocxRoot { children: DocxNode[]; notes?: { resolve(ref: DocxNode): { body?: DocxNode[] } | null } }
 
 /** What the page tells the person about things that are not in the PDF, or not the same. */
-export type Note = 'headers' | 'charts' | 'equations' | 'hidden' | 'comments' | 'changes' | 'numbers' | 'rtl';
+export type Note = 'headers' | 'charts' | 'equations' | 'hidden' | 'comments' | 'changes' | 'numbers' | 'rtl' | 'boxes';
 
 export const MAX_TEXT = 3_000_000;
 const MAX_NODES = 400_000;
@@ -61,6 +61,7 @@ export function buildBlocks(doc: DocxRoot, styles: DocxStyles, lists: DocxLists,
   const notes = new Set<Note>();
   const footnotes: DocxNode[] = [];
   const noteNumbers = new Map<string, number>();
+  const links = new Map<string, string | undefined>();
   let chars = 0;
   let missing = 0;
   let nodes = 0;
@@ -100,7 +101,9 @@ export function buildBlocks(doc: DocxRoot, styles: DocxStyles, lists: DocxLists,
           break;
         }
         case 'hyperlink': {
-          const link = safeLink(n.href);
+          const href = n.href ?? '';
+          let link = links.get(href);
+          if (link === undefined && !links.has(href)) links.set(href, (link = safeLink(href)));
           pieces(n.children, link ? { ...look, link } : look, out);
           break;
         }
@@ -122,10 +125,11 @@ export function buildBlocks(doc: DocxRoot, styles: DocxStyles, lists: DocxLists,
   }
 
   function paragraph(p: DocxNode, out: Block[], ownMarker?: string): void {
-    const style = styles.look(p.styleId);
+    const styleId = styles.fromShort(p.styleId);
+    const style = styles.look(styleId);
     const parts: Piece[] = [];
     pieces(p.children, { bold: false, italic: false, caps: false }, parts);
-    const number = lists.next(p.numbering?.paragraphStyleId, p.styleId);
+    const number = lists.next(p.numbering?.paragraphStyleId, styleId);
     if (number) spend(number.text.length);
     const wanted = readAlign(p.alignment) ?? style.align;
     const align = wanted === 'left' ? undefined : wanted;

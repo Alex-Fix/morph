@@ -167,6 +167,10 @@ describe('pictures', () => {
       picture('p').replace('<pic:pic>', '<w:wgp><pic:pic>').replace('</pic:pic>', '</pic:pic></w:wgp>'),
     ]) expect(await place(xml)).toEqual([null]);
   });
+  it('leaves out a picture that has alternatives for its crop', async () => {
+    const xml = picture('p', { crop: '<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice Requires="x"><a:srcRect b="50000"/></mc:Choice></mc:AlternateContent>' });
+    expect(await place(xml)).toEqual([null]);
+  });
   it('knows a crop with other prefixes', async () => {
     const xml = picture('p', { crop: '<x:srcRect xmlns:x="http://schemas.openxmlformats.org/drawingml/2006/main" b="50000"></x:srcRect>' });
     expect(await place(xml)).toEqual([{ w: 100, h: 50, crop: { l: 0, t: 0, r: 0, b: 0.5 } }]);
@@ -193,6 +197,7 @@ describe('pictures', () => {
   });
 });
 
+const MC = 'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"';
 describe('hidden text', () => {
   const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
   const shown = async (f: Fixture) => { const r = await make({ ...f, body: f.body + para(text('end', '<w:vanish w:val="0"/>')) }); return { text: (await lines(r.bytes)).flat().join('|'), hidden: r.notes.includes('hidden') }; };
@@ -207,6 +212,13 @@ describe('hidden text', () => {
     ['a hidden table row', { body: `<w:tbl><w:tr><w:trPr><w:hidden></w:hidden></w:trPr><w:tc>${para(text('secret'))}</w:tc></w:tr></w:tbl>` }],
     ['the table style', { body: `<w:tbl><w:tblPr><w:tblStyle w:val="T"/></w:tblPr><w:tr><w:tc>${para(text('secret'))}</w:tc></w:tr></w:tbl>`, styles: '<w:style w:type="table" w:styleId="T"><w:rPr><w:vanish/></w:rPr></w:style>' }],
     ['a field around it', { body: para(`<w:fldSimple w:instr="X">${text('secret', '<w:vanish/>')}</w:fldSimple>`) }],
+    ['a style whose id is written with character references', { body: para(text('secret', '<w:rStyle w:val="H&#x69;d"/>')), styles: '<w:style w:type="character" w:styleId="&#72;id"><w:rPr><w:vanish/></w:rPr></w:style>' }],
+    ['a style whose id has spaces around it', { body: para(text('secret', '<w:rStyle w:val=" H "/>')), styles: '<w:style w:type="character" w:styleId=" H "><w:rPr><w:vanish/></w:rPr></w:style>' }],
+    ['the second of two styles with one id', { body: para(text('secret', '<w:rStyle w:val="H"/>')), styles: '<w:style w:type="character" w:styleId="H"/><w:style w:type="character" w:styleId="H"><w:rPr><w:vanish/></w:rPr></w:style>' }],
+    ['the default style of text', { body: para(text('secret') + text('secret', '<w:rStyle w:val="none"/>')), styles: '<w:style w:type="character" w:default="1" w:styleId="D"><w:rPr><w:vanish/></w:rPr></w:style>' }],
+    ['a part of a table style', { body: `<w:tbl><w:tblPr><w:tblStyle w:val="T"/></w:tblPr><w:tr><w:tc>${para(text('secret'))}</w:tc></w:tr></w:tbl>`, styles: '<w:style w:type="table" w:styleId="T"><w:tblStylePr w:type="firstRow"><w:rPr><w:vanish/></w:rPr></w:tblStylePr></w:style>' }],
+    ['one of two alternatives in its properties', { body: para(text('secret', `<mc:AlternateContent ${MC}><mc:Choice Requires="w14"><w:b/></mc:Choice><mc:Fallback><w:vanish/></mc:Fallback></mc:AlternateContent>`)) }],
+    ['alternatives in a style', { body: para(text('secret', '<w:rStyle w:val="H"/>')), styles: `<w:style w:type="character" w:styleId="H"><w:rPr><mc:AlternateContent ${MC}><mc:Choice Requires="w14"><w:vanish/></mc:Choice></mc:AlternateContent></w:rPr></w:style>` }],
   ] as [string, Fixture][])('stays out when hidden by %s', async (_, f) => expect(await shown(f)).toEqual(gone));
   it('stays out of the notes too', async () => {
     const r = await make({ body: para(text('a') + '<w:r><w:footnoteReference w:id="2"/></w:r>'), footnotes: `<w:footnote w:id="2">${para(text('note') + text('secret', '<w:vanish></w:vanish>'))}</w:footnote>` });
@@ -216,6 +228,25 @@ describe('hidden text', () => {
     const item = (t: string, rPr = '') => para(text(t, rPr), `<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr><w:rPr>${rPr}</w:rPr>`);
     const r = await make({ body: item('one') + item('secret', '<w:vanish/>') + item('two'), numbering: `<w:abstractNum w:abstractNumId="0">${level(0, 'decimal', '%1.')}</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>` });
     expect((await lines(r.bytes))[0].join(' ')).toBe('1. one 2. two');
+  });
+  it('shows no text that stands in the code of a field, and keeps what follows a field that never ends', async () => {
+    const fld = (type: string) => `<w:r><w:fldChar w:fldCharType="${type}"/></w:r>`;
+    const code = `${fld('begin')}${text('secret')}<w:r><w:instrText> IF </w:instrText></w:r>${fld('begin')}${text('inner')}${fld('separate')}${text('nested')}${fld('end')}${fld('separate')}${text('result')}${fld('end')}`;
+    expect((await shown({ body: para(code + text(' after')) })).text).toBe('result after|end');
+    expect((await shown({ body: para(fld('begin') + text('open')) })).text).toBe('open|end');
+  });
+  it('shows the new form of something, not an older one with other text', async () => {
+    const box = (t: string) => `<w:txbxContent>${para(text(t))}</w:txbxContent>`;
+    const shape = (t: string) => `<w:drawing><wp:inline><wp:docPr id="1" name="b"/><a:graphic><a:graphicData><wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:txbx>${box(t)}</wps:txbx></wps:wsp></a:graphicData></a:graphic></wp:inline></w:drawing>`;
+    const both = (choice: string, older: string) => para(`<w:r><mc:AlternateContent ${MC}><mc:Choice Requires="wps">${choice}</mc:Choice><mc:Fallback>${older}</mc:Fallback></mc:AlternateContent></w:r>`);
+    const old = `<w:pict><v:rect><v:textbox>${box('secret draft')}</v:textbox></v:rect></w:pict>`;
+    expect((await shown({ body: both(shape('final'), old) })).text).toBe('final|end');
+    const r = await make({ body: both('<w:drawing/>', old) + para(text('x')) });
+    expect([(await lines(r.bytes))[0], r.notes]).toEqual([['x'], ['boxes']]);
+  });
+  it('says when an inserted document or text it does not know is left out', async () => {
+    for (const extra of ['<w:altChunk r:id="c"/>', `<x:new xmlns:x="urn:new">${para(text('lost'))}</x:new>`]) expect((await make({ body: para(text('x')) + extra })).notes).toEqual(['boxes']);
+    expect((await make({ body: para(text('x') + `<w:moveFrom>${text('old')}</w:moveFrom>`) })).notes).toEqual(['changes']);
   });
   it('does not take text after a hidden start of a field with it', async () => {
     const fld = (type: string) => `<w:r><w:rPr><w:vanish/></w:rPr><w:fldChar w:fldCharType="${type}"/></w:r>`;
@@ -294,5 +325,18 @@ describe('files that cannot be converted', () => {
     const start = performance.now();
     await make({ body: para(text('x')) + `<w:p w:x="${"' ".repeat(100_000)}">${text(' '.repeat(200_000) + 'x')}</w:p>` + '<w:drawing>'.repeat(200) + '</w:drawing>'.repeat(200) });
     expect(performance.now() - start).toBeLessThan(10_000);
+  }, 30_000);
+  it('writes a long id of a style or link once, not with every paragraph', async () => {
+    const id = '&amp;'.repeat(50_000);
+    const body = '<w:p/>'.repeat(3000) + para(`<w:hyperlink r:id="${id}">${text('link')}</w:hyperlink>`);
+    const f = await docx({ body, styles: `<w:style w:type="paragraph" w:default="1" w:styleId="${id}"/>`, rels: [{ id, kind: 'hyperlink', target: 'https://example.org/', external: true }] });
+    const { arrayBuffer } = await prepareDocx(await f.arrayBuffer());
+    expect(arrayBuffer.byteLength).toBeLessThan(1_000_000);
+  });
+  it('stops when the copy gets too large, and at elements nested too deep', async () => {
+    const field = '<w:r><w:rPr><w:vanish/></w:rPr><w:instrText>' + 'x'.repeat(100_000) + '</w:instrText></w:r>';
+    const gone = (t: string) => para(t, '<w:rPr><w:vanish/></w:rPr>');
+    expect((await failure(make({ body: gone(field) + gone('').repeat(2000) }))).kind).toBe('too_large'); // carried from one hidden paragraph to the next
+    expect((await failure(make({ body: '<w:smartTag>'.repeat(600) + '</w:smartTag>'.repeat(600) }))).kind).toBe('docx_invalid');
   }, 30_000);
 });

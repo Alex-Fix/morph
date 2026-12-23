@@ -19,12 +19,21 @@ const NAMESPACES: Readonly<Record<string, string>> = {
   'http://schemas.microsoft.com/office/word/2010/wordml': 'w14',
 };
 
+/** No real document comes near this. Deeper ones are made to be slow. */
+const MAX_DEPTH = 500;
+
 /** The root element. Anything the parser complains about makes the file unreadable: guessing could show what the author hid. */
 export function parseXml(xml: string): XmlElement {
   let broken = false;
   const root = new DOMParser({ errorHandler: () => { broken = true; } }).parseFromString(xml.replace(/^\uFEFF/, ''), 'text/xml')?.documentElement;
   if (broken) throw unreadableDocx();
   if (!root) throw unreadableDocx();
+  let depth = 0;
+  for (let n: XmlNode | null = root; n;) {
+    if (n.firstChild) { n = n.firstChild; if (++depth > MAX_DEPTH) throw unreadableDocx(); continue; }
+    while (n && n !== root && !n.nextSibling) { n = n.parentNode; depth--; }
+    n = !n || n === root ? null : n.nextSibling;
+  }
   return root;
 }
 
@@ -38,8 +47,17 @@ export function* elements(parent: XmlElement | undefined): Generator<XmlElement>
   for (let n = parent?.firstChild ?? null; n; n = n.nextSibling) if (n.nodeType === 1) yield n as XmlElement;
 }
 
+/** The children with a name, also those that a file offers as alternatives (`mc:AlternateContent`). */
+export function* children(parent: XmlElement | undefined, name: string): Generator<XmlElement> {
+  for (const e of elements(parent)) {
+    const n = nameOf(e);
+    if (n === name) yield e;
+    else if (n === 'mc:AlternateContent' || n === 'mc:Choice' || n === 'mc:Fallback') yield* children(e, name);
+  }
+}
+
 export function child(parent: XmlElement | undefined, name: string): XmlElement | undefined {
-  for (const e of elements(parent)) if (nameOf(e) === name) return e;
+  for (const e of children(parent, name)) return e;
   return undefined;
 }
 
@@ -71,6 +89,13 @@ export function* everything(root: XmlElement): Generator<XmlElement> {
 /** On, off, or not said. */
 export function toggle(e: XmlElement | undefined): boolean | undefined {
   return e ? !/^(false|0|off|none)$/i.test(attrOf(e, 'w:val') ?? '') : undefined;
+}
+
+/** The same for one of the switches that hide something, in all the places it can stand: one that says "hidden" is enough. */
+export function anyOn(parents: Iterable<XmlElement>, name: string): boolean | undefined {
+  let said: boolean | undefined;
+  for (const p of parents) for (const e of children(p, name)) said = said === true || toggle(e) === true;
+  return said;
 }
 
 export const escapeXml = (s: string) => s.replace(/[&<>"\r\n\t]/g, (c) => `&#${c.charCodeAt(0)};`);

@@ -2,36 +2,18 @@
  * Reads what `mammoth` does not tell from a .docx: the numbers in front of list items, and the look that comes from a style.
  * Pure: it gets the text of numbering.xml and styles.xml. Both are untrusted.
  */
-import { XMLParser } from 'fast-xml-parser';
 import { Align } from '../../shared/pdf/layout';
+import { XmlElement, anyOn, attrOf, child, children, elements, nameOf, parseXml, toggle } from './docx-xml';
 
-type Node = Record<string, unknown>;
-const isNode = (v: unknown): v is Node => typeof v === 'object' && v !== null && !Array.isArray(v);
-const list = (v: unknown): Node[] => (Array.isArray(v) ? v : [v]).map((x) => (x === '' ? {} : x)).filter(isNode);
-const child = (n: Node | undefined, name: string): Node | undefined => {
-  if (!n || !Object.hasOwn(n, name)) return undefined;
-  const v = n[name];
-  const first: unknown = Array.isArray(v) ? v[0] : v;
-  return first === '' ? {} : isNode(first) ? first : typeof first === 'string' ? {} : undefined;
-};
-const attr = (n: Node | undefined, name = 'val'): string | undefined => (n && typeof n[`@${name}`] === 'string' ? (n[`@${name}`] as string) : undefined);
-const val = (n: Node | undefined, name: string) => attr(child(n, name));
-const int = (s: string | undefined, max: number): number | undefined => (s !== undefined && /^\d{1,9}$/.test(s) ? Math.min(Number(s), max) : undefined);
-const flag = (c: Node | undefined): boolean | undefined => (c ? !/^(false|0|off|none)$/i.test(attr(c) ?? '') : undefined);
-const on = (n: Node | undefined, name: string) => flag(child(n, name)) === true;
-
-function parse(xml: string): Node {
-  const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@', removeNSPrefix: true, parseTagValue: false, parseAttributeValue: false, trimValues: true });
-  const root: unknown = parser.parse(xml);
-  return isNode(root) ? root : {};
-}
+const val = (n: XmlElement | undefined, name: string) => attrOf(child(n, `w:${name}`), 'w:val');
+const int = (s: string | undefined, max: number): number | undefined => (s !== undefined && /^\s*\d{1,9}\s*$/.test(s) ? Math.min(Number(s), max) : undefined);
 
 interface Level { start: number; format: string; text: string; legal: boolean; restart?: number; symbol: boolean; hidden: boolean; style?: string }
 interface List { abstractId: string; levels: Map<number, Level>; starts: Map<number, number> }
 
 /** What a style says about text. `undefined` means that it says nothing. */
 export type Mark = 'bold' | 'italic' | 'underline' | 'strike' | 'caps' | 'hidden';
-const MARKS: readonly (readonly [Mark, string])[] = [['bold', 'b'], ['italic', 'i'], ['underline', 'u'], ['strike', 'strike'], ['caps', 'caps'], ['hidden', 'vanish']];
+const MARKS: readonly (readonly [Mark, string])[] = [['bold', 'w:b'], ['italic', 'w:i'], ['underline', 'w:u'], ['strike', 'w:strike'], ['caps', 'w:caps'], ['hidden', 'w:vanish']];
 export interface StyleLook { heading: number | null; align?: Align | 'left'; pageBreakBefore?: boolean; hiddenRows?: boolean; marks: Partial<Record<Mark, boolean>> }
 
 export interface Marker { text: string; level: number }
@@ -41,13 +23,14 @@ const LEVELS = 9;
 /** Word allows less in a level's text, and nobody reads a longer number. */
 const MAX_MARKER = 255;
 
-function readLevel(n: Node): Level {
-  const alt = child(n, 'AlternateContent'); // newer number formats come with an older one to fall back on
-  const format = val(n, 'numFmt') ?? val(child(alt, 'Fallback'), 'numFmt') ?? 'decimal';
-  const fonts = child(child(n, 'rPr'), 'rFonts');
+function readLevel(n: XmlElement): Level {
+  // Newer number formats come with an older one to fall back on, which stands last.
+  const formats = [...children(n, 'w:numFmt')];
+  const format = attrOf(formats[formats.length - 1], 'w:val') ?? 'decimal';
+  const fonts = child(child(n, 'w:rPr'), 'w:rFonts');
   return {
-    start: int(val(n, 'start'), 1e6) ?? 1, format, text: (val(n, 'lvlText') ?? '').slice(0, MAX_MARKER), hidden: on(child(n, 'rPr'), 'vanish'), legal: on(n, 'isLgl'), restart: int(val(n, 'lvlRestart'), LEVELS),
-    symbol: /symbol|wingdings|webdings/i.test(attr(fonts, 'ascii') ?? attr(fonts, 'hAnsi') ?? ''), style: val(n, 'pStyle'),
+    start: int(val(n, 'start'), 1e6) ?? 1, format, text: (val(n, 'lvlText') ?? '').slice(0, MAX_MARKER), hidden: anyOn(children(n, 'w:rPr'), 'w:vanish') === true, legal: toggle(child(n, 'w:isLgl')) === true, restart: int(val(n, 'lvlRestart'), LEVELS),
+    symbol: /symbol|wingdings|webdings/i.test(attrOf(fonts, 'w:ascii') ?? attrOf(fonts, 'w:hAnsi') ?? ''), style: val(n, 'pStyle'),
   };
 }
 
@@ -58,38 +41,64 @@ export function readAlign(jc: string | null | undefined): Align | 'left' | undef
   return jc === 'left' || jc === 'start' ? 'left' : 'justify';
 }
 
+type StyleKind = 'paragraph' | 'character' | 'table';
+
 /** The styles of a document with what they inherit from the styles they are based on. */
 export class DocxStyles {
-  private readonly styles = new Map<string, Node>();
+  /** By id. Should a file have two with the same id, the first counts, but each of them can hide text. */
+  private readonly styles = new Map<string, XmlElement[]>();
   private readonly looks = new Map<string, StyleLook>();
   private readonly inLists = new Map<string, { numId: string; level?: number } | null>();
+  private readonly ids: string[] = [];
+  private readonly numbers = new Map<string, number>();
+  private readonly byDefault: Partial<Record<StyleKind, string>> = {};
   /** What holds for everything that no style says something else about. */
   readonly defaults: StyleLook;
-  /** The style of paragraphs that do not name one. */
-  readonly defaultParagraph: string | undefined;
 
   constructor(xml: string | null) {
-    const root = xml ? child(parse(xml), 'styles') : undefined;
-    for (const s of list(root?.['style'])) {
-      const id = attr(s, 'styleId');
-      if (id === undefined || this.styles.has(id)) continue;
-      this.styles.set(id, s);
-      if (attr(s, 'type') === 'paragraph' && /^(1|true|on)$/.test(attr(s, 'default') ?? '')) this.defaultParagraph = id;
+    const root = xml ? parseXml(xml) : undefined;
+    for (const s of root && nameOf(root) === 'w:styles' ? children(root, 'w:style') : []) {
+      const id = attrOf(s, 'w:styleId');
+      if (id === undefined) continue;
+      const same = this.styles.get(id);
+      if (same) same.push(s);
+      else this.styles.set(id, [s]);
+      const kind = attrOf(s, 'w:type');
+      if ((kind === 'paragraph' || kind === 'character' || kind === 'table') && /^\s*(1|true|on)\s*$/.test(attrOf(s, 'w:default') ?? '')) this.byDefault[kind] = id;
     }
-    const all = child(root, 'docDefaults');
-    this.defaults = this.read([{ rPr: child(child(all, 'rPrDefault'), 'rPr') ?? {}, pPr: child(child(all, 'pPrDefault'), 'pPr') ?? {} }]);
+    const all = child(root, 'w:docDefaults');
+    const text = child(all, 'w:rPrDefault');
+    const paragraph = child(all, 'w:pPrDefault');
+    this.defaults = this.read([text, paragraph].flatMap((s) => (s ? [[s]] : [])));
+  }
+
+  /** The style that counts for something that names `id`, or no style: an unknown one is as good as none. */
+  used(kind: StyleKind, id: string | undefined): string | undefined {
+    return id !== undefined && this.styles.has(id) ? id : (this.byDefault[kind] ?? (kind === 'paragraph' ? id : undefined));
+  }
+
+  /** A short stand-in for an id: a long one, written with every paragraph, would make gigabytes of a small file. */
+  short(id: string): string {
+    let n = this.numbers.get(id);
+    if (n === undefined) this.numbers.set(id, (n = this.ids.push(id) - 1));
+    return `s${n}`;
+  }
+
+  fromShort(short: string | null | undefined): string | undefined {
+    const m = /^s(\d{1,9})$/.exec(short ?? '');
+    return m ? this.ids[Number(m[1])] : undefined;
   }
 
   /** A style and everything it is based on, nearest first. */
-  private chain(id: string): Node[] {
-    const out: Node[] = [];
+  private chain(id: string): XmlElement[][] {
+    const out: XmlElement[][] = [];
     const seen = new Set<string>();
     for (let next: string | undefined = id; next !== undefined && !seen.has(next) && out.length < 20;) {
       seen.add(next);
       const s = this.styles.get(next);
       if (!s) break;
       out.push(s);
-      next = val(s, 'basedOn');
+      next = val(s[0], 'basedOn');
     }
     return out;
   }
@@ -105,7 +114,7 @@ export class DocxStyles {
     const chain = this.chain(id);
     let heading: number | null = null;
     // Files without a list of styles still use the usual names.
-    for (const name of chain.length ? chain.map((s) => val(s, 'name') ?? '') : [id]) {
+    for (const name of chain.length ? chain.map((s) => val(s[0], 'name') ?? '') : [id]) {
       const m = /^heading ?([1-9])$/i.exec(name);
       heading = m ? Number(m[1]) : /^title$/i.test(name) ? 1 : /^subtitle$/i.test(name) ? 3 : null;
       if (heading !== null) break;
@@ -114,11 +123,15 @@ export class DocxStyles {
     return { ...own, heading, align: own.align ?? this.defaults.align, pageBreakBefore: own.pageBreakBefore ?? this.defaults.pageBreakBefore };
   }
 
-  private read(chain: readonly Node[]): StyleLook {
-    const first = (group: string, name: string) => { for (const s of chain) { const c = child(child(s, group), name); if (c) return c; } return undefined; };
+  private read(chain: readonly (readonly XmlElement[])[]): StyleLook {
+    const first = (group: string, name: string) => { for (const [s] of chain) { const c = child(child(s, group), name); if (c) return c; } return undefined; };
+    const nearest = (group: string, name: string) => { for (const same of chain) { const v = anyOn(same.flatMap((s) => [...children(s, group)]), name); if (v !== undefined) return v; } return undefined; };
     const marks: StyleLook['marks'] = {};
-    for (const [mark, name] of MARKS) { const v = flag(first('rPr', name)); if (v !== undefined) marks[mark] = v; }
-    return { heading: null, align: readAlign(attr(first('pPr', 'jc'))), pageBreakBefore: flag(first('pPr', 'pageBreakBefore')), hiddenRows: flag(first('trPr', 'hidden')), marks };
+    for (const [mark, name] of MARKS) { const v = mark === 'hidden' ? nearest('w:rPr', name) : toggle(first('w:rPr', name)); if (v !== undefined) marks[mark] = v; }
+    let hiddenRows = nearest('w:trPr', 'w:hidden');
+    // A table style can hide only the first row, or every second one. Which cells that is, is not worked out here: the table is left out.
+    for (const s of chain.flat()) for (const part of children(s, 'w:tblStylePr')) if (anyOn(children(part, 'w:rPr'), 'w:vanish') || anyOn(children(part, 'w:trPr'), 'w:hidden')) hiddenRows = true;
+    return { heading: null, align: readAlign(attrOf(first('w:pPr', 'w:jc'), 'w:val')), pageBreakBefore: toggle(first('w:pPr', 'w:pageBreakBefore')), hiddenRows, marks };
   }
 
   /**
@@ -143,10 +156,10 @@ export class DocxStyles {
   }
 
   private findList(id: string): { numId: string; level?: number } | null {
-    for (const s of this.chain(id)) {
-      const num = child(child(s, 'pPr'), 'numPr');
+    for (const [s] of this.chain(id)) {
+      const num = child(child(s, 'w:pPr'), 'w:numPr');
       const numId = val(num, 'numId');
-      if (numId !== undefined) return { numId, level: int(val(num, 'ilvl'), LEVELS - 1) };
+      if (numId !== undefined) return { numId: numId.trim(), level: int(val(num, 'ilvl'), LEVELS - 1) };
     }
     return null;
   }
@@ -161,31 +174,34 @@ export class DocxLists {
   approximate = false;
 
   constructor(xml: string | null, private readonly styles: DocxStyles) {
-    const root = xml ? child(parse(xml), 'numbering') : undefined;
-    const abstract = new Map<string, Node>();
-    for (const a of list(root?.['abstractNum'])) { const id = attr(a, 'abstractNumId'); if (id !== undefined) abstract.set(id, a); }
-    const nums = new Map<string, Node>();
-    for (const n of list(root?.['num'])) { const id = attr(n, 'numId'); if (id !== undefined && /^\d{1,9}$/.test(id) && nums.size < MAX_LISTS) nums.set(id, n); }
+    const root = xml ? parseXml(xml) : undefined;
+    const abstract = new Map<string, XmlElement>();
+    const nums = new Map<string, XmlElement>();
+    for (const e of root && nameOf(root) === 'w:numbering' ? elements(root) : []) {
+      const name = nameOf(e);
+      if (name === 'w:abstractNum') { const id = attrOf(e, 'w:abstractNumId')?.trim(); if (id !== undefined) abstract.set(id, e); }
+      else if (name === 'w:num') { const id = attrOf(e, 'w:numId')?.trim(); if (id !== undefined && /^\d{1,9}$/.test(id) && nums.size < MAX_LISTS) nums.set(id, e); }
+    }
     const read = new Map<string, Map<number, Level>>(); // many lists share one definition
     for (const [id, n] of nums) {
-      let abstractId = val(n, 'abstractNumId') ?? '';
+      let abstractId = val(n, 'abstractNumId')?.trim() ?? '';
       // A list can take its levels from a list style, which points at another list.
       for (let i = 0; i < 5; i++) {
         const link = val(abstract.get(abstractId), 'numStyleLink');
         const target = link === undefined ? undefined : styles.list(link)?.numId;
-        const next = target === undefined ? undefined : val(nums.get(target), 'abstractNumId');
+        const next = target === undefined ? undefined : val(nums.get(target), 'abstractNumId')?.trim();
         if (next === undefined || next === abstractId) break;
         abstractId = next;
       }
       let levels = read.get(abstractId);
       if (!levels) {
         read.set(abstractId, (levels = new Map()));
-        for (const l of list(abstract.get(abstractId)?.['lvl'])) levels.set(int(attr(l, 'ilvl'), LEVELS - 1) ?? 0, readLevel(l));
+        for (const l of children(abstract.get(abstractId), 'w:lvl')) levels.set(int(attrOf(l, 'w:ilvl'), LEVELS - 1) ?? 0, readLevel(l));
       }
       const starts = new Map<number, number>();
-      for (const o of list(n['lvlOverride'])) {
-        const at = int(attr(o, 'ilvl'), LEVELS - 1) ?? 0;
-        const own = child(o, 'lvl');
+      for (const o of children(n, 'w:lvlOverride')) {
+        const at = int(attrOf(o, 'w:ilvl'), LEVELS - 1) ?? 0;
+        const own = child(o, 'w:lvl');
         if (own) levels = new Map(levels).set(at, readLevel(own));
         const start = int(val(o, 'startOverride'), 1e6);
         if (start !== undefined) starts.set(at, start);
