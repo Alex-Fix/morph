@@ -96,6 +96,18 @@ Measured with the installed core (ffmpeg 5.1.4 build, `0.12.10-0.12.15`) in desk
 | AV1 | A quick cut works. The core can't decode AV1, so there is no exact cut, and the page says so. |
 | Unknown second sound track (`apac` on new iPhones) | A quick cut copies it. An exact cut fails, so it is tried again with only the first sound track. |
 
+## Implementation notes
+
+- Files in `tools/video/`: `video-trim.ts` (pure rules and arguments), `video-trim-run.ts` (one cut with ffmpeg), `video-trim.worker.ts`, `video-trim-panel.*` (the tab), `ffmpeg-load.ts` (shared with Convert). The timeline, sound decoding and time parsing moved from the Audio converter to `shared/media/`.
+- Moving a handle shows the frame at that time in the player. "Start here" rounds up to a tenth of a second and "End here" rounds down, so a frame outside the part never slips in.
+- "Trim video" is off until a start or an end is chosen.
+- AVI and other kinds the quick cut can't write are always cut exactly and saved as MP4.
+- If the result is at least 0.3 s longer than the chosen part, the page says by how much, that the extra part can be seen, and offers the exact cut.
+- The browser may know the sound but not the picture (HEVC in Chrome on Linux). That counts as no preview, for the input and for the result.
+- ffmpeg's wrapper waits for ever if its own worker can't be fetched. `loadFfmpeg` asks for those files first, so Convert and Trim now show an error offline. The Audio converter has its own loading code and still waits.
+- The offline notice in this tool looks at ffmpeg's files only, not at every large engine.
+- `video-convert` needs a format in the search (`mov to mp4`), so "convert video" still opens the tool itself.
+
 ## Not verified
 
 - Real phone files, and speed and memory use on phones.
