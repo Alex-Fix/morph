@@ -1,5 +1,4 @@
 import { RouterLink } from '@angular/router';
-import { OfflineService } from '../../core/offline/offline.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
@@ -28,7 +27,7 @@ interface Wave { peaks: Peaks; duration: number }
 })
 export class AudioPage {
   private readonly tool = inject(AudioToolService);
-  protected readonly offline = inject(OfflineService);
+  protected readonly engineMissing = this.tool.engineMissing;
   protected readonly i18n = inject(I18n);
   private abort?: AbortController;
   private player: SelectionPlayer | null = null;

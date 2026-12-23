@@ -1,6 +1,6 @@
 import { FFmpeg, type FFFSType } from '@ffmpeg/ffmpeg';
 import { ToolError } from '../../core/tool-runner/tool-runner';
-import { loadFfmpeg } from './ffmpeg-load';
+import { loadFfmpeg } from '../../shared/ffmpeg/ffmpeg-load';
 import { InputLog, MAX_RESULT_BYTES, PROBE_FILE, TRIM_DIR, TrimJob, TrimResult, buildProbeArgs, buildTrimArgs, canQuickCut, chosenSeconds, readProbe, trimInputName, trimMime, trimOutputExt, trimOutputName } from './video-trim';
 
 export type TrimEngine = Pick<FFmpeg, 'on' | 'createDir' | 'mount' | 'exec' | 'ffprobe' | 'readFile'>;
@@ -18,7 +18,7 @@ const tooLarge = () => new ToolError('This part is too large to make in the brow
 export async function trimVideo(job: TrimJob, progress: (fraction: number) => void): Promise<TrimResult> {
   const ffmpeg = new FFmpeg();
   try {
-    await loadFfmpeg(ffmpeg, job.coreBaseUrl);
+    await loadFfmpeg(ffmpeg, job.coreBaseUrl, 'Could not load the video engine.');
     return await runTrim(ffmpeg, job, progress);
   } finally {
     ffmpeg.terminate();

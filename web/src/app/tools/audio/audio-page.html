@@ -94,7 +94,7 @@
 } @else {
   <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose or drop an audio or video file')">
     <p class="big">{{ i18n.t('Choose or drop an audio or video file') }}</p>
-    @if (!offline.online() && !offline.heavyCached()) { <p class="err" role="status">@for (p of i18n.rich('You are offline and the conversion engine is not saved on this device yet. Connect once and use [Offline use] to save it.'); track $index) { @if (p.link) {<a routerLink="/offline">{{ p.text }}</a>} @else {<ng-container>{{ p.text }}</ng-container>} }</p> }
+    @if (engineMissing()) { <p class="err" role="status">@for (p of i18n.rich('You are offline and the conversion engine is not saved on this device yet. Connect once and use [Offline use] to save it.'); track $index) { @if (p.link) {<a routerLink="/offline">{{ p.text }}</a>} @else {<ng-container>{{ p.text }}</ng-container>} }</p> }
     @if (mode() === 'transcribe') {
       <p class="hint">{{ i18n.t('You can also turn speech into text, with subtitles. A small model runs on this device and nothing is uploaded.') }}</p>
       <p class="hint">{{ i18n.t('Convert to MP3, M4A, OGG, FLAC or WAV, trim it, or pull the sound out of a video. It all happens on this device and nothing is uploaded.') }}</p>

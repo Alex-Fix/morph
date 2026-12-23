@@ -11,6 +11,7 @@ export const dict: Dict = {
   'Loading the audio engine': 'Caricamento del motore audio',
   'Converting…': 'Conversione…',
   'Loading the audio engine…': 'Caricamento del motore audio…',
+  'Could not load the audio engine.': 'Impossibile caricare il motore audio.',
   'Converted audio preview': 'Anteprima dell’audio convertito',
   'Download {name}': 'Scarica {name}',
   'Choose or drop an audio or video file': 'Scegli o trascina un file audio o video',
