@@ -118,4 +118,5 @@ export const dict: Dict = {
   'Only PNG, JPEG and WebP images can be read.': 'Można odczytać tylko obrazy PNG, JPEG i WebP.',
   'This image is larger than {max}. Choose a smaller one.': 'Ten obraz jest większy niż {max}. Wybierz mniejszy.',
   'That file is empty.': 'Ten plik jest pusty.',
+  'This image is damaged, or it is not really a PNG, JPEG or WebP image. Try another file.': 'Ten obraz jest uszkodzony albo w rzeczywistości nie jest w formacie PNG, JPEG ani WebP. Spróbuj z innym plikiem.',
 };

@@ -11,6 +11,9 @@ export const OCR_PROBLEM_TEXT: Readonly<Record<OcrImageProblem, string>> = {
   empty: 'That file is empty.',
 };
 
+/** For a PNG, JPEG or WebP the browser cannot decode: every browser reads these, so the file is at fault. */
+export const OCR_DAMAGED_TEXT = 'This image is damaged, or it is not really a PNG, JPEG or WebP image. Try another file.';
+
 const EXT_TYPE: Readonly<Record<string, string>> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
 const TYPES: ReadonlySet<string> = new Set(Object.values(EXT_TYPE));
 

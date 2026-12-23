@@ -38,7 +38,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0].replace(/^\/(pl|uk|de|es|fr
           </button>
         </div>
         <div class="sub">
-          <small class="meta" [attr.title]="meta()">{{ meta() }}</small>
+          <small class="meta">{{ meta() }}</small>
           @if (h.opened && !onOpenPage()) {
           <div class="acts">
             @if (canPutBack()) {

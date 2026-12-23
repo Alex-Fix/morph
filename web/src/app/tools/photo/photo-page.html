@@ -34,11 +34,13 @@
       <li>
         @if (thumb(); as t) { <img class="thumb" [src]="t" alt="" (error)="thumb.set(null)" /> }
         <span class="name">{{ f.name || i18n.t('Pasted image') }}</span><span class="size num">{{ bytes(f.size) }}</span>
+        <span class="acts">
         @if (multiple()) {
           <button type="button" class="btn" [disabled]="$index === 0" [attr.aria-label]="i18n.t('Move {name} up', { name: f.name })" (click)="move($index, -1)">{{ i18n.t('Up') }}</button>
           <button type="button" class="btn" [disabled]="$index === files().length - 1" [attr.aria-label]="i18n.t('Move {name} down', { name: f.name })" (click)="move($index, 1)">{{ i18n.t('Down') }}</button>
         }
         <button type="button" class="btn" [disabled]="busy()" [attr.aria-label]="i18n.t('Remove {name}', { name: f.name })" (click)="remove($index)">{{ i18n.t('Remove') }}</button>
+        </span>
       </li>
     }
   </ul>

@@ -133,4 +133,5 @@ The browser passes the page's address to the extension with every message (`send
 
 - `unsupported` covers an empty selection, an address that is not sent and an image type Morph does not take, so its message names all of them ("There was nothing Morph can open").
 - An `x` in the fragment that is not a usable id (cut off or mistyped) sends no message. Morph removes the fragment and shows "That link was not valid".
-- Dismiss on the Open page, while the content still waits for a tool, closes only the banner: the list of tools needs the content. It is still in memory only and is forgotten when the page is left. Anywhere else Dismiss forgets the content at once.
+- Dismiss on the Open page, while the content still waits for a tool, closes only the banner: the list of tools needs the content. It is still in memory only and is forgotten when the page is left, or when newer files or shared text arrive there. Anywhere else Dismiss forgets the content at once.
+- The banner always shows the whole host name (it wraps, it is never shortened), so a long host cannot pass for another site.

@@ -190,6 +190,27 @@ describe('OpenPage with the browser extension', () => {
     expect(el.textContent).toContain('Pick a tool for it');
   });
 
+  it('forgets waiting content when newer files arrive, and offers tools for those', async () => {
+    const { el, fixture } = await render(HASH, { ok: true, v: 1, kind: 'image', mime: 'image/png', base64: PNG, name: 'old.png' });
+    expect(el.textContent).toContain('old.png');
+    TestBed.inject(FileHandoff).hold([new File(['%PDF'], 'new.pdf', { type: 'application/pdf' })]);
+    await fixture.whenStable();
+    expect(TestBed.inject(ExtensionArrival).held()).toBeNull();
+    expect(TestBed.inject(FileHandoff).held().length).toBe(1);
+    expect(el.textContent).toContain('new.pdf');
+    expect(el.textContent).not.toContain('old.png');
+  });
+
+  it('forgets waiting content when shared text arrives', async () => {
+    const { el, fixture } = await render(HASH, { ok: true, v: 1, kind: 'text', text: 'older selection' });
+    const page = fixture.componentInstance as any;
+    page.route.snapshot = { queryParamMap: new Map([['text', 'newer text']]) };
+    page.fromAddress();
+    await fixture.whenStable();
+    expect(TestBed.inject(ExtensionArrival).held()).toBeNull();
+    expect(el.querySelector('pre')?.textContent).toBe('newer text');
+  });
+
   it('tells a broken link from a plain visit, asks nothing and cleans the address', async () => {
     const { el, sendMessage } = await render('#x=abc&tool=json', { ok: true, v: 1, kind: 'text', text: 'x' });
     expect(el.querySelector('[role=alert]')?.textContent).toContain('That link was not valid');

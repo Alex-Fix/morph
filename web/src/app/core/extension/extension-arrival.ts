@@ -29,7 +29,8 @@ export type PutbackStatus = { s: 'idle' } | { s: 'sending' } | { s: 'done' } | {
 
 /**
  * The content that arrived from the browser extension. The banner shows what it is; "Choose another tool" and the picker
- * on the Open page hand the same content to a tool. It is forgotten on Dismiss or when the person leaves for another tool.
+ * on the Open page hand the same content to a tool. It is forgotten on Dismiss (on the Open page, while it waits for a tool, Dismiss closes only the banner), when the
+ * person leaves for another tool, or when something newer arrives on the Open page.
  */
 @Injectable({ providedIn: 'root' })
 export class ExtensionArrival {
@@ -110,6 +111,14 @@ export class ExtensionArrival {
   /** Closes the banner on the Open page. The list of tools under it still needs the content, which is forgotten when the page is left. */
   closeBanner(): void {
     if (this._held()) this._bannerClosed.set(true);
+  }
+
+  /** Something newer took the place of content that no tool has yet. Unlike `dismiss` this leaves the newer files alone. */
+  supersede(): void {
+    const h = this._held();
+    if (!h || h.opened) return;
+    this._held.set(null);
+    this._putback.set({ s: 'idle' });
   }
 
   /**

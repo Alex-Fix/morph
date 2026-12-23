@@ -118,4 +118,5 @@ export const dict: Dict = {
   'Only PNG, JPEG and WebP images can be read.': 'Можна читати лише зображення PNG, JPEG і WebP.',
   'This image is larger than {max}. Choose a smaller one.': 'Це зображення більше за {max}. Виберіть менше.',
   'That file is empty.': 'Цей файл порожній.',
+  'This image is damaged, or it is not really a PNG, JPEG or WebP image. Try another file.': 'Це зображення пошкоджене або насправді не є PNG, JPEG чи WebP. Спробуйте інший файл.',
 };

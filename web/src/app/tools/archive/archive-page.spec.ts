@@ -24,7 +24,8 @@ describe('ArchivePage', () => {
     run.mockRejectedValueOnce(new ToolError('This file is not a ZIP, TAR, TAR.GZ or GZ archive.')).mockResolvedValue({ op: 'released' });
     page.take([new File(['x'], 'bad.txt')]);
     await f.whenStable();
-    expect(el.querySelector('[role=alert]')?.textContent).toContain('not a ZIP');
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('“bad.txt” was not opened. This file is not a ZIP');
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('“good.zip” is still open.');
     expect(el.querySelector('.summary')?.textContent).toContain('good.zip');
     expect(el.textContent).toContain('a.txt');
   });

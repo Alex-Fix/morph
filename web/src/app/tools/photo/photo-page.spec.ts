@@ -46,12 +46,14 @@ describe('PhotoPage, text from an image', () => {
   it('refuses a damaged image and keeps the good one', async () => {
     (createImageBitmap as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('bad'));
     await choose(png('fake.png'));
-    expect(el.querySelector('[role=alert]')?.textContent).toContain('This browser cannot read that image');
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('“fake.png” was not opened. This image is damaged');
+    expect(el.textContent).not.toContain('is still open');
     expect(read()).toBeUndefined();
     await choose(png('good.png'));
     expect(el.querySelector('[role=alert]')).toBeNull();
     (createImageBitmap as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('bad'));
     await choose(png('fake.png'));
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('“good.png” is still open.');
     expect(el.querySelector('.files .name')?.textContent).toBe('good.png');
     expect(read()?.disabled).toBe(false);
   });
@@ -66,6 +68,58 @@ describe('PhotoPage, text from an image', () => {
     await stable();
     expect(el.querySelector('.files .name')?.textContent).toBe('last.png');
     expect(page.checking()).toBe(false);
+  });
+
+  describe('while an image is still being tried out', () => {
+    let answer!: { ok: (v: unknown) => void; fail: (e: unknown) => void };
+    let check: Promise<void>;
+    const name = () => el.querySelector('.files .name')?.textContent;
+    beforeEach(async () => {
+      await choose(png('old.png'));
+      (createImageBitmap as unknown as ReturnType<typeof vi.fn>).mockReturnValueOnce(new Promise((ok, fail) => { answer = { ok, fail }; }));
+      check = page.addForOcr([png('new.png')]);
+      await stable();
+      expect(read()?.disabled).toBe(true);
+    });
+
+    it('a tab switch takes the image along, and the late answer changes nothing', async () => {
+      page.setMode('resize');
+      await stable();
+      expect(name()).toBe('new.png');
+      page.add([png('newest.png')]);
+      answer.ok(bitmap);
+      await check;
+      await stable();
+      expect(name()).toBe('newest.png');
+      expect(page.checking()).toBe(false);
+    });
+
+    it('a late failure after a tab switch shows no error on the other tab', async () => {
+      page.setMode('strip');
+      answer.fail(new Error('bad'));
+      await check;
+      await stable();
+      expect(el.querySelector('[role=alert]')).toBeNull();
+    });
+
+    it('Remove drops it too', async () => {
+      page.remove(0);
+      answer.ok(bitmap);
+      await check;
+      await stable();
+      expect(page.files()).toEqual([]);
+      expect(page.checking()).toBe(false);
+    });
+
+    it('a file of the wrong type does not cancel it', async () => {
+      await page.addForOcr([new File(['x'], 'a.txt', { type: 'text/plain' })]);
+      await stable();
+      expect(el.querySelector('[role=alert]')?.textContent).toContain('“a.txt” was not opened. Only PNG');
+      answer.ok(bitmap);
+      await check;
+      await stable();
+      expect(name()).toBe('new.png');
+    });
   });
 
   it('fits the text box to the text and says what to do about wrong letters', async () => {

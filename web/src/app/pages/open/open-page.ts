@@ -90,6 +90,10 @@ export class OpenPage {
         this.host.nativeElement.querySelector<HTMLElement>('ul.tools button.tool')?.focus();
       });
     });
+    effect(() => {
+      // Files opened or dropped while older content from the extension waits: the newer ones are what the person wants now.
+      if (this.held().length) untracked(() => this.superseded());
+    });
     // Leaving the page forgets the files. A tool that was picked already has its own copy.
     inject(DestroyRef).onDestroy(() => {
       this.files.hold([]);
@@ -111,6 +115,11 @@ export class OpenPage {
   }
 
   private broken = false;
+
+  private superseded() {
+    this.arrival.supersede();
+    if (this.ask()?.state === 'error') this.ask.set(null);
+  }
 
   /** Fallback when the app was not started through main.ts: read and remove the fragment here. */
   private readFragment(): Fragment | null {
@@ -168,6 +177,8 @@ export class OpenPage {
     const q = this.route.snapshot.queryParamMap;
     const text = [q.get('text'), q.get('url'), q.get('title')].filter((v, i, a): v is string => !!v && a.indexOf(v) === i).join('\n').slice(0, MAX_HANDOFF);
     if (!text) return;
+    this.superseded();
+    this.files.hold([]);
     this.shared.set(text);
     // The text came in the address; take it out so it is not kept in the history or a bookmark.
     void this.router.navigate([], { queryParams: {}, replaceUrl: true });

@@ -10,7 +10,8 @@ import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
 import { OCR_LANGUAGES, ocrLanguage } from '../../core/ocr/ocr-assets';
 import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
-import { MAX_OCR_BYTES, OCR_PROBLEM_TEXT, checkOcrImage, defaultOcrLanguage, ocrImageType, ocrTextName, textRows } from './ocr-image';
+import { rejectedFileText } from '../../core/files/rejected-file';
+import { MAX_OCR_BYTES, OCR_DAMAGED_TEXT, OCR_PROBLEM_TEXT, checkOcrImage, defaultOcrLanguage, ocrImageType, ocrTextName, textRows } from './ocr-image';
 import { recognizeImage } from './ocr-image-run';
 import { followTab } from '../../core/search/follow-tab';
 import { Tab, tabList } from '../../core/search/tabs';
@@ -80,6 +81,7 @@ export class PhotoPage {
   /** True while a chosen image is tried out, before it takes the place of the one on screen. */
   protected readonly checking = signal(false);
   private checkRun = 0;
+  private pending: File | null = null;
   protected readonly copied = signal(false);
   private ocrAbort: AbortController | null = null;
   private copyTimer: ReturnType<typeof setTimeout> | undefined;
@@ -107,7 +109,7 @@ export class PhotoPage {
     inject(DestroyRef).onDestroy(() => {
       this.ocrAbort?.abort();
       clearTimeout(this.copyTimer);
-      this.checkRun++;
+      this.stopCheck();
       this.clearResults();
       this.dropThumb();
     });
@@ -147,8 +149,22 @@ export class PhotoPage {
     if (run === this.hiddenRun) this.hidden.set({ state: 'done', items });
   }
 
+  /** Drops the image being tried out, if any, and returns it. Its answer is ignored when it comes. */
+  private stopCheck(): File | null {
+    const file = this.pending;
+    this.pending = null;
+    this.checkRun++;
+    this.checking.set(false);
+    return file;
+  }
+
   protected setMode(m: Mode) {
     this.cancelOcr();
+    if (m !== 'ocr') {
+      // The image chosen last comes along to the other tab, also when it was still being tried out.
+      const file = this.stopCheck();
+      if (file) this.files.set([file]);
+    }
     this.mode.set(m);
     this.clearResults();
     this.error.set(null);
@@ -207,26 +223,34 @@ export class PhotoPage {
     const file = list.find((f) => ocrImageType(f)) ?? list[0];
     const problem = checkOcrImage(file);
     this.note.set(list.length > 1 ? this.i18n.t('Only the first image is used.') : null);
-    const run = ++this.checkRun;
-    this.checking.set(false);
     if (problem) {
-      this.error.set(this.i18n.t(OCR_PROBLEM_TEXT[problem], { max: formatBytes(MAX_OCR_BYTES) }));
+      this.error.set(this.rejected(file, this.i18n.t(OCR_PROBLEM_TEXT[problem], { max: formatBytes(MAX_OCR_BYTES) })));
       return;
     }
     this.error.set(null);
     // A damaged file is refused here, so it never replaces a good image and "Read text" is never offered for it.
+    this.stopCheck();
+    const run = this.checkRun;
+    this.pending = file;
     this.checking.set(true);
     try {
       (await decode(file)).bitmap.close();
-    } catch (e) {
-      if (run === this.checkRun) this.error.set(e instanceof ToolError ? e.message : 'Something went wrong.');
+    } catch {
+      if (run !== this.checkRun) return;
+      this.stopCheck();
+      this.error.set(this.rejected(file, this.i18n.t(OCR_DAMAGED_TEXT)));
       return;
-    } finally {
-      if (run === this.checkRun) this.checking.set(false);
     }
     if (run !== this.checkRun) return;
+    this.stopCheck();
     this.clearResults();
     this.files.set([file]);
+  }
+
+  private rejected(file: File, reason: string): string {
+    const name = (f: File) => f.name || this.i18n.t('Pasted image');
+    const open = this.files()[0];
+    return rejectedFileText(this.i18n, name(file), reason, open && name(open));
   }
 
   protected setOcrLang(code: string) {
@@ -266,9 +290,11 @@ export class PhotoPage {
     } catch (e) {
       if (e instanceof ToolAbortedError || ctrl.signal.aborted) return;
       void this.stats.record({ ...base, error: e });
-      this.error.set(e instanceof ToolError ? e.message : 'Something went wrong.');
-      // An image taken over from another tab that cannot be read: do not offer to read it again.
-      if (e instanceof ToolError && e.kind === 'decode_failed') this.files.set([]);
+      if (e instanceof ToolError && e.kind === 'decode_failed') {
+        // An image taken over from another tab that cannot be read: do not offer to read it again.
+        this.files.set([]);
+        this.error.set(this.rejected(file, this.i18n.t(OCR_DAMAGED_TEXT)));
+      } else this.error.set(e instanceof ToolError ? e.message : 'Something went wrong.');
     } finally {
       if (this.ocrAbort === ctrl) this.ocrAbort = null;
       this.busy.set(false);
@@ -287,6 +313,7 @@ export class PhotoPage {
   }
 
   protected remove(i: number) {
+    this.stopCheck();
     this.files.set(this.files().filter((_, k) => k !== i));
     this.clearResults();
   }

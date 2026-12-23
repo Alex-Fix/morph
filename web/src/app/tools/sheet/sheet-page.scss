@@ -3,7 +3,10 @@
 .summary { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
 .grid { max-height: 420px; overflow: auto; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
 .grid:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-table { border-collapse: separate; border-spacing: 0; font-size: 13px; }
+table { border-collapse: separate; border-spacing: 0; font-size: 13px; min-width: 100%; }
+/* An empty last column takes the spare width, so the table fills its box and the real columns keep their own width. */
+thead tr::after, tbody tr::after { content: ''; display: table-cell; width: 100%; border-bottom: 1px solid var(--hairline-2); }
+thead tr::after { background: var(--fill); }
 th, td { padding: 6px 10px; border-bottom: 1px solid var(--hairline-2); border-right: 1px solid var(--hairline-2); text-align: left; white-space: pre; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
 td { min-width: 56px; box-sizing: border-box; }
 thead th { position: sticky; top: 0; z-index: 1; background: var(--fill); color: var(--muted); font-weight: 600; text-align: center; }

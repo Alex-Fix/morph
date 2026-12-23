@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FileHandoff } from '../../core/files/file-handoff';
+import { rejectedFileText } from '../../core/files/rejected-file';
 import { I18n } from '../../core/i18n/i18n.service';
 import { StatsService, extensionOf } from '../../core/stats/stats.service';
 import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
@@ -59,7 +60,10 @@ export class ArchivePage {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
-      this.abort?.abort();
+      if (this.abort) {
+        this.abort.abort(); // ends the worker, and with it whatever it kept
+        this.holding = false;
+      }
       this.dropResult();
       this.release();
     });
@@ -116,18 +120,24 @@ export class ArchivePage {
     this.error.set(null);
     this.note.set(null);
     if (file.size > DEFAULT_LIMITS.maxInput) {
-      this.error.set(this.i18n.t('This archive is larger than 256 MB, which is the most this page opens.'));
+      this.error.set(this.rejected(file, this.i18n.t('This archive is larger than 256 MB, which is the most this page opens.')));
       return;
     }
+    this.holding = true; // from here on the worker may keep the new file, also when this fails half way
     const r = await this.run({ op: 'list', file, name: file.name }, 'list', file);
     if (r?.op === 'list') {
-      this.holding = true;
       this.dropResult();
       this.source.set({ file, name: file.name });
       this.listing.set(r.listing);
     } else {
       this.release(); // whatever the worker kept is not the archive on screen; the next job reads that file again
+      const reason = this.error();
+      if (reason) this.error.set(this.rejected(file, reason));
     }
+  }
+
+  private rejected(file: File, reason: string): string {
+    return rejectedFileText(this.i18n, file.name, reason, this.listing() ? this.source()?.name : undefined);
   }
 
   /** True while the worker keeps an opened archive for single-file downloads. */

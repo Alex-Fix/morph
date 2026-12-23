@@ -3,8 +3,9 @@
 .top { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .shield { flex: none; display: grid; place-items: center; color: var(--link); }
 .tx { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; }
-.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.meta { flex: 1 1 140px; min-width: 0; font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+/* Never cut: a shortened host name could pass for another site (bank.example.evil.test). */
+.meta { flex: 1 1 200px; min-width: 0; font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
 .x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -8px -8px 0; border: 0; border-radius: 10px; background: transparent; color: var(--text-2); cursor: pointer; }
 .x:hover { background: var(--hover); }
 .acts { display: flex; flex-wrap: wrap; gap: 8px; }

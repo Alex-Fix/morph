@@ -53,4 +53,6 @@ export const dict: Dict = {
   'Full screen': 'Plein écran',
   'Exit full screen': 'Quitter le plein écran',
   'Exit full screen (Esc)': 'Quitter le plein écran (Esc)',
+  '“{name}” was not opened.': '« {name} » n’a pas été ouvert.',
+  '“{name}” is still open.': '« {name} » reste ouvert.',
 };

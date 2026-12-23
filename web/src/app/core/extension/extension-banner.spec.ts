@@ -35,6 +35,9 @@ describe('ExtensionBanner', () => {
     expect(live?.textContent?.trim()).toBe('');
     expect(el.textContent).toContain('From the page you were on. Nothing was uploaded');
     expect(el.textContent).toContain('Selection · 5 characters · example.com');
+    arrival.receive({ kind: 'text', text: 'hello', host: 'bank.example.' + 'a'.repeat(60) + '.evil.test' });
+    fixture.detectChanges();
+    expect(el.querySelector('small.meta')?.textContent).toMatch(/\.evil\.test$/);
     expect(el.querySelector('.acts')).toBeNull(); // on the Open page the list is right there
   });
 

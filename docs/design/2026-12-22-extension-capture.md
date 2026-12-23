@@ -22,7 +22,7 @@ Take a picture of the current tab (the visible area, or a rectangle the person d
 3. **The picture is taken before Morph opens.** A side panel that opened first would narrow the page and change the layout under the rectangle.
 4. The crop scales by bitmap size over viewport size, so display scaling and browser zoom need no special case. It is done in the service worker with `createImageBitmap` and `OffscreenCanvas` (no offscreen document, no permission).
 5. The PNG goes into the one-time store like any image and Morph takes it once. Over 25 MB the capture is encoded again as JPEG once; if that is still over, Morph shows "too large".
-6. If the browser refuses (chrome:// pages, the Web Store, other extensions' pages, the built-in PDF viewer, a tab that has lost `activeTab`), the worker stores a `blocked` marker. Morph opens with "Morph could not capture this page" and the image drop zone, so the person can still drop a file. This is a new failure reason in the protocol (`blocked`); an older Morph shows "Nothing came over".
+6. If the browser refuses (chrome:// pages, the Web Store, other extensions' pages, the built-in PDF viewer, a tab that has lost `activeTab`), the worker stores a `blocked` marker. Morph opens with "Morph could not capture this page" and the image drop zone, so the person can still drop a file. This is a new failure reason in the protocol (`blocked`); an older Morph shows its message for `unsupported`.
 
 ## Privacy
 

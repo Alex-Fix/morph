@@ -43,6 +43,8 @@ describe('SheetPage', () => {
     run.mockRejectedValueOnce(new ToolError(ERR.notSheet, 'unsupported')).mockResolvedValue({ op: 'released' });
     await open('bad.csv');
     expect(el.querySelector('[role=alert]')?.textContent).toContain('use the "CSV to .xlsx" tab');
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('“bad.csv” was not opened.');
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('“good.xlsx” is still open.');
     expect(el.querySelector('table')).not.toBeNull();
     expect(el.querySelector('.summary')?.textContent).toContain('good.xlsx');
     expect(el.querySelector('.drop')).toBeNull();
@@ -52,6 +54,14 @@ describe('SheetPage', () => {
     URL.revokeObjectURL = vi.fn();
     await page.exportSheet();
     expect(run).toHaveBeenLastCalledWith(expect.objectContaining({ op: 'export', name: 'good.xlsx' }), expect.anything());
+  });
+
+  it('names the file and releases the worker when the first file fails', async () => {
+    run.mockRejectedValueOnce(new ToolError(ERR.notSheet, 'unsupported'));
+    await open('bad.csv');
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('“bad.csv” was not opened.');
+    expect(el.querySelector('[role=alert]')?.textContent).not.toContain('is still open');
+    expect(run).toHaveBeenLastCalledWith({ op: 'release' });
   });
 
   it('offers nothing to save for an empty sheet', async () => {
