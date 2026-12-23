@@ -17,6 +17,8 @@ export class WaveformTrim {
   readonly end = input.required<number>();
   readonly playhead = input<number | null>(null);
   readonly disabled = input(false);
+  /** Name of the whole control for screen readers (an i18n key). */
+  readonly label = input('Waveform');
   readonly startChange = output<number>();
   readonly endChange = output<number>();
 

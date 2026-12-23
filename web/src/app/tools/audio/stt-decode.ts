@@ -1,6 +1,6 @@
 import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { WHISPER_RATE, SttInputError, checkDecoded, checkInput, downmixToMono, resample, sliceRange } from './stt-audio';
-import { probeDuration } from './audio-decode';
+import { probeDuration } from '../../shared/media/media-decode';
 
 type OfflineCtor = new (channels: number, length: number, sampleRate: number) => OfflineAudioContext;
 const offlineCtor = (): OfflineCtor | null => {
