@@ -30,6 +30,8 @@ export class TourService {
   private readonly win = this.doc.defaultView;
   private opener: HTMLElement | null = null;
   private navigating = false;
+  /** How far the sidebar was scrolled before the tour, whose steps scroll it to their targets. */
+  private navScroll = 0;
 
   readonly steps = TOUR_STEPS;
   private readonly _index = signal<number | null>(null);
@@ -52,6 +54,8 @@ export class TourService {
   }
 
   async start(): Promise<void> {
+    // Started again while it runs (from Quick open): the sidebar is already moved, so keep the first position.
+    if (!this.active()) this.navScroll = this.nav()?.scrollTop ?? 0;
     this.opener = this.doc.activeElement instanceof HTMLElement ? this.doc.activeElement : null;
     await this.goTo(0);
   }
@@ -71,6 +75,8 @@ export class TourService {
   /** Ends the tour. Finishing it, or skipping at the last step, counts as done. */
   stop(completed: boolean): void {
     this._index.set(null);
+    const nav = this.nav();
+    if (nav) nav.scrollTop = this.navScroll;
     if (completed) { this.finished.set(true); this.write(); }
     // Give focus back to what opened the tour, or to the page content when that is gone after a route change.
     setTimeout(() => {
@@ -84,6 +90,10 @@ export class TourService {
   reset(): void {
     this.finished.set(false);
     try { this.win?.localStorage.removeItem(TOUR_KEY); } catch { /* storage blocked */ }
+  }
+
+  private nav(): HTMLElement | null {
+    return this.doc.getElementById('tools-nav');
   }
 
   private async goTo(i: number): Promise<void> {

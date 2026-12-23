@@ -78,3 +78,33 @@ describe('menu search', () => {
     expect(Array.from(el.querySelectorAll('nav .group .row a.item'), (a) => a.getAttribute('href'))).toEqual(['/javascript', '/csharp', '/python']);
   });
 });
+
+describe('sidebar foot', () => {
+  it('comes after the tool groups inside the scrolling menu, with language, theme and the links', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: SwUpdate, useValue: { isEnabled: false, versionUpdates: EMPTY, unrecoverable: EMPTY } },
+        { provide: CHROME_RUNTIME, useValue: null },
+      ],
+    });
+    const f = TestBed.createComponent(App);
+    f.detectChanges();
+    const nav = (f.nativeElement as HTMLElement).querySelector('nav')!;
+    const foot = nav.querySelector(':scope > .foot')!;
+    expect(nav.lastElementChild).toBe(foot);
+    expect(nav.querySelectorAll('.glabel').length).toBeGreaterThan(0);
+    for (const sel of ['button.quick', 'app-language-picker select', 'app-theme-switch select', 'a[href="/offline"]', 'a[href="/shortcuts"]', 'a[href="/feedback"]', 'a[href="/privacy"]']) {
+      expect(foot.querySelector(sel), sel).not.toBeNull();
+    }
+  });
+
+  it('is never pinned over the tool list', async () => {
+    const nodeFs = 'node:fs'; // dynamic so the browser tsconfig needs no node types
+    const { readFileSync } = (await import(/* @vite-ignore */ nodeFs)) as { readFileSync: (p: string, enc: string) => string };
+    const scss = readFileSync('src/app/app.scss', 'utf8');
+    const rules = scss.match(/[^{}]*\.foot\b[^{}]*\{[^{}]*\}/g) ?? [];
+    expect(rules.length).toBeGreaterThan(0);
+    for (const rule of rules) expect(rule).not.toMatch(/position:\s*(sticky|fixed|absolute)/);
+  });
+});
