@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -19,7 +20,7 @@ interface Wave { peaks: Peaks; duration: number }
 
 @Component({
   selector: 'app-audio-page',
-  imports: [FormsModule, RouterLink, WaveformTrim, TranscribePanel],
+  imports: [FormsModule, NgTemplateOutlet, RouterLink, WaveformTrim, TranscribePanel],
   providers: [AudioToolService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './audio-page.html',

@@ -106,7 +106,7 @@ Measured with the installed core (ffmpeg 5.1.4 build, `0.12.10-0.12.15`) in desk
 - Switching to Convert and back keeps the times and the result. Choosing another video clears them.
 - The browser may know the sound but not the picture (HEVC in Chrome on Linux). That counts as no preview, for the input and for the result.
 - ffmpeg's wrapper waits for ever if its own worker can't be fetched. `loadFfmpeg` asks for those files first, so Convert and Trim now show an error offline. Since #250 the Audio converter uses the same code (`shared/ffmpeg/`).
-- The offline notice in this tool and in the Audio converter (`ffmpegMissing`) looks at ffmpeg's files only, not at every large engine.
+- The offline notice in this tool and in the Audio converter (`ffmpegMissing`) looks at ffmpeg's files only, not at every large engine. The Audio converter shows it on Convert only, with or without a file, because Transcribe does not use ffmpeg.
 - `video-convert` needs a format in the search (`mov to mp4`), so "convert video" still opens the tool itself.
 
 ## Not verified
