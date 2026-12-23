@@ -86,7 +86,7 @@ export const dict: Dict = {
   'Reading ease: {label}': 'Lesbarkeit: {label}',
   'School grade level': 'Schulniveau',
   'Reading scores need at least a few English words.': 'Lesbarkeitswerte brauchen mindestens ein paar englische Wörter.',
-  'Everything runs on this device. Your text is never uploaded.': 'Alles läuft auf diesem Gerät. Dein Text wird nie hochgeladen.',
+  'Everything runs on this device. Your text is never uploaded.': 'Alles läuft auf diesem Gerät. Ihr Text wird nie hochgeladen.',
   'Text to inspect': 'Zu prüfender Text',
   'Findings': 'Befunde',
   '{n} invisible or unusual character found.': '{n} unsichtbares oder ungewöhnliches Zeichen gefunden.',

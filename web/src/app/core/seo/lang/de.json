@@ -78,11 +78,11 @@
   },
   "python": {
    "name": "Python-Sandbox",
-   "description": "Python-Code im Browser ausführen, mit Zeitlimit und Stopp-Taste, ohne Netzwerkzugriff. Läuft mit Pyodide auf deinem Gerät; nichts wird hochgeladen oder gespeichert."
+   "description": "Python-Code im Browser ausführen, mit Zeitlimit und Stopp-Taste, ohne Netzwerkzugriff. Läuft mit Pyodide auf Ihrem Gerät; nichts wird hochgeladen oder gespeichert."
   },
   "bgremove": {
    "name": "Hintergrund entfernen",
-   "description": "Entferne den Hintergrund eines Fotos mit einem kleinen KI-Modell direkt im Browser. Speichere ein transparentes PNG oder füge eine Farbe oder einen unscharfen Hintergrund ein. Nichts wird hochgeladen."
+   "description": "Entfernen Sie den Hintergrund eines Fotos mit einem kleinen KI-Modell direkt im Browser. Speichern Sie ein transparentes PNG oder fügen Sie eine Farbe oder einen unscharfen Hintergrund ein. Nichts wird hochgeladen."
   },
   "sheet": {
    "name": "Tabellenkalkulation",
@@ -150,11 +150,11 @@
   },
   "data": {
    "name": "Datenkonverter",
-   "description": "Wandle zwischen JSON, YAML, TOML, XML und CSV um, mit Optionen für Einrückung, Trennzeichen und XML-Attribute."
+   "description": "Wandeln Sie zwischen JSON, YAML, TOML, XML und CSV um, mit Optionen für Einrückung, Trennzeichen und XML-Attribute."
   },
   "query": {
    "name": "JSON-Abfrage",
-   "description": "Probiere JSONPath-Abfragen (RFC 9535) und jq auf deinem JSON aus, mit Beispielen, und kopiere das Ergebnis."
+   "description": "Probieren Sie JSONPath-Abfragen (RFC 9535) und jq auf Ihrem JSON aus, mit Beispielen, und kopieren Sie das Ergebnis."
   },
   "curl": {
    "name": "curl-Konverter",
@@ -162,7 +162,7 @@
   },
   "datauri": {
    "name": "Base64-Bild (Data-URI)",
-   "description": "Wandle ein Bild in eine Base64-Data-URI mit HTML- und CSS-Snippets um oder füge eine Data-URI ein, um das Bild zu sehen und zu speichern."
+   "description": "Wandeln Sie ein Bild in eine Base64-Data-URI mit HTML- und CSS-Snippets um oder fügen Sie eine Data-URI ein, um das Bild zu sehen und zu speichern."
   },
   "openapi": {
    "name": "OpenAPI-Viewer",

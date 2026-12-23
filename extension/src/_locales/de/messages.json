@@ -42,7 +42,7 @@
     "message": "Vergleichen mit…"
   },
   "omniboxHint": {
-    "message": "Gib einen Tool-Namen ein, zum Beispiel json, pdf oder qr"
+    "message": "Geben Sie einen Tool-Namen ein, zum Beispiel json, pdf oder qr"
   },
   "omniboxSearch": {
     "message": "Morph-Tools suchen: $QUERY$",
@@ -106,7 +106,7 @@
     "message": "Seitenleiste"
   },
   "optionsPanelHelp": {
-    "message": "Neben der Seite, die du liest. Am besten für schnelle Aufgaben."
+    "message": "Neben der Seite, die Sie lesen. Am besten für schnelle Aufgaben."
   },
   "optionsTab": {
     "message": "Neuer Tab"
@@ -124,7 +124,7 @@
     "message": "Kontextmenü"
   },
   "optionsMenuHelp": {
-    "message": "Wähle, welche Einträge unter Morph erscheinen. „In Morph öffnen…“ ist immer da."
+    "message": "Wählen Sie, welche Einträge unter Morph erscheinen. „In Morph öffnen…“ ist immer da."
   },
   "optionsOnImage": {
     "message": "Bei einem Bild"
@@ -178,7 +178,7 @@
     "message": "Bilder von anderen Seiten"
   },
   "optionsImagesHelp": {
-    "message": "Standardmäßig kann die Erweiterung ein Bild von einer anderen Seite nicht lesen; Morph zeigt dann eine Ablagefläche. Wenn du es erlaubst, lädt die Erweiterung nur das Bild, das du anklickst, von dessen Seite. Aus, bis du es erlaubst."
+    "message": "Standardmäßig kann die Erweiterung ein Bild von einer anderen Seite nicht lesen; Morph zeigt dann eine Ablagefläche. Wenn Sie es erlauben, lädt die Erweiterung nur das Bild, das Sie anklicken, von dessen Seite. Aus, bis Sie es erlauben."
   },
   "optionsAllowImages": {
     "message": "Lesen von Bildern anderer Seiten erlauben"
@@ -196,13 +196,13 @@
     "message": "Adressleisten-Stichwort"
   },
   "optionsKeywordHelp": {
-    "message": "Ändere es unter chrome://settings/searchEngines. Füge keine Geheimnisse in die Adressleiste ein: markiere den Text auf der Seite und nutze den Rechtsklick."
+    "message": "Ändern Sie es unter chrome://settings/searchEngines. Fügen Sie keine Geheimnisse in die Adressleiste ein: markieren Sie den Text auf der Seite und nutzen Sie den Rechtsklick."
   },
   "optionsStores": {
     "message": "Was diese Erweiterung speichert"
   },
   "optionsStoresText": {
-    "message": "Nur diese Einstellungen, auf diesem Gerät. Text und Bilder, die du an Morph schickst, behält sie nie (höchstens zwei Minuten, dann gelöscht). Sie kann die besuchten Seiten nicht lesen und hat keine Analysefunktion."
+    "message": "Nur diese Einstellungen, auf diesem Gerät. Text und Bilder, die Sie an Morph schicken, behält sie nie (höchstens zwei Minuten, dann gelöscht). Sie kann die besuchten Seiten nicht lesen und hat keine Analysefunktion."
   },
   "optionsPrivacy": {
     "message": "Datenschutzerklärung"

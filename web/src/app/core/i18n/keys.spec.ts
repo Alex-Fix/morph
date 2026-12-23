@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { HELP } from '../help/help-data';
 import { TOOLS } from '../tools/tool-registry';
+import { DICTS } from './test-dicts';
 
 // The tests run from web/. node:fs is loaded dynamically so the browser tsconfig needs no node types.
 type Fs = { readFileSync(p: string, enc?: string): any; readdirSync(p: string): any };
@@ -8,6 +9,13 @@ let fs: Fs;
 const read = (p: string) => fs.readFileSync(p, 'utf8') as string;
 const LANG_DIR = 'src/app/core/i18n/lang';
 const CODES = ['pl', 'uk', 'de', 'es', 'fr', 'pt', 'it', 'tr'];
+
+// German addresses the reader as "Sie". Pronouns give away almost every "du" sentence; an imperative
+// has none ("Wähle eine Datei"), so those are listed. Words that are also nouns ("Suche", "Teile") are not.
+const DU_FORMS =
+  /(?<![\p{L}\p{N}_])(du|dich|dir|dein(e|em|en|er|es|s)?|euch|euer|eure[mnrs]?|aktiviere|ändere|beginne|behalte|bearbeite|bestätige|bestimme|drücke|entferne|entscheide|erstelle|formatiere|füge|gehe|gib|halte|klicke|kopiere|korrigiere|lade|lass|lege|lies|male(?= mit)|markiere|nimm|nutze|öffne|packe|passe|platziere|probiere?|prüfe|schau|schließe|schreibe|scrolle|setze|sieh|speichere|starte|tippe|transkribiere|verdecke|vergleiche(?! und Suchen)|verschiebe|versuche?(?= (es|ein|eine|einen)\b)|benutze|ersetze|fülle|führe|installiere|leg|lösche|schick|sende|stelle(?= (es|sie)\b)|warte|verwende|wähle|wandle|wechsle|zeichne|ziehe?)(?![\p{L}\p{N}_])/iu;
+// The unit GiB is not the imperative "Gib".
+const usesDu = (text: string) => DU_FORMS.test(text.replace(/\bGiB\b/g, ''));
 
 /** English key -> value of one dictionary file (one entry per line). */
 function entries(file: string): Map<string, string> {
@@ -86,7 +94,15 @@ describe('dictionary files', () => {
     for (const code of CODES) expect([...entries(`${LANG_DIR}/${code}/tools/cards.ts`).keys()].filter((k) => !live.has(k)), code).toEqual([]);
   });
 
-  it('address the reader as "Sie" in the German home cards', () => {
-    for (const v of entries(`${LANG_DIR}/de/tools/cards.ts`).values()) expect(v).not.toMatch(/\b(du|dein\w*|dir|dich)\b/i);
+  it('address the reader as "Sie" in every German text, pages and search results', () => {
+    const texts = (node: unknown): string[] => (typeof node === 'string' ? [node] : Object.values(node as object).flatMap(texts));
+    const all = [...texts(DICTS.de), ...texts(JSON.parse(read('src/app/core/seo/lang/de.json')))];
+    expect(all.length).toBeGreaterThan(1000);
+    expect(all.filter(usesDu)).toEqual([]);
+  });
+
+  it('tell a "du" form from words that only look like one', () => {
+    for (const v of ['Du bist offline.', 'Auf deinem Gerät', 'Wähle eine Datei.', 'Laden Sie sie und öffne sie.', 'Gib einen Namen ein.']) expect(usesDu(v), v).toBe(true);
+    for (const v of ['Deinstallieren', 'Wählen Sie ein Produkt.', 'Siehe Datenschutz', 'Dunkel', 'Direkt zu', 'die Suche', 'Gibibytes (GiB)', 'Ein Klick.', 'Tipp ausblenden']) expect(usesDu(v), v).toBe(false);
   });
 });
