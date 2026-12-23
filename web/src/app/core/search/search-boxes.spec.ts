@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
@@ -41,6 +42,9 @@ beforeEach(() => {
   sessionStorage.clear();
   record.mockClear();
   Element.prototype.scrollIntoView ??= () => undefined;
+  // The welcome dialog opens after a moment, which a slow test reaches.
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; this.dispatchEvent(new Event('close')); };
 });
 afterEach(() => {
   localStorage.clear();
@@ -93,6 +97,22 @@ describe('the three search boxes', () => {
 });
 
 describe('menu', () => {
+  it('keeps one status element, and only its text changes', async () => {
+    await setup('en');
+    const f = TestBed.createComponent(App);
+    const el = f.nativeElement as HTMLElement;
+    await f.whenStable();
+    const status = el.querySelector('nav [role=status]')!;
+    expect(status.textContent).toBe('');
+    for (const [q, text] of [['word to pdf', /^2 job links, \d+ tools$/], ['zzzz', /^No tool matches "zzzz"\.$/], ['qr', /^1 tool$/], ['', /^$/]] as const) {
+      type(el, 'input.menu-search', q);
+      await f.whenStable();
+      expect(el.querySelectorAll('nav [role=status]').length).toBe(1);
+      expect(el.querySelector('nav [role=status]')).toBe(status);
+      expect(status.textContent, q).toMatch(text);
+    }
+  });
+
   it('Enter opens the job, or the first tool when there is no job; Escape clears', async () => {
     await setup('en');
     const f = TestBed.createComponent(App);
@@ -106,14 +126,31 @@ describe('menu', () => {
       await f.whenStable();
     };
     await press('sign a pdf', 'Enter');
-    expect(go).toHaveBeenLastCalledWith('/pdf?do=sign');
+    expect(go).toHaveBeenLastCalledWith('/pdf?do=sign', { replaceUrl: false });
     await press('pdf', 'Enter');
-    expect(go).toHaveBeenLastCalledWith('/pdf');
+    expect(go).toHaveBeenLastCalledWith('/pdf', { replaceUrl: false });
     await press('zzzz', 'Enter');
     expect(go).toHaveBeenCalledTimes(2);
     await press('sign', 'Escape');
     expect(el.querySelector<HTMLInputElement>('input.menu-search')!.value).toBe('');
     expect(el.querySelector('nav app-job-links')).toBeNull();
+  });
+});
+
+describe('Ctrl+K', () => {
+  it('marks job rows and keeps the kind in the name of every row', async () => {
+    await setup('en');
+    const f = TestBed.createComponent(App);
+    const el = f.nativeElement as HTMLElement;
+    await f.whenStable();
+    type(el, 'app-palette input', 'sign a pdf');
+    await f.whenStable();
+    const rows = Array.from(el.querySelectorAll('app-palette li'));
+    expect(rows[0].classList).toContain('job');
+    expect(rows[1].classList).not.toContain('job');
+    expect(rows[0].querySelector('.kind')!.textContent).toBe('Job');
+    expect(rows[1].querySelector('.kind')!.textContent).toBe('Tool');
+    expect(rows[0].querySelector('.hint')!.textContent).toBe('PDF tools');
   });
 });
 
@@ -139,13 +176,15 @@ describe('job links and the tool pages', () => {
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/');
     await f.whenStable();
-    const push = vi.spyOn(history, 'pushState');
-    const replace = vi.spyOn(history, 'replaceState');
+    const push = vi.spyOn(TestBed.inject(Location), 'go');
+    const replace = vi.spyOn(TestBed.inject(Location), 'replaceState');
     type(el, 'input.search', 'shrink photo secretword');
     await f.whenStable();
     el.querySelector<HTMLAnchorElement>('app-job-links a')!.click();
     await vi.waitFor(() => expect(router.url).toBe('/photo'));
     await f.whenStable();
+    // TestBed has a history of its own, so the calls to it are read, not the browser's.
+    expect(push).toHaveBeenCalled();
     const seen = JSON.stringify([push.mock.calls, replace.mock.calls, location.href, history.state, { ...localStorage }, { ...sessionStorage }, record.mock.calls]);
     expect(seen).not.toMatch(/secretword|shrink/);
     push.mockRestore();

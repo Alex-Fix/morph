@@ -7,6 +7,7 @@ import { ThemeService } from '../theme/theme.service';
 import { TourService } from '../tour/tour.service';
 import { Shortcuts } from '../shortcuts/shortcuts.service';
 import { ToolPrefs } from '../tools/tool-prefs';
+import { samePage } from '../search/search';
 import { ToolSearch } from '../search/tool-search';
 import { PaletteItem, search } from './palette-items';
 
@@ -38,8 +39,8 @@ export function isMac(): boolean {
           [ngModel]="query()" (ngModelChange)="query.set($event); active.set(0)" (keydown)="onKey($event)" />
         <ul id="pal-list" role="listbox" [attr.aria-label]="i18n.t('Results')">
           @for (r of results(); track r.id; let i = $index) {
-            <li role="option" [id]="'pal-' + i" [attr.aria-selected]="i === active()" [class.on]="i === active()" (pointermove)="hover($event, i)" (click)="choose(r)">
-              <span class="kind">{{ i18n.t(r.kind) }}</span><span class="label">{{ r.label }}</span><span class="hint">{{ r.hint }}</span>
+            <li role="option" [id]="'pal-' + i" [attr.aria-selected]="i === active()" [class.on]="i === active()" [class.job]="r.kind === 'Job'" (pointermove)="hover($event, i)" (click)="choose(r)">
+              <span class="kind">{{ i18n.t(r.kind) }}</span><span class="text"><span class="label">{{ r.label }}</span> <span class="hint">{{ r.hint }}</span></span>
             </li>
           }
         </ul>
@@ -134,7 +135,7 @@ export class Palette {
   protected choose(it: PaletteItem) {
     this.opener = null;
     this.dlg().nativeElement.close();
-    if (it.url) { void this.router.navigateByUrl(it.url).then(() => this.doc.getElementById('main')?.focus()); return; }
+    if (it.url) { void this.router.navigateByUrl(it.url, { replaceUrl: it.kind === 'Job' && samePage(it.url, this.router.url) }).then(() => this.doc.getElementById('main')?.focus()); return; }
     if (it.action === 'tour') void this.tour.start();
     else if (it.action?.startsWith('theme-')) this.theme.set(it.action.slice(6) as Parameters<ThemeService['set']>[0]);
   }

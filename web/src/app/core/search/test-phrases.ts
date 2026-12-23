@@ -54,4 +54,14 @@ export const PHRASES: readonly (readonly [lang: Lang, phrase: string, first: str
   ['tr', 'fotoğraf küçült', 'photo-resize'], ['tr', 'fotograf kucult', 'photo-resize'], ['tr', "word'ü pdf'ye çevir", 'gap-word-pdf'], ['tr', "pdf'yi word'e çevir", 'gap-pdf-word'],
   ['tr', "excel'i csv'ye dönüştür", 'sheet-csv'], ['tr', "csv'yi excel'e dönüştür", 'sheet-excel'],
   ['tr', 'şifre', 'utils-password'], ['tr', 'karart', 'pdf-redact'], ['tr', 'heic to jpg', 'gap-heic'],
+  // From the reviews: plurals, bare formats, video, HEIC and Cyrillic names
+  ['en', 'compress pdfs', 'pdf-compress'], ['en', 'sign pdfs', 'pdf-sign'], ['en', 'split pdfs', 'pdf-split'], ['en', 'rotate pdfs', 'pdf-organize'], ['en', 'word to pdfs', 'gap-word-pdf'], ['en', 'convert pdfs to word', 'gap-pdf-word'], ['en', 'jpgs to pdf', 'photo-pdf'], ['en', 'pdfs', 'tool:pdf'], ['en', 'png to jpg', 'tool:image'], ['en', 'webp to png', 'tool:image'], ['en', 'jpg', 'tool:image'], ['en', 'resize png', 'photo-resize'], ['en', 'heic to png', 'gap-heic'], ['en', 'heic to pdf', 'gap-heic'], ['en', 'convert heic to png', 'gap-heic'], ['en', 'iphone photos to pdf', 'gap-heic'], ['en', 'video to mp3', 'audio-extract'], ['en', 'video to text', 'audio-speech'], ['en', 'convert video to mp3', 'audio-extract'], ['en', 'convert video to text', 'audio-speech'], ['en', 'convert video to mp4', 'tool:video'],
+  ['pl', 'konwertuj wideo', 'tool:video'], ['pl', 'wyciągnij dźwięk z wideo', 'audio-extract'], ['pl', 'wideo na tekst', 'audio-speech'],
+  ['uk', 'перетворити відео', 'tool:video'], ['uk', 'відео в текст', 'audio-speech'], ['uk', 'стиснути пдф', 'pdf-compress'], ['uk', 'пдф у ворд', 'gap-pdf-word'], ['uk', 'ворд в пдф', 'gap-word-pdf'], ['uk', 'підписати ПДФ', 'pdf-sign'], ['uk', 'пдф', 'tool:pdf'],
+  ['de', 'video umwandeln', 'tool:video'], ['de', 'video in text umwandeln', 'audio-speech'], ['de', 'video in mp3 umwandeln', 'audio-extract'], ['de', 'pdfs verkleinern', 'pdf-compress'], ['de', 'png in jpg umwandeln', 'tool:image'], ['de', 'png in jpg', 'tool:image'],
+  ['es', 'convertir vídeo', 'tool:video'], ['es', 'convertir video', 'tool:video'], ['es', 'sacar audio de vídeo', 'audio-extract'], ['es', 'vídeo a texto', 'audio-speech'],
+  ['fr', 'convertir vidéo', 'tool:video'], ['fr', 'convertir une vidéo', 'tool:video'], ['fr', 'vidéo en texte', 'audio-speech'],
+  ['pt', 'converter vídeo', 'tool:video'], ['pt', 'vídeo em texto', 'audio-speech'], ['pt', 'assinar pdfs', 'pdf-sign'],
+  ['it', 'convertire video', 'tool:video'], ['it', 'converti video', 'tool:video'], ['it', 'video in testo', 'audio-speech'],
+  ['tr', 'video dönüştür', 'tool:video'], ['tr', 'video metne çevir', 'audio-speech'],
 ];

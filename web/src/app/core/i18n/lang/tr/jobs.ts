@@ -1,4 +1,4 @@
-/** Search: the job links (English label -> translation), and what people type for each job (never shown). `search:filler` holds words that say nothing about the job. */
+/** Search: the job links (English label -> translation), and what people type for each job (never shown; `:must` holds the words a job cannot do without). `search:filler` holds words that say nothing about the job. */
 export const jobs: Readonly<Record<string, string>> = {
   'Job': 'İş',
   'Go straight to': 'Doğrudan git',
@@ -55,6 +55,7 @@ export const jobs: Readonly<Record<string, string>> = {
   'search:pdf-images': 'dönüştür çevir dışa aktar kaydet pdf sayfa resim resme görsel görsele fotoğraf png jpg jpeg dönüştür çevir',
   'search:pdf-scan': 'ocr tanı oku aranabilir tarama taranmış pdf metin',
   'search:photo-resize': 'küçült küçültme sıkıştır sıkıştırma yeniden boyutlandır boyut küçük azalt fotoğraf resim resmi görsel jpg jpeg png webp',
+  'search:photo-resize:must': 'küçült küçültme sıkıştır sıkıştırma boyutlandır boyut küçük azalt',
   'search:photo-strip': 'kaldır sil temizle gizli konum konumu yer gps exif üst veri meta verileri bilgi fotoğraf resim görsel',
   'search:photo-pdf': 'dönüştür çevir birleştir fotoğraf resim resmi görsel görseller görselleri tarama jpg jpeg png pdf dönüştür çevir',
   'search:photo-ocr': 'ocr tanı çıkar oku kopyala fotoğraf resim resimden görsel görselden ekran görüntüsü metin metne yazı',
@@ -64,8 +65,10 @@ export const jobs: Readonly<Record<string, string>> = {
   'search:imgedit-compare': 'karşılaştır karşılaştırma fark resim resimleri fotoğraf görsel önce sonra',
   'search:audio-convert': 'dönüştür çevir ses müzik şarkı kayıt wav m4a flac ogg mp3',
   'search:audio-trim': 'kırp kırpma kes kısalt ses sesi müzik müziği şarkı kayıt mp3 zil',
-  'search:audio-extract': 'çıkar al ayır video videodan videoyu mp4 ses sesi müzik mp3',
-  'search:audio-speech': 'yazıya dök deşifre transkript dikte konuşma ses kaydı video metin metne yazı altyazı',
+  'search:audio-extract': 'dönüştür çevir çıkar al ayır video videodan videoyu mp4 ses sesi müzik mp3 dönüştür çevir',
+  'search:audio-extract:must': 'çıkar ayır ses sesi müzik mp3',
+  'search:audio-speech': 'dönüştür çevir yazıya dök deşifre transkript dikte konuşma ses kaydı video metin metne yazı altyazı dönüştür çevir',
+  'search:audio-speech:must': 'yazıya deşifre transkript dikte konuşma metin metne yazı altyazı',
   'search:docs-word': 'dönüştür çevir aç word docx belge html web sayfası',
   'search:docs-markdown': 'dönüştür çevir markdown md html web sayfası',
   'search:docs-csvjson': 'dönüştür çevir csv json csv',
@@ -78,7 +81,8 @@ export const jobs: Readonly<Record<string, string>> = {
   'search:utils-bases': 'dönüştür çevir sayı taban ikilik onaltılık sekizlik onluk binary hex',
   'search:utils-lorem': 'oluştur üret lorem ipsum yer tutucu örnek dolgu metin',
   'search:gap-trim-video': 'kırp kırpma kes kısalt video videoyu mp4',
+  'search:gap-trim-video:must': 'kırp kırpma kes kısalt',
   'search:gap-word-pdf': 'dönüştür çevir kaydet word docx belge pdf dönüştür çevir',
   'search:gap-pdf-word': 'dönüştür çevir kaydet pdf word docx dönüştür çevir',
-  'search:gap-heic': 'heic heif iphone jpg jpeg',
+  'search:gap-heic': 'dönüştür çevir heic heif iphone jpg jpeg png pdf dönüştür çevir',
 };

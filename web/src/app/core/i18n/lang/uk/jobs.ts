@@ -1,4 +1,4 @@
-/** Search: the job links (English label -> translation), and what people type for each job (never shown). `search:filler` holds words that say nothing about the job. */
+/** Search: the job links (English label -> translation), and what people type for each job (never shown; `:must` holds the words a job cannot do without). `search:filler` holds words that say nothing about the job. */
 export const jobs: Readonly<Record<string, string>> = {
   'Job': 'Завдання',
   'Go straight to': 'Перейти одразу до',
@@ -55,6 +55,7 @@ export const jobs: Readonly<Record<string, string>> = {
   'search:pdf-images': 'перетворити конвертувати експортувати зберегти pdf сторінки в зображення картинки фото png jpg jpeg перетворити конвертувати',
   'search:pdf-scan': 'ocr розпізнати розпізнавання прочитати скан сканований відсканований pdf текст',
   'search:photo-resize': 'зменшити стиснути стисни стиснення змінити розмір менший фото фотографія зображення картинка jpg jpeg png webp',
+  'search:photo-resize:must': 'зменшити стиснути стисни стиснення розмір менший',
   'search:photo-strip': 'прибрати видалити вилучити очистити приховане місце розташування геолокація геодані gps exif метадані дані фото фотографія зображення',
   'search:photo-pdf': 'перетворити конвертувати об’єднати фото фотографії зображення картинки скан jpg jpeg png в pdf перетворити конвертувати',
   'search:photo-ocr': 'ocr розпізнати розпізнавання прочитати витягти скопіювати фото зображення картинка скриншот знімок екрана в текст',
@@ -64,8 +65,10 @@ export const jobs: Readonly<Record<string, string>> = {
   'search:imgedit-compare': 'порівняти порівняння різниця фото зображення картинки до після',
   'search:audio-convert': 'перетворити конвертувати звук аудіо музика пісня запис wav m4a flac ogg в mp3',
   'search:audio-trim': 'обрізати обріж вирізати вкоротити звук аудіо музика пісня запис mp3 рингтон',
-  'search:audio-extract': 'витягти отримати відео mp4 в звук аудіо музика mp3',
-  'search:audio-speech': 'транскрибувати транскрипція розшифрувати диктування мовлення голос запис аудіо відео в текст субтитри',
+  'search:audio-extract': 'перетворити конвертувати витягти отримати відео mp4 в звук аудіо музика mp3 перетворити конвертувати',
+  'search:audio-extract:must': 'витягти звук аудіо музика mp3',
+  'search:audio-speech': 'перетворити конвертувати транскрибувати транскрипція розшифрувати диктування мовлення голос запис аудіо відео в текст субтитри перетворити конвертувати',
+  'search:audio-speech:must': 'транскрибувати транскрипція розшифрувати диктування мовлення голос текст субтитри',
   'search:docs-word': 'перетворити конвертувати відкрити word ворд docx документ в html вебсторінка',
   'search:docs-markdown': 'перетворити конвертувати markdown md в html вебсторінка',
   'search:docs-csvjson': 'перетворити конвертувати csv json csv',
@@ -78,7 +81,8 @@ export const jobs: Readonly<Record<string, string>> = {
   'search:utils-bases': 'перевести перетворити конвертувати число системи числення двійкова шістнадцяткова вісімкова десяткова',
   'search:utils-lorem': 'створити згенерувати lorem ipsum заповнювач зразок тексту',
   'search:gap-trim-video': 'обрізати обріж вирізати вкоротити відео mp4',
+  'search:gap-trim-video:must': 'обрізати обріж вирізати вкоротити',
   'search:gap-word-pdf': 'перетворити конвертувати зберегти word ворд docx документ в pdf перетворити конвертувати',
   'search:gap-pdf-word': 'перетворити конвертувати зберегти pdf в word ворд docx перетворити конвертувати',
-  'search:gap-heic': 'heic heif iphone айфон в jpg jpeg',
+  'search:gap-heic': 'перетворити конвертувати heic heif iphone айфон в jpg jpeg png pdf перетворити конвертувати',
 };

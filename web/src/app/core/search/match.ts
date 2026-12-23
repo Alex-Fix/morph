@@ -22,9 +22,12 @@ export function fold(s: string): string {
     .replace(/ʼ/g, ' ');
 }
 
+/** English names people type in Cyrillic letters, folded, with or without a case ending ("пдфи", "ворді"). */
+const LOANWORDS: readonly (readonly [RegExp, string])[] = [[/^пдф\p{L}{0,3}$/u, 'pdf'], [/^ворд\p{L}{0,3}$/u, 'word'], [/^аифон\p{L}{0,3}$/u, 'iphone']];
+
 /** The folded words of a text, in order. */
 export function split(s: string): string[] {
-  return fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  return fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((w) => LOANWORDS.find(([r]) => r.test(w))?.[1] ?? w);
 }
 
 /** The words of a query without filler and repeats. When there is only filler, all of it counts. */
@@ -38,9 +41,13 @@ export function queryWords(query: string, filler: ReadonlySet<string>): string[]
 export type Places = readonly [label: Words, name: Words, words: Words, description: Words];
 export type Words = readonly (readonly string[])[];
 
-/** 0: `word` starts with `q`; 1: it does without the last two letters of a long `q`; -1: no match. */
+/** Whether `q` is the plural of a short `word`: "pdfs" and "pdf". Longer words are covered by the last two letters. */
+export const isPlural = (q: string, word: string): boolean => q.length >= 4 && q.length === word.length + 1 && q.endsWith('s') && q.startsWith(word);
+
+/** 0: `word` starts with `q`; 1: `q` is its plural, or a long `q` fits without its last two letters; -1: no match. */
 export function matchWord(q: string, word: string): 0 | 1 | -1 {
   if (word.startsWith(q)) return 0;
+  if (isPlural(q, word)) return 1;
   return q.length >= LONG_WORD && word.startsWith(q.slice(0, -2)) ? 1 : -1;
 }
 
@@ -63,6 +70,8 @@ export interface Match {
   misses: number;
   /** The weakest place of the words found; lower is better. An inexact match is just behind an exact one in the same place. */
   rank: number;
+  /** Query words found in the label. */
+  inLabel: number;
   /** Most query words that stand in the typed order in one text. */
   order: number;
   found: readonly string[];
@@ -74,6 +83,7 @@ export function match(query: readonly string[], places: Places): Match | null {
   const found: string[] = [];
   let rank = 0;
   let misses = 0;
+  let inLabel = 0;
   for (const q of query) {
     let best = Infinity;
     for (let p = 0; p < places.length && p * 2 < best; p++) {
@@ -86,17 +96,18 @@ export function match(query: readonly string[], places: Places): Match | null {
       if (++misses > allowed) return null;
     } else {
       found.push(q);
+      if (best < 2) inLabel++;
       rank = Math.max(rank, best);
     }
   }
   if (!found.length) return null;
-  return { misses, rank, found, order: Math.max(...places.flat().map((text) => inOrder(query, text))) };
+  return { misses, rank, found, inLabel, order: Math.max(...places.flat().map((text) => inOrder(query, text))) };
 }
 
 export interface Hit<T> { item: T; match: Match }
 
 /**
- * The entries that fit, best first: no miss, then place, then typed order, then `boost`, then list order.
+ * The entries that fit, best first: no miss, then place, then most words in the label, then typed order, then `boost`, then list order.
  * With `orderFirst` the typed order counts before the place.
  */
 export function rankAll<T extends { places: Places }>(query: readonly string[], entries: readonly T[], boost: (item: T) => number = () => 0, orderFirst = false): Hit<T>[] {
@@ -108,6 +119,6 @@ export function rankAll<T extends { places: Places }>(query: readonly string[], 
     .sort((a, b) => {
       const place = a.match.rank - b.match.rank;
       const order = b.match.order - a.match.order;
-      return a.match.misses - b.match.misses || (orderFirst ? order || place : place || order) || boost(b.item) - boost(a.item);
+      return a.match.misses - b.match.misses || (orderFirst ? order || place : place || b.match.inLabel - a.match.inLabel || order) || boost(b.item) - boost(a.item);
     });
 }

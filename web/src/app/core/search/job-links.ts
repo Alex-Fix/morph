@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { I18n } from '../i18n/i18n.service';
 import { TOOLS } from '../tools/tool-registry';
 import { Job } from './jobs';
@@ -15,7 +15,7 @@ let nextId = 0;
     <div class="cap" [id]="capId">{{ i18n.t('Go straight to') }}</div>
     <ul [attr.aria-labelledby]="capId">
       @for (r of rows(); track r.id) {
-        <li><a class="job" [routerLink]="r.link" [queryParams]="r.params">
+        <li><a class="job" [routerLink]="r.link" [queryParams]="r.params" [replaceUrl]="r.link === here()">
           <span class="icon" [style.background]="r.tool.color" aria-hidden="true">{{ r.tool.glyph }}</span>
           <span class="text"><b>{{ i18n.t(r.label) }}</b>@if (!compact()) { <small>{{ i18n.t(r.tool.name) }}</small> }</span>
           @if (!compact()) { <span class="go" aria-hidden="true">›</span> }
@@ -28,11 +28,14 @@ let nextId = 0;
 })
 export class JobLinks {
   protected readonly i18n = inject(I18n);
+  private readonly router = inject(Router);
+  /** The page that is open. A job of the same tool replaces the history entry, so Back never seems dead. */
+  protected readonly here = computed(() => { this.router.lastSuccessfulNavigation(); return this.router.url.split(/[?#]/)[0]; });
   readonly jobs = input.required<readonly Job[]>();
   /** The menu: icon and label only. */
   readonly compact = input(false);
   protected readonly capId = `jobs-${nextId++}`;
   protected readonly rows = computed(() => this.jobs().map((j) => ({
-    id: j.id, label: j.label, link: ['/', j.tool], params: j.mode === undefined ? null : { do: j.mode }, tool: TOOLS.find((t) => t.id === j.tool)!,
+    id: j.id, label: j.label, link: `/${j.tool}`, params: j.mode === undefined ? null : { do: j.mode }, tool: TOOLS.find((t) => t.id === j.tool)!,
   })));
 }

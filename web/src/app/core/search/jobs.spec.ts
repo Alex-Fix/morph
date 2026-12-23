@@ -24,6 +24,9 @@ describe('job list', () => {
       expect(jobUrl(j)).toBe(tabs.length ? `/${j.tool}?do=${j.mode}` : `/${j.tool}`);
     }
   });
+  it('has the words a job cannot do without among its search words', () => {
+    for (const j of JOBS) for (const w of split((j.must ?? []).join(' '))) expect(split(j.words), `${j.id}: ${w}`).toContain(w);
+  });
   it('covers every tab of the first tools with a real job', () => {
     for (const tool of Object.keys(TABS) as TabTool[]) for (const tab of tabList(tool)) expect(JOBS.some((j) => j.tool === tool && j.mode === tab.id && !j.gap), `${tool} ${tab.id}`).toBe(true);
   });
@@ -36,7 +39,14 @@ describe('job list', () => {
         expect(d[j.label], `${code}: ${j.label}`).not.toBe(j.label);
         expect(split(d[`search:${j.id}`] ?? '').length, `${code}: ${j.id}`).toBeGreaterThan(1);
       }
-      const known = new Set(['search:filler', ...JOBS.map((j) => `search:${j.id}`)]);
+      for (const j of JOBS) {
+        const own = split(d[`search:${j.id}:must`] ?? '');
+        const all = split(d[`search:${j.id}`] ?? '');
+        for (const w of own) expect(all, `${code}: ${j.id}: ${w}`).toContain(w);
+        if (own.length) expect(j.must, j.id).toBeDefined();
+      }
+      for (const id of ['photo-resize', 'audio-extract', 'audio-speech', 'gap-trim-video']) expect(split(d[`search:${id}:must`] ?? '').length, `${code}: ${id}`).toBeGreaterThan(2);
+      const known = new Set(['search:filler', ...JOBS.flatMap((j) => [`search:${j.id}`, `search:${j.id}:must`])]);
       expect(Object.keys(d).filter((k) => k.startsWith('search:') && !known.has(k)), code).toEqual([]);
     }
   });

@@ -1,7 +1,7 @@
 import { TOOLS, ToolInfo } from '../tools/tool-registry';
 import { ALIASES } from './aliases';
 import { FILLER, JOBS, Job } from './jobs';
-import { Hit, Places, Words, inOrder, queryWords, rankAll, split } from './match';
+import { Hit, Places, Words, inOrder, isPlural, matchWord, queryWords, rankAll, split } from './match';
 import { tabLabels } from './tabs';
 
 /** At most this many job links are shown. */
@@ -9,7 +9,7 @@ export const MAX_JOBS = 3;
 
 export type Translate = (text: string) => string;
 interface ToolEntry { tool: ToolInfo; places: Places }
-interface JobEntry { job: Job; names: Words; places: Places }
+interface JobEntry { job: Job; names: Words; places: Places; must: Words }
 
 /** Everything that can be found, with its words in English and in the language shown. */
 export interface SearchIndex {
@@ -44,6 +44,7 @@ export function buildIndex(t: Translate = (x) => x): SearchIndex {
     jobs: JOBS.map((job) => ({
       job,
       names: names.get(job.tool) ?? [],
+      must: (job.must ?? []).map((group, i) => [...split(group), ...(i === 0 ? split(hidden(t, `search:${job.id}:must`)) : [])]),
       // The tool's name counts like the search words: "convert" in "Document converters" must not outweigh the typed order.
       places: [wordsOf(t, job.label), [], [...(names.get(job.tool) ?? []), split(job.words), split(hidden(t, `search:${job.id}`))], []],
     })),
@@ -56,7 +57,9 @@ export function boost(id: string, h: Habits): number {
   return (r >= 0 ? 6 - Math.min(r, 5) : 0) + (h.favorites.includes(id) ? 2 : 0);
 }
 
-const startsIn = (word: string, texts: Words) => texts.some((text) => text.some((w) => w.startsWith(word)));
+const startsIn = (word: string, texts: Words) => texts.some((text) => text.some((w) => w.startsWith(word) || isPlural(word, w)));
+/** The words a job cannot do without; one or two letters are too few to tell ("jpg to p"). */
+const hasMust = (words: readonly string[], must: Words) => must.every((group) => words.some((q) => q.length > 2 && group.some((w) => matchWord(q, w) >= 0)));
 
 function findJobs(index: SearchIndex, words: readonly string[], habits: Habits, exactTool: boolean): JobEntry[] {
   // Someone who types a tool's name ("video", "text to pdf", "convert video") wants that tool, not a job that mentions it,
@@ -67,7 +70,7 @@ function findJobs(index: SearchIndex, words: readonly string[], habits: Habits, 
     // At least one word has to be about the job itself: "pdf" alone fits every PDF job.
     .filter((h) => h.match.found.some((w) => !startsIn(w, h.item.names)))
     .filter((h) => h.match.order > named)
-    .filter((h) => !h.item.job.needs || words.includes(h.item.job.needs));
+    .filter((h) => hasMust(words, h.item.must));
   const best = hits.some((h) => h.match.misses === 0) || exactTool ? hits.filter((h) => h.match.misses === 0) : hits;
   const real = (a: Hit<JobEntry>, b: Hit<JobEntry>) => !a.item.job.gap && a.item.job.tool === b.item.job.tool && a.item.job.mode === b.item.job.mode && a.match.misses <= b.match.misses;
   return best.filter((h) => !h.item.job.gap || !best.some((o) => real(o, h))).map((h) => h.item);
@@ -87,6 +90,9 @@ export function find(index: SearchIndex, query: string, habits: Habits): Found {
   const tools = new Set([...exact, ...jobs.map((j) => TOOLS.find((t) => t.id === j.tool)!), ...inside, ...hits.map((h) => h.item.tool)]);
   return { jobs, tools: [...tools] };
 }
+
+/** Whether two addresses are the same page, whatever their parameters. A job of the tool that is open replaces the history entry, so Back never seems dead. */
+export const samePage = (a: string, b: string): boolean => a.split(/[?#]/)[0] === b.split(/[?#]/)[0];
 
 /** The address of a job: the tool, and its tab as a fixed name. Never anything that was typed. */
 export function jobUrl(job: Job): string {

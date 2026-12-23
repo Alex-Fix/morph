@@ -10,9 +10,9 @@
   <nav id="tools-nav" [attr.aria-label]="i18n.t('Tools')" [class.open]="menuOpen()" (click)="onNavClick($event)">
     <a class="brand" routerLink="/"><img class="logo" src="icons/icon.svg" alt="" width="28" height="28" /><span>Morph</span></a>
     <input class="menu-search" type="search" [attr.aria-label]="i18n.t('Search tools in the menu')" [placeholder]="i18n.t('Search tools')" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="query()" (ngModelChange)="query.set($event)" (keydown.enter)="openFirst()" (keydown.escape)="clearQuery($event)" />
-    @if (noMatch()) { <p class="no-match" role="status">{{ i18n.t('No tool matches "{q}".', { q: query() }) }}</p> }
+    <p class="sr-only" role="status">{{ searchStatus() }}</p>
+    @if (noMatch()) { <p class="no-match" aria-hidden="true">{{ searchStatus() }}</p> }
     @if (searching()) {
-      @if (!noMatch()) { <p class="sr-only" role="status">@if (jobCount(); as j) { {{ j }}, }{{ found().tools.length === 1 ? i18n.t('1 tool') : i18n.t('{n} tools', { n: found().tools.length }) }}</p> }
       @if (found().jobs.length) { <app-job-links [jobs]="found().jobs" [compact]="true" /> }
       @if (found().tools.length) {
         <div class="group" role="group" [attr.aria-label]="i18n.t('Tools')">

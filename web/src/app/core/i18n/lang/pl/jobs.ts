@@ -1,4 +1,4 @@
-/** Search: the job links (English label -> translation), and what people type for each job (never shown). `search:filler` holds words that say nothing about the job. */
+/** Search: the job links (English label -> translation), and what people type for each job (never shown; `:must` holds the words a job cannot do without). `search:filler` holds words that say nothing about the job. */
 export const jobs: Readonly<Record<string, string>> = {
   'Job': 'Zadanie',
   'Go straight to': 'Przejdź od razu do',
@@ -55,6 +55,7 @@ export const jobs: Readonly<Record<string, string>> = {
   'search:pdf-images': 'konwertuj zamień przekonwertuj eksportuj zapisz pdf strony na obrazy obrazek zdjęcia png jpg jpeg zamień konwertuj',
   'search:pdf-scan': 'ocr rozpoznaj odczytaj przeszukiwalny skan zeskanowany skanowany pdf tekst',
   'search:photo-resize': 'zmniejsz zmniejszyć skompresuj kompresuj kompresja zmień rozmiar mniejsze zdjęcie zdjęcia obraz obrazek fotografia jpg jpeg png webp',
+  'search:photo-resize:must': 'zmniejsz zmniejszyć skompresuj kompresuj kompresja rozmiar mniejsze',
   'search:photo-strip': 'usuń usunąć wyczyść ukryte lokalizacja lokalizację miejsce gps exif metadane dane zdjęcie zdjęcia obraz',
   'search:photo-pdf': 'konwertuj zamień przekonwertuj połącz zdjęcie zdjęcia obraz obrazy obrazek skan jpg jpeg png na pdf zamień konwertuj',
   'search:photo-ocr': 'ocr odczytaj rozpoznaj wyciągnij skopiuj przepisz zdjęcie zdjęcia obraz obrazek zrzut ekranu na tekst',
@@ -64,8 +65,10 @@ export const jobs: Readonly<Record<string, string>> = {
   'search:imgedit-compare': 'porównaj porównać porównanie różnice zdjęcia obrazy obrazki przed po',
   'search:audio-convert': 'konwertuj zamień przekonwertuj dźwięk audio muzyka piosenka nagranie wav m4a flac ogg na mp3',
   'search:audio-trim': 'przytnij przyciąć wytnij skróć dźwięk audio muzyka piosenka nagranie mp3 dzwonek',
-  'search:audio-extract': 'wyciągnij wyodrębnij wideo film filmu mp4 na dźwięk audio muzyka mp3',
-  'search:audio-speech': 'transkrybuj transkrypcja przepisz dyktowanie mowa mowę głos nagranie audio wideo na tekst napisy',
+  'search:audio-extract': 'konwertuj zamień wyciągnij wyodrębnij wideo film filmu mp4 na dźwięk audio muzyka mp3 konwertuj zamień',
+  'search:audio-extract:must': 'wyciągnij wyodrębnij dźwięk audio muzyka mp3',
+  'search:audio-speech': 'konwertuj zamień transkrybuj transkrypcja przepisz dyktowanie mowa mowę głos nagranie audio wideo na tekst napisy konwertuj zamień',
+  'search:audio-speech:must': 'transkrybuj transkrypcja przepisz dyktowanie mowa mowę głos tekst napisy',
   'search:docs-word': 'konwertuj zamień otwórz word docx dokument na html strona internetowa',
   'search:docs-markdown': 'konwertuj zamień markdown md na html strona internetowa',
   'search:docs-csvjson': 'konwertuj zamień csv json csv',
@@ -78,7 +81,8 @@ export const jobs: Readonly<Record<string, string>> = {
   'search:utils-bases': 'konwertuj zamień przelicz system liczbowy liczba dwójkowy binarny szesnastkowy ósemkowy dziesiętny',
   'search:utils-lorem': 'wygeneruj generuj lorem ipsum przykładowy zastępczy tekst wypełniacz',
   'search:gap-trim-video': 'przytnij przyciąć wytnij skróć wideo film filmu mp4',
+  'search:gap-trim-video:must': 'przytnij przyciąć wytnij skróć',
   'search:gap-word-pdf': 'konwertuj zamień zapisz word docx dokument na pdf zamień konwertuj',
   'search:gap-pdf-word': 'konwertuj zamień zapisz pdf na word worda docx zamień konwertuj',
-  'search:gap-heic': 'heic heif iphone na jpg jpeg',
+  'search:gap-heic': 'konwertuj zamień heic heif iphone na jpg jpeg png pdf konwertuj zamień',
 };

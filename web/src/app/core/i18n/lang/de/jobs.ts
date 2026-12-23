@@ -1,4 +1,4 @@
-/** Search: the job links (English label -> translation), and what people type for each job (never shown). `search:filler` holds words that say nothing about the job. */
+/** Search: the job links (English label -> translation), and what people type for each job (never shown; `:must` holds the words a job cannot do without). `search:filler` holds words that say nothing about the job. */
 export const jobs: Readonly<Record<string, string>> = {
   'Job': 'Aufgabe',
   'Go straight to': 'Direkt zu',
@@ -55,6 +55,7 @@ export const jobs: Readonly<Record<string, string>> = {
   'search:pdf-images': 'umwandeln konvertieren exportieren speichern pdf seiten in bild bilder foto png jpg jpeg umwandeln konvertieren',
   'search:pdf-scan': 'ocr erkennen texterkennung lesen durchsuchbar scan eingescannt gescannt pdf text',
   'search:photo-resize': 'verkleinern kleiner machen komprimieren größe ändern reduzieren skalieren foto fotos bild bilder jpg jpeg png webp',
+  'search:photo-resize:must': 'verkleinern kleiner komprimieren größe reduzieren skalieren',
   'search:photo-strip': 'entfernen löschen standort ort gps exif metadaten versteckte daten foto fotos bild bilder',
   'search:photo-pdf': 'umwandeln konvertieren zusammenfügen foto fotos bild bilder scan jpg jpeg png in pdf umwandeln konvertieren',
   'search:photo-ocr': 'ocr texterkennung erkennen auslesen lesen kopieren extrahieren foto bild screenshot bildschirmfoto in text',
@@ -64,8 +65,10 @@ export const jobs: Readonly<Record<string, string>> = {
   'search:imgedit-compare': 'vergleichen vergleich unterschied bild bilder foto fotos vorher nachher',
   'search:audio-convert': 'umwandeln konvertieren ton audio musik lied sound wav m4a flac ogg in mp3',
   'search:audio-trim': 'kürzen schneiden zuschneiden ton audio musik lied sound mp3 klingelton',
-  'search:audio-extract': 'extrahieren video mp4 in ton audio musik sound mp3',
-  'search:audio-speech': 'transkribieren transkription transkript abtippen diktat sprache sprachnachricht aufnahme audio video in text untertitel',
+  'search:audio-extract': 'umwandeln konvertieren extrahieren video mp4 in ton audio musik sound mp3 umwandeln konvertieren',
+  'search:audio-extract:must': 'extrahieren ton audio musik sound mp3',
+  'search:audio-speech': 'umwandeln konvertieren transkribieren transkription transkript abtippen diktat sprache sprachnachricht aufnahme audio video in text untertitel umwandeln konvertieren',
+  'search:audio-speech:must': 'transkribieren transkription transkript abtippen diktat sprache sprachnachricht text untertitel',
   'search:docs-word': 'umwandeln konvertieren öffnen word docx dokument in html webseite',
   'search:docs-markdown': 'umwandeln konvertieren markdown md in html webseite',
   'search:docs-csvjson': 'umwandeln konvertieren csv json csv',
@@ -78,7 +81,8 @@ export const jobs: Readonly<Record<string, string>> = {
   'search:utils-bases': 'umrechnen umwandeln zahl zahlensystem binär dual hexadezimal oktal dezimal',
   'search:utils-lorem': 'erstellen generieren lorem ipsum platzhalter blindtext fülltext text',
   'search:gap-trim-video': 'kürzen schneiden zuschneiden trimmen video mp4',
+  'search:gap-trim-video:must': 'kürzen schneiden zuschneiden trimmen',
   'search:gap-word-pdf': 'umwandeln konvertieren speichern word docx dokument in pdf umwandeln konvertieren',
   'search:gap-pdf-word': 'umwandeln konvertieren speichern pdf in word docx umwandeln konvertieren',
-  'search:gap-heic': 'heic heif iphone in jpg jpeg',
+  'search:gap-heic': 'umwandeln konvertieren heic heif iphone in jpg jpeg png pdf umwandeln konvertieren',
 };

@@ -13,7 +13,7 @@ import { APP_VERSION_VALUE } from './core/version/app-version';
 import { ThemeSwitch } from './core/theme/theme-switch';
 import { StatsService } from './core/stats/stats.service';
 import { JobLinks } from './core/search/job-links';
-import { jobUrl } from './core/search/search';
+import { jobUrl, samePage } from './core/search/search';
 import { ToolSearch } from './core/search/tool-search';
 import { GROUPS, TOOLS, ToolInfo } from './core/tools/tool-registry';
 import { STORE_LISTING_URL } from './core/extension/extension-ids';
@@ -60,7 +60,15 @@ export class App implements OnInit {
   protected readonly searching = computed(() => this.query().trim() !== '');
   /** While someone searches: job links and one flat list of tools, in the order the home page and Ctrl+K use. */
   protected readonly found = computed(() => (this.searching() ? this.search.find(this.query()) : { jobs: [], tools: [] }));
-  protected readonly jobCount = computed(() => this.search.jobCount(this.found().jobs.length));
+  /** For screen readers. One text in an element that is always there, because a live region added together with its text is often not read. */
+  protected readonly searchStatus = computed(() => {
+    if (!this.searching()) return '';
+    if (this.noMatch()) return this.i18n.t('No tool matches "{q}".', { q: this.query() });
+    const n = this.found().tools.length;
+    const tools = n === 1 ? this.i18n.t('1 tool') : this.i18n.t('{n} tools', { n });
+    const jobs = this.search.jobCount(this.found().jobs.length);
+    return jobs ? `${jobs}, ${tools}` : tools;
+  });
   protected readonly noMatch = computed(() => this.searching() && this.found().tools.length === 0);
   protected readonly groups = GROUPS.map((g) => ({ name: g, tools: TOOLS.filter((t) => t.group === g) })).filter((g) => g.tools.length);
   protected readonly favoriteTools = computed(() => this.prefs.favorites().map((id) => TOOLS.find((t) => t.id === id)).filter((t): t is ToolInfo => !!t));
@@ -121,7 +129,7 @@ export class App implements OnInit {
     if (!url) return;
     this.query.set('');
     this.menuOpen.set(false);
-    void this.router.navigateByUrl(url);
+    void this.router.navigateByUrl(url, { replaceUrl: jobs.length > 0 && samePage(url, this.router.url) });
   }
 
   /** Escape clears the box. */

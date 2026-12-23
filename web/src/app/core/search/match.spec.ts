@@ -48,6 +48,9 @@ describe('fold and split', () => {
       expect(split(`об${a}єднати`)).toEqual(split('обєднати'));
     }
   });
+  it('reads PDF, Word and iPhone in Cyrillic letters', () => {
+    expect(split('ПДФ у ворді, пдфи, айфон')).toEqual(['pdf', 'у', 'word', 'pdf', 'iphone']);
+  });
   it('splits at everything that is not a letter or digit', () => {
     expect(split('  .xlsx, TAR.GZ & (OCR) ')).toEqual(['xlsx', 'tar', 'gz', 'ocr']);
     expect(split('⇄ {} --')).toEqual([]);
@@ -69,6 +72,13 @@ describe('matching', () => {
     expect(matchWord('press', 'compress')).toBe(-1);
     expect(matchWord('images', 'image')).toBe(1);
     expect(matchWord('video', 'vid')).toBe(-1);
+  });
+  it('matches the plural of a short word, and nothing longer', () => {
+    expect(matchWord('pdfs', 'pdf')).toBe(1);
+    expect(matchWord('jpgs', 'jpg')).toBe(1);
+    expect(matchWord('pdfs', 'pdfa')).toBe(-1);
+    expect(matchWord('css', 'cs')).toBe(-1);
+    expect(matchWord('pdfx', 'pdf')).toBe(-1);
   });
   it('allows one miss from three words on', () => {
     const p = at('sign pdf');
@@ -92,6 +102,8 @@ describe('matching', () => {
   it('breaks ties by typed order, then by the boost, then by list order', () => {
     const list = [{ id: 1, places: at('b a') }, { id: 2, places: at('a b') }, { id: 3, places: at('a b') }];
     expect(rankAll(['a', 'b'], list).map((h) => h.item.id)).toEqual([2, 3, 1]);
+    // A tool that is called like a query word goes before one that only describes all of them.
+    expect(rankAll(['video', 'convert'], [{ id: 'audio', places: at('audio', '', '', 'video convert') }, { id: 'video', places: at('video', '', '', 'convert') }]).map((h) => h.item.id)).toEqual(['video', 'audio']);
     expect(rankAll(['a', 'b'], list, (e) => e.id).map((h) => h.item.id)).toEqual([3, 2, 1]);
   });
 });
@@ -134,6 +146,13 @@ describe('find', () => {
     expect(tools('compress', 'en', { recent: [last], favorites: [] })[0]).toBe(last);
     expect(tools('compress', 'en', { recent: [], favorites: [last] })[0]).toBe(last);
   });
+  it('does not offer a job without the words it is about', () => {
+    for (const q of ['png to jpg', 'webp to png', 'jpg', 'photo to png', 'png in jpg umwandeln']) for (const lang of ['en', 'de'] as const) expect(jobs(q, lang), `${lang}: ${q}`).not.toContain('photo-resize');
+    for (const q of ['html to pdf', 'pdf to html', 'convert html to pdf', 'convert pdf to html']) expect(jobs(q).filter((id) => /word/.test(id)), q).toEqual([]);
+    expect(jobs('jpg to pdf')).not.toContain('gap-heic');
+    expect(jobs('jpg p')).toEqual([]);
+  });
+  it('gives both directions of Word and PDF for a plural too', () => expect(jobs('convert pdfs to word')).toEqual(['gap-pdf-word', 'gap-word-pdf']));
   it('searches English words in every language', () => {
     for (const lang of Object.keys(DICTS) as Lang[]) expect(jobs('compress pdf', lang)[0], lang).toBe('pdf-compress');
   });

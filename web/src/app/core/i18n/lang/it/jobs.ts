@@ -1,4 +1,4 @@
-/** Search: the job links (English label -> translation), and what people type for each job (never shown). `search:filler` holds words that say nothing about the job. */
+/** Search: the job links (English label -> translation), and what people type for each job (never shown; `:must` holds the words a job cannot do without). `search:filler` holds words that say nothing about the job. */
 export const jobs: Readonly<Record<string, string>> = {
   'Job': 'Attività',
   'Go straight to': 'Vai direttamente a',
@@ -55,6 +55,7 @@ export const jobs: Readonly<Record<string, string>> = {
   'search:pdf-images': 'convertire converti trasformare esportare salvare pdf pagine in immagine immagini foto png jpg jpeg convertire converti',
   'search:pdf-scan': 'ocr riconoscere leggere scansione scansionato pdf testo',
   'search:photo-resize': 'ridurre riduci comprimere comprimi rimpicciolire ridimensionare ridimensiona dimensioni peso piccola foto immagine immagini jpg jpeg png webp',
+  'search:photo-resize:must': 'ridurre riduci comprimere comprimi rimpicciolire ridimensionare ridimensiona dimensioni peso piccola',
   'search:photo-strip': 'togliere rimuovere rimuovi eliminare cancellare posizione luogo gps exif metadati dati nascosti foto immagine immagini',
   'search:photo-pdf': 'convertire converti trasformare unire foto immagine immagini scansione jpg jpeg png in pdf convertire converti',
   'search:photo-ocr': 'ocr riconoscere estrarre leggere copiare foto immagine schermata in testo',
@@ -64,8 +65,10 @@ export const jobs: Readonly<Record<string, string>> = {
   'search:imgedit-compare': 'confrontare confronta confronto differenza immagine immagini foto prima dopo',
   'search:audio-convert': 'convertire converti trasformare suono audio musica canzone wav m4a flac ogg in mp3',
   'search:audio-trim': 'tagliare taglia ritagliare accorciare suono audio musica canzone mp3 suoneria',
-  'search:audio-extract': 'estrarre estrai video mp4 in suono audio musica mp3',
-  'search:audio-speech': 'trascrivere trascrivi trascrizione dettatura parlato voce registrazione audio video in testo sottotitoli',
+  'search:audio-extract': 'convertire converti estrarre estrai video mp4 in suono audio musica mp3 convertire converti',
+  'search:audio-extract:must': 'estrarre estrai suono audio musica mp3',
+  'search:audio-speech': 'convertire converti trascrivere trascrivi trascrizione dettatura parlato voce registrazione audio video in testo sottotitoli convertire converti',
+  'search:audio-speech:must': 'trascrivere trascrivi trascrizione dettatura parlato voce testo sottotitoli',
   'search:docs-word': 'convertire converti trasformare aprire word docx documento in html pagina web',
   'search:docs-markdown': 'convertire converti trasformare markdown md in html pagina web',
   'search:docs-csvjson': 'convertire converti trasformare csv json csv',
@@ -78,7 +81,8 @@ export const jobs: Readonly<Record<string, string>> = {
   'search:utils-bases': 'convertire converti numero base binario esadecimale ottale decimale',
   'search:utils-lorem': 'creare generare lorem ipsum testo segnaposto riempitivo esempio',
   'search:gap-trim-video': 'tagliare taglia ritagliare accorciare video mp4',
+  'search:gap-trim-video:must': 'tagliare taglia ritagliare accorciare',
   'search:gap-word-pdf': 'convertire converti trasformare salvare word docx documento in pdf convertire converti',
   'search:gap-pdf-word': 'convertire converti trasformare salvare pdf in word docx convertire converti',
-  'search:gap-heic': 'heic heif iphone in jpg jpeg',
+  'search:gap-heic': 'convertire converti heic heif iphone in jpg jpeg png pdf convertire converti',
 };

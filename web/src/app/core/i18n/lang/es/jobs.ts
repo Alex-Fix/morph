@@ -1,4 +1,4 @@
-/** Search: the job links (English label -> translation), and what people type for each job (never shown). `search:filler` holds words that say nothing about the job. */
+/** Search: the job links (English label -> translation), and what people type for each job (never shown; `:must` holds the words a job cannot do without). `search:filler` holds words that say nothing about the job. */
 export const jobs: Readonly<Record<string, string>> = {
   'Job': 'Tarea',
   'Go straight to': 'Ir directamente a',
@@ -55,6 +55,7 @@ export const jobs: Readonly<Record<string, string>> = {
   'search:pdf-images': 'convertir exportar guardar pasar pdf páginas a imagen imágenes foto png jpg jpeg convertir pasar',
   'search:pdf-scan': 'ocr reconocer leer escaneado escaneo escanear pdf texto',
   'search:photo-resize': 'reducir comprimir achicar pequeña cambiar tamaño peso redimensionar foto fotos imagen imágenes jpg jpeg png webp',
+  'search:photo-resize:must': 'reducir comprimir achicar pequeña tamaño peso redimensionar',
   'search:photo-strip': 'quitar eliminar borrar limpiar ubicación localización lugar gps exif metadatos datos ocultos foto fotos imagen',
   'search:photo-pdf': 'convertir pasar unir foto fotos imagen imágenes escaneo jpg jpeg png a pdf convertir pasar',
   'search:photo-ocr': 'ocr reconocer extraer sacar leer copiar foto imagen captura pantalla a texto',
@@ -64,8 +65,10 @@ export const jobs: Readonly<Record<string, string>> = {
   'search:imgedit-compare': 'comparar comparación diferencia imagen imágenes foto fotos antes después',
   'search:audio-convert': 'convertir pasar sonido audio música canción wav m4a flac ogg a mp3',
   'search:audio-trim': 'recortar cortar acortar sonido audio música canción mp3 tono',
-  'search:audio-extract': 'extraer sacar vídeo mp4 a sonido audio música mp3',
-  'search:audio-speech': 'transcribir transcripción dictado voz habla grabación audio vídeo a texto subtítulos',
+  'search:audio-extract': 'convertir pasar extraer sacar vídeo mp4 a sonido audio música mp3 convertir pasar',
+  'search:audio-extract:must': 'extraer sacar sonido audio música mp3',
+  'search:audio-speech': 'convertir pasar transcribir transcripción dictado voz habla grabación audio vídeo a texto subtítulos convertir pasar',
+  'search:audio-speech:must': 'transcribir transcripción dictado voz habla texto subtítulos',
   'search:docs-word': 'convertir pasar abrir word docx documento a html página web',
   'search:docs-markdown': 'convertir pasar markdown md a html página web',
   'search:docs-csvjson': 'convertir pasar csv json csv',
@@ -78,7 +81,8 @@ export const jobs: Readonly<Record<string, string>> = {
   'search:utils-bases': 'convertir número base binario hexadecimal octal decimal',
   'search:utils-lorem': 'crear generar lorem ipsum texto relleno ejemplo prueba',
   'search:gap-trim-video': 'recortar cortar acortar vídeo mp4',
+  'search:gap-trim-video:must': 'recortar cortar acortar',
   'search:gap-word-pdf': 'convertir pasar guardar word docx documento a pdf convertir pasar',
   'search:gap-pdf-word': 'convertir pasar guardar pdf a word docx convertir pasar',
-  'search:gap-heic': 'heic heif iphone a jpg jpeg',
+  'search:gap-heic': 'convertir pasar heic heif iphone a jpg jpeg png pdf convertir pasar',
 };
