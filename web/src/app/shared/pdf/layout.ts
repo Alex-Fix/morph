@@ -101,7 +101,7 @@ export function wrap(runs: readonly Run[], size: number, maxWidth: number, measu
   const flush = () => {
     while (line.length) {
       const last = line[line.length - 1];
-      last.text = last.text.replace(/\s+$/, '');
+      last.text = last.text.trimEnd(); // not a regex: those take very long on long runs of spaces
       if (last.text === '') line.pop();
       else break;
     }
@@ -307,6 +307,7 @@ function run(blocks: readonly Block[], o: LayoutOptions, to: { pages: PPage[]; p
   const bottom = cell ? Infinity : o.height - o.margin - (o.footer ? 8 : 0);
   let cursor = o.margin; // top of the next line
   let page = pages[0];
+  let ready: { block: TableBlock; table: Table } | undefined; // measured ahead for the heading above it
 
   const newPage = () => {
     if (pages.length >= MAX_PAGES) throw new LayoutError(`This would be more than ${MAX_PAGES} pages. Try less text.`);
@@ -336,13 +337,18 @@ function run(blocks: readonly Block[], o: LayoutOptions, to: { pages: PPage[]; p
     }
   };
 
-  for (const b of blocks) {
+  for (const [at, b] of blocks.entries()) {
     switch (b.kind) {
       case 'heading': {
         const size = o.size * (HEADING_SCALE[Math.min(b.level, 6)] ?? 1);
         const lines = aligned(b.runs, size, textW, o, b.align, () => 'bold');
         gap(size * 0.7);
-        if (!room(size * LINE * Math.min(lines.length, 2) + o.size * LINE)) newPage(); // keep with what follows
+        const next = blocks[at + 1];
+        if (next?.kind === 'picture' || next?.kind === 'table') {
+          const own = lines.length * size * LINE + size * 0.45;
+          const follows = next.kind === 'picture' ? pictureSize(next).h : tableOf(next).tops[1];
+          if (!room(own + Math.min(follows, to.pictureH - own))) newPage();
+        } else if (!room(size * LINE * Math.min(lines.length, 2) + o.size * LINE)) newPage(); // keep with what follows
         place(lines, size, 0);
         cursor += size * 0.45;
         break;
@@ -387,9 +393,9 @@ function run(blocks: readonly Block[], o: LayoutOptions, to: { pages: PPage[]; p
         if (!cell && !isBlank(page)) newPage();
         break;
       case 'picture': {
-        const scale = Math.min(1, textW / b.w, to.pictureH / b.h);
-        const w = b.w * scale;
-        const h = b.h * scale;
+        let { w, h } = pictureSize(b);
+        const space = bottom - cursor;
+        if (!room(h) && blocks[at - 1]?.kind === 'heading' && space > to.pictureH / 2) { w *= space / h; h = space; } // a bit smaller, so it stays under its heading
         if (!room(h)) newPage();
         const spare = textW - w;
         put({ picture: { id: b.id, x: left + (b.align === 'center' ? spare / 2 : b.align === 'right' ? spare : 0), top: cursor, w, h }, top: cursor, h });
@@ -404,60 +410,115 @@ function run(blocks: readonly Block[], o: LayoutOptions, to: { pages: PPage[]; p
   }
   return cursor;
 
-  function placeTable(b: Extract<Block, { kind: 'table' }>) {
-    const { items, tops } = tableItems(b, textW, o, to.pictureH - 2 * CELL_PAD);
-    const total = tops[tops.length - 1];
+  function pictureSize(b: { w: number; h: number }): { w: number; h: number } {
+    const scale = Math.min(1, textW / b.w, to.pictureH / b.h);
+    return { w: b.w * scale, h: b.h * scale };
+  }
+
+  function tableOf(b: TableBlock): Table {
+    if (ready?.block !== b) ready = { block: b, table: tableCells(b, textW, o, to.pictureH - 2 * CELL_PAD) };
+    return ready.table;
+  }
+
+  function placeTable(b: TableBlock) {
+    const { cells, tops } = tableOf(b);
+    ready = undefined;
+    const rows = tops.length - 1;
+    const bottomOf = (c: TableCell) => tops[c.r + c.rowSpan];
     if (cell) {
-      for (const it of items) put(moved(it, left, cursor));
-      cursor += total;
+      for (const c of cells) {
+        put({ top: cursor + tops[c.r], h: bottomOf(c) - tops[c.r], box: { x: left + c.x, top: cursor + tops[c.r], w: c.w, h: bottomOf(c) - tops[c.r] } });
+        for (const it of c.items) put(moved(it, left + c.x + CELL_PAD, cursor + tops[c.r]));
+      }
+      cursor += tops[rows];
       return;
     }
     const pageH = bottom - o.margin;
     let from = 0;
     let row = 0; // the last row that starts on this page
-    while (from < total - EPS) {
+    while (from < tops[rows] - EPS) {
       let end = from + bottom - cursor;
-      if (end < total - EPS) {
-        // Between two rows if the next row fits on a page of its own, else inside the row, but never through a line or a picture.
+      if (end < tops[rows] - EPS) {
+        // Between two rows if the next row fits on a page of its own, else inside the row.
         while (tops[row + 1] <= end + EPS) row++;
-        if (tops[row + 1] - tops[row] <= pageH) end = Math.max(from, tops[row]);
-        for (let again = true; again;) {
-          again = false;
-          for (const it of items) if (!('box' in it) && it.top < end - EPS && it.top + it.h > end + EPS && it.top >= from - EPS) { end = it.top; again = true; }
-        }
+        if (tops[row + 1] - tops[row] <= pageH || nothingFits(row, end)) end = Math.max(from, tops[row]);
         if (end <= from + EPS) {
           if (cursor > o.margin) { newPage(); continue; }
-          end = from + pageH; // something taller than a page: cut it off rather than never end
+          end = from + pageH;
         }
-      } else end = total;
-      for (const it of items) {
-        if (it.top >= end - EPS) continue; // cell by cell, so copied text and screen readers get one cell after the other
-        if ('box' in it) {
-          const top = Math.max(it.top, from);
-          const h = Math.min(it.top + it.h, end) - top;
-          if (h > EPS) put(moved({ top, h, box: { ...it.box, top, h } }, left, cursor - from));
-        } else if (it.top >= from - EPS) put(moved(it, left, cursor - from));
+        // Every cell breaks where its own text allows it: what would be cut moves to the next page, and the row gets that much taller.
+        const grow = new Map<number, number>();
+        for (const c of cells) {
+          if (tops[c.r] >= end - EPS || bottomOf(c) <= end + EPS) continue;
+          const cut = end - tops[c.r];
+          let first = Infinity;
+          for (const it of c.items) {
+            const stuck = cursor <= o.margin && tops[c.r] + it.top <= from + CELL_PAD + EPS; // taller than a page: it would never fit
+            if (!('box' in it) && !stuck && it.top < cut - EPS && it.top + it.h > cut + EPS) first = Math.min(first, it.top);
+          }
+          if (first === Infinity) continue;
+          const by = cut + CELL_PAD - first;
+          let h = 0;
+          c.items = c.items.map((it) => {
+            const out = it.top >= first - EPS ? moved(it, 0, by) : 'box' in it && it.top + it.h > cut ? { ...it, h: it.h + by, box: { ...it.box, h: it.box.h + by } } : it;
+            h = Math.max(h, out.top + out.h);
+            return out;
+          });
+          const lack = h + CELL_PAD - (bottomOf(c) - tops[c.r]);
+          const at = c.r + c.rowSpan;
+          if (lack > 0) grow.set(at, Math.max(grow.get(at) ?? 0, lack));
+        }
+        for (const [at, by] of grow) for (let i = at; i <= rows; i++) tops[i] += by;
+      } else end = tops[rows];
+      for (const c of cells) { // cell by cell, so copied text and screen readers get one cell after the other
+        const top = Math.max(tops[c.r], from);
+        const h = Math.min(bottomOf(c), end) - top;
+        if (h <= EPS) continue;
+        const dy = cursor - from;
+        put({ top: top + dy, h, box: { x: left + c.x, top: top + dy, w: c.w, h } });
+        for (const it of c.items) {
+          const at = tops[c.r] + it.top;
+          if (at >= end - EPS) continue;
+          if ('box' in it) {
+            const t = Math.max(at, from);
+            const inner = Math.min(at + it.h, end) - t;
+            if (inner > EPS) put({ top: t + dy, h: inner, box: { ...it.box, x: it.box.x + left + c.x + CELL_PAD, top: t + dy, h: inner } });
+          } else if (at >= from - EPS) put(moved(it, left + c.x + CELL_PAD, tops[c.r] + dy));
+        }
       }
       cursor += end - from;
       from = end;
-      if (from < total - EPS) newPage();
+      if (from < tops[rows] - EPS) newPage();
+    }
+
+    /** Whether a row that starts on this page would only leave empty boxes here. */
+    function nothingFits(r: number, end: number): boolean {
+      if (tops[r] <= from + EPS && cursor <= o.margin) return false;
+      const own = cells.filter((c) => c.r === r && c.items.length > 0);
+      return tops[r] >= from - EPS && own.length > 0 && !own.some((c) => c.items.some((it) => !('box' in it) && tops[r] + it.top + it.h <= end + EPS));
     }
   }
 }
 
-/** A table as one endless strip: its text, pictures and cell outlines, and where each row starts (and the last one ends). */
-function tableItems(b: Extract<Block, { kind: 'table' }>, full: number, o: LayoutOptions, pictureH: number): { items: Item[]; tops: number[] } {
+type TableBlock = Extract<Block, { kind: 'table' }>;
+/** `items` are placed from the top of the cell and from its text edge. */
+interface TableCell { r: number; rowSpan: number; x: number; w: number; items: Item[] }
+/** A table before it is cut into pages. `tops` says where each row starts, and where the last one ends. */
+interface Table { cells: TableCell[]; tops: number[] }
+
+function tableCells(b: TableBlock, full: number, o: LayoutOptions, pictureH: number): Table {
   const widths = columnWidths(b.rows, b.cols, full, o);
   const xs = [0];
   for (const w of widths) xs.push(xs[xs.length - 1] + w);
   const heights = b.rows.map(() => o.size * LINE + 2 * CELL_PAD);
   const cells = b.rows.flatMap((row, r) => row.map((cell) => {
     const w = xs[cell.col + cell.colSpan] - xs[cell.col];
-    const items: Item[] = [];
-    run(cell.blocks, { ...o, margin: 0, width: Math.max(w - 2 * CELL_PAD, 4), height: Infinity, footer: false }, { items, pictureH });
-    let h = 0;
+    const inner: Item[] = [];
+    run(cell.blocks, { ...o, margin: 0, width: Math.max(w - 2 * CELL_PAD, 4), height: Infinity, footer: false }, { items: inner, pictureH });
+    const items = inner.map((it) => moved(it, 0, CELL_PAD));
+    let h = CELL_PAD;
     for (const it of items) h = Math.max(h, it.top + it.h);
-    h += 2 * CELL_PAD;
+    h += CELL_PAD;
     const rowSpan = Math.min(cell.rowSpan, b.rows.length - r);
     if (rowSpan === 1) heights[r] = Math.max(heights[r], h);
     return { r, rowSpan, x: xs[cell.col], w, h, items };
@@ -469,11 +530,5 @@ function tableItems(b: Extract<Block, { kind: 'table' }>, full: number, o: Layou
   }
   const tops = [0];
   for (const h of heights) tops.push(tops[tops.length - 1] + h);
-  const items: Item[] = [];
-  for (const c of cells) {
-    const box = { x: c.x, top: tops[c.r], w: c.w, h: tops[c.r + c.rowSpan] - tops[c.r] };
-    items.push({ top: box.top, h: box.h, box });
-    for (const it of c.items) items.push(moved(it, c.x + CELL_PAD, tops[c.r] + CELL_PAD));
-  }
-  return { items, tops };
+  return { cells, tops };
 }

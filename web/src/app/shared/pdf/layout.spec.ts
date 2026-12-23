@@ -159,3 +159,58 @@ describe('tables', () => {
     expect(() => layout([table(Array.from({ length: MAX_PAGES * 10 }, () => [cell(0, 'x')]), 1)], opts)).toThrow(LayoutError);
   });
 });
+
+describe('rows higher than a page', () => {
+  const col = (at: number, blocks: Block[]): Cell => ({ col: at, colSpan: 1, rowSpan: 1, blocks });
+  const text = (pages: ReturnType<typeof layout>) => pages.flatMap((g) => g.lines.map((l) => l.segs.map((s) => s.text).join('')));
+  const inside = (pages: ReturnType<typeof layout>) => {
+    for (const g of pages) {
+      expect(g.lines.length + (g.pictures?.length ?? 0)).toBeGreaterThan(0); // no page with only empty boxes
+      for (const x of g.pictures ?? []) expect(x.top + x.h).toBeLessThanOrEqual(180.02);
+      for (const l of g.lines) expect(l.y).toBeLessThanOrEqual(180);
+      for (const b of g.boxes ?? []) expect(b.top + b.h).toBeLessThanOrEqual(180.02);
+    }
+  };
+  it('are cut in every column by itself, when the lines of the columns do not stand level', () => {
+    const many = (n: string) => Array.from({ length: 40 }, (_, i) => p(`${n}${i}`));
+    const heads: Block = { kind: 'heading', level: 3, runs: [{ text: 'h', font: 'regular' }] };
+    const pages = layout([p('before'), { kind: 'table', cols: 3, rows: [[col(0, many('a')), col(1, [heads, ...many('b')]), col(2, [{ kind: 'picture', id: 1, w: 20, h: 7 }, ...many('c')])]] }, p('after')], opts);
+    inside(pages);
+    for (const n of ['a', 'b', 'c']) expect(text(pages).filter((t) => t.startsWith(n) && /\d/.test(t))).toEqual(Array.from({ length: 40 }, (_, i) => `${n}${i}`));
+    expect(text(pages).at(-1)).toBe('after');
+  });
+  it('never cut a picture', () => {
+    const pictures = Array.from({ length: 6 }, (_, i): Block => ({ kind: 'picture', id: i, w: 40, h: 70 }));
+    const pages = layout([p('before'), { kind: 'table', cols: 2, rows: [[col(0, [p('x'), ...pictures]), col(1, pictures.map((b) => ({ ...b, h: 50 }) as Block))]] }], opts);
+    inside(pages);
+    expect(pages.flatMap((g) => g.pictures ?? [])).toHaveLength(12);
+  });
+  it('lose nothing with a table inside', () => {
+    const inner: Block = { kind: 'table', cols: 2, rows: Array.from({ length: 20 }, (_, i) => [col(0, [p(`l${i}`)]), col(1, [p('r'), p(`r${i}`)])]) };
+    const pages = layout([{ kind: 'table', cols: 2, rows: [[col(0, [inner]), col(1, Array.from({ length: 30 }, (_, i) => p(`o${i}`)))]] }], opts);
+    inside(pages);
+    expect(new Set(text(pages)).size).toBe(20 + 20 + 1 + 30);
+  });
+});
+
+describe('a heading', () => {
+  const heading: Block = { kind: 'heading', level: 3, runs: [{ text: 'Head', font: 'regular' }] };
+  const before = [p('1'), p('2'), p('3')];
+  const pageOf = (pages: ReturnType<typeof layout>) => pages.findIndex((g) => g.lines.some((l) => l.segs.some((s) => s.text === 'Head')));
+  it('goes to the next page with the picture below it', () => {
+    const pages = layout([...before, heading, { kind: 'picture', id: 1, w: 50, h: 100 }], opts);
+    expect(pageOf(pages)).toBe(1);
+    expect(pages[1].pictures).toHaveLength(1);
+  });
+  it('keeps even a picture as high as the page below it', () => {
+    const pages = layout([...before, heading, { kind: 'picture', id: 1, w: 50, h: 1000 }], opts);
+    expect(pages).toHaveLength(2);
+    expect(pages[1].pictures![0].top + pages[1].pictures![0].h).toBeLessThanOrEqual(180.02);
+  });
+  it('goes to the next page with the first row of the table below it', () => {
+    const row = [{ col: 0, colSpan: 1, rowSpan: 1, blocks: Array.from({ length: 5 }, (_, i) => p(`c${i}`)) }];
+    const pages = layout([...before, heading, { kind: 'table', cols: 1, rows: [row] }], opts);
+    expect(pageOf(pages)).toBe(1);
+    expect(pages[1].boxes).toHaveLength(1);
+  });
+});
