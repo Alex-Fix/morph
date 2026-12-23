@@ -39,6 +39,7 @@ To check a zip: `unzip -p <file> manifest.json`. The store build has no `key`, a
 
 ```
 cd extension
+npm ci
 MORPH_ORIGIN=https://192.168.0.111:4200 npm run build
 ```
 

@@ -178,7 +178,7 @@
     "message": "Diğer sitelerden görseller"
   },
   "optionsImagesHelp": {
-    "message": "Varsayılan olarak uzantı başka bir sitenin görselini okuyamaz ve Morph bir bırakma alanı gösterir. İzin verirseniz yalnızca sağ tıkladığınız görseli, kendi sitesinden alır. İzin verene kadar kapalıdır."
+    "message": "Uzantı seçtiğiniz görseli (sağ tık veya kısayol) önce sitesinden çerezsiz ister, sonra ek izin gerektirmeden sayfanın içinden dener. Başka sitelerin bazı görselleri bu yolla okunamaz ve Morph bir bırakma alanı gösterir. İzin verirseniz uzantı böyle bir görseli o sitenin çerezleriyle de isteyebilir. İzin verene kadar kapalıdır."
   },
   "optionsAllowImages": {
     "message": "Diğer sitelerin görsellerini okumaya izin ver"
@@ -202,7 +202,7 @@
     "message": "Bu uzantının sakladıkları"
   },
   "optionsStoresText": {
-    "message": "Yalnızca bu ayarlar, bu cihazda. Morph'a gönderdiğiniz metin ve görselleri asla saklamaz (en çok iki dakika tutulur, sonra silinir), ziyaret ettiğiniz sayfaları okuyamaz ve analiz içermez."
+    "message": "Ayarlar ve araç adları (son kullanılanlar ve Morph’un gönderdikleri), “Sonucu geri koy” ve bölge yakalama için kısa ömürlü bilgiler ve Morph alana kadar az önce seçtiğiniz içerik (normalde en çok iki dakika; kalanlar uzantı yeniden çalıştığında silinir). Metin alanında seçili metin sayfanın belleğinde de kalır. Bir sayfayı yalnızca orada kullandığınızda okur: istediğiniz seçim, görsel veya ekran görüntüsü. Analiz yoktur."
   },
   "optionsPrivacy": {
     "message": "Gizlilik bildirimi"

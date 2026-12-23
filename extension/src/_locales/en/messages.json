@@ -178,7 +178,7 @@
     "message": "Images from other sites"
   },
   "optionsImagesHelp": {
-    "message": "By default the extension cannot read an image that another site serves, and Morph then shows a drop zone. If you allow it, the extension fetches only the image you right-click, from its site. It is off until you allow it."
+    "message": "The extension first asks an image’s site for the picture you chose (right-click or shortcut) without cookies, then tries from inside the page, which needs no extra permission. Some images from other sites cannot be read that way, and Morph then shows a drop zone. If you allow it, the extension can also request such an image with that site’s cookies. Off until you allow it."
   },
   "optionsAllowImages": {
     "message": "Allow reading images from other sites"
@@ -202,7 +202,7 @@
     "message": "What this extension stores"
   },
   "optionsStoresText": {
-    "message": "Only these settings, on this device. It never keeps the text or images you send to Morph (they are held for two minutes at most, then deleted), it cannot read the pages you visit, and it has no analytics."
+    "message": "Settings and tool names (recently used, last used and those Morph sends), short-lived notes for “Put result back” and region capture, and what you just chose until Morph takes it (normally two minutes at most; a leftover goes when the extension next wakes). For a text field, the selected text also stays in that page’s memory. It reads a page only when you use it there: the selection, image or screenshot you ask for. No analytics."
   },
   "optionsPrivacy": {
     "message": "Privacy statement"

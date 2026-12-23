@@ -24,8 +24,9 @@ Morph yan panelde açılır. Ayarlardan bunun yerine sekmeyi seçebilir, menü �
 GİZLİLİK ÖNCELİKLİ
 - Araçlar tarayıcınızda çalışır. Seçtiğiniz içerik, cihazınızdaki Morph'a aktarılır ve asla internete yüklenmez.
 - Uzantı bir sayfayı yalnızca orada kullandığınızda, yalnızca seçtiğiniz kadarıyla okur.
-- Seçiminizi Morph'a yalnızca bir kez, en fazla yaklaşık iki dakika içinde verir, sonra siler.
-- Diğer sitelerdeki bazı görseller yalnızca isteğe bağlı bir izinle okunabilir; bu izin, siz ayarlardan verene kadar kapalıdır. Görsel o zaman kendi sitesinden, gerekirse o sitenin çerezleriyle istenir.
+- Seçiminizi Morph'a yalnızca bir kez, sayfanın ana makine adı ve görselse dosya adıyla birlikte verir. En fazla yaklaşık iki dakika saklar, sonra siler; tarayıcı uzantıyı uyutmuşsa silme, uzantı uyanana kadar bekler. Adres çubuğunda “m” sonrasında yazdığınız metin de aynı yolu izler.
+- Bir metin alanındaki metni sağ tık menüsüyle açtığınızda seçili metin, “Sonucu geri koy” için sayfanın belleğinde de kalır: en fazla 30 dakika kullanılabilir, sayfayı kapattığınızda veya yenilediğinizde silinir.
+- Seçtiğiniz bir görseli okumak için uzantı onu önce sitesinden çerezsiz ister. Bu olmazsa sayfanın içinden ister; bu, o sitenin çerezlerini gönderebilir ve ek izin gerektirmez. Başka sitelerdeki bazı görseller yalnızca isteğe bağlı bir izinle okunabilir; bu izin, siz ayarlardan verene kadar kapalıdır ve istek o zaman o sitenin çerezlerini içerir.
 - Uzantıda hesap, reklam ve analiz yoktur. Morph web sitesi hangi araçların kullanıldığını anonim olarak sayar, içeriğinizi asla. Bunu morph.alexfix.dev/privacy adresinden kapatabilirsiniz.
 
 Araçlar Morph web sitesinin (morph.alexfix.dev) parçasıdır; bu yüzden bir aracı ilk kullanışınızda internet bağlantısı gerekir.

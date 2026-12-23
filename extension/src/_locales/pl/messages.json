@@ -178,7 +178,7 @@
     "message": "Obrazy z innych witryn"
   },
   "optionsImagesHelp": {
-    "message": "Domyślnie rozszerzenie nie może odczytać obrazu z innej witryny, a Morph pokazuje pole do upuszczenia. Jeśli na to pozwolisz, pobierze tylko obraz, który klikniesz prawym przyciskiem, z jego witryny. Wyłączone, dopóki nie zezwolisz."
+    "message": "Rozszerzenie najpierw prosi witrynę o wybrany obraz (prawy przycisk lub skrót) bez plików cookie, a potem próbuje z wnętrza strony, bez dodatkowego uprawnienia. Niektórych obrazów z innych witryn nie da się tak odczytać i Morph pokazuje wtedy pole do upuszczenia. Jeśli na to pozwolisz, rozszerzenie może pobrać taki obraz także z plikami cookie tej witryny. Wyłączone, dopóki nie zezwolisz."
   },
   "optionsAllowImages": {
     "message": "Zezwól na odczyt obrazów z innych witryn"
@@ -202,7 +202,7 @@
     "message": "Co zapisuje to rozszerzenie"
   },
   "optionsStoresText": {
-    "message": "Tylko te ustawienia, na tym urządzeniu. Nigdy nie zachowuje tekstu ani obrazów wysłanych do Morph (najwyżej dwie minuty, potem są usuwane), nie czyta odwiedzanych stron i nie ma analityki."
+    "message": "Ustawienia i nazwy narzędzi (ostatnie oraz przysłane przez Morph), krótkotrwałe dane dla „Wstaw wynik z powrotem” i zrzutu fragmentu oraz to, co właśnie wybrano, dopóki Morph tego nie odbierze (zwykle najwyżej dwie minuty; pozostałości znikają przy następnym uruchomieniu rozszerzenia). Dla pola tekstowego zaznaczony tekst zostaje też w pamięci strony. Stronę czyta tylko wtedy, gdy go na niej używasz: zaznaczenie, obraz lub zrzut, o który prosisz. Bez analityki."
   },
   "optionsPrivacy": {
     "message": "Oświadczenie o prywatności"

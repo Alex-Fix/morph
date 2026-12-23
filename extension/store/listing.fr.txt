@@ -24,8 +24,9 @@ Morph s'ouvre dans le panneau latéral. Dans les réglages, vous pouvez choisir 
 PRIVÉ PAR CONCEPTION
 - Les outils fonctionnent dans votre navigateur. Votre sélection passe à Morph sur votre appareil et n'est jamais envoyée en ligne.
 - L'extension ne lit une page que lorsque vous l'y utilisez, et seulement ce que vous avez choisi.
-- Elle remet votre sélection à Morph une seule fois, en deux minutes environ au plus, puis la supprime.
-- Certaines images d'autres sites ne peuvent être lues qu'avec une autorisation facultative, désactivée tant que vous ne l'accordez pas dans les réglages. L'image est alors demandée à son propre site, avec les cookies de ce site si nécessaire.
+- Elle remet votre sélection à Morph une seule fois, avec le nom d’hôte de la page et, pour une image, son nom de fichier. Elle la garde deux minutes environ au plus, puis la supprime ; si le navigateur a mis l’extension en veille, la suppression attend son réveil. Le texte saisi après « m » dans la barre d’adresse suit le même chemin.
+- Quand vous ouvrez le texte d’un champ de texte avec le menu contextuel, le texte sélectionné reste aussi dans la mémoire de la page pour « Remettre le résultat » : utilisable pendant 30 minutes au plus, effacé quand vous fermez ou rechargez la page.
+- Pour lire une image choisie, l’extension la demande d’abord à son site sans cookies. En cas d’échec, elle la demande depuis la page, ce qui peut envoyer les cookies de ce site et n’exige aucune autorisation supplémentaire. Certaines images d’autres sites ne peuvent être lues qu’avec une autorisation facultative, désactivée tant que vous ne l’accordez pas dans les réglages ; la demande contient alors les cookies de ce site.
 - Ni compte, ni publicité, ni mesure d'audience dans l'extension. Le site de Morph compte de façon anonyme les outils utilisés, jamais votre contenu. Vous pouvez désactiver ce comptage sur morph.alexfix.dev/privacy
 
 Les outils font partie du site de Morph (morph.alexfix.dev) : il faut une connexion la première fois que vous en utilisez un.

@@ -3,7 +3,7 @@ How to use this file: docs/extension-publishing.md. Each block is at most 1,000 
 instructions at most 500 (test/store-listing.test.ts).
 
 === Single purpose ===
-Work on something the user picks on a web page (selected text, an image, a screenshot, or the address of a page or link) with private tools beside that page. The extension reads the item the user picked, hands it to the Morph tools (morph.alexfix.dev) in the side panel on the same device, and can write a text result back into the field it came from. The right-click menu, keyboard shortcuts, toolbar button and address-bar keyword are ways to start this one task.
+Work on something the user picks on a web page (selected text, an image, a screenshot, or the address of a page or link) with private tools beside that page. The extension reads the item the user picked, hands it to the Morph tools (morph.alexfix.dev) in the side panel on the same device, with the page's host name and an image's file name, and can write a text result back into the field it came from. The right-click menu, keyboard shortcuts, toolbar button and address-bar keyword are ways to start this one task; text typed after the keyword goes the same way.
 
 === contextMenus ===
 Adds the Morph entries to the right-click menu for selected text, images, pages and links. This is the main way to start the extension.
@@ -16,14 +16,14 @@ Gives access to the current tab only after the user clicks a Morph menu entry, p
 
 === scripting ===
 Used only with activeTab, after a user action, to run small functions that are part of the package:
-1. Read the clicked image when only the page can read it (for example a blob: image).
+1. Read the picked image from inside the page when a fetch without cookies fails (a blob: image, or one behind a login). Like the page's own request, it can carry the site's cookies; no optional permission is needed.
 2. After the "open the selection" shortcut, read the selected text or the address of the selected image. Password fields are never read.
 3. After a menu click on text selected in a text field, remember that field. When the user clicks "Put result back" in Morph, replace the same selected text there.
 4. After "Capture a region", show an overlay to drag a rectangle. It reports only the size and position of the rectangle.
 There are no content scripts in the manifest, and nothing runs on a page by itself.
 
 === Host permission ===
-No host access at install. https://*/* and http://*/* are optional and are requested only when the user presses "Allow reading images from other sites" on the settings page. They are needed because the image a user picks (right-click menu, or a selection opened with the shortcut) can come from any site. They are used only to fetch that one image from the site that serves it; if a request without cookies fails, it is repeated with that site's own cookies, so an image behind a login can be read. The user can remove the access on the same page.
+No host access at install. https://*/* and http://*/* are optional, requested only when the user presses "Allow reading images from other sites" on the settings page, and removable there. The picked image can come from any site. A fetch without cookies always runs first; with this access, a failed one is repeated with that site's own cookies, before trying inside the page. Granting it also lets the "open the selection" shortcut and "Put result back" reach frames that a page embeds from other sites.
 
 === Remote code ===
 Answer: No, I am not using remote code.
@@ -40,9 +40,9 @@ https://morph.alexfix.dev/privacy
 
 === Test instructions ===
 No account needed.
-1. Select text on an https page, right-click: Morph, "Hash (SHA-256)". The side panel opens with the text.
-2. Right-click an image: Morph, "Remove background".
-3. Right-click an empty part of a page: Morph, "QR code of this page".
-4. Select text in a text field, right-click: Morph, "Hash (SHA-256)", then click "Put result back" in the panel.
+1. Select text on an https page, right-click: Morph, "Hash (SHA-256)".
+2. In the extension's options, press "Allow reading images from other sites". Then right-click an image: Morph, "Remove background".
+3. Right-click empty page space: Morph, "QR code of this page".
+4. Select text in a text field, right-click: Morph, "Hash (SHA-256)", then "Put result back" in the panel.
 5. Press Alt+Shift+R and drag a rectangle.
-Browser pages and the Web Store cannot be read or captured.
+Browser pages and the Web Store cannot be read.

@@ -24,8 +24,9 @@ Morph se abre en el panel lateral. En los ajustes puedes elegir una pestaña, oc
 PRIVADO POR DISEÑO
 - Las herramientas funcionan en tu navegador. Lo que seleccionas pasa a Morph en tu dispositivo y nunca se sube.
 - La extensión solo lee una página cuando la usas en ella, y solo lo que has elegido.
-- Entrega tu selección a Morph una sola vez, en unos dos minutos como máximo, y después la borra.
-- Algunas imágenes de otros sitios solo se pueden leer con un permiso opcional, desactivado hasta que lo permitas en los ajustes. La imagen se pide entonces a su propio sitio, con las cookies de ese sitio si hace falta.
+- Entrega tu selección a Morph una sola vez, con el nombre de host de la página y, si es una imagen, su nombre de archivo. La guarda unos dos minutos como máximo y después la borra; si el navegador ha detenido la extensión, el borrado espera hasta que vuelva a activarse. El texto que escribes después de «m» en la barra de direcciones sigue el mismo camino.
+- Si abres texto de un campo de texto con el menú contextual, el texto seleccionado queda además en la memoria de la página para «Devolver el resultado»: utilizable hasta 30 minutos y desaparece al cerrar o recargar la página.
+- Para leer una imagen que eliges, la extensión primero la pide a su sitio sin cookies. Si falla, la pide desde dentro de la página, lo que puede enviar las cookies de ese sitio y no requiere permiso adicional. Algunas imágenes de otros sitios solo se pueden leer con un permiso opcional, desactivado hasta que lo permitas en los ajustes; la solicitud incluye entonces las cookies de ese sitio.
 - Sin cuenta, sin anuncios y sin analíticas en la extensión. El sitio web de Morph cuenta de forma anónima qué herramientas se usan, nunca tu contenido. Puedes desactivarlo en morph.alexfix.dev/privacy
 
 Las herramientas forman parte del sitio web de Morph (morph.alexfix.dev), así que necesitas conexión la primera vez que uses cada una.

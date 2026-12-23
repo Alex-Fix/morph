@@ -24,8 +24,9 @@ O Morph abre no painel lateral. Nas configurações, você pode escolher uma gui
 PRIVADA POR PRINCÍPIO
 - As ferramentas funcionam no seu navegador. O que você seleciona passa para o Morph no seu dispositivo e nunca é enviado para a internet.
 - A extensão só lê uma página quando você a usa ali, e só o que você escolheu.
-- Ela entrega a sua seleção ao Morph uma única vez, em cerca de dois minutos no máximo, e depois a apaga.
-- Algumas imagens de outros sites só podem ser lidas com uma permissão opcional, desativada até você permitir nas configurações. A imagem é então pedida ao próprio site dela, com os cookies desse site se for preciso.
+- Ela entrega a sua seleção ao Morph uma única vez, com o nome do host da página e, no caso de uma imagem, o nome do arquivo. Guarda a seleção por cerca de dois minutos no máximo e depois a apaga; se o navegador tiver suspendido a extensão, a exclusão espera até ela voltar a rodar. O texto digitado depois de “m” na barra de endereços segue o mesmo caminho.
+- Quando você abre o texto de um campo de texto pelo menu de contexto, o texto selecionado também fica na memória da página para “Devolver o resultado”: utilizável por até 30 minutos, some quando você fecha ou recarrega a página.
+- Para ler uma imagem escolhida, a extensão primeiro a solicita ao site dela sem cookies. Se falhar, ela pede de dentro da página, o que pode enviar os cookies desse site e não exige permissão extra. Algumas imagens de outros sites só podem ser lidas com uma permissão opcional, desativada até você permitir nas configurações; a solicitação então inclui os cookies desse site.
 - Sem conta, sem anúncios e sem análises na extensão. O site do Morph conta de forma anônima quais ferramentas são usadas, nunca o seu conteúdo. Você pode desativar isso em morph.alexfix.dev/privacy
 
 As ferramentas fazem parte do site do Morph (morph.alexfix.dev), então você precisa de conexão na primeira vez que usar cada uma.

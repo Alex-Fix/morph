@@ -24,8 +24,9 @@ Morph opens in the side panel. In the settings you can choose a tab instead, hid
 PRIVATE BY DESIGN
 - The tools run in your browser. What you select is handed to Morph on your device and is never uploaded.
 - The extension reads a page only when you use it there, and only what you picked.
-- It hands your selection to Morph once, within about two minutes, and then deletes it.
-- Some images from other sites can only be read with an optional permission, which stays off until you allow it in the settings. The image is then requested from its own site, with that site's cookies if needed.
+- It hands your selection to Morph once, with the page’s host name and an image’s file name. It keeps it for about two minutes at most, then deletes it; if the browser has put the extension to sleep, deletion waits until it wakes. Text you type after "m" in the address bar takes the same path.
+- When you open text from a text field with the right-click menu, the selected text also stays in that page’s memory for "Put result back": usable for up to 30 minutes, gone when you close or reload the page.
+- To read an image you pick, the extension first requests it from its site without cookies. If that fails, it asks from inside the page, which can send that site’s cookies and needs no extra permission. Some images from other sites can only be read with an optional permission, off until you allow it in the settings; the request then includes that site’s cookies.
 - No account, no ads and no analytics in the extension. The Morph website counts anonymously which tools are used, never your content. You can switch that off at morph.alexfix.dev/privacy
 
 The tools are part of the Morph website (morph.alexfix.dev), so you need a connection the first time you use one.

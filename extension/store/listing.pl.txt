@@ -24,8 +24,9 @@ Morph otwiera się w panelu bocznym. W ustawieniach możesz wybrać kartę, ukry
 PRYWATNOŚĆ OD PODSTAW
 - Narzędzia działają w Twojej przeglądarce. Zaznaczona treść trafia do Morph na Twoim urządzeniu i nigdy nie jest wysyłana do internetu.
 - Rozszerzenie czyta stronę tylko wtedy, gdy go na niej używasz, i tylko to, co wybierzesz.
-- Przekazuje zaznaczoną treść do Morph jeden raz, w ciągu około dwóch minut, a potem ją usuwa.
-- Niektóre obrazy z innych witryn można odczytać tylko z opcjonalnym uprawnieniem, wyłączonym, dopóki nie zezwolisz na nie w ustawieniach. Obraz jest wtedy pobierany z jego własnej witryny, w razie potrzeby z plikami cookie tej witryny.
+- Przekazuje zaznaczoną treść do Morph jeden raz, z nazwą hosta strony, a w przypadku obrazu z nazwą pliku. Przechowuje ją najwyżej około dwóch minut, a potem usuwa; jeśli przeglądarka uśpiła rozszerzenie, usunięcie czeka na jego wybudzenie. Tekst wpisany po „m” w pasku adresu idzie tą samą drogą.
+- Gdy z menu kontekstowego otworzysz tekst z pola tekstowego, zaznaczony tekst zostaje też w pamięci strony na potrzeby „Wstaw wynik z powrotem”: można go użyć najwyżej przez 30 minut, znika po zamknięciu lub przeładowaniu strony.
+- Aby odczytać wybrany obraz, rozszerzenie najpierw pobiera go z jego witryny bez plików cookie. Jeśli się to nie uda, pyta z wnętrza strony, co może wysłać pliki cookie tej witryny i nie wymaga dodatkowego uprawnienia. Niektóre obrazy z innych witryn można odczytać tylko z opcjonalnym uprawnieniem, wyłączonym, dopóki nie zezwolisz na nie w ustawieniach; żądanie zawiera wtedy pliki cookie tej witryny.
 - Bez konta, bez reklam i bez analityki w rozszerzeniu. Strona Morph anonimowo liczy, które narzędzia są używane, nigdy Twoje treści. Możesz to wyłączyć na morph.alexfix.dev/privacy
 
 Narzędzia są częścią strony Morph (morph.alexfix.dev), więc przy pierwszym użyciu każdego z nich potrzebne jest połączenie z internetem.

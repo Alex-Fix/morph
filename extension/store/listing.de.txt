@@ -24,8 +24,9 @@ Morph öffnet sich in der Seitenleiste. In den Einstellungen können Sie stattde
 PRIVAT VON ANFANG AN
 - Die Werkzeuge laufen in Ihrem Browser. Ihre Auswahl geht auf Ihrem Gerät an Morph und wird nie hochgeladen.
 - Die Erweiterung liest eine Seite nur, wenn Sie sie dort benutzen, und nur das, was Sie ausgewählt haben.
-- Sie übergibt Ihre Auswahl einmal an Morph, innerhalb von etwa zwei Minuten, und löscht sie dann.
-- Manche Bilder von anderen Websites lassen sich nur mit einer optionalen Berechtigung lesen. Sie bleibt aus, bis Sie sie in den Einstellungen erlauben. Das Bild wird dann von seiner eigenen Website angefordert, bei Bedarf mit deren Cookies.
+- Sie übergibt Ihre Auswahl einmal an Morph, mit dem Hostnamen der Seite und bei einem Bild mit dem Dateinamen. Sie bewahrt sie höchstens etwa zwei Minuten auf und löscht sie dann; hat der Browser die Erweiterung angehalten, wird erst gelöscht, wenn sie wieder läuft. Text, den Sie in der Adressleiste nach „m“ eingeben, nimmt denselben Weg.
+- Wenn Sie Text aus einem Textfeld über das Kontextmenü öffnen, bleibt der markierte Text für „Ergebnis zurückschreiben“ auch im Arbeitsspeicher der Seite: nutzbar bis zu 30 Minuten, weg beim Schließen oder Neuladen der Seite.
+- Um ein gewähltes Bild zu lesen, fordert die Erweiterung es zuerst ohne Cookies bei seiner Website an. Schlägt das fehl, fragt sie aus der Seite heraus; dabei können die Cookies dieser Website mitgehen, und es braucht keine zusätzliche Berechtigung. Manche Bilder anderer Websites lassen sich nur mit einer optionalen Berechtigung lesen, die aus bleibt, bis Sie sie in den Einstellungen erlauben; die Anfrage enthält dann die Cookies dieser Website.
 - Kein Konto, keine Werbung und keine Analyse in der Erweiterung. Die Morph-Website zählt anonym, welche Werkzeuge benutzt werden, nie Ihre Inhalte. Unter morph.alexfix.dev/privacy können Sie das ausschalten.
 
 Die Werkzeuge gehören zur Morph-Website (morph.alexfix.dev). Bei der ersten Nutzung eines Werkzeugs brauchen Sie deshalb eine Internetverbindung.

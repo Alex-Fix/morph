@@ -178,7 +178,7 @@
     "message": "Imágenes de otros sitios"
   },
   "optionsImagesHelp": {
-    "message": "De forma predeterminada la extensión no puede leer una imagen servida por otro sitio y Morph muestra una zona para soltarla. Si lo permites, solo descarga la imagen sobre la que haces clic derecho, desde su sitio. Está desactivado hasta que lo permitas."
+    "message": "La extensión pide primero sin cookies a su sitio la imagen que elegiste (clic derecho o atajo) y después lo intenta desde dentro de la página, sin permiso adicional. Algunas imágenes de otros sitios no se pueden leer así y Morph muestra una zona para soltarlas. Si lo permites, la extensión también puede pedir esa imagen con las cookies de ese sitio. Desactivado hasta que lo permitas."
   },
   "optionsAllowImages": {
     "message": "Permitir leer imágenes de otros sitios"
@@ -202,7 +202,7 @@
     "message": "Qué guarda esta extensión"
   },
   "optionsStoresText": {
-    "message": "Solo estos ajustes, en este dispositivo. Nunca conserva el texto ni las imágenes que envías a Morph (se guardan dos minutos como máximo y se borran), no puede leer las páginas que visitas y no tiene analíticas."
+    "message": "Ajustes y nombres de herramientas (recientes, la última usada y las que envía Morph), datos breves para «Devolver el resultado» y la captura de región, y lo que acabas de elegir hasta que Morph lo recoge (normalmente dos minutos como máximo; lo que quede se borra cuando la extensión vuelve a activarse). En un campo de texto, el texto seleccionado queda además en la memoria de la página. Solo lee una página cuando la usas en ella: la selección, la imagen o la captura que pides. Sin analíticas."
   },
   "optionsPrivacy": {
     "message": "Declaración de privacidad"
