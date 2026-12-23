@@ -14,6 +14,6 @@ This repository now also builds the two container images that the other reposito
 - the web build (`cd web && SITE_URL=https://<site> npm run build`, output in `web/dist/web/browser`, plus `web/dist/web/security-headers.conf` and, for the C# sandbox, `web/dist/web/sandbox-headers.conf`; needs the .NET 11 SDK);
 - the API (`dotnet publish server/src/Morph.Api -c Release`) with its settings from the table in the main README;
 - the OCR language files, if reading scanned PDFs is wanted (`/ocr-lang/`: the folder written by `fetch-ocr-data.sh`, immutable cache; the files are already gzipped, so serve them as they are and do not add `Content-Encoding`);
-- the model files, if speech-to-text or the Background remover is wanted (`/models/`: serve the folder with `fetch-models.sh`, no gzip, immutable cache).
+- the model files, if speech-to-text or the Remove background tool is wanted (`/models/`: serve the folder with `fetch-models.sh`, no gzip, immutable cache).
 
 Do not put production secrets, host names or tokens in this folder.

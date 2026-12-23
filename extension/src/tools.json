@@ -141,7 +141,7 @@
     "id": "format",
     "name": "JSON diff and SQL formatter",
     "route": "/format",
-    "aliases": ["diff", "sql", "html", "css", "formatters"]
+    "aliases": ["diff", "html", "css", "formatters"]
   },
   {
     "id": "query",
@@ -165,7 +165,7 @@
     "id": "encode",
     "name": "Encode and decode text",
     "route": "/encode",
-    "aliases": ["url", "urlencode", "html", "hex", "unicode"]
+    "aliases": ["url", "urlencode", "html", "hexencode", "unicode"]
   },
   {
     "id": "time",

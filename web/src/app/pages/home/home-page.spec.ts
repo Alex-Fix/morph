@@ -190,6 +190,15 @@ describe('order of the page', () => {
     expect(host.style.display).toBe('');
   });
 
+  it('the extension tip has a name but no heading, so the group headings follow "All tools"', async () => {
+    screen(false);
+    tip('absent');
+    const { el } = await open('en');
+    const tile = el.querySelector('app-extension-tip section')!;
+    expect(el.querySelector(`#${tile.getAttribute('aria-labelledby')}`)!.textContent).toBe('Get the Morph extension');
+    expect(Array.from(el.querySelectorAll('h1, h2, h3, h4'), (h) => `${h.tagName} ${h.textContent}`)).toEqual(['H1 Morph', 'H2 All tools', ...TOOLS_BY_GROUP.map((g) => `H3 ${g.name}`)]);
+  });
+
   it('follows a resize, with one set of info cards', async () => {
     const resize = screen(false);
     tip('unknown');

@@ -277,7 +277,7 @@
     "message": "Bir kısayol hiçbir şey yapmıyorsa tarayıcı veya başka bir eklenti onu zaten kullanıyor olabilir (örneğin Alt+M bazı klavyelerde bir karakter yazar). Tarayıcının kısayol ayarlarından başka bir tane seçin."
   },
   "menuOpenTool": {
-    "message": "“$TOOL$” aç",
+    "message": "“$TOOL$” aracını aç",
     "placeholders": {
       "tool": {
         "content": "$1"

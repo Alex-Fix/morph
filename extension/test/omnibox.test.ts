@@ -63,6 +63,21 @@ describe("input", () => {
       expect(buildSuggestions(word, TOOLS, [], t).length, word).toBeGreaterThan(0);
     }
   });
+  it("opens the expected tool for a word that fits several tools, whatever the order of the list", () => {
+    // Exact aliases of two tools are decided by list order, so SQLite and Color have "sql" and "hex" to themselves.
+    const words = {
+      sql: "sqlite",
+      hex: "color",
+      jwt: "hash",
+      cron: "time",
+      csv: "csv",
+      csharp: "csharp",
+      diff: "text",
+    };
+    for (const [word, id] of Object.entries(words)) expect(parseInput(word, TOOLS).tool?.id, word).toBe(id);
+    expect(ids("sql")).toContain("format");
+    expect(ids("hex")).toContain("encode");
+  });
   it("still opens the tools by the nouns of their earlier names", () => {
     const nouns = {
       toolkit: "photo",

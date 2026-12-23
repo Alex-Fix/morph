@@ -5,8 +5,8 @@
 .tip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: 'logo tx get x'; align-items: center; gap: 6px 14px; padding: 12px 8px 12px 18px; border-radius: 16px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
 .logo { grid-area: logo; display: block; width: 40px; height: 40px; }
 .tx { grid-area: tx; min-width: 0; }
-h2 { margin: 0 0 3px; font-size: 15px; font-weight: 600; }
 p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.title { margin: 0 0 3px; font-size: 15px; font-weight: 600; line-height: normal; color: inherit; }
 .get { grid-area: get; justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; box-sizing: border-box; padding: 0 16px; border-radius: 10px; border: 1px solid var(--control-border); background: var(--surface); color: var(--link); font: 600 14px var(--font); text-decoration: none; white-space: nowrap; }
 .get svg { flex: none; }
 .x { grid-area: x; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--text-2); cursor: pointer; }
@@ -23,8 +23,8 @@ p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
 @container (max-width: 360px) {
   .tip { grid-template-areas: 'logo title x' 'logo text text' '. get get'; row-gap: 4px; }
   .tx { display: contents; }
-  h2 { grid-area: title; align-self: center; margin: 0; }
   p { grid-area: text; padding-right: 8px; }
+  .title { grid-area: title; align-self: center; margin: 0; padding: 0; }
   .get { margin-top: 8px; }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

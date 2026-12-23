@@ -7,7 +7,7 @@ import { GetExtension } from './get-extension';
 /** If the extension check takes longer than this, the tile waits for the next visit to the home page instead of pushing the tools down. */
 export const TIP_DEADLINE_MS = 1000;
 
-/** The "Get the Morph extension" tile on the home page (mockup 10). Renders nothing unless GetExtension offers it. */
+/** The "Get the Morph extension" tile on the home page (mockup 10). Its title is no heading, because the tile stands between "All tools" and the group headings. Renders nothing unless GetExtension offers it. */
 @Component({
   selector: 'app-extension-tip',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,7 +18,7 @@ export const TIP_DEADLINE_MS = 1000;
         <section class="tip" aria-labelledby="ext-tip-h">
           <img class="logo" src="icons/icon.svg" alt="" width="40" height="40" />
           <div class="tx">
-            <h2 id="ext-tip-h">{{ i18n.t('Get the Morph extension') }}</h2>
+            <p class="title" id="ext-tip-h">{{ i18n.t('Get the Morph extension') }}</p>
             <p>{{ i18n.t('Right-click text or an image on any page and open it here. It runs on this device and uploads nothing.') }}</p>
           </div>
           <a class="get" [href]="url" target="_blank" rel="noopener noreferrer"><span>{{ i18n.t('Add from Chrome Web Store') }}<span class="sr-only"> ({{ i18n.t('opens in a new tab') }})</span></span><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3H13v6.5M13 3L4 12" /></svg></a>
