@@ -80,6 +80,7 @@ input[type="checkbox"] {
 }
 .buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 8px;
 }
@@ -104,7 +105,8 @@ code {
 }
 .keys li {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   align-items: center;
   justify-content: space-between;
   min-height: 44px;
@@ -112,6 +114,11 @@ code {
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
+}
+.keys li > span:first-child {
+  flex: 1 1 150px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .pill {
   font:

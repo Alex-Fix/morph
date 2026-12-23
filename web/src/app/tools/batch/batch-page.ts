@@ -17,6 +17,8 @@ const MAX_FILE_BYTES = 100 * 1024 * 1024;
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './batch-page.html',
   styleUrl: '../../shared/tool-page.scss',
+  // The summary keeps room for a whole word; on narrow screens the ZIP button moves below it.
+  styles: '.row .value { flex-basis: 160px; }',
 })
 export class BatchPage {
   protected readonly i18n = inject(I18n);

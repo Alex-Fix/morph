@@ -19,9 +19,10 @@ import { TourService } from './tour.service';
         <p id="tour-t">{{ i18n.t(s.text) }}</p>
         <div class="actions">
           <button type="button" class="link" (click)="tour.stop(false)">{{ i18n.t('Skip tour') }}</button>
-          <span class="spacer"></span>
-          @if ((tour.index() ?? 0) > 0) { <button type="button" class="btn" (click)="tour.back()">{{ i18n.t('Back') }}</button> }
-          <button type="button" class="btn primary" (click)="tour.next()">{{ i18n.t(last() ? 'Finish' : 'Next') }}</button>
+          <span class="steps">
+            @if ((tour.index() ?? 0) > 0) { <button type="button" class="btn" (click)="tour.back()">{{ i18n.t('Back') }}</button> }
+            <button type="button" class="btn primary" (click)="tour.next()">{{ i18n.t(last() ? 'Finish' : 'Next') }}</button>
+          </span>
         </div>
       </div>
     }
@@ -36,11 +37,12 @@ import { TourService } from './tour.service';
     h2 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
     p { margin: 0 0 12px; color: var(--muted); }
     .count { margin: 0 0 2px; font-size: 12px; font-weight: 600; color: var(--text-2); }
-    .actions { display: flex; align-items: center; gap: 8px; }
-    .spacer { flex: 1; }
+    /* With long labels Back and Next move to their own line together. */
+    .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
+    .steps { display: flex; gap: 8px; margin-left: auto; }
     .btn { height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--control-border); background: var(--surface); font: 14px var(--font); color: var(--text); cursor: pointer; }
     .btn.primary { background: var(--link); border-color: var(--link); color: var(--on-link); font-weight: 600; }
-    .link { font: inherit; background: none; border: 0; padding: 8px 4px; min-height: 44px; color: var(--link); cursor: pointer; text-decoration: underline; }
+    .link { font: inherit; white-space: nowrap; background: none; border: 0; padding: 8px 4px; min-height: 44px; color: var(--link); cursor: pointer; text-decoration: underline; }
     @media (forced-colors: active) { .hole { box-shadow: none; outline: 3px solid Highlight; } .veil { background: transparent; } .card { border: 1px solid CanvasText; } }
     .btn:focus-visible, .link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
     @media (hover: none) and (pointer: coarse) { .btn { min-height: 44px; min-width: 44px; } }
