@@ -2,7 +2,7 @@
 
 Date: 2026-12-22 · Issue #224 · From the #206 UX audit. Mockup: `search/01-job-links.html`.
 
-**Status:** approved by the owner (2026-12-22, "as recommended"). Not built yet. Build after #225 merges, and not alongside #226. Points marked **(detail)** were settled while writing this note and were not part of what the owner approved.
+**Status:** approved by the owner (2026-12-22, "as recommended"). Built in #224; what differs is under "Implementation notes". Points marked **(detail)** were settled while writing this note and were not part of what the owner approved.
 
 ## Problem
 
@@ -163,3 +163,18 @@ More details **(detail)**:
 3. #227 will rename tools. The matcher reads names from the registry, so only words and phrase tests may need a change.
 
 One PR with these commits: matcher and job list with tests; the three boxes; `?do=` and the tool pages; translations; docs (README search sections, the "Find a tool" step in the Guide, implementation notes here).
+
+## Implementation notes
+
+The matcher and the job list follow this note, with these changes found while running the phrase table:
+
+- **Typed order counts before the place, for jobs only.** "convertir excel a csv" would otherwise open "Convertir un archivo CSV en Excel", whose label holds the verb. For tools the order in "Matcher" stands. A job's tool name counts like its search words, for the same reason ("convert" is in "Document converters").
+- **The name of any tool gives no job links,** not only the job's own: "video", "json" or "convert video" with Enter must open that tool. A job still shows when it has the words in a better order, so "pdf to text" gives the PDF job although "Text to PDF" is a tool.
+- **Jobs Morph cannot do** (`gap`) are hidden when a real job on the same tab fits all the words, so "pdf to text" does not also say "(no Word file)".
+- **`needs: 'pdf'`** on four jobs: they list picture or Word formats and would otherwise show for "convert jpg to png" or "word".
+- **A job with a missing word** shows only when no tool or job has all the words, because the links stand above the tools.
+- **Part of a tool name** is always searched (4 letters or more) and listed after the better matches. In German "konverter" matches words in two other descriptions, so "only when nothing matches" would have hidden "Bildkonverter".
+- **Tab buttons.** `tabs.ts` holds the button texts too, and they are search words of their tool in English and the language shown, so "caviarder" or "zaczernij" finds the PDF tools. In the PDF tools and the Image toolkit they also lead to the job, except "Text & images", which is too general, and the Turkish "Düzenle", which starts the name of the image editor.
+- **Typing variants.** All apostrophes are the same and separate words (l'image, PDF'yi). Inside a Ukrainian word they are dropped, so об'єднати is found with any apostrophe or none. İ, I, ı and i are one letter, and `ґ` is `г`.
+- The video converter got the words "compress" and "smaller": it changes the size of a video, and "compress video" found nothing.
+- **HEIC.** Chrome 159 on Linux reports no HEIC decoder (`ImageDecoder.isTypeSupported('image/heic')` is false), so the page shows its "This browser cannot read that image" message there. Safari and Firefox were not tested. The label keeps "(if this browser can)".
