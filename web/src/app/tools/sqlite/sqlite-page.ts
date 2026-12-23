@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CodeEditor } from '../../core/code-editor/code-editor';
 import { FileHandoff } from '../../core/files/file-handoff';
@@ -19,6 +20,9 @@ import { coerceEdit, editText as cellEditText } from './sqlite-values';
 type Tab = 'browse' | 'sql';
 type Fmt = 'csv' | 'json';
 
+/** "Working" and Stop appear only for jobs that take longer than this, so quick ones do not move the page. */
+const SLOW_MS = 250;
+
 const SAMPLE_SQL = 'SELECT name, type FROM sqlite_schema ORDER BY name;';
 
 function formatBytes(n: number): string {
@@ -34,7 +38,7 @@ function formatBytes(n: number): string {
  */
 @Component({
   selector: 'app-sqlite-page',
-  imports: [FormsModule, SqliteGrid, CodeEditor],
+  imports: [FormsModule, NgTemplateOutlet, SqliteGrid, CodeEditor],
   host: { '(window:beforeunload)': 'onUnload($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sqlite-page.html',
@@ -47,13 +51,21 @@ export class SqlitePage {
   private readonly doc = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private abort: AbortController | null = null;
+  /** The page was left: nothing may start a worker or wait for a render any more. */
+  private destroyed = false;
 
   protected readonly bytes = formatBytes;
   protected readonly limits = LIMITS;
   protected readonly dragging = signal(false);
   protected readonly busy = signal<string | null>(null);
+  /** The running job has lasted long enough to show Stop. */
+  protected readonly slow = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly note = signal<string | null>(null);
+
+  private readonly errorLine = viewChild<ElementRef<HTMLElement>>('errorLine');
+  private readonly noteLine = viewChild<ElementRef<HTMLElement>>('noteLine');
+  private readonly slowLine = viewChild<ElementRef<HTMLElement>>('slowLine');
 
   // The open database. `baseline` is the last saved copy (the opened file or the last download); null for a new empty database.
   protected readonly name = signal('');
@@ -88,6 +100,9 @@ export class SqlitePage {
   protected readonly editBox = viewChild<ElementRef<HTMLTextAreaElement>>('editBox');
   protected readonly grid = viewChild(SqliteGrid);
   protected readonly inserting = signal(false);
+  private readonly insertFields = viewChild<ElementRef<HTMLElement>>('insertFields');
+  private readonly addRow = viewChild<ElementRef<HTMLButtonElement>>('addRow');
+  private readonly saveRow = viewChild<ElementRef<HTMLButtonElement>>('saveRow');
   protected insertValues: Record<string, string> = {};
   protected insertEmpty: Record<string, boolean> = {};
 
@@ -107,8 +122,21 @@ export class SqlitePage {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
       this.abort?.abort();
       this.runner.dispose();
+    });
+    effect((onCleanup) => {
+      if (this.busy() === null) return this.slow.set(false);
+      const timer = setTimeout(() => this.slow.set(true), SLOW_MS);
+      onCleanup(() => clearTimeout(timer));
+    });
+    // An error, or Working and Stop, can appear outside the visible part of a phone screen.
+    effect(() => {
+      if (this.error()) this.errorLine()?.nativeElement.scrollIntoView?.({ block: 'nearest' });
+    });
+    effect(() => {
+      if (this.slow()) this.slowLine()?.nativeElement.scrollIntoView?.({ block: 'nearest' });
     });
     const held = inject(FileHandoff).take('sqlite');
     if (held?.[0]) void this.openFile(held[0]);
@@ -200,42 +228,75 @@ export class SqlitePage {
     this.browse.set(null);
     this.selected.set(null);
     this.result.set(null);
+    this.importing.set(null);
     this.error.set(null);
+    this.note.set(null);
   }
 
   // ---- shared plumbing
 
+  private afterRender(fn: () => void) {
+    if (!this.destroyed) afterNextRender(fn, { injector: this.injector });
+  }
+
+  protected setTab(tab: Tab) {
+    if (tab === this.tab()) return;
+    this.tab.set(tab);
+    if (this.busy()) return;
+    this.error.set(null);
+    this.note.set(null);
+  }
+
   /** Stops the running job. The worker (and the database in it) is gone, so the last saved copy is opened again. */
   protected cancel() {
+    if (!this.slow()) return; // the second click of a double click, after the first one already stopped the job
     if (this.dirty() && !this.doc.defaultView?.confirm(this.i18n.t('Stopping ends the engine. The changes made since the last saved copy (the opened file or the last "Download database") will be lost. Stop anyway? A download is not possible while the engine is busy.'))) return;
     this.abort?.abort();
   }
 
-  private async recover(): Promise<void> {
+  /**
+   * Opens the last saved copy again after `lost` was stopped or crashed the engine. Reading rows is not repeated when that was the
+   * lost job: an endless view would only hang again. This step can be stopped too (Stop comes back after the usual delay); the
+   * database is then closed.
+   */
+  private async recover(lost: SqliteJob): Promise<void> {
     const had = this.dirty();
-    this.busy.set('open');
+    this.dirty.set(false); // those changes went with the worker
+    const abort = (this.abort = new AbortController());
+    this.slow.set(false);
+    this.busy.set('reopen');
     try {
-      const r = await this.runner.run(this.baseline ? { op: 'open', file: this.baseline } : { op: 'new' });
-      if (r.op === 'opened') {
-        this.schema.set(r.schema);
-        this.size.set(r.size);
-        this.dirty.set(false);
-        this.editing.set(null);
-        this.result.set(null);
-        this.resultMessage.set(null);
-        const sel = this.selected();
-        if (sel && r.schema.objects.some((o) => o.name === sel)) await this.loadBrowse();
-        else { this.selected.set(null); this.browse.set(null); }
+      const r = await this.runner.run(this.baseline ? { op: 'open', file: this.baseline } : { op: 'new' }, { signal: abort.signal });
+      if (r.op !== 'opened') return;
+      this.schema.set(r.schema);
+      this.size.set(r.size);
+      this.editing.set(null);
+      this.result.set(null);
+      this.resultMessage.set(null);
+      const sel = this.selected();
+      if (lost.op !== 'browse' && r.schema.objects.some((o) => o.name === sel)) await this.loadBrowse();
+      else {
+        this.selected.set(null);
+        this.browse.set(null);
+        this.inserting.set(false);
       }
+      if (this.destroyed || !this.open()) return; // reading the rows was stopped as well, and so was opening the copy
       this.note.set(this.i18n.t(had ? 'Stopped. The database was opened again from its last saved copy, so changes since then are lost.' : 'Stopped. The database was opened again from its last saved copy.'));
-    } catch {
+    } catch (e) {
+      if (this.destroyed) return;
+      this.runner.dispose();
       this.open.set(false);
-      this.error.set(this.i18n.t(ERR.crash));
+      this.baseline = null;
+      if (e instanceof ToolAbortedError) this.note.set(this.i18n.t('Stopped before the last saved copy was open again, so the database was closed.'));
+      else this.error.set(this.i18n.t(ERR.crash));
+    } finally {
+      if (this.abort === abort) this.abort = null;
     }
   }
 
   /** Sends a job. Returns null after an error (shown on screen) or a cancel. `track` records a content-free usage event. */
   private async call(job: SqliteJob, converter: string, ext: string, size: number, track = true): Promise<SqliteResult | null> {
+    if (this.destroyed) return null;
     const abort = (this.abort = new AbortController());
     this.busy.set(converter);
     const report = { tool: 'sqlite', converter, inputExt: ext, sizeBytes: size };
@@ -245,10 +306,12 @@ export class SqlitePage {
       if (track) void this.stats.record(report);
       return out;
     } catch (e) {
+      if (this.destroyed) return null;
       if (e instanceof ToolAbortedError) {
-        this.busy.set(null);
-        if (this.open()) await this.recover();
+        if (this.open()) await this.recover(job);
         else this.note.set(this.i18n.t('Cancelled.'));
+        // The Stop button is gone, so its focus goes to the line that says what happened.
+        this.afterRender(() => this.noteLine()?.nativeElement.focus());
         return null;
       }
       const kind = e instanceof ToolError ? e.kind : 'unexpected';
@@ -256,8 +319,7 @@ export class SqlitePage {
       if (track) void this.stats.record({ ...report, error: Object.assign(new Error(kind), { kind }) });
       if (kind === 'engine_crash' || kind === 'worker_crash') {
         this.runner.dispose();
-        this.busy.set(null);
-        if (this.open()) await this.recover();
+        if (this.open()) await this.recover(job);
         this.error.set(this.i18n.t(ERR.crash));
       } else {
         this.error.set(e instanceof ToolError && kind !== 'unexpected' ? this.i18n.t(e.message) : this.i18n.t('The database could not be processed.'));
@@ -270,6 +332,7 @@ export class SqlitePage {
   }
 
   private async refreshSchema() {
+    if (this.destroyed) return;
     const r = await this.runner.run({ op: 'schema' }).catch(() => null);
     if (r?.op === 'schema') {
       this.schema.set(r.schema);
@@ -281,6 +344,7 @@ export class SqlitePage {
 
   protected async selectTable(name: string) {
     if (this.busy()) return;
+    this.note.set(null);
     this.tab.set('browse');
     this.selected.set(name);
     this.page = 0;
@@ -292,22 +356,28 @@ export class SqlitePage {
     await this.loadBrowse();
   }
 
-  private async loadBrowse() {
+  /** Reads the rows of the open table. False when that failed, or was stopped or crashed (the database was then opened again). */
+  private async loadBrowse(): Promise<boolean> {
     const table = this.selected();
-    if (!table) return;
+    if (!table) return false;
     this.error.set(null);
     const r = await this.call({ op: 'browse', req: { table, page: this.page, filter: this.filter(), sort: this.sort() } }, 'browse', 'db', this.size(), false);
     if (r?.op === 'browse') {
       this.browse.set(r.browse);
       this.page = r.browse.page;
-    } else if (this.error() === this.i18n.t(ERR.noTable)) {
+      return true;
+    }
+    if (this.error() === this.i18n.t(ERR.noTable)) {
       this.selected.set(null);
       this.browse.set(null);
       await this.refreshSchema();
     }
+    return false;
   }
 
   protected applyFilter() {
+    if (this.busy()) return;
+    this.note.set(null);
     this.filter.set(this.filterDraft);
     this.page = 0;
     void this.loadBrowse();
@@ -319,6 +389,8 @@ export class SqlitePage {
   }
 
   protected sortBy(column: string) {
+    if (this.busy()) return; // a second job would take over Stop from the running one
+    this.note.set(null);
     const s = this.sort();
     this.sort.set(s?.column !== column ? { column, dir: 'asc' } : s.dir === 'asc' ? { column, dir: 'desc' } : null);
     this.page = 0;
@@ -328,6 +400,7 @@ export class SqlitePage {
   protected goTo(delta: number) {
     const b = this.browse();
     if (!b || this.busy()) return;
+    this.note.set(null);
     this.page = clampPage(b.page + delta, b.total, LIMITS.pageSize);
     void this.loadBrowse();
   }
@@ -349,7 +422,7 @@ export class SqlitePage {
     this.editOriginal = cell;
     this.editTouched = false;
     this.editing.set({ row: e.row, col: e.col, column: column.name });
-    afterNextRender(() => this.editBox()?.nativeElement.focus(), { injector: this.injector });
+    this.afterRender(() => this.editBox()?.nativeElement.focus());
   }
 
   protected onEditInput(text: string) {
@@ -365,7 +438,7 @@ export class SqlitePage {
 
   /** Puts focus back on the cell button once the grid has been drawn again. */
   private focusCell(row: number, col: number) {
-    afterNextRender(() => this.grid()?.focusCell(row, col), { injector: this.injector });
+    this.afterRender(() => this.grid()?.focusCell(row, col));
   }
 
   protected saveEdit(asNull: boolean) {
@@ -397,10 +470,17 @@ export class SqlitePage {
   protected openInsert() {
     const b = this.browse();
     if (!b?.editable) return;
+    this.note.set(null);
     this.insertValues = {};
     this.insertEmpty = {};
     this.editing.set(null);
     this.inserting.set(true);
+    this.afterRender(() => this.insertFields()?.nativeElement.querySelector('input')?.focus());
+  }
+
+  protected cancelInsert() {
+    this.inserting.set(false);
+    this.addRow()?.nativeElement.focus();
   }
 
   protected setInsert(column: string, value: string) {
@@ -411,24 +491,31 @@ export class SqlitePage {
     this.insertEmpty = { ...this.insertEmpty, [column]: on };
   }
 
-  protected submitInsert() {
+  protected async submitInsert() {
     const table = this.selected();
-    if (!table) return;
+    if (!table || this.busy()) return;
     const values: Record<string, string | null> = {};
     for (const [k, v] of Object.entries(this.insertValues)) if (v !== '') values[k] = v;
     for (const [k, on] of Object.entries(this.insertEmpty)) if (on) values[k] = ''; // an explicit empty text, not the default
-    void this.change({ op: 'insert', table, values }, true);
+    await this.change({ op: 'insert', table, values }, true);
+    // The button was disabled or its panel is gone, which drops focus on <body>. Leave focus alone when it already is somewhere useful.
+    this.afterRender(() => {
+      if (this.doc.activeElement && this.doc.activeElement !== this.doc.body) return;
+      // No scrolling: the error line under the button was just scrolled into view.
+      (this.inserting() ? this.saveRow() : this.addRow())?.nativeElement.focus({ preventScroll: true });
+    });
   }
 
   private async change(job: Extract<SqliteJob, { op: 'update' | 'insert' | 'delete' }>, counts: boolean) {
     if (this.busy()) return;
     this.error.set(null);
+    this.note.set(null);
     const r = await this.call(job, 'edit', 'db', this.size());
     if (r?.op !== 'changed') return;
     this.editing.set(null);
     this.inserting.set(false);
     if (r.changes === 0) this.note.set(this.i18n.t('No row was changed. It may have been removed.'));
-    await this.loadBrowse();
+    if (!(await this.loadBrowse())) return;
     if (counts) await this.refreshSchema();
   }
 
@@ -450,7 +537,7 @@ export class SqlitePage {
     const ms = run.ms < 10 ? run.ms.toFixed(2) : String(Math.round(run.ms));
     if (!run.ok) {
       const base = run.statements > 1 ? this.i18n.t('Statement {n} of {total} failed: {message}', { n: run.failedAt ?? 1, total: run.statements, message: run.error ?? '' }) : this.i18n.t('Error: {message}', { message: run.error ?? '' });
-      this.error.set(run.failedAt && run.failedAt > 1 ? `${base} ${this.i18n.t('The statements before it were already applied.')}` : base);
+      this.error.set(run.failedAt && run.failedAt > 1 ? `${base.replace(/[.\s]+$/, '')}. ${this.i18n.t('The statements before it were already applied.')}` : base);
       this.resultMessage.set(null);
       void this.stats.record({ tool: 'sqlite', converter: 'query', inputExt: 'db', sizeBytes: this.size(), error: Object.assign(new Error('sql_error'), { kind: 'sql_error' }) });
     } else if (run.grid) {
@@ -462,11 +549,11 @@ export class SqlitePage {
       this.resultMessage.set(this.i18n.t('Done in {ms} ms. Rows affected: {n}.', { ms, n: run.changes }));
     }
     if (run.changed) {
-      // Reloading the open table clears the error line, so keep the one this run produced.
+      // Reloading the open table clears the error line, so keep the one this run produced. Not when the reload was stopped or
+      // failed: the applied statements are then gone with the engine, and the page already says what happened.
       const kept = this.error();
       await this.refreshSchema();
-      if (this.selected()) await this.loadBrowse();
-      if (kept) this.error.set(kept);
+      if (this.selected() && (await this.loadBrowse()) && kept) this.error.set(kept);
     }
   }
 
@@ -547,8 +634,8 @@ export class SqlitePage {
     const r = await this.call({ op: 'import', name, text: imp.text, header: this.importHeader }, 'import-csv', 'csv', imp.text.length);
     if (r?.op !== 'imported') return;
     this.importing.set(null);
-    this.note.set(this.i18n.t('Imported {rows} rows into a new table.', { rows: r.rows }));
     await this.refreshSchema();
     await this.selectTable(name);
+    if (this.selected() === name) this.note.set(this.i18n.t('Imported {rows} rows into a new table.', { rows: r.rows }));
   }
 }

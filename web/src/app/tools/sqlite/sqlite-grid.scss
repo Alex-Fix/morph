@@ -3,21 +3,22 @@
 .wrap:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 8px 12px; text-align: left; font-size: 13px; vertical-align: top; border-bottom: 1px solid var(--pill-bg); }
-thead th { position: sticky; top: 0; background: var(--surface-2); font-weight: 600; color: var(--text-2); white-space: nowrap; z-index: 1; }
+thead th { position: sticky; top: 0; background: var(--surface-2); font-weight: 600; color: var(--text-2); white-space: nowrap; vertical-align: middle; z-index: 1; }
 tbody th { font-weight: 400; background: var(--surface-2); color: var(--muted); }
 .idx { width: 1%; text-align: right; font-variant-numeric: tabular-nums; }
 td { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; max-width: 420px; }
 .val, .cell { white-space: pre-wrap; overflow-wrap: anywhere; }
-.val:not(.open) { white-space: nowrap; }
+/* A short value stays on one line; a longer one wraps at a readable width instead of one word per line. */
+.val { display: inline-block; vertical-align: top; width: max-content; max-width: min(320px, 65vw); }
 td.numeric { text-align: right; font-variant-numeric: tabular-nums; }
 td.null .val, td.null .cell { color: var(--muted); font-style: italic; }
 td.blob .val { color: var(--text-2); }
 .note { display: block; font: 12px var(--font); color: var(--text-2); }
-.head { all: unset; cursor: pointer; font-weight: 600; white-space: nowrap; padding: 2px 4px; min-height: 28px; display: inline-flex; align-items: center; }
+.head { all: unset; cursor: pointer; font-weight: 600; white-space: nowrap; padding: 2px 0; min-height: 28px; display: inline-flex; align-items: center; }
 .head:focus-visible, .cell:focus-visible, .more:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.cell { all: unset; box-sizing: border-box; cursor: pointer; display: block; width: 100%; min-height: 24px; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 6px; }
+.cell { all: unset; box-sizing: border-box; cursor: pointer; display: block; width: max-content; min-width: 100%; max-width: min(320px, 65vw); min-height: 24px; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 6px; }
 .cell:hover { background: var(--fill); }
-.more { all: unset; cursor: pointer; margin-left: 6px; font: 12px var(--font); color: var(--link); text-decoration: underline; padding: 4px 2px; }
+.more { all: unset; cursor: pointer; margin-left: 0; font: 12px var(--font); color: var(--link); text-decoration: underline; padding: 4px 2px; }
 .more.del { color: var(--bad); margin: 0; }
 @media (hover: none) and (pointer: coarse) { .more, .head { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; } .cell { min-height: 44px; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
