@@ -60,5 +60,5 @@ Date: 2026-12-22 · Issue #199 · Builds on `2026-12-21-browser-extension.md` an
 - "Next visit" means the next time the home page opens in the same page load, because the result is not stored. After a full reload the check starts again.
 - A person who installs the extension while Morph is open sees the tile until the next reload, because Chrome adds `chrome.runtime` to a page only when it loads.
 - `morph.extension-tip` is in the settings backup; only the exact value `dismissed` is restored.
-- The German menu, home page and welcome dialog now use "Sie" (`lang/de/shell.ts`). The Guide, the tour and several tool pages still use "du".
+- The German menu, home page and welcome dialog now use "Sie" (`lang/de/shell.ts`). The Guide, the tour, the tool pages and the extension followed in #230; `core/i18n/keys.spec.ts` and `extension/test/locales.test.ts` now reject "du" forms.
 - `shared-load.ts` reads the address when the app's code is first evaluated, before the router runs. The tool lists (`morph.tools`, #196) had the same leak before this change; the shared rule in `ExtensionBridge` fixes both.

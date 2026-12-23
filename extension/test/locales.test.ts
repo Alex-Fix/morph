@@ -13,6 +13,13 @@ const load = (lang: string) =>
 const en = load("en");
 const used = (text: string) => [...text.matchAll(/\$([A-Z_]+)\$/g)].map((m) => m[1] ?? "").sort();
 
+// German addresses the reader as "Sie". Pronouns give away almost every "du" sentence; an imperative
+// has none ("Wähle eine Datei"), so those are listed. Words that are also nouns ("Suche", "Teile") are not.
+const DU_FORMS =
+  /(?<![\p{L}\p{N}_])(du|dich|dir|dein(e|em|en|er|es|s)?|euch|euer|eure[mnrs]?|aktiviere|ändere|beginne|behalte|bearbeite|bestätige|bestimme|drücke|entferne|entscheide|erstelle|formatiere|füge|gehe|gib|halte|klicke|kopiere|korrigiere|lade|lass|lege|lies|male(?= mit)|markiere|nimm|nutze|öffne|packe|passe|platziere|probiere?|prüfe|schau|schließe|schreibe|scrolle|setze|sieh|speichere|starte|tippe|transkribiere|verdecke|vergleiche|verschiebe|versuche|verwende|wähle|wandle|wechsle|zeichne|ziehe?)(?![\p{L}\p{N}_])/iu;
+// The unit GiB is not the imperative "Gib".
+const usesDu = (text: string) => DU_FORMS.test(text.replace(/\bGiB\b/g, ""));
+
 describe("locales", () => {
   it("has the nine Morph languages", () => {
     expect(readdirSync(dir).sort()).toEqual(LANGUAGES);
@@ -37,6 +44,11 @@ describe("locales", () => {
       expect(entry.message.trim(), `${lang}.${key}`).not.toBe("");
       expect(entry.message.replace(/\$[A-Z_]+\$/g, ""), `${lang}.${key}`).not.toMatch(/[$<>]/);
     }
+  });
+
+  it('addresses the reader as "Sie" in German', () => {
+    const du = Object.entries(load("de")).filter(([, entry]) => usesDu(entry.message));
+    expect(du).toEqual([]);
   });
 
   it("keeps the store description within Chrome's 132 characters", () => {

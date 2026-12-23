@@ -119,5 +119,5 @@ export const dict: Dict = {
   'The link has no secret parameter.': 'Der Link enthält keinen secret-Parameter.',
   'The link has a period outside 15 to 120 seconds.': 'Der Link hat einen Zeitraum außerhalb von 15 bis 120 Sekunden.',
   'The secret in this link is hidden. Choose Show to see it. Copy link still copies the whole link.': 'Das Geheimnis in diesem Link ist verborgen. Mit „Anzeigen“ wird es sichtbar. „Link kopieren“ kopiert weiterhin den ganzen Link.',
-  'The link repeats a parameter (secret, issuer, algorithm, digits or period). Keep only one of each.': 'Der Link wiederholt einen Parameter (secret, issuer, algorithm, digits oder period). Behalte von jedem nur einen.',
+  'The link repeats a parameter (secret, issuer, algorithm, digits or period). Keep only one of each.': 'Der Link wiederholt einen Parameter (secret, issuer, algorithm, digits oder period). Behalten Sie von jedem nur einen.',
 };

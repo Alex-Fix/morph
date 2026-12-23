@@ -25,7 +25,7 @@ export const codeEditor: Dict = {
   'replace': 'ersetzen',
   'replace all': 'alle ersetzen',
   'close': 'schließen',
-  'Go to line': 'Gehe zu Zeile',
+  'Go to line': 'Zu Zeile springen',
   'go': 'los',
   'current match': 'aktueller Treffer',
   'on line': 'in Zeile',
