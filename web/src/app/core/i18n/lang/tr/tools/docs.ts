@@ -57,4 +57,6 @@ export const dict: Dict = {
   'This document is too long for one PDF.': 'Bu belge tek bir PDF için çok uzun.',
   'There is no text or picture in this document.': 'Bu belgede metin veya resim yok.',
   'The fonts for the PDF could not be loaded. Connect to the internet once; they are saved for next time.': 'PDF yazı tipleri yüklenemedi. Bir kez internete bağlanın; sonraki kullanım için kaydedilirler.',
+  '{name} was not opened.': '{name} açılmadı.',
+  '{name} is still selected.': '{name} hâlâ seçili.',
 };

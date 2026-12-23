@@ -5,12 +5,12 @@
     <p class="big">{{ i18n.t('Choose or drop a .docx file') }}</p>
   }
   <label class="btn" [class.primary]="!file()">{{ file() ? i18n.t('Choose another file') : i18n.t('Choose a file') }}
-    <input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" [disabled]="busy()" (change)="onPick($event)" />
+    <input type="file" [accept]="accept" [disabled]="busy()" (change)="onPick($event)" />
   </label>
 </section>
 <p class="hint">{{ i18n.t('The text, tables and pictures are kept. The pages will not look exactly like in Word. The PDF is made on this device and nothing is uploaded.') }}</p>
 
-@if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
+@if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
 
 @if (file()) {
   <div class="controls">
@@ -24,9 +24,8 @@
     <div class="controls"><button #makeButton type="button" class="btn" [class.primary]="!output()" (click)="make()">{{ i18n.t('Make PDF') }}</button></div>
   } @else {
     <section>
-      <span class="sr-only" role="status">{{ pct() < 10 ? i18n.t('Reading the document…') : i18n.t('Making PDF…') }}</span>
-      <label class="working" for="wp">{{ pct() < 10 ? i18n.t('Reading the document…') : i18n.t('Making PDF…') }} <span class="num">{{ pct() }}%</span></label>
-      <progress id="wp" max="100" [value]="pct()"></progress>
+      <p class="working"><span id="wp-step" role="status">{{ pct() < 50 ? i18n.t('Reading the document…') : i18n.t('Making PDF…') }}</span> <span class="num" aria-hidden="true">{{ pct() }}%</span></p>
+      <progress aria-labelledby="wp-step" max="100" [value]="pct()"></progress>
       <div class="controls"><button #cancelButton type="button" class="btn" (click)="cancel()">{{ i18n.t('Cancel') }}</button></div>
     </section>
   }

@@ -57,4 +57,6 @@ export const dict: Dict = {
   'This document is too long for one PDF.': 'Цей документ задовгий для одного PDF.',
   'There is no text or picture in this document.': 'У цьому документі немає ні тексту, ні зображень.',
   'The fonts for the PDF could not be loaded. Connect to the internet once; they are saved for next time.': 'Не вдалося завантажити шрифти для PDF. Підключіться один раз до інтернету; їх буде збережено на майбутнє.',
+  '{name} was not opened.': 'Файл {name} не відкрито.',
+  '{name} is still selected.': 'Вибраним залишається файл {name}.',
 };

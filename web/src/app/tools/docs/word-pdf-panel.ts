@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, OnInit, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, model, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { I18n } from '../../core/i18n/i18n.service';
 import { formatBytes } from '../../core/offline/offline';
@@ -8,6 +8,7 @@ import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner'
 import type { Note } from './docx-blocks';
 import type { WordPdfResult } from './docx-pdf';
 import { FONTS_VERSION, WordFamily } from './pdf-fonts';
+import { WORD_ACCEPT, refusal } from './word-file';
 import { WORD_PDF_RUNNER } from './word-pdf-runner';
 
 interface Output { url: string; name: string; size: number; result: Omit<WordPdfResult, 'bytes'> }
@@ -30,11 +31,11 @@ export const NOTE_TEXTS: Readonly<Record<Note, string>> = {
   imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './word-pdf-panel.html',
-  styleUrls: ['../../shared/tool-page.scss', './word-pdf-panel.scss'],
+  styleUrls: ['../../shared/tool-page.scss', './word-drop.scss', './word-pdf-panel.scss'],
 })
-export class WordPdfPanel implements OnInit {
-  /** A Word file that was already chosen in another tab. Only looked at when this tab is first opened. */
-  readonly start = input<File | null>(null);
+export class WordPdfPanel {
+  /** The Word file. Both Word tabs use the same one, whichever it was chosen in. */
+  readonly file = model<File | null>(null);
 
   protected readonly i18n = inject(I18n);
   private readonly runner = inject(WORD_PDF_RUNNER);
@@ -47,7 +48,7 @@ export class WordPdfPanel implements OnInit {
   private abort?: AbortController;
 
   protected readonly bytes = formatBytes;
-  protected readonly file = signal<File | null>(null);
+  protected readonly accept = WORD_ACCEPT;
   protected readonly page = signal<'a4' | 'letter'>('a4');
   protected readonly family = signal<WordFamily>('sans');
   protected readonly pageNumbers = signal(true);
@@ -72,15 +73,19 @@ export class WordPdfPanel implements OnInit {
   });
 
   constructor() {
+    // Another file, also from the other tab: what was made or is being made is not about it.
+    effect(() => {
+      this.file();
+      untracked(() => {
+        this.abort?.abort();
+        this.error.set(null);
+        this.clearOutput();
+      });
+    });
     inject(DestroyRef).onDestroy(() => {
       this.abort?.abort();
       this.clearOutput();
     });
-  }
-
-  ngOnInit() {
-    const f = this.start();
-    if (f) this.load(f);
   }
 
   protected onPick(ev: Event) {
@@ -104,13 +109,9 @@ export class WordPdfPanel implements OnInit {
 
   private load(file: File) {
     if (this.busy()) return;
-    this.clearOutput();
-    if (!/\.docx$/i.test(file.name)) {
-      this.error.set('Choose a .docx file. Older .doc files are not supported; save it as .docx first.');
-      return;
-    }
-    this.error.set(null);
-    this.file.set(file);
+    const no = refusal(this.i18n, file, this.file());
+    this.error.set(no);
+    if (!no) this.file.set(file);
   }
 
   /** Any change makes the finished PDF out of date. */
@@ -146,10 +147,10 @@ export class WordPdfPanel implements OnInit {
       void this.stats.record(report);
     } catch (e) {
       if (!(e instanceof ToolAbortedError)) {
-        this.error.set(e instanceof ToolError && e.kind !== 'unexpected' ? e.message : 'This document could not be turned into a PDF.');
+        this.error.set(this.i18n.t(e instanceof ToolError && e.kind !== 'unexpected' ? e.message : 'This document could not be turned into a PDF.'));
         void this.stats.record({ ...report, error: e });
       }
-      this.focusNext(this.makeButton);
+      if (this.file() === file) this.focusNext(this.makeButton);
     } finally {
       this.busy.set(false);
     }
