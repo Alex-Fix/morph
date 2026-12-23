@@ -73,6 +73,11 @@
                 "output": "quickjs/quickjs-wasi-3.10.0"
               },
               {
+                "glob": "**/*",
+                "input": "csharp/out/site",
+                "output": "csharp"
+              },
+              {
                 "glob": "sqlite3.wasm",
                 "input": "node_modules/@sqlite.org/sqlite-wasm/dist",
                 "output": "sqlite/3.55.0-build1"
@@ -215,7 +220,7 @@
           },
           "defaultConfiguration": "development",
           "options": {
-            "proxyConfig": "proxy.conf.json"
+            "proxyConfig": "proxy.conf.mjs"
           }
         },
         "test": {

@@ -1,9 +1,10 @@
 // Runs after scripts/seo.mjs. Reads every built HTML page, hashes its inline scripts and writes the security headers
-// for the host: dist/web/security-headers.conf (nginx include) and dist/web/browser/_headers (Netlify/Cloudflare).
+// for the host: dist/web/security-headers.conf (nginx include), dist/web/sandbox-headers.conf (the same
+// for the worker scripts of the C# sandbox, with their stricter policy) and dist/web/browser/_headers (Netlify/Cloudflare).
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildCsp, headersFile, inlineHandlers, inlineScriptHashes, nginxSnippet } from './csp-lib.mjs';
+import { buildCsp, buildSandboxCsp, headersFile, inlineHandlers, inlineScriptHashes, nginxSnippet } from './csp-lib.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const browser = join(root, 'dist', 'web', 'browser');
@@ -34,5 +35,7 @@ for (const file of htmlFiles(browser)) {
   if (missing.length) throw new Error(`${file} has an inline script the policy does not allow: ${missing.join(' ')}`);
 }
 writeFileSync(join(root, 'dist', 'web', 'security-headers.conf'), nginxSnippet(csp));
-writeFileSync(join(browser, '_headers'), headersFile(csp));
-console.log(`CSP: ${hashes.size} inline script hash(es) from ${pages} pages; wrote security-headers.conf and _headers.`);
+writeFileSync(join(root, 'dist', 'web', 'sandbox-headers.conf'), nginxSnippet(buildSandboxCsp()));
+const { version } = JSON.parse(readFileSync(join(browser, 'csharp', 'engine.json'), 'utf8'));
+writeFileSync(join(browser, '_headers'), headersFile(csp, ['compile', 'run'].map((n) => `/csharp/${version}/${n}.worker.js`)));
+console.log(`CSP: ${hashes.size} inline script hash(es) from ${pages} pages; wrote security-headers.conf, sandbox-headers.conf and _headers.`);

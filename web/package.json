@@ -4,7 +4,8 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "ng build && node scripts/seo.mjs && node scripts/csp.mjs && node scripts/offline.mjs && ngsw-config dist/web/browser ngsw-config.json && node scripts/offline.mjs --verify",
+    "build": "npm run build:csharp && ng build && node scripts/seo.mjs && node scripts/csp.mjs && node scripts/offline.mjs && ngsw-config dist/web/browser ngsw-config.json && node scripts/offline.mjs --verify",
+    "build:csharp": "node csharp/scripts/build.mjs --if-needed",
     "build:app": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
@@ -29,6 +30,7 @@
     "@codemirror/lang-python": "6.2.1",
     "@codemirror/lang-sql": "6.10.0",
     "@codemirror/language": "6.13.1",
+    "@codemirror/legacy-modes": "6.5.5",
     "@codemirror/search": "6.7.3",
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.44.4",

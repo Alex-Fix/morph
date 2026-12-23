@@ -2,6 +2,9 @@
 **/node_modules/
 **/dist/
 **/.angular/
+web/csharp/out/
+web/csharp/**/bin/
+web/csharp/**/obj/
 web/public/models/
 web/public/ocr-lang/
 **/.env*
