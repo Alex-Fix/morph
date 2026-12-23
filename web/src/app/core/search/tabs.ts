@@ -5,7 +5,7 @@ export const TABS = {
   imgedit: { edit: 'Crop & rotate', icons: 'Icon pack', compare: 'Compare' },
   video: { convert: 'Convert', trim: 'Trim' },
   audio: { convert: 'Convert', transcribe: 'Transcribe' },
-  docs: { docx: 'Word to HTML', markdown: 'Markdown to HTML', csvjson: 'CSV ⇄ JSON' },
+  docs: { docx: 'Word to HTML', wordpdf: 'Word to PDF', markdown: 'Markdown to HTML', csvjson: 'CSV ⇄ JSON' },
   archive: { open: 'Open an archive', create: 'Create an archive' },
   sheet: { open: 'Open a spreadsheet', create: 'CSV to .xlsx' },
   utils: { units: 'Units', password: 'Password', bases: 'Number bases', lorem: 'Lorem ipsum' },

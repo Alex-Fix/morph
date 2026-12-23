@@ -1,0 +1,48 @@
+<section class="drop" [class.chosen]="file()" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose a Word file')">
+  @if (file(); as f) {
+    <p class="name">{{ f.name }} <span class="num">· {{ bytes(f.size) }}</span></p>
+  } @else {
+    <p class="big">{{ i18n.t('Choose or drop a .docx file') }}</p>
+  }
+  <label class="btn" [class.primary]="!file()">{{ file() ? i18n.t('Choose another file') : i18n.t('Choose a file') }}
+    <input type="file" [accept]="accept" [disabled]="busy()" (change)="onPick($event)" />
+  </label>
+</section>
+<p class="hint">{{ i18n.t('The text, tables and pictures are kept. The pages will not look exactly like in Word. The PDF is made on this device and nothing is uploaded.') }}</p>
+
+@if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
+
+@if (file()) {
+  <div class="controls">
+    <label class="field">{{ i18n.t('Page') }}
+      <select [disabled]="busy()" [ngModel]="page()" (ngModelChange)="set(page, $event)"><option value="a4">A4</option><option value="letter">Letter</option></select></label>
+    <label class="field">{{ i18n.t('Font') }}
+      <select [disabled]="busy()" [ngModel]="family()" (ngModelChange)="set(family, $event)"><option value="sans">{{ i18n.t('Sans-serif') }}</option><option value="serif">{{ i18n.t('Serif') }}</option></select></label>
+    <label class="check"><input type="checkbox" [disabled]="busy()" [ngModel]="pageNumbers()" (ngModelChange)="set(pageNumbers, $event)" /> {{ i18n.t('Page numbers') }}</label>
+  </div>
+  @if (!busy()) {
+    <div class="controls"><button #makeButton type="button" class="btn" [class.primary]="!output()" (click)="make()">{{ i18n.t('Make PDF') }}</button></div>
+  } @else {
+    <section>
+      <p class="working"><span id="wp-step" role="status">{{ pct() < 50 ? i18n.t('Reading the document…') : i18n.t('Making PDF…') }}</span> <span class="num" aria-hidden="true">{{ pct() }}%</span></p>
+      <progress aria-labelledby="wp-step" max="100" [value]="pct()"></progress>
+      <div class="controls"><button #cancelButton type="button" class="btn" (click)="cancel()">{{ i18n.t('Cancel') }}</button></div>
+    </section>
+  }
+}
+
+@if (output(); as o) {
+  <section #outcome class="outcome" tabindex="-1" aria-labelledby="wp-result">
+    <h2 id="wp-result">{{ i18n.t('The PDF is ready') }}</h2>
+    <div class="row">
+      <span class="value num">{{ o.result.pages === 1 ? i18n.t('{n} page', { n: o.result.pages }) : i18n.t('{n} pages', { n: o.result.pages }) }} <span>· {{ bytes(o.size) }}</span></span>
+      <a class="btn primary" [href]="o.url" [download]="o.name">{{ i18n.t('Download PDF') }}</a>
+    </div>
+    @if (differences().length) {
+      <div class="note">
+        <h3>{{ i18n.t('Different from the document') }}</h3>
+        <ul class="plain">@for (d of differences(); track d) { <li>{{ d }}</li> }</ul>
+      </div>
+    }
+  </section>
+}

@@ -1,10 +1,12 @@
-// Proves that Word (.docx) preview works in the production build, in a real browser.
+// Proves that the Word (.docx) tools work in the production build, in a real browser and under the site's own Content-Security-Policy.
 // Every .docx once failed in the built app while the unit tests (Node) passed, because the bundler puts the
-// CommonJS library's API on `default`. This opens the built /docs page, chooses a generated .docx and
-// checks that the preview shows its text.
+// CommonJS library's API on `default`. This opens the built /docs page and
+//   1. previews a generated .docx,
+//   2. turns one into a PDF: letters of all nine languages, list numbers, a table and a cropped picture,
+//   3. does that again offline, after the service worker has seen the fonts once.
 //
 //   npm run build && npm run check:docx        (needs Chrome: CHROME=/usr/bin/google-chrome by default)
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { dirname, extname, join, normalize } from 'node:path';
@@ -15,15 +17,18 @@ const dist = join(root, 'dist', 'web', 'browser');
 const require = createRequire(join(root, 'package.json'));
 const { chromium } = require('playwright-core');
 const JSZip = require('jszip');
+const sharp = require('sharp');
+const { getDocument } = await import(require.resolve('pdfjs-dist/legacy/build/pdf.mjs'));
 if (!existsSync(join(dist, 'index.html'))) throw new Error('dist/web/browser is missing: run `npm run build` first.');
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };
+const csp = /Content-Security-Policy "([^"]+)"/.exec(readFileSync(join(root, 'dist', 'web', 'security-headers.conf'), 'utf8'))[1];
 const server = createServer((req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
   let file = join(dist, path);
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
   if (!existsSync(file)) file = join(dist, 'index.html');
-  res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
+  res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream', 'content-security-policy': csp });
   createReadStream(file).pipe(res);
 });
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
@@ -35,24 +40,87 @@ zip.file('_rels/.rels', '<?xml version="1.0"?><Relationships xmlns="http://schem
 zip.file('word/document.xml', '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Hello docx preview</w:t></w:r></w:p></w:body></w:document>');
 const buffer = Buffer.from(await zip.generateAsync({ type: 'uint8array' }));
 
+const WORDS = {
+  en: 'The quick brown fox, office fluff', pl: 'Zażółć gęślą jaźń ŁÓDŹ', uk: 'Щастя єднає їжака ґречно 100 ₴', de: 'Größe Übung Straße', es: 'El pingüino señaló ¿qué?',
+  fr: 'Cœur, œuvre, façade, Noël', pt: 'Ação, coração, não', it: 'Perché, città, virtù', tr: 'Yağız şoför İIıi ĞÜŞÇ',
+};
+/** A document with everything the PDF has to get right. The picture is red with a blue half that Word cuts off. */
+async function report() {
+  const pic = await sharp({ create: { width: 200, height: 100, channels: 3, background: '#e00000' } }).composite([{ input: await sharp({ create: { width: 100, height: 100, channels: 3, background: '#0000e0' } }).png().toBuffer(), left: 100, top: 0 }]).jpeg().toBuffer();
+  const doc = await JSZip.loadAsync(buffer);
+  const ns = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+  const p = (text, level) => `<w:p><w:pPr>${level === undefined ? '' : `<w:numPr><w:ilvl w:val="${level}"/><w:numId w:val="1"/></w:numPr>`}</w:pPr><w:r><w:t>${text}</w:t></w:r></w:p>`;
+  const lvl = (i, format, text) => `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="${format}"/><w:lvlText w:val="${text}"/></w:lvl>`;
+  doc.file('word/document.xml', `<?xml version="1.0"?><w:document ${ns}><w:body>${Object.values(WORDS).map((t) => p(t)).join('')}<w:p><w:r><w:rPr><w:vanish></w:vanish></w:rPr><w:t>TOPSECRET</w:t></w:r></w:p>${p('Scope', 0)}${p('first', 1)}${p('second', 1)}${p('Price', 0)}
+    <w:tbl><w:tr><w:tc>${p('Cell A')}</w:tc><w:tc>${p('Cell B')}</w:tc></w:tr></w:tbl>
+    <w:p><w:r><w:drawing><wp:inline><wp:extent cx="1270000" cy="1270000"/><wp:docPr id="1" name="p"/><a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed="pic"/><a:srcRect r="50000"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:body></w:document>`);
+  doc.file('word/numbering.xml', `<?xml version="1.0"?><w:numbering ${ns}><w:abstractNum w:abstractNumId="0">${lvl(0, 'decimal', '%1.')}${lvl(1, 'lowerLetter', '%2)')}</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`);
+  doc.file('word/media/p.jpg', pic);
+  const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  doc.file('word/_rels/document.xml.rels', `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="n" Type="${rel}/numbering" Target="numbering.xml"/><Relationship Id="pic" Type="${rel}/image" Target="media/p.jpg"/></Relationships>`);
+  return Buffer.from(await doc.generateAsync({ type: 'uint8array' }));
+}
+
+async function pdfText(bytes) {
+  const task = getDocument({ data: new Uint8Array(bytes), verbosity: 0 });
+  const pdf = await task.promise;
+  let text = '';
+  for (let i = 1; i <= pdf.numPages; i++) text += (await (await pdf.getPage(i)).getTextContent()).items.map((x) => x.str + (x.hasEOL ? '\n' : '')).join('') + '\n';
+  await task.destroy();
+  return text.replace(/[ \t]+/g, ' ');
+}
+
+const mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
-let failure = null;
+const problems = [];
 try {
-  const page = await (await browser.newContext({ serviceWorkers: 'block' })).newPage();
+  const context = await browser.newContext();
+  const page = await context.newPage();
   const errors = [];
+  const outside = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && /Content Security Policy/i.test(m.text())) errors.push(m.text()); });
+  context.on('request', (r) => { if (!r.url().startsWith(base) && !/^(blob|data):/.test(r.url())) outside.push(r.url()); });
   await page.addInitScript(() => { localStorage.setItem('morph.tour-banner', 'dismissed'); localStorage.setItem('morph.tour', 'done'); });
+  const say = async (what) => problems.push(`${what} Alerts: ${JSON.stringify(await page.locator('[role=alert]').allTextContents())} Page errors: ${JSON.stringify(errors)}`);
+
   await page.goto(`${base}/docs`);
-  await page.setInputFiles('input[type=file][accept*=docx]', { name: 'test.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer });
-  try {
-    await page.locator('.preview', { hasText: 'Hello docx preview' }).waitFor({ timeout: 15000 });
-  } catch {
-    const alert = await page.locator('[role=alert]').allTextContents();
-    failure = `The built app did not show the .docx preview. Alerts: ${JSON.stringify(alert)} Page errors: ${JSON.stringify(errors)}`;
-  }
+  await page.setInputFiles('input[type=file][accept*=docx]', { name: 'test.docx', mimeType, buffer });
+  await page.locator('.preview', { hasText: 'Hello docx preview' }).waitFor({ timeout: 15000 }).catch(() => say('The built app did not show the .docx preview.'));
+
+  const file = await report();
+  const makePdf = async (when) => {
+    await page.goto(`${base}/docs?do=wordpdf`);
+    await page.setInputFiles('app-word-pdf-panel input[type=file]', { name: 'report.docx', mimeType, buffer: file });
+    await page.getByRole('button', { name: 'Make PDF' }).click();
+    const link = page.locator('app-word-pdf-panel a[download="report.pdf"]');
+    try { await link.waitFor({ timeout: 30000 }); } catch { await say(`Word to PDF gave no PDF ${when}.`); return; }
+    const bytes = Buffer.from(await link.evaluate(async (a) => Array.from(new Uint8Array(await (await fetch(a.href)).arrayBuffer()))));
+    const text = await pdfText(bytes);
+    for (const want of [...Object.values(WORDS), '1. Scope', 'a) first', 'b) second', '2. Price', 'Cell A', 'Cell B']) if (!text.includes(want)) problems.push(`The PDF made ${when} lacks "${want}". Text: ${JSON.stringify(text)}`);
+    if (text.includes('TOPSECRET')) problems.push(`The PDF made ${when} shows hidden text.`);
+    const from = bytes.indexOf(Buffer.from([0xff, 0xd8, 0xff]));
+    if (from < 0) { problems.push(`The PDF made ${when} has no picture.`); return; }
+    const { data, info } = await sharp(bytes.subarray(from), { failOn: 'none' }).raw().toBuffer({ resolveWithObject: true });
+    let blue = 0;
+    for (let i = 0; i < data.length; i += info.channels) if (data[i + 2] > 120) blue++;
+    if (info.width !== 100 || blue > 0) problems.push(`The PDF made ${when} still holds the part of the picture that was cut off (${info.width} px wide, ${blue} blue pixels).`);
+  };
+  await makePdf('online');
+  // The fonts are cached when the service worker, once in charge, sees them requested.
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 60000 });
+  await makePdf('with the service worker');
+  await page.waitForFunction(async () => (await fetch('/ngsw/state')).ok && !!(await caches.match(new URL('/index.html', location.href).href)), null, { timeout: 60000, polling: 1000 });
+  await context.setOffline(true);
+  server.closeAllConnections();
+  await makePdf('offline');
+  if (outside.length) problems.push(`Requests to other sites: ${outside.join(', ')}`);
+  if (errors.length) problems.push(`Page errors: ${JSON.stringify(errors)}`);
 } finally {
   await browser.close();
   server.close();
 }
-if (failure) throw new Error(failure);
-console.log('Docx check passed: the built app previews a .docx.');
+if (problems.length) throw new Error(problems.join('\n'));
+console.log('Docx check passed: the built app previews a .docx and turns one into a PDF, also offline.');

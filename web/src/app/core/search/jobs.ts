@@ -48,6 +48,7 @@ export const JOBS: readonly Job[] = [
   { id: 'audio-extract', must: ['extract rip sound audio music mp3'], tool: 'audio', mode: 'convert', label: 'Get the sound out of a video', words: 'convert extract get rip video mp4 to sound audio music mp3 convert' },
   { id: 'audio-speech', must: ['transcribe transcript transcription dictation speech voice text subtitles'], tool: 'audio', mode: 'transcribe', label: 'Turn speech into text', words: 'convert transcribe transcript transcription dictation speech voice recording audio video to text subtitles convert' },
   { id: 'docs-word', must: ['word docx'], tool: 'docs', mode: 'docx', label: 'Turn a Word file into HTML', words: 'convert open word docx document to html web page' },
+  { id: 'docs-word-pdf', must: ['word docx', 'pdf'], tool: 'docs', mode: 'wordpdf', label: 'Turn a Word file into a PDF', words: 'convert save word docx document to pdf convert' },
   { id: 'docs-markdown', tool: 'docs', mode: 'markdown', label: 'Turn Markdown into HTML', words: 'convert markdown md to html web page' },
   { id: 'docs-csvjson', tool: 'docs', mode: 'csvjson', label: 'Convert between CSV and JSON', words: 'convert csv json csv' },
   { id: 'archive-open', tool: 'archive', mode: 'open', label: 'Open a ZIP file', words: 'open unzip extract unpack decompress zip tar gz tgz archive' },
@@ -59,8 +60,7 @@ export const JOBS: readonly Job[] = [
   { id: 'utils-bases', tool: 'utils', mode: 'bases', label: 'Convert number bases', words: 'convert number base binary hex hexadecimal octal decimal' },
   { id: 'utils-lorem', tool: 'utils', mode: 'lorem', label: 'Make placeholder text', words: 'make generate lorem ipsum placeholder dummy filler sample text' },
   { id: 'csharp-run', must: ['csharp dotnet cs'], tool: 'csharp', label: 'Run C# code', words: 'run compile execute start test try csharp cs dotnet code program snippet script online compiler playground' },
-  // Jobs Morph cannot do yet. #236 (Word to PDF) replaces its entry.
-  { id: 'gap-word-pdf', must: ['word docx', 'pdf'], gap: true, tool: 'docs', mode: 'docx', label: 'Turn a Word file into HTML (no PDF yet)', words: 'convert save word docx document to pdf convert' },
+  // Jobs Morph cannot do yet.
   { id: 'gap-pdf-word', must: ['word docx', 'pdf'], gap: true, tool: 'pdf', mode: 'text', label: 'Get the text out of a PDF (no Word file)', words: 'convert save pdf to word docx convert' },
   { id: 'gap-heic', must: ['heic heif iphone'], gap: true, tool: 'photo', mode: 'resize', label: 'Open a HEIC photo (if this browser can)', words: 'convert open heic heif iphone photo picture image to jpg jpeg png webp pdf convert' },
 ];

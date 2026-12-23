@@ -110,7 +110,7 @@
     },
     "docs": {
       "name": "Conversores de documentos",
-      "description": "Convierte archivos de Word y Markdown a HTML limpio y convierte entre CSV y JSON."
+      "description": "Convierte archivos de Word a PDF o HTML limpio, Markdown a HTML, y convierte entre CSV y JSON."
     },
     "video": {
       "name": "Conversor de vídeo",

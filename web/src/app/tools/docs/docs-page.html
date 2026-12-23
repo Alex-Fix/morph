@@ -11,15 +11,21 @@
 
 @if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 
+@if (pdfOpened()) { <app-word-pdf-panel [(file)]="wordFile" [hidden]="mode() !== 'wordpdf'" /> }
+
 @switch (mode()) {
   @case ('docx') {
-    <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose a Word file')">
-      <p class="big">{{ i18n.t('Choose or drop a .docx file') }}</p>
-      <label class="btn primary">{{ docx() ? i18n.t('Choose another file') : i18n.t('Choose a file') }}
-        <input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" (change)="onPick($event)" hidden />
+    <section class="drop" [class.chosen]="wordFile()" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose a Word file')">
+      @if (wordFile(); as f) {
+        <p class="name">{{ f.name }} <span class="num">· {{ bytes(f.size) }}</span></p>
+      } @else {
+        <p class="big">{{ i18n.t('Choose or drop a .docx file') }}</p>
+      }
+      <label class="btn" [class.primary]="!wordFile()">{{ wordFile() ? i18n.t('Choose another file') : i18n.t('Choose a file') }}
+        <input type="file" [accept]="accept" (change)="onPick($event)" />
       </label>
-      <p class="hint">{{ i18n.t('Headings, lists, tables, links and basic formatting are kept. Images and page layout are left out. Nothing is uploaded.') }}</p>
     </section>
+    <p class="hint">{{ i18n.t('Headings, lists, tables, links and basic formatting are kept. Images and page layout are left out. Nothing is uploaded.') }}</p>
     @if (busy()) { <p class="hint" role="status">{{ i18n.t('Reading the document…') }}</p> }
     @if (docx(); as d) {
       <div class="controls">

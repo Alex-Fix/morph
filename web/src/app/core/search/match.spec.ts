@@ -122,8 +122,8 @@ describe('find', () => {
     }
   });
   it('shows both directions, the right one first', () => {
-    expect(jobs('word to pdf')).toEqual(['gap-word-pdf', 'gap-pdf-word']);
-    expect(jobs('pdf to word')).toEqual(['gap-pdf-word', 'gap-word-pdf']);
+    expect(jobs('word to pdf')).toEqual(['docs-word-pdf', 'gap-pdf-word']);
+    expect(jobs('pdf to word')).toEqual(['gap-pdf-word', 'docs-word-pdf']);
     expect(jobs('csv to excel')).toEqual(['sheet-excel', 'sheet-csv']);
     expect(jobs('excel to csv')).toEqual(['sheet-csv', 'sheet-excel']);
   });
@@ -152,7 +152,7 @@ describe('find', () => {
     expect(jobs('jpg to pdf')).not.toContain('gap-heic');
     expect(jobs('jpg p')).toEqual([]);
   });
-  it('gives both directions of Word and PDF for a plural too', () => expect(jobs('convert pdfs to word')).toEqual(['gap-pdf-word', 'gap-word-pdf']));
+  it('gives both directions of Word and PDF for a plural too', () => expect(jobs('convert pdfs to word')).toEqual(['gap-pdf-word', 'docs-word-pdf']));
   it('searches English words in every language', () => {
     for (const lang of Object.keys(DICTS) as Lang[]) expect(jobs('compress pdf', lang)[0], lang).toBe('pdf-compress');
   });

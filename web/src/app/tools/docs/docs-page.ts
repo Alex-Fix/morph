@@ -9,6 +9,9 @@ import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
 import { followTab } from '../../core/search/follow-tab';
 import { Tab, tabList } from '../../core/search/tabs';
+import { formatBytes } from '../../core/offline/offline';
+import { WORD_ACCEPT, refusal } from './word-file';
+import { WordPdfPanel } from './word-pdf-panel';
 
 type Mode = Tab<'docs'>;
 type Direction = 'csv-to-json' | 'json-to-csv';
@@ -17,10 +20,10 @@ const SAMPLE_MD = '# Hello\n\nWrite **Markdown** here.\n\n- one\n- two\n';
 
 @Component({
   selector: 'app-docs-page',
-  imports: [FormsModule],
+  imports: [FormsModule, WordPdfPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './docs-page.html',
-  styleUrl: './docs-page.scss',
+  styleUrls: ['./docs-page.scss', './word-drop.scss'],
 })
 export class DocsPage {
   protected readonly i18n = inject(I18n);
@@ -33,6 +36,16 @@ export class DocsPage {
   protected readonly busy = signal(false);
   protected readonly copied = signal(false);
   protected readonly dragging = signal(false);
+
+  /** The Word to PDF tab is made when it is first opened and then kept, so a look at another tab does not throw the PDF away. */
+  protected readonly pdfOpened = signal(false);
+  protected readonly bytes = formatBytes;
+  protected readonly accept = WORD_ACCEPT;
+  /** The Word file, shared by both Word tabs. */
+  protected readonly wordFile = signal<File | null>(null);
+
+  /** The file that Word to HTML has read, or is reading. */
+  private readFile: File | null = null;
 
   // docx
   protected readonly docx = signal<{ html: string; text: string; warnings: number; name: string } | null>(null);
@@ -60,7 +73,7 @@ export class DocsPage {
 
   constructor() {
     const held = inject(FileHandoff).take('docs');
-    if (held) void this.loadDocx(held[0]);
+    if (held) this.openWord(held[0]);
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.mdTimer);
       this.revoke();
@@ -71,9 +84,12 @@ export class DocsPage {
 
   protected setMode(m: Mode) {
     this.mode.set(m);
+    if (m === 'wordpdf') this.pdfOpened.set(true);
     this.error.set(null);
     this.copied.set(false);
     this.clearDownload();
+    const file = this.wordFile();
+    if (m === 'docx' && file && file !== this.readFile) void this.loadDocx(file); // chosen in the other Word tab
   }
 
   protected setDocxView(v: 'preview' | 'html' | 'text') {
@@ -103,14 +119,14 @@ export class DocsPage {
     const input = ev.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
-    if (file) void this.loadDocx(file);
+    if (file) this.openWord(file);
   }
 
   protected onDrop(ev: DragEvent) {
     ev.preventDefault();
     this.dragging.set(false);
     const file = ev.dataTransfer?.files?.[0];
-    if (file) void this.loadDocx(file);
+    if (file) this.openWord(file);
   }
 
   protected onDragOver(ev: DragEvent) {
@@ -118,23 +134,30 @@ export class DocsPage {
     this.dragging.set(true);
   }
 
+  private openWord(file: File) {
+    const no = refusal(this.i18n, file, this.wordFile());
+    if (no) { this.error.set(no); return; }
+    this.wordFile.set(file);
+    void this.loadDocx(file);
+  }
+
   private async loadDocx(file: File) {
-    if (!/\.docx$/i.test(file.name)) {
-      this.error.set('Choose a .docx file. Older .doc files are not supported; save it as .docx first.');
-      return;
-    }
+    this.readFile = file;
     this.busy.set(true);
     this.error.set(null);
     this.docx.set(null);
     this.clearDownload();
     try {
       const r = await docxToHtml(file);
+      if (this.readFile !== file) return;
       this.docx.set({ ...r, name: file.name });
       void this.stats.record({ tool: 'docs', converter: 'docx-to-html', inputExt: 'docx', outputExt: 'html', sizeBytes: file.size });
     } catch (e) {
-      this.error.set(e instanceof ToolError ? e.message : 'Something went wrong.');
+      if (this.readFile !== file) return;
+      if (this.mode() !== 'docx') this.readFile = null; // read again, and explained, when this tab is opened
+      else this.error.set(e instanceof ToolError ? e.message : 'Something went wrong.');
     } finally {
-      this.busy.set(false);
+      if (this.readFile === file || this.readFile === null) this.busy.set(false);
     }
   }
 
