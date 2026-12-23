@@ -37,6 +37,14 @@
       }
     },
     {
+      "name": "fonts",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": ["/fonts/**"]
+      }
+    },
+    {
       "name": "jq-wasm",
       "installMode": "lazy",
       "updateMode": "lazy",
