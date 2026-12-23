@@ -149,6 +149,9 @@ Built on 2026-12-23. How to maintain it: `web/src/licences/README.md`.
 - **Decision 2 is half done.** `npm run source:ffmpeg` makes the archive (40 MB) and its hash is in `web/src/licences/ffmpeg-source.json`, but nothing is published and `archive.url` is `null`. Until it is, "Source code" opens `/licences/ffmpeg-source.txt`, which links each upstream repository at a fixed commit. That is the weaker way described under "Is linking to upstream enough?".
 - **Decisions 6, 7 and 9** are open for the owner.
 - The notices are generated once and committed, not made in each build; `npm run check:assets` fails when they are out of date. Only `/licences/third-party.txt` and `/licences/csharp.txt` are written by `npm run build`. The development site shows a short placeholder for these two.
+- `/licences/third-party.txt` also has the notice files that packages bring themselves (prettier, tesseract.js, tslib) and the 30 packages that are already inside the published file of `@pdf-lib/fontkit`. That list was made by reading the file; brotli.js and dfa publish no licence text, and their entries say which text is used instead. The build fails for a notice file that is not included.
+- The FFmpeg notice has the texts of GPL version 2 and version 3, because the licence is "version 2 or later".
+- The image workflow starts the web image and checks the notices with `web/docker/check-notices.sh`, before a release is published.
 - SQLite also got a `NOTICE.txt`.
 - nginx sends the notices next to the engines with `no-cache`, so a correction reaches people although the engine folders are immutable. The notices in `/models/` and `/ocr-lang/` keep the one-year cache; the page links to copies in `/licences/`.
 - Rendering with Liberation 2.1.5 was compared in the PDF tool with a PDF that names Helvetica in four styles without embedding it (Latin, Polish and Cyrillic letters): no visible difference to 1.07.4. It also works offline.

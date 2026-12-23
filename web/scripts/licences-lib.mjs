@@ -42,21 +42,47 @@ branches in December 2026, and both are older than the release of @ffmpeg/core $
 }
 
 const RULE = '-'.repeat(80);
-/** Angular's list of the bundled packages, with the texts it could not find and the packages it cannot see. Throws when a text is missing. */
-export function bundledList(angular, extra, nested) {
+/** The files of a package that hold notices for other people's code. Tests are never bundled. */
+export function noticeFiles(files) {
+  return files.filter((f) => !/(^|\/)(__tests__|tests?)\//.test(f) && /(third[-_. ]?part(y|ies)[^/]*|notices?(\.(txt|md|html))?|\.LICENSE\.txt)$/i.test(f)).sort();
+}
+
+/** The notice files a bundled package has against the ones listed in PACKAGE_NOTICES (`files` is null when the package is not installed). */
+export function noticeProblems(name, files, listed) {
+  if (!files) return [`${name} is bundled but not in node_modules, so its notices cannot be checked`];
+  const have = noticeFiles(files);
+  const known = listed.map((n) => n.file);
+  return [
+    ...have.filter((f) => !known.includes(f)).map((f) => `${name} has ${f}, which is not in the list of libraries; add it to PACKAGE_NOTICES in scripts/licences-data.mjs`),
+    ...known.filter((f) => !files.includes(f)).map((f) => `${name} no longer has ${f}; update PACKAGE_NOTICES in scripts/licences-data.mjs`),
+  ];
+}
+
+/** Names of the packages in Angular's list. */
+export const bundledNames = (angular) => [...new Set([...angular.matchAll(/^Package: (\S+)\nLicense: /gm)].map((m) => m[1]))];
+
+/** Angular's list of the bundled packages, with the texts it could not find, the packages it cannot see and the notice files of the packages. Throws when a text is missing. */
+export function bundledList(angular, extra, nested, notices = {}) {
   const used = new Set();
+  const pending = new Map(Object.entries(notices));
+  const withNotices = (name, block) => {
+    const list = pending.get(name) ?? [];
+    pending.delete(name); // a package can be in the list more than once
+    return [block, ...list.map((n) => `${name}: ${n.file}\n${n.note ? `${n.note}\n` : ''}\n${tidy(n.text)}`)].join('\n\n');
+  };
   const blocks = angular.split(RULE).map(tidy).filter(Boolean).map((block) => {
     const m = /^Package: (\S+)\nLicense: (.*)$/m.exec(block);
     if (!m) throw new Error(`3rdpartylicenses.txt has an entry without a package: ${block.slice(0, 80)}`);
     const text = tidy(block.slice(m.index + m[0].length));
     const add = extra[m[1]];
-    if (text) return `Package: ${m[1]}\nLicense: ${m[2].replaceAll('"', '')}\n\n${text}`;
+    if (text) return withNotices(m[1], `Package: ${m[1]}\nLicense: ${m[2].replaceAll('"', '')}\n\n${text}`);
     if (!add) throw new Error(`${m[1]} has no licence text; add it to MISSING_TEXTS in scripts/licences-data.mjs`);
     used.add(m[1]);
-    return `Package: ${m[1]}\nLicense: ${m[2].replaceAll('"', '')}\n${add.note ? `${add.note}\n` : ''}Text from ${add.url}\n\n${tidy(add.text)}`;
+    return withNotices(m[1], `Package: ${m[1]}\nLicense: ${m[2].replaceAll('"', '')}\n${add.note ? `${add.note}\n` : ''}Text from ${add.url}\n\n${tidy(add.text)}`);
   });
   for (const name of Object.keys(extra)) if (!used.has(name)) throw new Error(`${name} is in MISSING_TEXTS but is not bundled without a text any more; remove it`);
-  for (const n of nested) blocks.push(`Package: ${n.name}\nLicense: ${n.licence}\nPart of ${n.inside}\n\n${tidy(n.text)}`);
+  for (const n of nested) blocks.push(withNotices(n.name, `Package: ${n.name}\nLicense: ${n.licence}\nPart of ${n.inside}\n${n.note ? `${n.note}\n` : ''}${n.url ? `Text from ${n.url}\n` : ''}\n${tidy(n.text)}`));
+  if (pending.size) throw new Error(`PACKAGE_NOTICES names ${[...pending.keys()].join(', ')}, which is not bundled any more; remove it`);
   const names = [...new Set(blocks.map((b) => /^Package: (\S+)/.exec(b)[1]))].sort();
   const title = 'Libraries inside the code of Morph';
   return `${title}\n${'='.repeat(title.length)}\n\nThese packages are bundled into the scripts of this site. Each keeps its own licence.\nThe engines, models and fonts have their own notices; see /licences.\n\n${names.join('\n')}\n\n${blocks.map((b) => `${RULE}\n${b}\n`).join('\n')}`;

@@ -7,6 +7,10 @@
     "url": "https://raw.githubusercontent.com/FFmpeg/FFmpeg/4729204c17f756e186d622060088371d10b34f7e/COPYING.GPLv2",
     "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
   },
+  "ffmpeg-COPYING.GPLv3.txt": {
+    "url": "https://raw.githubusercontent.com/FFmpeg/FFmpeg/4729204c17f756e186d622060088371d10b34f7e/COPYING.GPLv3",
+    "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+  },
   "ffmpeg-COPYING.LGPLv2.1.txt": {
     "url": "https://raw.githubusercontent.com/FFmpeg/FFmpeg/4729204c17f756e186d622060088371d10b34f7e/COPYING.LGPLv2.1",
     "sha256": "b634ab5640e258563c536e658cad87080553df6f34f62269a21d554844e58bfe"
@@ -170,5 +174,121 @@
   "fontkit-LICENSE.txt": {
     "url": "https://raw.githubusercontent.com/foliojs/fontkit/d65a577ea30bfce9ce84dc8045860b2abbc1968b/LICENSE",
     "sha256": "cf22b8198f0886a8d4626121579114f23141070e1fceab02ab3c1c361e163440"
+  },
+  "inlined-base64-js-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/beatgammit/base64-js/08a344d6ca13772acc42df2515312ceac75b5456/LICENSE",
+    "sha256": "5b37224c080cdcc97c871ada971c224e9926370fe74f11b539aa1cf9f3b1aca1"
+  },
+  "inlined-ieee754-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/feross/ieee754/4971f0e802c2cbdfad7791bd223c53e37b4ebb85/LICENSE",
+    "sha256": "18d45466ba3253deae04667e267a91ea8de8548f18c1125264d1c9db28194cc1"
+  },
+  "inlined-buffer-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/feross/buffer/d7b15a178294ebc85368aac87b0831dc48d6fba8/LICENSE",
+    "sha256": "06bafa45fdad2579ba0e43b0c9b2c6290287c99c4203c300254a462b38a307f6"
+  },
+  "inlined-process-es6-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/calvinmetcalf/node-process-es6/6c218e5f68b918226380abec10c08587f240503e/LICENSE",
+    "sha256": "59a400d04c5078579acc27ddd6452c1bdf763f9506e01364700935fbb1a7c91b"
+  },
+  "inlined-browser-process-hrtime-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/kumavis/browser-process-hrtime/38920d3d06ddecf0ad1b51f0f6872db946e3c035/LICENSE",
+    "sha256": "2243bd3accba231c98cfffe649d73042fa6d072922cc25f02cc9254aef69662c"
+  },
+  "inlined-readable-stream-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/nodejs/readable-stream/2eb8861e029107b7e079e22c826835cad6ae7854/LICENSE",
+    "sha256": "ec62dc96da0099b87f4511736c87309335527fb7031639493e06c95728dc8c54"
+  },
+  "inlined-string_decoder-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/nodejs/string_decoder/18c7f89c894ced5f610505bb006dfde9a3d1ac5e/LICENSE",
+    "sha256": "11f2aafb37d06b3ee5bdaf06e9811141d0da05263c316f3d627f45c20d43261b"
+  },
+  "inlined-safer-buffer-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/ChALkeR/safer-buffer/e8ac214944eda30e1e6c6b7d7e7f6a21cf7dce7c/LICENSE",
+    "sha256": "4bc935e71be198c67ddf3c2b5fddb195f6edc182bfc155a96a6db61b44b494b9"
+  },
+  "inlined-iconv-lite-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/ashtuchkin/iconv-lite/efbbb0937ca8dda1c14e0b69958b9d6f20771f7a/LICENSE",
+    "sha256": "ac779f7314c74f232ef847ea86e714abe25cf6eeb5cc97b69451b74e2af6492d"
+  },
+  "inlined-restructure-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/foliojs/restructure/a2b2a99bce6e5fab926e10131d1aa4047fa32070/LICENSE",
+    "sha256": "c0df7f551401f8f80197ff31bf69b8cd23727d127423403282514d242a3ab132"
+  },
+  "inlined-unicode-properties-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/Hopding/unicode-properties/6d5bf7baeb9ab501706fac329058d7f75a323e55/LICENSE",
+    "sha256": "43439dbd4f43837aadab215cdbe5a422cc6323a50c4ea84d8d6bbc3671666a1d"
+  },
+  "inlined-unicode-trie-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/foliojs/unicode-trie/d4258aebce993f434a3af53a7367514f5ae2f2bb/LICENSE",
+    "sha256": "43439dbd4f43837aadab215cdbe5a422cc6323a50c4ea84d8d6bbc3671666a1d"
+  },
+  "inlined-tiny-inflate-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/foliojs/tiny-inflate/f4999b9c77263a97eb3a6942be247ece85a3d457/LICENSE",
+    "sha256": "c0df7f551401f8f80197ff31bf69b8cd23727d127423403282514d242a3ab132"
+  },
+  "inlined-base64-arraybuffer-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/niklasvh/base64-arraybuffer/5339d8f0abed59c893e87116a785bf52acdc17aa/LICENSE",
+    "sha256": "f3eca6ff762533fa5a77caf954a143e48afa204668cf97dce758c45a9e006be3"
+  },
+  "inlined-clone-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/pvorb/clone/3095b1b4182ea1babc453b3a46924754831b66bf/LICENSE",
+    "sha256": "3fb0857ef0133928cf72c88dfc464e931486e88778961eedec25585e2321507f"
+  },
+  "inlined-deep-equal-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/inspect-js/node-deep-equal/7f21ce5ca6ac3d62f183071a12f58b9fd010bd34/LICENSE",
+    "sha256": "4839125439c51ef70db530780f90cfa90e3a09b7e18694fc914d5daa2e463d14"
+  },
+  "inlined-is-arguments-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/inspect-js/is-arguments/0f6224b1b5f77362a186b8d3a7d7b767e704e67e/LICENSE",
+    "sha256": "dc0fe5a22d9336f345ee984f9bf56f11f22877a3aa5fd16a1db9a8ca0e23a5d1"
+  },
+  "inlined-is-regex-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/inspect-js/is-regex/840278ad33eb09c12a47d819b86274287b3144d5/LICENSE",
+    "sha256": "dc0fe5a22d9336f345ee984f9bf56f11f22877a3aa5fd16a1db9a8ca0e23a5d1"
+  },
+  "inlined-is-date-object-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/inspect-js/is-date-object/e7e895d71f6820547627ce21a719632c17f3700f/LICENSE",
+    "sha256": "c61652db3d2808f667b48af0a358f0d85fd07ad4a0d0b1a50882dec3b764c522"
+  },
+  "inlined-object-is-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/es-shims/object-is/f320ccf74845a3d4a7da7b03153c60c28955eb57/LICENSE",
+    "sha256": "dc0fe5a22d9336f345ee984f9bf56f11f22877a3aa5fd16a1db9a8ca0e23a5d1"
+  },
+  "inlined-object-keys-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/ljharb/object-keys/ba2c1989270c7de969aa8498fc3b7c8e677806f3/LICENSE",
+    "sha256": "5640e5cbe2e9f57f6ccfdd8dbfbeadb875495bdbcb69d2666ce3177ccd0942e4"
+  },
+  "inlined-define-properties-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/ljharb/define-properties/e5478e3d2880b90a97daa62d76abed34d91154dd/LICENSE",
+    "sha256": "00d402c2bbe7c67369bd01ce2c16b8ed46ccc949a1ee2d6bb8f9606afa8c7434"
+  },
+  "inlined-function-bind-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/Raynos/function-bind/1213f807066d1cb8d39a0592d5118f4b1f03de4a/LICENSE",
+    "sha256": "773e131a7684726005a7e4688a80b4620033bc08499bc1404dd1a1eb3bca725e"
+  },
+  "inlined-has-symbols-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/inspect-js/has-symbols/132fe9ce5c2e443e0570606d4568a242eb86b5f5/LICENSE",
+    "sha256": "206c1adcf206dc0031b11232f5b054ec5f1662407ab1ca415247921cab2068ab"
+  },
+  "inlined-es-abstract-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/ljharb/es-abstract/3641bbb4196ad6bc31d443bd2fbdb81c61fb664e/LICENSE",
+    "sha256": "00d402c2bbe7c67369bd01ce2c16b8ed46ccc949a1ee2d6bb8f9606afa8c7434"
+  },
+  "inlined-regexp.prototype.flags-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/es-shims/RegExp.prototype.flags/f1b1ec0c2e036840204766ecbc8a3a1ff095f163/LICENSE",
+    "sha256": "0c3fb74dd54705869d561cb765495b64c4dada8a127e9cd3390303cd7cb8a770"
+  },
+  "inlined-lodash-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/lodash/lodash/ddfd9b11a0126db2302cb70ec9973b66baec0975/LICENSE",
+    "sha256": "f71e8ed126b46346494aad5486874cd8f0aafe95092ed67d2e3cb6110f939abc"
+  },
+  "inlined-babel-helpers-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/babel/babel/b0350e5b1e86bd2d53b4a25705e39eb380ec65a2/LICENSE",
+    "sha256": "117da2af0d4ce0fe1c8e19b5cff9dcd806adf973d328d27b11d4448c4ff24f76"
+  },
+  "inlined-brotli-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/google/brotli/7f7a2fb48cec63c0459ec6b6e7260810bfb01819/LICENSE",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
   }
 }

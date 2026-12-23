@@ -51,6 +51,28 @@ describe('list of bundled libraries', () => {
   });
 });
 
+describe('notice files inside bundled packages', () => {
+  it('finds them, but not in tests and not plain licences or code', () => {
+    const yes = ['CopyrightNotice.txt', 'NOTICE', 'THIRD-PARTY-NOTICES.md', 'THIRD-PARTY-LICENSE', 'ThirdPartyNoticeText.txt', 'dist/a.min.js.LICENSE.txt', 'dist/NOTICE.md'];
+    expect(lib.noticeFiles([...yes, 'LICENSE', 'LICENSE.txt', 'src/__tests__/suite/NOTICE', 'dist/notice.js', 'README.md'])).toEqual([...yes].sort());
+  });
+  it('fails for a file that is not included, for a listed file that is gone and for a package that is not installed', () => {
+    expect(lib.noticeProblems('a', ['NOTICE'], [{ file: 'NOTICE' }])).toEqual([]);
+    expect(lib.noticeProblems('a', ['LICENSE', 'THIRD-PARTY.md'], []).join()).toContain('a has THIRD-PARTY.md');
+    expect(lib.noticeProblems('a', ['LICENSE'], [{ file: 'NOTICE' }]).join()).toContain('a no longer has NOTICE');
+    expect(lib.noticeProblems('a', null, []).length).toBe(1);
+  });
+  it('adds each file to its package once, with the note', () => {
+    const rule = '-'.repeat(80);
+    const angular = `${rule}\nPackage: a\nLicense: "MIT"\n\nText of a\n${rule}\nPackage: a\nLicense: "MIT"\n\nText of a\n${rule}\n`;
+    expect(lib.bundledNames(angular)).toEqual(['a']);
+    const out = lib.bundledList(angular, {}, [{ name: 'c', inside: 'a', licence: 'MIT', text: 'Text of c', url: 'https://example.test/c', note: 'Note c' }], { a: [{ file: 'NOTICE', note: 'More than we ship.', text: 'Notice of a' }] });
+    expect(out.split('a: NOTICE\nMore than we ship.\n\nNotice of a').length).toBe(2);
+    expect(out).toContain('Part of a\nNote c\nText from https://example.test/c\n\nText of c');
+    expect(() => lib.bundledList(angular, {}, [], { z: [] })).toThrow('z, which is not bundled');
+  });
+});
+
 describe('source of the FFmpeg core', () => {
   it('is for the served version and names a full commit for every part', () => {
     expect(FFMPEG_CORE_VERSION.startsWith(`${source.version}-`)).toBe(true);
@@ -67,7 +89,7 @@ describe('source of the FFmpeg core', () => {
 describe('committed notices', () => {
   it('carry the GPL text, the no-warranty note and the way to the source next to FFmpeg', () => {
     const text = read(`src/licences/site/ffmpeg/${FFMPEG_CORE_VERSION}/NOTICE.txt`);
-    for (const t of ['GNU GENERAL PUBLIC LICENSE', 'WITHOUT ANY WARRANTY', '/licences/ffmpeg-source.txt', 'Independent JPEG Group', 'GNU LIBRARY GENERAL PUBLIC LICENSE', 'GNU LESSER GENERAL PUBLIC LICENSE']) expect(text).toContain(t);
+    for (const t of ['GNU GENERAL PUBLIC LICENSE', 'Version 2, June 1991', 'Version 3, 29 June 2007', 'You may use either version', 'WITHOUT ANY WARRANTY', '/licences/ffmpeg-source.txt', 'Independent JPEG Group', 'GNU LIBRARY GENERAL PUBLIC LICENSE', 'GNU LESSER GENERAL PUBLIC LICENSE']) expect(text).toContain(t);
   });
   it('cover the PDF fonts with both licences and without the GPL', () => {
     const text = read(`src/licences/site${list.components.find((c) => c.id === 'pdf-fonts')!.text}`);

@@ -19,7 +19,7 @@
       <li>
         <div class="what">
           <span class="name" lang="en">{{ p.name }}</span>
-          <span class="meta">@if (p.version) {<span class="num">{{ p.version }}</span> · }{{ p.licence }}</span>
+          <span class="meta">@if (p.version) {<span class="num">{{ p.version }}</span> · }<span lang="en">{{ p.licence }}</span></span>
         </div>
         <div class="links">
           <a [href]="p.text" target="_blank" rel="noopener">{{ i18n.t('Licence text') }}<span class="sr-only">: {{ p.name }} ({{ i18n.t('opens in a new tab') }})</span></a>

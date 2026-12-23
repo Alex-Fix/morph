@@ -30,7 +30,8 @@ label.btn input:disabled { cursor: not-allowed; }
 .drop p { margin: 0; }
 .big { font-size: 20px; font-weight: 600; }
 .hint { font-size: 14px; font-weight: 400; color: var(--muted); }
-.hint a { display: inline-flex; align-items: center; min-height: 44px; color: var(--link); }
+.engine { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.engine a { display: flex; align-items: center; width: fit-content; min-height: 44px; color: var(--link); }
 
 @media (max-width: 480px) { .seg { display: flex; } .seg button { flex: 1; min-width: 0; padding: 0 8px; } }
 /* The tab names are words of any length: they share the row but are never cut off. */

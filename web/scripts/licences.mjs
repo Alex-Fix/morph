@@ -7,8 +7,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MISSING_TEXTS, NESTED, TEXTS, notices } from './licences-data.mjs';
-import { bundledList, checkComponents, folderProblems, isLiberation1, noticeText, sourceText } from './licences-lib.mjs';
+import { INLINED, MISSING_TEXTS, NESTED, PACKAGE_NOTICES, TEXTS, notices } from './licences-data.mjs';
+import { bundledList, bundledNames, checkComponents, folderProblems, isLiberation1, noticeProblems, noticeText, sourceText } from './licences-lib.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = join(root, '..');
@@ -103,22 +103,36 @@ if (mode === '--dist') {
   if (!existsSync(angular)) throw new Error('No dist/web/3rdpartylicenses.txt: build with the production configuration first.');
   const extra = Object.fromEntries(Object.entries(MISSING_TEXTS).map(([name, m]) => [name, { ...m, text: read(join(texts, m.text)), url: TEXTS[m.text] }]));
   const nested = NESTED.map((n) => ({ ...n, licence: json(`node_modules/${n.name}/package.json`).license, text: packageLicence(n.name) }));
-  writeFileSync(join(dist, 'licences/third-party.txt'), bundledList(read(angular), extra, nested));
+  const problems = [];
+  const names = bundledNames(read(angular));
+  for (const [inside, { version: known, packages }] of Object.entries(INLINED)) {
+    if (!names.includes(inside)) problems.push(`${inside} is in INLINED but is not bundled any more; remove it`);
+    else if (version(inside) !== known) problems.push(`${inside} is ${version(inside)}, but INLINED in scripts/licences-data.mjs lists the packages inside ${known}; read the new file and update it (see src/licences/README.md)`);
+    nested.push(...packages.map((p) => ({ ...p, inside, text: read(join(texts, p.text)), url: TEXTS[p.text] })));
+  }
+  for (const name of [...names, ...NESTED.map((n) => n.name)]) {
+    const dir = join(root, 'node_modules', name);
+    problems.push(...noticeProblems(name, existsSync(dir) ? [...walk(dir, 'node_modules')].map((f) => relative(dir, f).split('\\').join('/')) : null, PACKAGE_NOTICES[name] ?? []));
+  }
+  fail(problems, 'Licence check of the bundled libraries');
+  const packageNotices = Object.fromEntries(Object.entries(PACKAGE_NOTICES).map(([name, list]) => [name, list.map((n) => ({ ...n, text: read(join(root, 'node_modules', name, n.file)) }))]));
+  writeFileSync(join(dist, 'licences/third-party.txt'), bundledList(read(angular), extra, nested, packageNotices));
   const engine = JSON.parse(read(join(dist, 'csharp/engine.json')));
   writeFileSync(join(dist, 'licences/csharp.txt'), read(join(dist, `csharp/${engine.version}/NOTICE.txt`)));
 
   const files = [...walk(dist)].map((f) => relative(dist, f).split('\\').join('/'));
-  const problems = folderProblems(files, components);
+  problems.push(...folderProblems(files, components));
   for (const f of files.filter((x) => /Liberation[^/]*\.ttf$/.test(x))) if (isLiberation1(readFileSync(join(dist, f)))) problems.push(`${f}: Liberation 1.x is under the GPL; serve version 2`);
   for (const f of files.filter((x) => x.startsWith('licences/') && x.endsWith('.txt'))) if (read(join(dist, f)).startsWith(PLACEHOLDER)) problems.push(`${f}: still the development text`);
   fail(problems, 'Licence check of the build');
   console.log(`Licences: every engine, model runtime and font folder has a notice; ${read(join(dist, 'licences/third-party.txt')).match(/^Package: /gm).length} bundled libraries listed.`);
 }
 
-function* walk(dir) {
+function* walk(dir, skip) {
   for (const name of readdirSync(dir)) {
+    if (name === skip) continue;
     const p = join(dir, name);
-    if (statSync(p).isDirectory()) yield* walk(p);
+    if (statSync(p).isDirectory()) yield* walk(p, skip);
     else yield p;
   }
 }

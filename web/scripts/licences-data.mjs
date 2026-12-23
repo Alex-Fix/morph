@@ -9,6 +9,7 @@ const EM = `${GH}/emscripten-core/emscripten/3.1.40`;
 export const TEXTS = {
   'ffmpeg-LICENSE.md': `${GH}/FFmpeg/FFmpeg/4729204c17f756e186d622060088371d10b34f7e/LICENSE.md`,
   'ffmpeg-COPYING.GPLv2.txt': `${GH}/FFmpeg/FFmpeg/4729204c17f756e186d622060088371d10b34f7e/COPYING.GPLv2`,
+  'ffmpeg-COPYING.GPLv3.txt': `${GH}/FFmpeg/FFmpeg/4729204c17f756e186d622060088371d10b34f7e/COPYING.GPLv3`,
   'ffmpeg-COPYING.LGPLv2.1.txt': `${GH}/FFmpeg/FFmpeg/4729204c17f756e186d622060088371d10b34f7e/COPYING.LGPLv2.1`,
   'ffmpeg.wasm-LICENSE.txt': `${FF}/ffmpeg.wasm/71aa99d37c02a7b4c435275ca9ef50e612f6efa1/LICENSE`,
   'lame-COPYING.txt': `${FF}/lame/2badea1974ae36cb8312afe99cff1e6b3b5decee/COPYING`,
@@ -50,6 +51,36 @@ export const TEXTS = {
   'qrcode-generator-LICENSE.txt': `${GH}/kazuhikoarase/qrcode-generator/js2.0.4/LICENSE`,
   'nodable-LICENSE.txt': `${GH}/nodable/val-parsers/4fe544c219e52cb6e302c43a88824a8333babe3e/LICENSE`,
   'fontkit-LICENSE.txt': `${GH}/foliojs/fontkit/d65a577ea30bfce9ce84dc8045860b2abbc1968b/LICENSE`,
+  // Packages inside @pdf-lib/fontkit (see INLINED).
+  'inlined-base64-js-LICENSE.txt': `${GH}/beatgammit/base64-js/08a344d6ca13772acc42df2515312ceac75b5456/LICENSE`,
+  'inlined-ieee754-LICENSE.txt': `${GH}/feross/ieee754/4971f0e802c2cbdfad7791bd223c53e37b4ebb85/LICENSE`,
+  'inlined-buffer-LICENSE.txt': `${GH}/feross/buffer/d7b15a178294ebc85368aac87b0831dc48d6fba8/LICENSE`,
+  'inlined-process-es6-LICENSE.txt': `${GH}/calvinmetcalf/node-process-es6/6c218e5f68b918226380abec10c08587f240503e/LICENSE`,
+  'inlined-browser-process-hrtime-LICENSE.txt': `${GH}/kumavis/browser-process-hrtime/38920d3d06ddecf0ad1b51f0f6872db946e3c035/LICENSE`,
+  'inlined-readable-stream-LICENSE.txt': `${GH}/nodejs/readable-stream/2eb8861e029107b7e079e22c826835cad6ae7854/LICENSE`,
+  'inlined-string_decoder-LICENSE.txt': `${GH}/nodejs/string_decoder/18c7f89c894ced5f610505bb006dfde9a3d1ac5e/LICENSE`,
+  'inlined-safer-buffer-LICENSE.txt': `${GH}/ChALkeR/safer-buffer/e8ac214944eda30e1e6c6b7d7e7f6a21cf7dce7c/LICENSE`,
+  'inlined-iconv-lite-LICENSE.txt': `${GH}/ashtuchkin/iconv-lite/efbbb0937ca8dda1c14e0b69958b9d6f20771f7a/LICENSE`,
+  'inlined-restructure-LICENSE.txt': `${GH}/foliojs/restructure/a2b2a99bce6e5fab926e10131d1aa4047fa32070/LICENSE`,
+  'inlined-unicode-properties-LICENSE.txt': `${GH}/Hopding/unicode-properties/6d5bf7baeb9ab501706fac329058d7f75a323e55/LICENSE`,
+  'inlined-unicode-trie-LICENSE.txt': `${GH}/foliojs/unicode-trie/d4258aebce993f434a3af53a7367514f5ae2f2bb/LICENSE`,
+  'inlined-tiny-inflate-LICENSE.txt': `${GH}/foliojs/tiny-inflate/f4999b9c77263a97eb3a6942be247ece85a3d457/LICENSE`,
+  'inlined-base64-arraybuffer-LICENSE.txt': `${GH}/niklasvh/base64-arraybuffer/5339d8f0abed59c893e87116a785bf52acdc17aa/LICENSE`,
+  'inlined-clone-LICENSE.txt': `${GH}/pvorb/clone/3095b1b4182ea1babc453b3a46924754831b66bf/LICENSE`,
+  'inlined-deep-equal-LICENSE.txt': `${GH}/inspect-js/node-deep-equal/7f21ce5ca6ac3d62f183071a12f58b9fd010bd34/LICENSE`,
+  'inlined-is-arguments-LICENSE.txt': `${GH}/inspect-js/is-arguments/0f6224b1b5f77362a186b8d3a7d7b767e704e67e/LICENSE`,
+  'inlined-is-regex-LICENSE.txt': `${GH}/inspect-js/is-regex/840278ad33eb09c12a47d819b86274287b3144d5/LICENSE`,
+  'inlined-is-date-object-LICENSE.txt': `${GH}/inspect-js/is-date-object/e7e895d71f6820547627ce21a719632c17f3700f/LICENSE`,
+  'inlined-object-is-LICENSE.txt': `${GH}/es-shims/object-is/f320ccf74845a3d4a7da7b03153c60c28955eb57/LICENSE`,
+  'inlined-object-keys-LICENSE.txt': `${GH}/ljharb/object-keys/ba2c1989270c7de969aa8498fc3b7c8e677806f3/LICENSE`,
+  'inlined-define-properties-LICENSE.txt': `${GH}/ljharb/define-properties/e5478e3d2880b90a97daa62d76abed34d91154dd/LICENSE`,
+  'inlined-function-bind-LICENSE.txt': `${GH}/Raynos/function-bind/1213f807066d1cb8d39a0592d5118f4b1f03de4a/LICENSE`,
+  'inlined-has-symbols-LICENSE.txt': `${GH}/inspect-js/has-symbols/132fe9ce5c2e443e0570606d4568a242eb86b5f5/LICENSE`,
+  'inlined-es-abstract-LICENSE.txt': `${GH}/ljharb/es-abstract/3641bbb4196ad6bc31d443bd2fbdb81c61fb664e/LICENSE`,
+  'inlined-regexp.prototype.flags-LICENSE.txt': `${GH}/es-shims/RegExp.prototype.flags/f1b1ec0c2e036840204766ecbc8a3a1ff095f163/LICENSE`,
+  'inlined-lodash-LICENSE.txt': `${GH}/lodash/lodash/ddfd9b11a0126db2302cb70ec9973b66baec0975/LICENSE`,
+  'inlined-babel-helpers-LICENSE.txt': `${GH}/babel/babel/b0350e5b1e86bd2d53b4a25705e39eb380ec65a2/LICENSE`,
+  'inlined-brotli-LICENSE.txt': `${GH}/google/brotli/7f7a2fb48cec63c0459ec6b6e7260810bfb01819/LICENSE`,
 };
 
 /** npm packages in the app's own bundles whose package has no licence file (Angular lists them without a text). */
@@ -67,6 +98,53 @@ export const NESTED = [
   { name: '@huggingface/jinja', inside: '@huggingface/transformers' },
   { name: '@huggingface/tokenizers', inside: '@huggingface/transformers' },
 ];
+/**
+ * Packages a library's published file already contains, so neither Angular nor node_modules shows them. Found by reading that file.
+ * The build fails when the library has another version: read the new file and update the list (src/licences/README.md).
+ */
+export const INLINED = {
+  '@pdf-lib/fontkit': { version: '1.1.1', packages: [
+    { name: 'base64-js', licence: 'MIT', text: 'inlined-base64-js-LICENSE.txt' },
+    { name: 'ieee754', licence: 'BSD-3-Clause', text: 'inlined-ieee754-LICENSE.txt' },
+    { name: 'buffer', licence: 'MIT', text: 'inlined-buffer-LICENSE.txt' },
+    { name: 'process-es6', licence: 'MIT', text: 'inlined-process-es6-LICENSE.txt', note: 'The process shim of rollup-plugin-node-globals and rollup-plugin-node-builtins.' },
+    { name: 'browser-process-hrtime', licence: 'BSD-2-Clause', text: 'inlined-browser-process-hrtime-LICENSE.txt' },
+    { name: 'readable-stream', licence: 'MIT', text: 'inlined-readable-stream-LICENSE.txt', note: 'Also covers the other ports of Node.js modules (events, util, inherits) from rollup-plugin-node-builtins.' },
+    { name: 'string_decoder', licence: 'MIT', text: 'inlined-string_decoder-LICENSE.txt' },
+    { name: 'safer-buffer', licence: 'MIT', text: 'inlined-safer-buffer-LICENSE.txt' },
+    { name: 'iconv-lite', licence: 'MIT', text: 'inlined-iconv-lite-LICENSE.txt' },
+    { name: 'restructure', licence: 'MIT', text: 'inlined-restructure-LICENSE.txt', note: 'Used through the fork @pdf-lib/restructure, which has no licence file; this is the text of the original project.' },
+    { name: 'unicode-properties', licence: 'MIT', text: 'inlined-unicode-properties-LICENSE.txt', note: 'Used through the fork @pdf-lib/unicode-properties.' },
+    { name: 'unicode-trie', licence: 'MIT', text: 'inlined-unicode-trie-LICENSE.txt' },
+    { name: 'tiny-inflate', licence: 'MIT', text: 'inlined-tiny-inflate-LICENSE.txt' },
+    { name: 'base64-arraybuffer', licence: 'MIT', text: 'inlined-base64-arraybuffer-LICENSE.txt' },
+    { name: 'clone', licence: 'MIT', text: 'inlined-clone-LICENSE.txt' },
+    { name: 'deep-equal', licence: 'MIT', text: 'inlined-deep-equal-LICENSE.txt' },
+    { name: 'is-arguments', licence: 'MIT', text: 'inlined-is-arguments-LICENSE.txt' },
+    { name: 'is-regex', licence: 'MIT', text: 'inlined-is-regex-LICENSE.txt' },
+    { name: 'is-date-object', licence: 'MIT', text: 'inlined-is-date-object-LICENSE.txt' },
+    { name: 'object-is', licence: 'MIT', text: 'inlined-object-is-LICENSE.txt' },
+    { name: 'object-keys', licence: 'MIT', text: 'inlined-object-keys-LICENSE.txt' },
+    { name: 'define-properties', licence: 'MIT', text: 'inlined-define-properties-LICENSE.txt' },
+    { name: 'function-bind', licence: 'MIT', text: 'inlined-function-bind-LICENSE.txt' },
+    { name: 'has-symbols', licence: 'MIT', text: 'inlined-has-symbols-LICENSE.txt' },
+    { name: 'es-abstract', licence: 'MIT', text: 'inlined-es-abstract-LICENSE.txt' },
+    { name: 'regexp.prototype.flags', licence: 'MIT', text: 'inlined-regexp.prototype.flags-LICENSE.txt' },
+    { name: 'lodash', licence: 'MIT', text: 'inlined-lodash-LICENSE.txt', note: 'es-abstract contains a function adapted from it.' },
+    { name: '@babel/helpers', licence: 'MIT', text: 'inlined-babel-helpers-LICENSE.txt', note: 'Helper functions that Babel adds to the code it compiles.' },
+    { name: 'brotli', licence: 'MIT AND Apache-2.0', text: 'inlined-brotli-LICENSE.txt', note: 'brotli.js, used through the fork @pdf-lib/brotli. Both say MIT but publish no licence text. The decoder is a port of Brotli, Copyright 2013 Google Inc., under the Apache License 2.0; this is the text from that project.' },
+    { name: 'dfa', licence: 'MIT', text: 'inlined-tiny-inflate-LICENSE.txt', note: 'The package says MIT but publishes no licence text. This is the text its author, Devon Govett, uses for tiny-inflate.' },
+  ] },
+};
+/** Third-party notice files of the bundled packages, added to the package's entry. The build fails when a package has one that is not listed. */
+export const PACKAGE_NOTICES = {
+  prettier: [{ file: 'THIRD-PARTY-NOTICES.md', note: 'This list is for the whole prettier package. It covers more than Morph ships.' }],
+  'tesseract.js': [
+    { file: 'dist/tesseract.min.js.LICENSE.txt', note: 'For the pre-built file of the package.' },
+    { file: 'dist/worker.min.js.LICENSE.txt', note: 'For the worker that Morph serves with the OCR engine.' },
+  ],
+  tslib: [{ file: 'CopyrightNotice.txt' }],
+};
 
 const unchanged = 'Nothing in this folder was changed by Morph. The files are copied byte for byte.';
 const runtime = [
@@ -88,9 +166,10 @@ compiled to WebAssembly together with the libraries listed below.
 FFmpeg as built here is free software: you can redistribute it and/or modify it
 under the terms of the GNU General Public License as published by the Free
 Software Foundation; either version 2 of the License, or (at your option) any
-later version. It is distributed WITHOUT ANY WARRANTY; without even the implied
+later version. You may use either version: the texts of version 2 and version 3 are
+both below. It is distributed WITHOUT ANY WARRANTY; without even the implied
 warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the licence
-text below for details. The terms of the Morph web app do not restrict what this
+texts below for details. The terms of the Morph web app do not restrict what this
 licence allows you to do with these files.
 
 Source code: /licences/ffmpeg-source.txt on this site lists the exact source of
@@ -106,9 +185,9 @@ The files in worker/ are the unmodified loader of the npm package
 
 ${unchanged}`,
       parts: [
-        { ...part('ffmpeg'), files: ['ffmpeg-LICENSE.md', 'ffmpeg-COPYING.GPLv2.txt'] },
-        { ...part('x264'), note: 'Copyright (C) 2003-2022 x264 project. The GNU GPL version 2 text above applies.' },
-        { ...part('x265'), note: 'Copyright 2013-2018 (c) Multicoreware, Inc. The GNU GPL version 2 text above applies.' },
+        { ...part('ffmpeg'), files: ['ffmpeg-LICENSE.md', 'ffmpeg-COPYING.GPLv2.txt', 'ffmpeg-COPYING.GPLv3.txt'] },
+        { ...part('x264'), note: 'Copyright (C) 2003-2022 x264 project. GNU GPL version 2 or later; both texts are above.' },
+        { ...part('x265'), note: 'Copyright 2013-2018 (c) Multicoreware, Inc. GNU GPL version 2 or later; both texts are above.' },
         { ...part('lame'), files: ['lame-COPYING.txt'] },
         { ...part('fribidi'), files: ['ffmpeg-COPYING.LGPLv2.1.txt'] },
         { ...part('freetype2'), note: 'Used here under the GNU GPL (the second of its two licences).', files: ['freetype-LICENSE.txt'] },

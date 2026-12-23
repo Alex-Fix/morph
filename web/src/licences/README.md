@@ -20,7 +20,8 @@ Commands (in `web/`):
 
 1. Update `components.json` and, for a new version, the addresses (commits) in `licences-data.mjs`. Look in the project's build recipe for the libraries inside the file; they can change with a version.
 2. `node scripts/licences.mjs --fetch`, then delete the folder of the old version from `site/` (the check names it).
-3. A library in Morph's own scripts needs nothing, unless its package has no licence file: then the build asks for an entry in `MISSING_TEXTS`.
+3. A library in Morph's own scripts needs nothing, unless its package has no licence file: then the build asks for an entry in `MISSING_TEXTS`. If its package has a third-party notice file (`THIRD-PARTY*`, `NOTICE*`, `*.LICENSE.txt`), the build asks for an entry in `PACKAGE_NOTICES`.
+4. **Pre-bundled packages:** some packages publish one file that already contains other libraries. Neither Angular nor the build can see those unless the package has a notice file, so open the file the app imports (look for `node_modules/`, `Copyright`, and packages listed only in its `devDependencies`) and list what is inside in `NESTED` (installed here) or `INLINED` (text downloaded). The build fails when a library in `INLINED` changes its version, because its list must then be read again.
 
 ## Source archive of the GPL engine
 
