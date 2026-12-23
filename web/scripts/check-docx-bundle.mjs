@@ -4,6 +4,7 @@
 //   1. previews a generated .docx,
 //   2. turns one into a PDF: letters of all nine languages, list numbers, a table and a cropped picture,
 //   3. does that again offline, after the service worker has seen the fonts once.
+// Text to PDF uses the same fonts: it is checked online, offline with the saved fonts, and offline before they were saved.
 //
 //   npm run build && npm run check:docx        (needs Chrome: CHROME=/usr/bin/google-chrome by default)
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
@@ -106,16 +107,56 @@ try {
     for (let i = 0; i < data.length; i += info.channels) if (data[i + 2] > 120) blue++;
     if (info.width !== 100 || blue > 0) problems.push(`The PDF made ${when} still holds the part of the picture that was cut off (${info.width} px wide, ${blue} blue pixels).`);
   };
+  /** Text to PDF. Gives back the text of the PDF, or the error the page shows. */
+  const textPdf = async (page, text) => {
+    await page.goto(`${base}/topdf`);
+    await page.locator('app-topdf-page textarea').fill(text);
+    await page.getByRole('button', { name: 'Make PDF' }).click();
+    const link = page.locator('app-topdf-page a[download="document.pdf"]');
+    const alert = page.locator('app-topdf-page [role=alert]');
+    await link.or(alert).first().waitFor({ timeout: 30000 });
+    if (await alert.count()) return `Error: ${await alert.textContent()}`;
+    return pdfText(Buffer.from(await link.evaluate(async (a) => Array.from(new Uint8Array(await (await fetch(a.href)).arrayBuffer())))));
+  };
+  const checkText = async (when) => {
+    const text = await textPdf(page, `${Object.values(WORDS).join('\n\n')}\n\n\`\`\`\n${Object.values(WORDS).join('\n')}\n\`\`\`\n`);
+    for (const want of Object.values(WORDS)) if (text.split(want).length !== 3) problems.push(`Text to PDF ${when} lacks "${want}" in the text or in the code. Text: ${JSON.stringify(text)}`);
+  };
   await makePdf('online');
+  await checkText('online');
   // The fonts are cached when the service worker, once in charge, sees them requested.
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 60000 });
   await makePdf('with the service worker');
+  await checkText('with the service worker');
   await page.waitForFunction(async () => (await fetch('/ngsw/state')).ok && !!(await caches.match(new URL('/index.html', location.href).href)), null, { timeout: 60000, polling: 1000 });
   await context.setOffline(true);
   server.closeAllConnections();
   await makePdf('offline');
+  await checkText('offline');
+
+  // A visitor who goes offline before any font was needed.
+  const fresh = await browser.newContext();
+  const first = await fresh.newPage();
+  first.on('pageerror', (e) => errors.push(e.message));
+  await first.addInitScript(() => { localStorage.setItem('morph.tour-banner', 'dismissed'); localStorage.setItem('morph.tour', 'done'); });
+  await first.goto(`${base}/`);
+  await first.evaluate(() => navigator.serviceWorker.ready);
+  await first.reload();
+  await first.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 60000 });
+  // Every script is saved up front; wait until the last ones are.
+  await first.waitForFunction(async () => {
+    const app = (await (await fetch('/ngsw.json')).json()).assetGroups.find((g) => g.name === 'app').urls;
+    for (const url of app) if (!(await caches.match(new URL(url, location.href).href, { ignoreVary: true }))) return false;
+    return true;
+  }, null, { timeout: 60000, polling: 1000 });
+  await fresh.setOffline(true);
+  server.closeAllConnections();
+  const western = await textPdf(first, 'Größe, café, señal');
+  if (!western.includes('Größe, café, señal')) problems.push(`Text to PDF offline without saved fonts did not make a Western European text: ${western}`);
+  const polish = await textPdf(first, WORDS.pl);
+  if (!polish.startsWith('Error: The fonts for the PDF could not be loaded.')) problems.push(`Text to PDF offline without saved fonts did not explain what is missing: ${polish}`);
   if (outside.length) problems.push(`Requests to other sites: ${outside.join(', ')}`);
   if (errors.length) problems.push(`Page errors: ${JSON.stringify(errors)}`);
 } finally {
@@ -123,4 +164,4 @@ try {
   server.close();
 }
 if (problems.length) throw new Error(problems.join('\n'));
-console.log('Docx check passed: the built app previews a .docx and turns one into a PDF, also offline.');
+console.log('Docx check passed: the built app previews a .docx and turns one into a PDF, also offline; so does Text to PDF.');

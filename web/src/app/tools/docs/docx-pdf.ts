@@ -1,14 +1,15 @@
 import type { PDFFont, PDFImage, PDFPage } from 'pdf-lib';
 import { ToolError } from '../../core/tool-runner/tool-runner';
-import { cleanText } from '../../shared/pdf/clean-text';
+import { cleanText, spellOut } from '../../shared/pdf/clean-text';
 import { FontKey, LayoutError, PPage, SCRIPT_RISE, Seg, layout } from '../../shared/pdf/layout';
+import { PdfFamily, embedLiberation, fontFile, measurer, useFontkit } from '../../shared/pdf/pdf-fonts';
 import { BuiltBlocks, DocxNode, DocxRoot, Note, TooLongError, buildBlocks, findImages, mapText, usedFonts } from './docx-blocks';
 import { readDocx, unreadableDocx } from './docx-file';
 import { Picture, Placement, pictureIndex, prepareDocx } from './docx-prepare';
 import { mammothApi } from './mammoth-api';
-import { WordFamily, fontFile } from './pdf-fonts';
 import { PictureType, cleanJpeg, cleanPng, readPicture } from './picture-bytes';
 
+export type WordFamily = Exclude<PdfFamily, 'mono'>;
 export interface WordPdfOptions { page: 'a4' | 'letter'; family: WordFamily; pageNumbers: boolean }
 export interface WordPdfJob extends WordPdfOptions { blob: Blob; /** Folder of the font files, with a slash at the end. */ fontsUrl: string }
 export interface WordPdfResult {
@@ -72,17 +73,15 @@ async function convert(job: WordPdfJob, host: WordPdfHost, progress: (fraction: 
   if (!built.blocks.some((b) => b.kind !== 'rule' && b.kind !== 'pageBreak')) throw new ToolError('There is no text or picture in this document.', 'empty');
   progress(0.5);
 
-  const fontkit = (await import('@pdf-lib/fontkit')).default;
-  pdf.registerFontkit(fontkit as unknown as Parameters<typeof pdf.registerFontkit>[0]);
+  await useFontkit(pdf);
   const fonts = new Map<FontKey, PDFFont>();
-  // Without ligatures, a line is as wide as its letters together. Only the letters used go into the file.
-  const load = async (key: FontKey) => { fonts.set(key, await pdf.embedFont(await host.loadFont(job.fontsUrl + fontFile(job.family, key)), { subset: true, features: { liga: false, clig: false } })); };
+  const load = async (key: FontKey) => { fonts.set(key, await embedLiberation(pdf, await host.loadFont(job.fontsUrl + fontFile(job.family, key)))); };
   await load('regular');
   const drawable = new Set(fonts.get('regular')!.getCharacterSet());
   let replaced = 0;
   const examples: string[] = [];
   const blocks = mapText(built.blocks, (s) => {
-    const r = cleanText(s.replace(/\u2011/g, '-').replace(/☐/g, '[ ]').replace(/[☑☒]/g, '[x]'), (cp) => drawable.has(cp), true);
+    const r = cleanText(spellOut(s), (cp) => drawable.has(cp), true);
     replaced += r.replaced;
     for (const e of r.examples) if (examples.length < 5 && !examples.includes(e)) examples.push(e);
     return r.text;
@@ -90,17 +89,7 @@ async function convert(job: WordPdfJob, host: WordPdfHost, progress: (fraction: 
   await Promise.all([...usedFonts(blocks)].filter((k) => !fonts.has(k)).map(load));
   progress(0.6);
 
-  const widths = new Map<string, number>();
-  const measure = (t: string, font: FontKey, size: number) => {
-    let sum = 0;
-    for (const ch of t) {
-      const key = `${font}${ch}`;
-      let w = widths.get(key);
-      if (w === undefined) widths.set(key, (w = fonts.get(font)!.widthOfTextAtSize(ch, 1)));
-      sum += w;
-    }
-    return sum * size;
-  };
+  const measure = measurer((key) => fonts.get(key)!);
   const [width, height] = PAGE[job.page];
   let pages: PPage[];
   try {

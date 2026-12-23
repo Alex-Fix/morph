@@ -6,8 +6,8 @@ import { formatBytes } from '../../core/offline/offline';
 import { StatsService } from '../../core/stats/stats.service';
 import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
 import type { Note } from './docx-blocks';
-import type { WordPdfResult } from './docx-pdf';
-import { FONTS_VERSION, WordFamily } from './pdf-fonts';
+import { fontsUrl } from '../../shared/pdf/pdf-fonts';
+import type { WordFamily, WordPdfResult } from './docx-pdf';
 import { WORD_ACCEPT, refusal } from './word-file';
 import { WORD_PDF_RUNNER } from './word-pdf-runner';
 import { ResultArea, resultView } from '../../shared/result-view';
@@ -144,7 +144,7 @@ export class WordPdfPanel {
     const report = { tool: 'docs', converter: 'docx-to-pdf', inputExt: 'docx', outputExt: 'pdf', sizeBytes: file.size };
     try {
       const { bytes, ...result } = await this.runner.run(
-        { blob: file, page: this.page(), family: this.family(), pageNumbers: this.pageNumbers(), fontsUrl: new URL(`fonts/${FONTS_VERSION}/`, this.base).href },
+        { blob: file, page: this.page(), family: this.family(), pageNumbers: this.pageNumbers(), fontsUrl: fontsUrl(this.base) },
         { signal: ctrl.signal, onProgress: (p) => this.progress.set(p) },
       );
       if (ctrl.signal.aborted) return;

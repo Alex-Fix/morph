@@ -27,7 +27,7 @@ const fail = (problems, what) => {
 
 const { components } = json('src/licences/components.json');
 const ffmpeg = json('src/licences/ffmpeg-source.json');
-const fontsVersion = /FONTS_VERSION = '([^']+)'/.exec(read(join(root, 'src/app/tools/docs/pdf-fonts.ts')))[1];
+const fontsVersion = /FONTS_VERSION = '([^']+)'/.exec(read(join(root, 'src/app/shared/pdf/pdf-fonts.ts')))[1];
 const version = (pkg) => (pkg === 'liberation' ? fontsVersion : json(`node_modules/${pkg}/package.json`).version);
 
 /** The licence file of an installed package. */

@@ -161,11 +161,11 @@ server {
         add_header Cache-Control "public, max-age=31536000, immutable"; # no "always": errors must not be cached for a year
     }
 
-    # The fonts Word to PDF puts into a PDF (Liberation). The folder name carries their version, so it is immutable too.
+    # The fonts Word to PDF and Text to PDF put into a PDF (Liberation). The folder name carries their version, so it is immutable too.
     location /fonts/ {
         try_files $uri =404;
         types { font/ttf ttf; text/plain txt; }
-        gzip_types font/ttf text/plain; # halves them: 3.2 MB in all, 1.7 MB on the way
+        gzip_types font/ttf text/plain; # halves them: 4.4 MB in all, 2.4 MB on the way
         include /etc/nginx/morph/security-headers.conf;
         include /etc/nginx/morph/hsts.conf;
         add_header Cache-Control "public, max-age=31536000, immutable"; # no "always": errors must not be cached for a year
