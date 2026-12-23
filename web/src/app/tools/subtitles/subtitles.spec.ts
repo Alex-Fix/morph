@@ -1,3 +1,4 @@
+import { DICTS } from '../../core/i18n/test-dicts';
 import { describe, expect, it } from 'vitest';
 import { decodeSubtitleBytes } from './subtitle-encoding';
 import { assTextToPlain, detectFormat, parseSubtitles } from './subtitle-parse';
@@ -73,10 +74,10 @@ describe('SRT parsing', () => {
   });
   it('reports lines that are not subtitles', () => {
     const d = parseSubtitles('junk here\n1\n00:00:01,000 --> 00:00:02,000\nHi');
-    expect(d.notices[0].params).toEqual({ n: 1 });
+    expect(d.notices).toEqual([{ text: '1 line was not a subtitle and was skipped.' }]);
   });
   it('reports cues that end before they start', () => {
-    expect(parseSubtitles('1\n00:00:05,000 --> 00:00:02,000\nHi').notices.map((n) => n.text)).toContain('{n} cues end before they start.');
+    expect(parseSubtitles('1\n00:00:05,000 --> 00:00:02,000\nHi').notices.map((n) => n.text)).toContain('1 subtitle ends before it starts.');
   });
 });
 
@@ -111,7 +112,7 @@ describe('ASS parsing', () => {
   it('skips Dialogue lines with bad times and says so', () => {
     const d = parseSubtitles('[Events]\nDialogue: 0,bad,0:00:02.00,D,,0,0,0,,x\nDialogue: 0,0:00:01.00,0:00:02.00,D,,0,0,0,,y');
     expect(d.cues).toHaveLength(1);
-    expect(d.notices[0].params).toEqual({ n: 1 });
+    expect(d.notices).toEqual([{ text: '1 line was not a subtitle and was skipped.' }]);
   });
 });
 
@@ -176,7 +177,7 @@ describe('timing changes', () => {
   it('clamps at zero and warns with the number of cues', () => {
     const r = adj({ shiftMs: -2000 });
     expect(r.cues.map((c) => [c.start, c.end])).toEqual([[0, 500], [1000, 2000]]);
-    expect(r.notices).toEqual([{ text: '{n} subtitles would start before 0:00 and were set to 0:00.', params: { n: 1 } }]);
+    expect(r.notices).toEqual([{ text: '1 subtitle would start before 0:00 and was set to 0:00.' }]);
   });
   it('does not change the input', () => { adj({ shiftMs: 99 }); expect(cues[0].start).toBe(1000); });
   it('computes the 23.976 to 25 fps factor and applies it', () => {
@@ -212,7 +213,7 @@ describe('timing changes', () => {
   });
   it('warns about overlaps and empty cues', () => {
     const c = [{ id: 0, start: 0, end: 3000, text: 'a' }, { id: 1, start: 2000, end: 4000, text: '' }, { id: 2, start: 5000, end: 6000, text: 'c' }];
-    expect(checkCues(c).map((n) => n.params)).toEqual([{ n: 1 }, { n: 1 }]);
+    expect(checkCues(c).map((n) => n.text)).toEqual(['1 subtitle has no text.', '1 subtitle overlaps the one before it.']);
     expect(checkCues(cues)).toEqual([]);
   });
 });
@@ -283,6 +284,22 @@ describe('bad and hostile input', () => {
   });
 });
 
+describe('texts for a count of one', () => {
+  // These reach i18n.t through a notice, so the general dictionary test cannot see them.
+  it('exist in all 8 languages', () => {
+    const one = (o: { text: string }) => o.text;
+    const cue = (start: number, end: number, text = 'x') => ({ id: 0, start, end, text });
+    const texts = [
+      ...parseSubtitles('1\n00:00:05,000 --> 00:00:02,000\nHi\n\nstray text').notices.map(one),
+      ...adjustCues([cue(1000, 5000), cue(1000, 1500)], { ...NO_ADJUST, shiftMs: -2000 }).notices.map(one),
+      ...checkCues([cue(0, 5000), cue(1000, 2000, '')]).map(one),
+    ];
+    expect(texts).toHaveLength(6);
+    for (const [lang, dict] of Object.entries(DICTS)) if (lang !== 'en') for (const t of texts) expect(dict?.[t], `${lang}: ${t}`).toBeTruthy();
+    expect(checkCues([cue(0, 9, ''), cue(10, 20, '')])).toEqual([{ text: '{n} subtitles have no text.', params: { n: 2 } }]);
+  });
+});
+
 describe('review fixes', () => {
   const cue = (start: number, end: number, text = 'x') => ({ id: 0, start, end, text });
 
@@ -332,8 +349,8 @@ describe('review fixes', () => {
     const r = adjustCues([cue(1000, 5000), cue(1000, 1500), cue(9000, 9500)], { ...NO_ADJUST, shiftMs: -2000 });
     expect(r.cues.map((c) => [c.start, c.end])).toEqual([[0, 3000], [7000, 7500]]);
     expect(r.notices).toEqual([
-      { text: '{n} subtitles would start before 0:00 and were set to 0:00.', params: { n: 1 } },
-      { text: '{n} subtitles ended before 0:00 and were removed.', params: { n: 1 } },
+      { text: '1 subtitle would start before 0:00 and was set to 0:00.' },
+      { text: '1 subtitle ended before 0:00 and was removed.' },
     ]);
   });
 

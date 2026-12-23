@@ -55,6 +55,7 @@ export class PythonPage {
   private readonly doc = inject(DOCUMENT);
   private abort: AbortController | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private ticker: ReturnType<typeof setInterval> | undefined;
   private frame: number | undefined;
   private stick = true;
 
@@ -71,6 +72,8 @@ export class PythonPage {
   protected readonly exampleId = signal<string>('');
   protected readonly phase = signal<Phase>('idle');
   protected readonly progress = signal(0);
+  /** Whole seconds the code has been running, shown next to the status (not announced). */
+  protected readonly elapsed = signal(0);
   /** True once the runtime has loaded in the current worker; false again after Stop or the time limit. */
   protected readonly loaded = signal(false);
   protected readonly outcome = signal<Outcome>({ kind: 'none' });
@@ -107,9 +110,28 @@ export class PythonPage {
   /** What the status line says. Always in the page (a live region), so a screen reader announces each change. */
   protected readonly status = computed(() => {
     const p = this.phase();
+    if (p === 'loading' && this.progress() >= 1) return this.i18n.t('Starting Python…');
     if (p === 'loading') return this.i18n.t('Loading Python… {n}%', { n: Math.round(this.progress() * 100) });
     if (p === 'running') return this.i18n.t('Running…');
     const o = this.outcome();
+    const cut = this.cutNote();
+    return cut ? `${this.outcomeText(o)} ${cut}` : this.outcomeText(o);
+  });
+
+  /** The sign in front of the outcome in the output header, or nothing before the first run and while running. */
+  protected readonly badge = computed(() => {
+    if (this.phase() !== 'idle') return null;
+    const o = this.outcome();
+    switch (o.kind) {
+      case 'none': return null;
+      case 'done': return o.exitCode ? '✗' : '✓';
+      case 'stopped':
+      case 'timeout': return '■';
+      default: return '✗';
+    }
+  });
+
+  private outcomeText(o: Outcome): string {
     switch (o.kind) {
       case 'none': return this.i18n.t('Ready.');
       case 'done': return o.exitCode ? this.i18n.t('Finished with exit code {code} in {time}.', { code: o.exitCode, time: this.seconds(o.ms) }) : this.i18n.t('Finished in {time}.', { time: this.seconds(o.ms) });
@@ -118,7 +140,7 @@ export class PythonPage {
       case 'timeout': return this.i18n.t('Stopped: the time limit of {n} s was reached.', { n: o.seconds });
       case 'failed': return o.message;
     }
-  });
+  }
 
   /** A duration with the unit of the language ("0.12 s", "0,12 с"). */
   private seconds(ms: number): string {
@@ -219,6 +241,7 @@ export class PythonPage {
     this.stick = true;
     this.outcome.set({ kind: 'none' });
     this.progress.set(0);
+    this.elapsed.set(0);
     this.phase.set(this.loaded() ? 'running' : 'loading');
     const abort = (this.abort = new AbortController());
     let timedOut = false;
@@ -242,6 +265,7 @@ export class PythonPage {
           } else if (ev.phase === 'running') {
             this.loaded.set(true);
             this.phase.set('running');
+            this.ticker ??= setInterval(() => this.elapsed.update((n) => n + 1), 1000);
             // The time limit counts from here: loading the runtime does not use it up.
             if (limitMs > 0 && this.timer === undefined) {
               this.timer = setTimeout(() => {
@@ -313,6 +337,8 @@ export class PythonPage {
   private stopTimer() {
     if (this.timer !== undefined) clearTimeout(this.timer);
     this.timer = undefined;
+    if (this.ticker !== undefined) clearInterval(this.ticker);
+    this.ticker = undefined;
   }
 
   // ---- output
@@ -342,7 +368,9 @@ export class PythonPage {
   }
 
   protected clearOutput() {
+    if (!this.hasAnyOutput()) return;
     this.log.clear();
+    this.outcome.set({ kind: 'none' });
     this.truncated.set(false);
     this.value.set(null);
     this.traceback.set(null);
@@ -361,6 +389,7 @@ export class PythonPage {
   }
 
   protected async copy() {
+    if (!this.hasAnyOutput()) return;
     try {
       await copyText(this.outputText());
       this.copied.set(true);
@@ -371,6 +400,7 @@ export class PythonPage {
   }
 
   protected downloadOutput() {
+    if (!this.hasAnyOutput()) return;
     const url = URL.createObjectURL(new Blob([this.outputText()], { type: 'text/plain;charset=utf-8' }));
     const a = this.doc.createElement('a');
     a.href = url;

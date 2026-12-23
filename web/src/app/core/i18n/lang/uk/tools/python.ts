@@ -66,4 +66,6 @@ export const dict: Dict = {
   'Write or paste Python code, or pick an example. The first run loads the Python runtime once (about 13 MB).': 'Напишіть або вставте код Python чи виберіть приклад. Під час першого запуску один раз завантажується середовище Python (близько 13 МБ).',
   'Press Run (Ctrl+Enter). In the editor, Tab indents; press Esc, then Tab to move on. Use the Input box for input(), and Stop if the code runs too long.': 'Натисніть «Запустити» (Ctrl+Enter). У редакторі Tab додає відступ; натисніть Esc, а потім Tab, щоб перейти далі. Поле введення живить input(); якщо код працює надто довго, натисніть «Зупинити».',
   'Read the output and errors below, then copy or download them. Nothing is uploaded or saved.': 'Прочитайте вивід і помилки нижче, потім скопіюйте або завантажте їх. Нічого не надсилається й не зберігається.',
+  'Starting Python…': 'Запуск Python…',
+  'The input is not echoed in the output.': 'Введені дані не повторюються у виводі.',
 };

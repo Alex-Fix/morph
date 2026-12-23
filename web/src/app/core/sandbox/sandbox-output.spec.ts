@@ -77,6 +77,21 @@ describe('OutputLog', () => {
     l.clear();
     expect([l.truncated, l.tooManySegments]).toEqual([false, false]);
   });
+  it('ends output that the worker cut at a line break, across streams', () => {
+    const l = new OutputLog();
+    l.append('out', 'one\ntwo\nthr');
+    l.append('err', 'ee');
+    l.markTruncated();
+    expect([l.text, l.length, l.truncated]).toEqual(['one\ntwo\n', 8, true]);
+  });
+  it('keeps a cut line when it is all there is or very long', () => {
+    for (const text of ['no line break', 'a\n' + 'x'.repeat(20_000)]) {
+      const l = new OutputLog();
+      l.append('out', text);
+      l.markTruncated();
+      expect([l.text, l.length]).toEqual([text, text.length]);
+    }
+  });
   it('clears', () => {
     const l = new OutputLog();
     l.append('out', 'a');

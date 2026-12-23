@@ -1,5 +1,10 @@
 @use '../../shared/tool-page.scss';
 
+.page-drop { display: flex; flex-direction: column; gap: 20px; }
+.source { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 14px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
+.source.over { box-shadow: 0 0 0 2px var(--link); }
+.file { margin: 0; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .drop { min-height: 140px; }
 .paste { min-height: 120px; }
@@ -10,7 +15,7 @@ dd { margin: 0; word-break: break-all; }
 .pair { display: flex; gap: 8px; align-items: center; }
 .pair input { width: 110px; }
 .timing { padding: 14px; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
-.notes { padding: 12px 16px 12px 32px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); font-size: 14px; }
+ul.notes { padding: 12px 16px 12px 32px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); font-size: 14px; }
 .table-wrap { overflow: auto; max-height: 520px; border-radius: 12px; box-shadow: 0 0 0 1px var(--hairline); background: var(--surface); }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--hairline); }
@@ -18,5 +23,19 @@ th { position: sticky; top: 0; background: var(--surface); color: var(--muted); 
 td.num { white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .btn.small { height: 28px; margin-left: 8px; padding: 0 10px; }
 .cell-edit { width: 100%; min-height: 64px; margin-bottom: 6px; }
+.cell-edit ~ .btn { margin: 0 8px 4px 0; }
 .wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .formats { display: grid; grid-template-columns: 1fr 1fr; width: 100%; } }
+/* Too narrow for four columns: each subtitle is a card, with its number and times on one line and the text below. */
+@media (max-width: 720px) {
+  table, tbody { display: block; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  tbody tr { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 10px 14px; border-bottom: 1px solid var(--hairline-2); }
+  tbody tr:last-child { border-bottom: 0; }
+  td { padding: 0; border: 0; }
+  td.num { color: var(--text-2); }
+  td.end::before { content: '– '; }
+  td.text { flex: 1 0 100%; min-width: 0; font-size: 15px; }
+  .btn.small { display: block; margin: 6px 0 0; }
+}
 @media (hover: none) and (pointer: coarse) { .btn.small { min-height: 44px; } }

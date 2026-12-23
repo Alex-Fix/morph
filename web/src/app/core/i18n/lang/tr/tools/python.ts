@@ -66,4 +66,6 @@ export const dict: Dict = {
   'Write or paste Python code, or pick an example. The first run loads the Python runtime once (about 13 MB).': 'Python kodu yazın veya yapıştırın ya da bir örnek seçin. İlk çalıştırma Python çalışma ortamını bir kez yükler (yaklaşık 13 MB).',
   'Press Run (Ctrl+Enter). In the editor, Tab indents; press Esc, then Tab to move on. Use the Input box for input(), and Stop if the code runs too long.': 'Çalıştır’a basın (Ctrl+Enter). Düzenleyicide Tab girinti ekler; devam etmek için Esc’ye, ardından Tab’a basın. Girdi kutusu input() işlevini besler; kod çok uzun sürerse Durdur’u kullanın.',
   'Read the output and errors below, then copy or download them. Nothing is uploaded or saved.': 'Çıktıyı ve hataları aşağıda okuyun, sonra kopyalayın veya indirin. Hiçbir şey yüklenmez veya kaydedilmez.',
+  'Starting Python…': 'Python başlatılıyor…',
+  'The input is not echoed in the output.': 'Girdi, çıktıda tekrarlanmaz.',
 };

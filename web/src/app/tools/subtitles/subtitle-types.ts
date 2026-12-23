@@ -8,6 +8,9 @@ export interface Cue { id: number; start: number; end: number; text: string }
 /** A message for the person: an English text (also the translation key) with optional {placeholders}. */
 export interface Notice { text: string; params?: Readonly<Record<string, number | string>> }
 
+/** A notice about `n` things; one thing has its own text, since "1 subtitles" is wrong in most languages. */
+export const counted = (n: number, one: string, many: string): Notice => (n === 1 ? { text: one } : { text: many, params: { n } });
+
 /** `lossy`: the file has formatting (VTT settings/STYLE/REGION/unsupported tags, ASS styles/positioning) that writing the same format again does not keep. */
 export interface SubtitleDoc { format: SubFormat; cues: Cue[]; notices: Notice[]; lossy?: boolean }
 

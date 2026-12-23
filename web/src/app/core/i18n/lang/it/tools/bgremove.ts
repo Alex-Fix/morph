@@ -58,4 +58,5 @@ export const dict: Dict = {
   'Painting stopped.': 'Pittura interrotta.',
   'Undo last stroke': 'Annulla l’ultima pennellata',
   'With the brush on, move to the picture with Tab, move the cursor with the arrow keys (Shift for bigger steps) and press Space or Enter to start or stop painting. Escape stops.': 'Con il pennello attivo, vai all’immagine con Tab, sposta il cursore con le frecce (Maiusc per passi più grandi) e premi Spazio o Invio per iniziare o fermare la pittura. Esc ferma.',
+  'Painting stopped. Nothing changed.': 'Pittura interrotta. Non è cambiato nulla.',
 };

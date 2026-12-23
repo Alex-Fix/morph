@@ -7,7 +7,7 @@ import { BG_FAILURE_TEXT, BgError, BgFailure } from './bg-model';
 import { Background, compose, parseHexColor } from './bg-compose';
 import { buildMask, BrushMode, paintStroke } from './bg-mask';
 import { StrokeHistory } from './bg-history';
-import { MAX_SIDE, PREVIEW_SIDE, checkInput, detectKind, fitWithin, formatBytes, outputName } from './bg-image';
+import { MAX_SIDE, PREVIEW_SIDE, checkInput, detectKind, fitWithin, formatBytes, outputName, viewZoom } from './bg-image';
 import { Decoded, decodeImage, drawPixels, encode, pixelsAt } from './bg-canvas';
 import { BgModelService } from './bg-model.service';
 import { ORT_MJS_URL, ORT_WASM_URL } from './bg-assets';
@@ -17,6 +17,9 @@ import { BgEvent } from './bg-job';
 type Kind = 'transparent' | 'color' | 'blur';
 type Tool = 'off' | BrushMode;
 type Stage = 'reading' | 'model' | 'loading' | 'running' | 'saving';
+
+/** What the page says after an action: about the brush (shown under the picture) or anything else (shown by the download buttons). */
+interface Note { text: string; brush: boolean }
 
 interface Picture {
   name: string;
@@ -53,7 +56,7 @@ export class BgRemovePage {
   protected readonly mask = signal<{ data: Uint8Array; size: number } | null>(null);
   protected readonly stage = signal<Stage | null>(null);
   protected readonly failure = signal<BgFailure | null>(null);
-  protected readonly notice = signal<string | null>(null);
+  protected readonly notice = signal<Note | null>(null);
   protected readonly dragging = signal(false);
   protected readonly copied = signal(false);
 
@@ -68,6 +71,8 @@ export class BgRemovePage {
   /** Counts brush strokes so the preview is composed again. */
   private readonly editVersion = signal(0);
   protected readonly hasEdits = signal(false);
+  /** The brush was on at least once: the undo buttons then stay in place, so the panel does not jump. */
+  protected readonly brushUsed = signal(false);
   /** How many strokes can be undone one by one. */
   protected readonly strokes = signal(0);
   /** The keyboard cursor, in preview pixels. Null until the picture is focused. */
@@ -99,9 +104,21 @@ export class BgRemovePage {
   /** What the screen-reader live region says. Download progress is announced in quarters, not every percent. */
   protected readonly announce = computed(() => {
     const text = this.stageText();
-    if (!text) return this.notice() ?? '';
+    if (!text) return this.notice()?.text ?? '';
     if (this.stage() === 'model') return `${text} ${Math.min(100, Math.floor(this.modelPct() / 25) * 25)}%`;
     return text;
+  });
+  protected readonly brushNote = computed(() => { const n = this.notice(); return n?.brush ? n.text : ''; });
+  protected readonly fileNote = computed(() => {
+    if (this.stage() === 'saving') return this.stageText();
+    const n = this.notice();
+    return n && !n.brush ? n.text : '';
+  });
+  /** How much a small picture is enlarged on screen, so it can be painted on. The file keeps its own size. */
+  protected readonly zoom = computed(() => { const p = this.picture(); return p ? viewZoom(p.pw, p.ph) : 1; });
+  protected readonly viewWidth = computed(() => {
+    const p = this.picture();
+    return p ? `min(100%, ${Math.round(p.pw * this.zoom())}px, ${(70 * p.pw) / p.ph}vh)` : null;
   });
   protected readonly failureText = computed(() => { const f = this.failure(); return f ? this.i18n.t(BG_FAILURE_TEXT[f]) : ''; });
   protected readonly canRetry = computed(() => { const f = this.failure(); return f !== null && f !== 'type' && f !== 'too-large' && f !== 'image' && this.picture() !== null; });
@@ -112,6 +129,8 @@ export class BgRemovePage {
   private readonly history = new StrokeHistory();
   private frame = 0;
   private lastPoint: { x: number; y: number } | null = null;
+  /** The pointer that is painting; a second finger is ignored until it lifts. */
+  private painting: number | null = null;
   private pendingFile: File | null = null;
   private runId = 0;
 
@@ -159,6 +178,8 @@ export class BgRemovePage {
     void this.load(item);
   }
 
+  private say(text: string) { this.notice.set({ text, brush: false }); }
+
   /** Stops whatever runs: a model download, or the model itself (which ends its worker). */
   protected cancel() {
     this.runId++;
@@ -166,7 +187,7 @@ export class BgRemovePage {
     this.model.cancel();
     this.runner.dispose();
     this.stage.set(null);
-    this.notice.set(this.i18n.t('Stopped.'));
+    this.say(this.i18n.t('Stopped.'));
   }
 
   protected retry() {
@@ -289,8 +310,11 @@ export class BgRemovePage {
 
   protected onPointerDown(ev: PointerEvent) {
     const pic = this.picture();
-    if (this.tool() === 'off' || !pic || !this.mask() || ev.button > 0) return;
+    if (this.tool() === 'off' || !pic || !this.mask() || ev.button > 0 || this.painting !== null) return;
     ev.preventDefault();
+    this.stopKeyboardPainting(); // one stroke at a time, or the undo of the first would be lost
+    this.painting = ev.pointerId;
+    this.notice.set(null);
     (ev.target as HTMLElement).setPointerCapture(ev.pointerId);
     this.edit ??= new Int16Array(pic.pw * pic.ph);
     this.history.begin(this.edit);
@@ -301,20 +325,27 @@ export class BgRemovePage {
 
   protected onPointerMove(ev: PointerEvent) {
     const pic = this.picture();
-    if (!pic || !this.lastPoint) return;
+    if (!pic || !this.lastPoint || ev.pointerId !== this.painting) return;
     const p = this.point(ev, pic);
     this.stroke(this.lastPoint, p, pic);
     this.lastPoint = p;
   }
 
-  protected onPointerUp() {
+  protected onPointerUp(ev: PointerEvent) {
+    if (ev.pointerId !== this.painting) return;
+    this.painting = null;
     if (this.lastPoint) this.endStroke();
     this.lastPoint = null;
   }
 
-  private endStroke() {
-    if (this.edit && this.history.end(this.edit)) this.strokes.set(this.history.count);
+  /** Ends the stroke and returns whether it changed anything (only then it can be undone). */
+  private endStroke(): boolean {
+    const changed = !!this.edit && this.history.end(this.edit);
+    if (changed) this.strokes.set(this.history.count);
+    return changed;
   }
+
+  private sayBrush(text: string) { this.notice.set({ text, brush: true }); }
 
   private radius(pic: Picture): number { return (this.brushSize() * Math.max(pic.pw, pic.ph)) / 200; }
 
@@ -334,8 +365,8 @@ export class BgRemovePage {
   private stopKeyboardPainting(say = false) {
     if (!this.kbPainting()) return;
     this.kbPainting.set(false);
-    this.endStroke();
-    if (say) this.notice.set(this.i18n.t('Painting stopped.'));
+    const changed = this.endStroke();
+    if (say) this.sayBrush(changed ? this.i18n.t('Painting stopped.') : this.i18n.t('Painting stopped. Nothing changed.'));
   }
 
   protected onKeyDown(ev: KeyboardEvent) {
@@ -351,11 +382,12 @@ export class BgRemovePage {
       if (this.kbPainting()) this.stroke(at, to, pic);
     } else if (ev.key === ' ' || ev.key === 'Enter') {
       ev.preventDefault();
+      if (ev.repeat || this.painting !== null) return; // a held key would start and stop again and again
       if (this.kbPainting()) { this.stopKeyboardPainting(true); return; }
       this.edit ??= new Int16Array(pic.pw * pic.ph);
       this.history.begin(this.edit);
       this.kbPainting.set(true);
-      this.notice.set(this.i18n.t('Painting started.'));
+      this.sayBrush(this.i18n.t('Painting started.'));
       this.stroke(at, at, pic);
     } else if (ev.key === 'Escape' && this.kbPainting()) {
       ev.preventDefault();
@@ -380,6 +412,8 @@ export class BgRemovePage {
   private resetEdits() {
     this.stopKeyboardPainting();
     this.edit = null;
+    this.painting = null;
+    this.lastPoint = null;
     this.history.clear();
     this.strokes.set(0);
     this.kbPoint.set(null);
@@ -387,6 +421,7 @@ export class BgRemovePage {
   }
 
   protected resetBrush() {
+    if (!this.hasEdits()) return;
     this.resetEdits();
     this.editVersion.update((v) => v + 1);
   }
@@ -396,13 +431,17 @@ export class BgRemovePage {
     this.strokes.set(this.history.count);
     this.hasEdits.set(this.edit.some((v) => v !== 0));
     this.editVersion.update((v) => v + 1);
-    this.notice.set(this.i18n.t('Last stroke undone.'));
+    this.sayBrush(this.i18n.t('Last stroke undone.'));
   }
 
   // ---- settings ----
 
   protected setKind(k: Kind) { this.kind.set(k); }
-  protected setTool(t: Tool) { this.stopKeyboardPainting(); this.tool.set(t); }
+  protected setTool(t: Tool) {
+    this.stopKeyboardPainting();
+    this.tool.set(t);
+    if (t !== 'off') this.brushUsed.set(true);
+  }
   protected num(ev: Event): number { return Number((ev.target as HTMLInputElement).value); }
   protected text(ev: Event): string { return (ev.target as HTMLInputElement).value; }
 
@@ -439,7 +478,7 @@ export class BgRemovePage {
       a.download = outputName(pic.name, ext);
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
-      this.notice.set(this.i18n.t('Saved ({size}).', { size: formatBytes(blob.size) }));
+      this.say(this.i18n.t('Saved ({size}).', { size: formatBytes(blob.size) }));
     } catch (e) {
       this.failure.set(e instanceof BgError ? e.failure : 'memory');
     }
@@ -449,14 +488,14 @@ export class BgRemovePage {
     this.failure.set(null);
     try {
       const clip = navigator.clipboard;
-      if (!clip || typeof ClipboardItem === 'undefined') { this.notice.set(this.i18n.t('Copying images is not available in this browser. Use Download instead.')); return; }
+      if (!clip || typeof ClipboardItem === 'undefined') { this.say(this.i18n.t('Copying images is not available in this browser. Use Download instead.')); return; }
       await clip.write([new ClipboardItem({ 'image/png': this.render('image/png') })]);
       this.copied.set(true);
-      this.notice.set(this.i18n.t('Copied to the clipboard.'));
+      this.say(this.i18n.t('Copied to the clipboard.'));
       setTimeout(() => this.copied.set(false), 2000);
     } catch (e) {
       if (e instanceof BgError) this.failure.set(e.failure);
-      else this.notice.set(this.i18n.t('The browser did not allow copying. Use Download instead.'));
+      else this.say(this.i18n.t('The browser did not allow copying. Use Download instead.'));
     }
   }
 }

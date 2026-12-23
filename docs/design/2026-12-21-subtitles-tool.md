@@ -29,7 +29,11 @@ Date: 2026-12-21 · Status: implemented (issue #171)
 - ASS drawings (`{\p1}` to `{\p0}`) are dropped; a cue that was only a drawing is skipped.
 - A forced encoding still skips a BOM that is present. An empty file shows an error; a whitespace-only file says there is nothing to convert.
 - Output is UTF-8 with LF line endings, or CRLF with the "Windows line endings" checkbox. ASS output uses one plain default style; styling from the original ASS file is not kept.
-- The cue editor moves focus into the text box when Edit opens and back to the Edit button after Done or Undo; changing the encoding clears edits.
+- Once a file is open or pasted text is readable, the drop zone shrinks to one line (file name, "Choose another file") and, for a file, the paste box is hidden, so the result is close. It is the same element, so the file picker keeps its focus. Start over brings both back and focuses the file picker.
+- One error at a time: a refused file (empty, too large) shows only its own message. Good subtitles that are already open stay; an earlier unreadable file is dropped.
+- Up to 720 px wide the preview shows each subtitle as a card (number and times, text, Edit); explicit table roles keep it a table for screen readers. A hint explains tags such as `<i>` when the preview shows any.
+- Counts of one have their own texts (`counted` in `subtitle-types.ts`), so nothing says "1 subtitles".
+- The cue editor moves focus into the text box when Edit opens and back to the Edit button after Done, Undo or Escape (Escape works like Done: the text is already applied); changing the encoding clears edits.
 
 ## Privacy
 

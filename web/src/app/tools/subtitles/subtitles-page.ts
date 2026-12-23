@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FileHandoff } from '../../core/files/file-handoff';
 import { I18n } from '../../core/i18n/i18n.service';
@@ -9,7 +9,7 @@ import { FALLBACK_ENCODINGS, decodeSubtitleBytes } from './subtitle-encoding';
 import { parseSubtitles } from './subtitle-parse';
 import { editAreaId, editButtonId, firstTime, leftArea, lossNotice, parseNumber, statsInputExt } from './subtitle-page-logic';
 import { Adjust, MAX_FACTOR, MIN_FACTOR, Stretch, adjustCues, checkCues, fpsFactor } from './subtitle-timing';
-import { Cue, FORMATS, MAX_INPUT, Notice, SubFormat, SubtitleDoc, SubtitleError, formatFor, parseClock } from './subtitle-types';
+import { Cue, FORMATS, MAX_INPUT, Notice, SubFormat, SubtitleDoc, SubtitleError, formatFor, parseClock, stripTags } from './subtitle-types';
 import { outputName, writeSubtitles } from './subtitle-write';
 
 type StretchMode = 'none' | 'fps' | 'factor' | 'sync';
@@ -131,7 +131,14 @@ export class SubtitlesPage {
   protected readonly notices = computed(() => [...(this.parsed().doc?.notices ?? []), ...lossNotice(this.parsed().doc, this.outFormat()), ...this.result().notices]);
   protected readonly output = computed(() => (this.parsed().doc ? writeSubtitles(this.result().cues, this.outFormat(), { eol: this.crlf() ? 'crlf' : 'lf' }) : ''));
   protected readonly rows = computed(() => this.result().cues.slice(0, ROWS));
+  /** Explains the tags when the preview shows some as they are written. */
+  protected readonly tagHint = computed(() => (this.rows().some((c) => stripTags(c.text) !== c.text)
+    ? this.i18n.t('Tags such as <i> mark formatting. Tick “Remove formatting tags” to leave them out.') : ''));
+  /** There is something to work on, so the drop zone gives way to one line. */
+  protected readonly compact = computed(() => this.bytes() !== null || this.parsed().doc !== null);
   protected readonly hasSource = computed(() => this.bytes() !== null || this.typed().trim() !== '');
+
+  private readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
 
   constructor() {
     const held = inject(FileHandoff).take('subtitles');
@@ -171,8 +178,8 @@ export class SubtitlesPage {
 
   private async load(f: File) {
     this.loadError.set(null);
-    if (f.size === 0) { this.loadError.set('This file is empty.'); return; }
-    if (f.size > MAX_INPUT) { this.loadError.set('This file is too large for this page (limit 5 MB).'); return; }
+    if (f.size === 0) { this.refuse('This file is empty.'); return; }
+    if (f.size > MAX_INPUT) { this.refuse('This file is too large for this page (limit 5 MB).'); return; }
     try {
       const b = new Uint8Array(await f.arrayBuffer());
       this.reset();
@@ -180,18 +187,31 @@ export class SubtitlesPage {
       this.typed.set('');
       this.bytes.set(b);
     } catch {
-      this.loadError.set('This file could not be read.');
+      this.refuse('This file could not be read.');
     }
   }
 
+  /** Says why a file was not opened. Good subtitles that are already open stay; an earlier unreadable file goes, so its error does not mix with this one. */
+  private refuse(message: string) {
+    if (this.bytes() && !this.parsed().doc) this.clear();
+    this.loadError.set(message);
+  }
+
   protected setTyped(v: string) {
+    this.loadError.set(null);
     this.reset();
     this.fileName.set(null);
     this.bytes.set(null);
     this.typed.set(v);
   }
 
-  protected clear() {
+  protected startOver() {
+    this.clear();
+    // The button is gone now, so the focus goes to the first thing to do.
+    this.fileInput()?.nativeElement.focus();
+  }
+
+  private clear() {
     this.loadError.set(null);
     this.fileName.set(null);
     this.bytes.set(null);
@@ -221,6 +241,13 @@ export class SubtitlesPage {
   protected stopEdit(id: number) {
     this.editing.set(null);
     this.focusLater(editButtonId(id));
+  }
+
+  /** Escape closes the editor like Done: the typed text is already applied, and Undo edit takes it back. */
+  protected escapeEdit(ev: Event, id: number) {
+    if ((ev as KeyboardEvent).isComposing) return;
+    ev.stopPropagation();
+    this.stopEdit(id);
   }
 
   private focusLater(elId: string) {

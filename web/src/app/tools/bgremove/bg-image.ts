@@ -34,6 +34,9 @@ export function fitWithin(width: number, height: number, max: number): { width: 
   return { width: Math.max(1, Math.round(width * k)), height: Math.max(1, Math.round(height * k)), scaled: true };
 }
 
+/** How many times bigger a small picture is drawn on screen: up to 4 times, until its longest side is about 480 pixels. */
+export const viewZoom = (width: number, height: number): number => Math.min(4, Math.max(1, 480 / Math.max(width, height)));
+
 export const formatBytes = (n: number): string => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n >= 1024 ? `${Math.round(n / 1024)} KB` : `${n} B`);
 
 /** Output file name: the source name without its extension (or "image") plus "-cutout" and the extension. Used for the download only. */

@@ -1,4 +1,4 @@
-import { Cue, Notice, stripTags } from './subtitle-types';
+import { Cue, Notice, counted, stripTags } from './subtitle-types';
 
 export type Stretch =
   | { kind: 'none' }
@@ -72,8 +72,8 @@ export function adjustCues(cues: readonly Cue[], a: Adjust): { cues: Cue[]; noti
     if (s < 0 || e < 0) clamped++;
     out.push({ ...c, start, end });
   }
-  if (clamped) notices.push({ text: '{n} subtitles would start before 0:00 and were set to 0:00.', params: { n: clamped } });
-  if (removed) notices.push({ text: '{n} subtitles ended before 0:00 and were removed.', params: { n: removed } });
+  if (clamped) notices.push(counted(clamped, '1 subtitle would start before 0:00 and was set to 0:00.', '{n} subtitles would start before 0:00 and were set to 0:00.'));
+  if (removed) notices.push(counted(removed, '1 subtitle ended before 0:00 and was removed.', '{n} subtitles ended before 0:00 and were removed.'));
   if (a.stripTags) out = out.map((c) => ({ ...c, text: stripTags(c.text) }));
   if (a.dropEmpty) out = out.filter((c) => c.text.trim() !== '');
   return { cues: out, notices };
@@ -83,7 +83,7 @@ export function adjustCues(cues: readonly Cue[], a: Adjust): { cues: Cue[]; noti
 export function checkCues(cues: readonly Cue[]): Notice[] {
   const notices: Notice[] = [];
   const empty = cues.filter((c) => c.text.trim() === '').length;
-  if (empty) notices.push({ text: '{n} subtitles have no text.', params: { n: empty } });
+  if (empty) notices.push(counted(empty, '1 subtitle has no text.', '{n} subtitles have no text.'));
   const sorted = [...cues].sort((x, y) => x.start - y.start || x.end - y.end);
   let overlaps = 0;
   let reach = -1;
@@ -91,6 +91,6 @@ export function checkCues(cues: readonly Cue[]): Notice[] {
     if (c.start < reach) overlaps++;
     reach = Math.max(reach, c.end);
   }
-  if (overlaps) notices.push({ text: '{n} subtitles overlap the one before them.', params: { n: overlaps } });
+  if (overlaps) notices.push(counted(overlaps, '1 subtitle overlaps the one before it.', '{n} subtitles overlap the one before them.'));
   return notices;
 }

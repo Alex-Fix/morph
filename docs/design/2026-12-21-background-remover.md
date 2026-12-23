@@ -56,6 +56,9 @@ In the browser (`bg-model.service.ts`, `bg-download.ts`): nothing is downloaded 
 
 - One live region (`role=status`, `aria-live=polite`) is always in the page; it says the stage ("Removing the background...") and notices. Download progress is announced in quarters (0, 25, 50, 75, 100 %), not on every percent. Errors use `role=alert`.
 - The canvas has a text label and `aria-describedby` instructions for the keyboard brush.
+- Messages have a line of their own with reserved room (brush messages under the picture, saving and copying by the download buttons), and the undo buttons stay in place, switched off with `aria-disabled`, once the brush was used. So nothing moves while painting and the focus is not lost after the last undo.
+- One Space-to-Space (or pointer) stroke is one undo step: a held key does not start and stop again, a second finger is ignored, and a pointer stroke first ends a keyboard one. A keyboard stroke that changed nothing says so.
+- Small pictures are drawn up to 4 times bigger on screen (`viewZoom`), so they can be painted on; the file keeps its size.
 - While the file is being written ("Preparing the file...") the file input is disabled and drops and pastes are ignored, so the picture cannot be replaced under `render()`.
 - A new file that is rejected (type or size) while a picture is being processed stops that run (model download and worker), clears its status and Cancel button, and drops a picture that never got its mask; a finished picture is kept next to the error.
 - A decode that fails with `RangeError` / `NotReadableError` / an allocation message shows the out-of-memory text, not "could not be read". `pixelsAt` refuses a closed bitmap.

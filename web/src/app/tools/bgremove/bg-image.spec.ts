@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_FILE_BYTES, checkInput, detectKind, fitWithin, formatBytes, outputName } from './bg-image';
+import { MAX_FILE_BYTES, checkInput, detectKind, fitWithin, formatBytes, outputName, viewZoom } from './bg-image';
 
 describe('input checks', () => {
   it('accepts PNG, JPEG and WebP by type or, without a type, by extension', () => {
@@ -26,6 +26,15 @@ describe('fitWithin', () => {
     expect(fitWithin(3000, 12000, 4096)).toEqual({ width: 1024, height: 4096, scaled: true });
   });
   it('never makes a side zero', () => expect(fitWithin(100000, 10, 4096).height).toBe(1));
+});
+
+describe('viewZoom', () => {
+  it('enlarges small pictures up to 4 times and leaves the others alone', () => {
+    expect(viewZoom(160, 120)).toBe(3);
+    expect(viewZoom(20, 32)).toBe(4);
+    expect(viewZoom(300, 480)).toBe(1);
+    expect(viewZoom(1024, 700)).toBe(1);
+  });
 });
 
 describe('names', () => {

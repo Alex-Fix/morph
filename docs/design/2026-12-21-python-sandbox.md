@@ -99,6 +99,8 @@ On top of that, the Python-side `__import__` refuses `js`, `pyodide_js`, `pyodid
 
 **Streaming.** Output goes from the worker in batches: the first writes in a 50 ms window are posted at once (so the last line before a hang or an infinite loop is not lost when Stop is pressed), after 40 writes in the window the rest waits for the window to end or for 16 KB. The page applies at most one redraw per animation frame and keeps the view at the bottom unless the visitor scrolled up. Everything that arrives from the worker is checked for its shape and cut to the output limit (`parseWorkerEvent`).
 
+**Cut output and outcome.** When the worker reports that it dropped text, the page removes the unfinished last line (unless it is longer than 10,000 characters) and the status line says that the output was cut. The outcome (✓ finished, ✗ error, ■ stopped) is repeated in the Output header, hidden from screen readers because the status line already announces it. While code runs, the seconds are counted next to the status. Buttons that cannot be used now are `aria-disabled`, like in the JavaScript sandbox, so they look off and keep the focus.
+
 **Tracebacks.** The runner script's own frames and Pyodide's internal frames are cut out (`trimTraceback`); the visitor sees `File "<main>", line 3, in <module>` with the source lines of their code (registered with `linecache`), then the error.
 
 ## Privacy
