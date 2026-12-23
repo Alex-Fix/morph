@@ -1,4 +1,11 @@
 <Project>
+  <PropertyGroup>
+    <!-- The same sources give the same files on every machine and commit, so visitors do not load an unchanged engine again. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <PathMap>$(MSBuildThisFileDirectory)=/csharp/</PathMap>
+    <DebugType>none</DebugType>
+    <TrimmerRemoveSymbols>true</TrimmerRemoveSymbols>
+  </PropertyGroup>
   <!-- Assemblies user code may use are kept whole (the trimmer cannot see user code). -->
   <ItemGroup>
     <TrimmerRootAssembly Include="System.Private.CoreLib" />
