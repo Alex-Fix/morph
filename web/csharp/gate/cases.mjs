@@ -9,6 +9,8 @@ export const CASES = {
   scriptAwait: { src: 'Console.WriteLine("a"); await Task.Delay(100); Console.WriteLine("b");', expect: 'a\nb' },
   timer: { src: 'int n = 0;\nusing (new System.Threading.Timer(_ => n++, null, 0, 20)) await Task.Delay(200);\nConsole.WriteLine(n > 3 ? "ticks" : "none " + n);', expect: 'ticks' },
   random: { src: 'Console.WriteLine(Guid.NewGuid() != Guid.NewGuid() ? "random ok" : "same");', expect: 'random ok' },
+  noUsings: { src: 'class P { static void Main() { Console.WriteLine(new List<int> { 1 }.Count + " item"); } }', expect: '1 item' },
+  topLevelNamespace: { src: 'await Task.Delay(1); A.B.Hi();\nnamespace A { public static class B { public static void Hi() => throw new Exception("hi"); } }', expect: ['Exception: hi', 'at B.Hi (line 2,', 'at top-level code (line 1,'] },
   hotLoop: { src: 'long s = 0; for (int i = 0; i < 50_000_000; i++) s += i % 7; Console.WriteLine("sum " + s);', expect: 'sum 149999997' },
   asyncMainTask: { src: 'using System;\nusing System.Threading.Tasks;\nclass P { static async Task Main() { Console.WriteLine("a"); await Task.Delay(100); Console.WriteLine("b"); } }', expect: 'a\nb' },
   asyncMainInt: { src: 'using System;\nusing System.Threading.Tasks;\nclass P { static async Task<int> Main(string[] args) { await Task.Yield(); Console.WriteLine("n" + args.Length); return 5; } }', expect: 'n0', exitCode: 5 },
@@ -19,6 +21,18 @@ export const CASES = {
   lineAsyncMain: { src: 'using System;\nusing System.Threading.Tasks;\nclass P\n{\n    static async Task A()\n    {\n        await Task.Delay(1);\n        throw new InvalidOperationException("boom");\n    }\n    static async Task Main()\n    {\n        await A();\n    }\n}', expect: ['line 8,', 'line 12,'] },
   lineLambda: { src: 'var xs = new[] { 1, 0 };\nvar ys = xs.Select(x =>\n    10 / x).ToList();', expect: ['line 3,', 'line 2,'] },
   lineInner: { src: 'try\n{\n    int.Parse("x");\n}\ncatch (Exception e)\n{\n    throw new Exception("outer", e);\n}', expect: ['line 7,', 'line 3,'] },
+};
+
+/** Runs that end the runtime: what was written before must still arrive, and the reason too, before and after an await. */
+export const ENDINGS = {
+  exit: { src: 'Console.WriteLine("a"); Environment.Exit(3);', output: 'a\n', exitCode: 3 },
+  exitAfterAwait: { src: 'Console.WriteLine("a"); await Task.Delay(20); Environment.Exit(4);', output: 'a\n', exitCode: 4 },
+  failFast: { src: 'Console.WriteLine("a"); Environment.FailFast("bye");', output: 'a\n', error: 'bye' },
+  asyncVoid: { src: 'async void F() { await Task.Delay(5); throw new Exception("v"); }\nF(); Console.WriteLine("a"); await Task.Delay(1000);', output: 'a\n', error: 'System.Exception: v' },
+  recursion: { src: 'int F(int n) => F(n + 1) + 1;\nConsole.WriteLine("a"); F(0);', output: 'a\n', error: 'StackOverflowException' },
+  recursionAfterAwait: { src: 'int F(int n) => F(n + 1) + 1;\nConsole.WriteLine("a"); await Task.Delay(1); F(0);', output: 'a\n', error: 'StackOverflowException' },
+  memory: { src: 'Console.WriteLine("a"); var l = new List<object>(); while (true) l.Add(new long[8]);', output: 'a\n', memory: true },
+  memoryAfterAwait: { src: 'Console.WriteLine("a"); await Task.Delay(1); var l = new List<object>(); while (true) l.Add(new long[8]);', output: 'a\n', memory: true },
 };
 
 /** Memory: what a run can take, and how it ends: an OutOfMemoryException or, more often, the end of the runtime. */

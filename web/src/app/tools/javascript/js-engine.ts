@@ -8,7 +8,7 @@ import { clip, isEngineTrap, isImportError, isMemoryError, isStackOverflow, modu
 import { JsRunJob } from './js-job';
 import { ERR, JsError, LIMITS, RunResult, WrittenFile } from './js-model';
 import { MAIN_FILE, PRELUDE_FILE, preludeSource, WRITE_REFUSED } from './js-prelude';
-import { isArrayBuffer } from './js-protocol';
+import { isArrayBuffer } from '../../core/sandbox/sandbox-protocol';
 import { TimerQueue } from './js-timers';
 
 /** Sends a worker event to the page. */

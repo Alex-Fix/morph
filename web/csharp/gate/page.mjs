@@ -14,8 +14,13 @@ async function start(script, engine, extra = {}) {
   worker.onmessage = (e) => outside.push(`message: ${e.data}`);
   worker.onerror = (e) => { outside.push(`error: ${e.message}`); e.preventDefault(); };
   const next = (ms) => new Promise((resolve) => {
-    const timer = setTimeout(() => resolve({ type: 'timeout' }), ms);
-    port.onmessage = (e) => { clearTimeout(timer); resolve(e.data); };
+    const output = [];
+    const timer = setTimeout(() => resolve({ type: 'timeout', output: output.join('') }), ms);
+    port.onmessage = (e) => {
+      if (e.data?.type === 'output') return void output.push(e.data.text);
+      clearTimeout(timer);
+      resolve({ ...e.data, output: output.join('') });
+    };
   });
   const ready = next(240_000);
   worker.postMessage({ files, port: port2, ...extra }, [port2]);

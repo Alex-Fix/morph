@@ -9,9 +9,10 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Emit;
 
-Console.WriteLine("compiler host ready");
+return; // nothing to do at start: the worker calls Compiler
 
 public static partial class Compiler
 {
@@ -19,7 +20,9 @@ public static partial class Compiler
     static byte[] _lastDll = Array.Empty<byte>();
     static byte[] _lastPdb = Array.Empty<byte>();
 
-    static readonly string[] ScriptUsings = { "System", "System.Collections.Generic", "System.Linq", "System.Text", "System.Threading.Tasks", "System.IO" };
+    /// Open in every snippet, as in a new .NET project.
+    static readonly string[] Usings = { "System", "System.Collections.Generic", "System.Linq", "System.Text", "System.Threading.Tasks", "System.IO" };
+    static readonly SyntaxTree GlobalUsings = CSharpSyntaxTree.ParseText(string.Concat(Usings.Select(u => $"global using {u};")), new CSharpParseOptions(LanguageVersion.Latest));
 
     /// References from the metadata of assemblies already loaded in this runtime (no reference pack download).
     [JSExport]
@@ -52,28 +55,37 @@ public static partial class Compiler
         return "ok";
     }
 
-    [JSExport]
-    public static int ReferenceCount() => Refs.Count;
+    /// A whole program has a namespace, or a Main and no statements outside of types. Anything else runs as a script,
+    /// where the last line may be a value.
+    static bool IsProgram(SyntaxTree tree)
+    {
+        var members = tree.GetCompilationUnitRoot().Members;
+        if (members.Any(m => m is BaseNamespaceDeclarationSyntax)) return true;
+        return !members.Any(m => m is GlobalStatementSyntax or BaseMethodDeclarationSyntax or BaseFieldDeclarationSyntax)
+            && members.OfType<TypeDeclarationSyntax>().SelectMany(t => t.Members).OfType<MethodDeclarationSyntax>()
+                .Any(m => m.Identifier.ValueText == "Main" && m.Modifiers.Any(SyntaxKind.StaticKeyword));
+    }
 
-    /// Returns JSON: { ok, mode, ms, diagnostics: [{line,col,id,severity,message}], dllSize, pdbSize }
+    /// Returns JSON: { ok, mode, ms, diagnostics: [{line,col,id,message}] }. Only errors, at most 100.
     [JSExport]
-    public static string Compile(string source, bool forceScript)
+    public static string Compile(string source)
     {
         var sw = Stopwatch.StartNew();
-        bool program = !forceScript && (source.Contains("namespace ") || System.Text.RegularExpressions.Regex.IsMatch(source, @"static\s+(async\s+)?[\w<>]+\s+Main\s*\("));
-        var parse = new CSharpParseOptions(LanguageVersion.Latest, DocumentationMode.None, program ? SourceCodeKind.Regular : SourceCodeKind.Script);
-        var tree = CSharpSyntaxTree.ParseText(source, parse, path: "Main.cs", encoding: Encoding.UTF8);
+        SyntaxTree Parse(SourceCodeKind kind) => CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest, DocumentationMode.None, kind), path: "Main.cs", encoding: Encoding.UTF8);
+        var tree = Parse(SourceCodeKind.Regular);
+        bool program = IsProgram(tree);
+        if (!program) tree = Parse(SourceCodeKind.Script);
         CSharpCompilation comp;
         if (program)
         {
             var opts = new CSharpCompilationOptions(OutputKind.ConsoleApplication, optimizationLevel: OptimizationLevel.Debug,
                 allowUnsafe: false, metadataReferenceResolver: null, sourceReferenceResolver: null, nullableContextOptions: NullableContextOptions.Annotations, concurrentBuild: false, deterministic: true);
-            comp = CSharpCompilation.Create("UserProgram", new[] { tree }, Refs, opts);
+            comp = CSharpCompilation.Create("UserProgram", new[] { tree, GlobalUsings }, Refs, opts);
         }
         else
         {
             var opts = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, optimizationLevel: OptimizationLevel.Debug,
-                allowUnsafe: false, metadataReferenceResolver: null, sourceReferenceResolver: null, nullableContextOptions: NullableContextOptions.Annotations, concurrentBuild: false, usings: ScriptUsings);
+                allowUnsafe: false, metadataReferenceResolver: null, sourceReferenceResolver: null, nullableContextOptions: NullableContextOptions.Annotations, concurrentBuild: false, usings: Usings);
             comp = CSharpCompilation.CreateScriptCompilation("UserScript", tree, Refs, opts, previousScriptCompilation: null, returnType: null, globalsType: null);
         }
         using var pe = new MemoryStream();
@@ -81,7 +93,7 @@ public static partial class Compiler
         var emitOpts = new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb);
         EmitResult result = comp.Emit(pe, pdb, options: emitOpts);
         var diags = result.Diagnostics
-            .Where(d => d.Severity >= DiagnosticSeverity.Warning)
+            .Where(d => d.Severity == DiagnosticSeverity.Error)
             .Take(100)
             .Select(d =>
             {
@@ -91,7 +103,6 @@ public static partial class Compiler
                     ["line"] = span.StartLinePosition.Line + 1,
                     ["col"] = span.StartLinePosition.Character + 1,
                     ["id"] = d.Id,
-                    ["severity"] = d.Severity.ToString(),
                     ["message"] = d.GetMessage(),
                 };
             }).ToList();
@@ -102,10 +113,7 @@ public static partial class Compiler
             ["ok"] = result.Success,
             ["mode"] = program ? "program" : "script",
             ["ms"] = sw.Elapsed.TotalMilliseconds,
-            ["langVersion"] = ((CSharpParseOptions)tree.Options).LanguageVersion.ToString(),
             ["diagnostics"] = diags,
-            ["dllSize"] = _lastDll.Length,
-            ["pdbSize"] = _lastPdb.Length,
         }, CtxJson.Default.DictionaryStringObject);
     }
 
@@ -113,9 +121,6 @@ public static partial class Compiler
     public static byte[] TakeDll() => _lastDll;
     [JSExport]
     public static byte[] TakePdb() => _lastPdb;
-
-    [JSExport]
-    public static string MaxLanguageVersion() => LanguageVersionFacts.MapSpecifiedToEffectiveVersion(LanguageVersion.Latest).ToDisplayString();
 }
 
 [System.Text.Json.Serialization.JsonSerializable(typeof(Dictionary<string, object>))]

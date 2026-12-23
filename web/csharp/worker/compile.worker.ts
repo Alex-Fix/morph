@@ -17,11 +17,12 @@ self.onmessage = async (e: MessageEvent<{ files: EngineFiles; port: MessagePort;
     const failed = compiler.AddRuntimeReferences(REFERENCES + (e.data.interop ? ',System.Runtime.InteropServices.JavaScript' : ''));
     if (failed) throw new Error(`references: ${failed}`);
     await compiler.PrimeThreadPool();
+    compiler.Compile('1'); // the first time is slow (a second or more): do it while the page still says "loading"
     const left = [...sealInternal(runtime.INTERNAL), ...sealScope(self)];
     if (left.length) throw new Error(`seal_failed: ${left.join(',')}`);
     port.onmessage = (m) => {
       try {
-        const result = JSON.parse(compiler.Compile(m.data.source, false));
+        const result = JSON.parse(compiler.Compile(m.data.source));
         post({ type: 'compiled', result, dll: result.ok ? compiler.TakeDll() : null, pdb: result.ok ? compiler.TakePdb() : null });
       } catch (err) {
         post({ type: 'failed', error: String(err) });

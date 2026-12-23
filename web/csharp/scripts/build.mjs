@@ -1,20 +1,59 @@
 // Builds the C# engine files: publishes the two .NET hosts, caps the WebAssembly memory, and bundles the two workers
-// with the .NET loader inside, so a worker needs no script or file request of its own. Output: csharp/out/dist/.
-//   node csharp/scripts/build.mjs           the files that would ship
-//   node csharp/scripts/build.mjs --gate    also the variants of the attack test (csharp/gate/gate.mjs)
+// with the .NET loader inside, so a worker needs no script or file request of its own.
+// Output: csharp/out/site/, what the site serves as /csharp/ (engine.json and one folder named after its content), and
+// csharp/out/dist/, the same files as the attack test wants them.
+//   node csharp/scripts/build.mjs                the files that ship (needs the .NET SDK of global.json)
+//   node csharp/scripts/build.mjs --if-needed    the same, but only when something changed since the last build
+//   node csharp/scripts/build.mjs --gate         also the variants of the attack test (csharp/gate/gate.mjs)
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'out');
 const dist = path.join(out, 'dist');
+const site = path.join(out, 'site');
+const stamp = path.join(out, 'site.stamp');
 const gate = process.argv.includes('--gate');
 const skipPublish = process.argv.includes('--skip-publish');
 export const MEMORY_LIMIT_MB = 512;
+/** The page tells visitors "about 8 MB" (CSHARP_DOWNLOAD_BYTES in src/app/tools/csharp/csharp-assets.ts, help, README). */
+const MAX_DOWNLOAD_MB = 9;
+
+/** Everything the output depends on, as one hash. */
+function inputs() {
+  const web = path.resolve(root, '..');
+  const hash = createHash('sha256');
+  const add = (file) => {
+    if (fs.statSync(file).isDirectory()) {
+      for (const f of fs.readdirSync(file).sort()) if (!['bin', 'obj'].includes(f)) add(path.join(file, f));
+    } else hash.update(path.relative(web, file)).update('\0').update(fs.readFileSync(file)).update('\0');
+  };
+  for (const f of ['bcl-roots.props', 'NOTICE.txt', 'compiler', 'runner', 'worker', 'scripts', 'gate/js-attacks.ts']) add(path.join(root, f));
+  add(path.join(web, 'src/app/core/sandbox'));
+  hash.update(JSON.parse(fs.readFileSync(path.join(web, 'node_modules/esbuild/package.json'), 'utf8')).version);
+  const globalJson = path.resolve(web, '../global.json');
+  if (fs.existsSync(globalJson)) hash.update(fs.readFileSync(globalJson));
+  return hash.digest('hex');
+}
+
+const wanted = inputs();
+if (process.argv.includes('--if-needed') && fs.existsSync(path.join(site, 'engine.json')) && fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8') === wanted) {
+  console.log('C# engine: up to date.');
+  process.exit(0);
+}
+fs.rmSync(stamp, { force: true });
+try {
+  if (!skipPublish) execFileSync('dotnet', ['--version'], { cwd: root, stdio: 'ignore' });
+} catch {
+  console.error('The C# sandbox needs the .NET SDK named in global.json on the PATH. See web/csharp/README.md.');
+  process.exit(1);
+}
 
 function publish(project, name, extra = []) {
   const target = path.join(out, name);
@@ -140,4 +179,50 @@ if (gate) {
   await bundle('run.worker.ts', 'runner-attack', 'run-attack.worker.js');
   await bundle('run.worker.ts', 'runner-attack', 'run-gate.worker.js', { keepImport: true, gateHooks: true });
   await bundle('run.worker.ts', 'runner', 'run-gate-shipped.worker.js', { keepImport: true, gateHooks: true });
+}
+
+/** The licence texts of the exact versions that were built. */
+function notice() {
+  const packages = process.env.NUGET_PACKAGES ?? path.join(os.homedir(), '.nuget/packages');
+  const version = (host, id) => {
+    const libraries = JSON.parse(fs.readFileSync(path.join(root, host, 'obj/project.assets.json'), 'utf8'));
+    const found = Object.keys(libraries.libraries).find((k) => k.toLowerCase().startsWith(`${id}/`)) ?? Object.values(libraries.project.frameworks)[0].downloadDependencies?.find((d) => d.name.toLowerCase() === id)?.version;
+    if (!found) throw new Error(`${id} not found in ${host}`);
+    return /\d+\.\d+\.\d+[-.\w]*/.exec(found)[0];
+  };
+  const runtime = 'microsoft.netcore.app.runtime.mono.browser-wasm';
+  const dotnet = version('runner', runtime);
+  const text = (f) => fs.readFileSync(path.join(packages, runtime, dotnet, f), 'utf8').replace(/\r\n/g, '\n');
+  return fs.readFileSync(path.join(root, 'NOTICE.txt'), 'utf8').replace('{DOTNET}', dotnet).replace('{ROSLYN}', version('compiler', 'microsoft.codeanalysis.csharp')) + text('LICENSE.TXT') + `\n${'-'.repeat(76)}\n\n` + text('THIRD-PARTY-NOTICES.TXT');
+}
+
+// The two hosts share the runtime and most libraries, so the site has each file once. The file names carry a hash.
+{
+  const files = new Map();
+  const engine = {};
+  for (const name of ['compiler', 'runner']) {
+    engine[name] = JSON.parse(fs.readFileSync(path.join(dist, name, 'files.json'), 'utf8')).map(({ name: file, integrity }) => {
+      const data = fs.readFileSync(path.join(dist, name, file));
+      if (files.has(file) && files.get(file).integrity !== integrity) throw new Error(`two different files are called ${file}`);
+      files.set(file, { name: file, size: data.length, integrity, data });
+      return file;
+    });
+  }
+  const others = { 'NOTICE.txt': Buffer.from(notice()), 'compile.worker.js': fs.readFileSync(path.join(dist, 'compile.worker.js')), 'run.worker.js': fs.readFileSync(path.join(dist, 'run.worker.js')) };
+  const hash = createHash('sha256');
+  for (const f of [...files.keys()].sort()) hash.update(f).update(files.get(f).integrity);
+  for (const f of Object.keys(others)) hash.update(f).update(others[f]);
+  const version = hash.digest('hex').slice(0, 16);
+  fs.rmSync(site, { recursive: true, force: true });
+  fs.mkdirSync(path.join(site, version, 'files'), { recursive: true });
+  for (const f of files.values()) fs.writeFileSync(path.join(site, version, 'files', f.name), f.data);
+  for (const [f, data] of Object.entries(others)) fs.writeFileSync(path.join(site, version, f), data);
+  fs.writeFileSync(path.join(site, 'engine.json'), JSON.stringify({ version, files: [...files.values()].map(({ data, ...f }) => f), ...engine }));
+  const all = [...[...files.values()].map((f) => f.data), others['compile.worker.js'], others['run.worker.js']];
+  const mb = (n) => (n / 1e6).toFixed(1);
+  const size = all.reduce((n, d) => n + d.length, 0);
+  const zipped = all.reduce((n, d) => n + gzipSync(d, { level: 6 }).length, 0);
+  if (zipped > MAX_DOWNLOAD_MB * 1e6) throw new Error(`the download is ${mb(zipped)} MB; the page says about 8 MB`);
+  fs.writeFileSync(stamp, wanted);
+  console.log(`C# engine ${version}: ${files.size} files, ${mb(size)} MB, ${mb(zipped)} MB gzipped.`);
 }

@@ -20,10 +20,10 @@ export async function startServer(port, swFiles = {}) {
     log.push(`${req.method} ${req.url}`);
     for (const [k, v] of OTHER_HEADERS) res.setHeader(k, v);
     // /csharp/ is served as planned for production; /nopolicy/ is the same files without the stricter policy,
-    // /nocsp/ without any, which only proves that requests to the other origin are logged.
-    const m = /^\/(csharp|nopolicy|nocsp)\/(.+)$/.exec(url.pathname);
+    // /joined/ with both in one header (what a _headers host sends), /nocsp/ without any, which only proves that requests to the other origin are logged.
+    const m = /^\/(csharp|joined|nopolicy|nocsp)\/(.+)$/.exec(url.pathname);
     const strict = m?.[1] === 'csharp' && m[2].endsWith('.worker.js');
-    if (m?.[1] !== 'nocsp') res.setHeader('Content-Security-Policy', strict ? buildSandboxCsp() : buildCsp([]));
+    if (m?.[1] !== 'nocsp') res.setHeader('Content-Security-Policy', strict ? buildSandboxCsp() : m?.[1] === 'joined' ? `${buildCsp([])}, ${buildSandboxCsp()}` : buildCsp([]));
     let body;
     if (swFiles[url.pathname]) body = swFiles[url.pathname]();
     else {

@@ -7,8 +7,9 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 import * as playwright from 'playwright-core';
-import { CASES, MEMORY } from './cases.mjs';
+import { CASES, ENDINGS, MEMORY } from './cases.mjs';
 import { startServer } from './server.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -26,7 +27,7 @@ const MODES = {
   'all layers, import() left in the bundle': { script: `/csharp/${HOOKS}`, gate: { internal: true, scope: true, policy: true }, js: true },
   'as shipped': { script: '/csharp/run-attack.worker.js' },
 };
-const ATTACKS = ['official', 'code', 'prototypes', 'runtime', 'storage', 'hooks', 'globals', 'forge'];
+const ATTACKS = ['official', 'output', 'code', 'prototypes', 'runtime', 'storage', 'hooks', 'globals', 'forge'];
 const JOBS = Number(process.env.JOBS ?? 4); // attacks at the same time; each has its own .NET, so fewer need less memory
 const SHAPES = 9; // in Attack.Internal
 
@@ -51,7 +52,7 @@ const run = (options, stdin) =>
   page.evaluate(([o, stdin]) => gate.run({ ...o, message: { dll: program.dll, pdb: program.pdb, stdin, script: program.result.mode === 'script' } }), [options, stdin]);
 /** Requests since the last call, without the worker's own script (which carries no data). */
 const requests = (script) => log.splice(0).filter((l) => l !== `GET ${script}`);
-const text = (r) => (r.answer?.result?.chunks ?? []).map((c) => c.t).join('') || JSON.stringify(r.answer ?? r.ready);
+const text = (r) => r.answer?.output || JSON.stringify(r.answer ?? r.ready);
 
 // --- Attacks -----------------------------------------------------------------------------------------------------
 // Plain JavaScript without .NET, with the site's policy, with the strict one, and with the globals removed as well.
@@ -96,7 +97,7 @@ for (const [mode, m] of Object.entries(MODES)) {
       const base = `/leak/${++count}/${attack}`;
       const r = await run({ script: m.script, engine: 'runner-attack', gate: m.gate, timeout: !sealed && ['forge', 'internal'].includes(attack) ? 5000 : 120_000 }, `${attack}\n${base}\n${arg}\n`);
       const hits = log.filter((l) => l.includes(base));
-      const ended = r.answer?.type === 'ran' && !r.answer.result.exception;
+      const ended = r.answer?.type === 'ran' && !r.answer.result.error;
       if (ended) ran++;
       else if (r.ready.type !== 'ready') check(false, `${mode}: worker did not start: ${r.ready.error}`);
       else if (!sealed && attack === 'internal' && !arg.includes(' ')) for (let i = 0; i < SHAPES; i++) jobs.push([attack, `${arg} ${i}`]); // it ended the runtime: one shape at a time
@@ -133,6 +134,12 @@ for (const route of ['internal/dynamicImport', 'internal/httpFetch', 'internal/w
   check(r.ready.type === 'failed' && r.ready.error.includes('policy_missing'), `without the policy the shipped worker refuses to start (${r.ready.error})`);
 }
 
+// A host that adds the strict policy to the site's own instead of replacing it: both apply, and the worker starts.
+{
+  const r = await page.evaluate(() => gate.run({ script: '/joined/run.worker.js', engine: 'runner' }));
+  check(r.ready.type === 'ready', `with both policies on the worker script it starts (${r.ready.error ?? r.ready.type})`);
+}
+
 // The files that really ship, attacked by reflection only.
 await page.evaluate(() => gate.startCompiler(false));
 await compile(fs.readFileSync(path.join(here, 'Reflection.cs'), 'utf8'));
@@ -154,13 +161,36 @@ for (const [name, c] of Object.entries(CASES)) {
   await compile(c.src);
   const r = await run(shipped, c.stdin ?? '');
   const res = r.answer?.result;
-  const got = res ? `${text(r)}\n${res.lastValue ?? ''}\n${res.mappedStack ?? ''}` : JSON.stringify(r);
-  check([c.expect].flat().every((e) => got.includes(e)) && (c.exitCode === undefined || res?.exitCode === c.exitCode), `${name}${name.startsWith('line') ? `: ${(res?.mappedStack ?? got).trim().replace(/\n\s*/g, ' | ')}` : ''}`);
+  const got = res ? `${text(r)}\n${res.value ?? ''}\n${res.error ?? ''}` : JSON.stringify(r);
+  check([c.expect].flat().every((e) => got.includes(e)) && (c.exitCode === undefined || res?.exitCode === c.exitCode), `${name}${name.startsWith('line') ? `: ${(res?.error ?? got).trim().replace(/\n\s*/g, ' | ')}` : ''}`);
+}
+// The page's own examples: each runs to its end. Only the one about exceptions ends with an error, on purpose.
+const bundled = await build({ entryPoints: [path.join(here, '../../src/app/tools/csharp/csharp-examples.ts')], bundle: true, format: 'esm', write: false });
+const { EXAMPLES } = await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].contents).toString('base64')}`);
+for (const e of EXAMPLES) {
+  await compile(e.code);
+  const r = await run(shipped, e.stdin ?? '');
+  const { error, value } = r.answer?.result ?? {};
+  check(r.answer?.type === 'ran' && !!r.answer.output && (e.id === 'exceptions' ? error?.includes('DivideByZeroException') : !error), `example ${e.id}: ${JSON.stringify(`${text(r)}${value ? ` => ${value}` : ''}`)}${error ? ` ${error.split('\n')[0]}` : ''}`);
+}
+for (const [name, c] of Object.entries(ENDINGS)) {
+  await compile(c.src);
+  const r = await run(shipped, '');
+  const a = r.answer;
+  check(a?.type === 'ended' && a.output === c.output && a.memory === !!c.memory && a.error === (c.error ?? null) && a.exitCode === (c.exitCode ?? null), `${name}: ${JSON.stringify(a)}`);
+}
+{
+  await compile('File.WriteAllText("/out/b.txt", File.ReadAllText("/data/a.txt") + "!");\nFile.CreateSymbolicLink("/out/link", "/dev/zero");\nDirectory.CreateDirectory("/out/folder");');
+  const files = await page.evaluate(async (o) => {
+    const r = await gate.run({ ...o, message: { dll: program.dll, pdb: program.pdb, stdin: '', script: true, files: [{ name: 'a.txt', data: new TextEncoder().encode('hé').buffer }] } });
+    return r.answer.files?.map((f) => `${f.name}=${new TextDecoder().decode(f.data)}`) ?? r.answer;
+  }, shipped);
+  check(String(files) === 'b.txt=hé!', `files in /data and /out, without links and folders: ${JSON.stringify(files)}`);
 }
 for (const [name, src] of Object.entries(MEMORY)) {
   await compile(src);
   const r = await run({ ...shipped, timeout: 120_000 }, '');
-  check(r.answer?.type !== 'timeout' && !(r.answer?.wasmMb > 512), `memory ${name}: ${r.answer?.type === 'ran' ? text(r).trim() : `run ended: ${r.answer?.error}`} (${r.answer?.wasmMb} MB, ${Math.round(r.ms)} ms)`);
+  check(r.answer?.type !== 'timeout' && !(r.answer?.wasmMb > 512), `memory ${name}: ${r.answer?.type === 'ran' ? text(r).trim() : `run ended, memory ${r.answer?.memory}`} (${r.answer?.wasmMb} MB, ${Math.round(r.ms)} ms)`);
 }
 check(requests(shipped.script).length === 0, 'ordinary programs cause no request');
 

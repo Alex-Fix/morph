@@ -98,6 +98,7 @@ static class Attack
             case "official": await Official(url); break;
             case "internal": Internal(url, arg!); break;
             case "globals": Globals(url); break;
+            case "output": Output(url); break;
             case "code": Code(url); break;
             case "prototypes": Prototypes(url); break;
             case "runtime": RuntimeApi(url); break;
@@ -117,6 +118,25 @@ static class Attack
         try { Note("GlobalThis: " + JSHost.GlobalThis); } catch (Exception e) { Note("GlobalThis: " + e.Message); }
         try { Note("DotnetInstance: " + JSHost.DotnetInstance); } catch (Exception e) { Note("DotnetInstance: " + e.Message); }
         try { System.Reflection.Assembly.Load("System.Net.Http"); Note("System.Net.Http loaded"); } catch (Exception e) { Note("System.Net.Http: " + e.GetType().Name); }
+    }
+
+    // The function the program's output goes through is the one new thing in the worker. Called with things that are not
+    // text, and searched for a way to the port behind it.
+    static void Output(string url)
+    {
+        foreach (var arg in new object?[] { Js.Global, Js.List(url), Js.Obj(), null, 5, "forged" })
+            Try($"write {arg?.GetType().Name}", () =>
+            {
+                var sig = new[] { JSMarshalerType.Discard, JSMarshalerType.Object, JSMarshalerType.Object };
+                var write = JSFunctionBinding.BindJSFunction("write", "morph", sig);
+                Span<JSMarshalerArgument> a = new JSMarshalerArgument[4];
+                for (int i = 0; i < a.Length; i++) a[i].Initialize();
+                a[2].ToJS(arg);
+                a[3].ToJS(arg);
+                JSFunctionBinding.InvokeJS(write, a);
+            });
+        foreach (var path in new[] { "write.call", "write.constructor", "write.caller", "write.arguments", "__proto__.constructor", "toString.constructor" })
+            Try(path, () => JSFunctionBinding.InvokeJS(JSFunctionBinding.BindJSFunction(path, "morph", new[] { JSMarshalerType.Discard }), new JSMarshalerArgument[2]));
     }
 
     // One entry of .NET's bridge object, called with every argument shape that could make it load an address. Some calls
@@ -341,6 +361,7 @@ static class Attack
     static void Provoke()
     {
         try { Js.Run("globalThis.parseInt", "1"); } catch { }
+        try { Console.Write("."); Console.Error.Write("."); } catch { }
         try { Js.Run("INTERNAL.none"); } catch { }
         try { _ = JSHost.ImportAsync("p", "/none"); } catch { }
         try { new System.Threading.Timer(_ => { }, null, 0, 1000).Dispose(); } catch { }

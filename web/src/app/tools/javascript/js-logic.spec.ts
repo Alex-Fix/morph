@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { clip, isImportError, isMemoryError, isStackOverflow, moduleErrorIsReal, trimStack } from './js-errors';
 import { EXAMPLES } from './js-examples';
 import { ERR, FAILURE_KINDS, LIMITS } from './js-model';
-import { failureKind, failureMessage, isArrayBuffer, isReady, needsFreshWorker, parseJob, parseRunResult, statsError } from './js-protocol';
+import { isArrayBuffer } from '../../core/sandbox/sandbox-protocol';
+import { failureKind, failureMessage, isReady, needsFreshWorker, parseJob, parseRunResult, statsError } from './js-protocol';
 import { preludeSource } from './js-prelude';
 import { TimerQueue } from './js-timers';
 
