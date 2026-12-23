@@ -1,0 +1,2 @@
+This is a development copy of Morph.
+The licence texts of the C# engine are collected by "npm run build", which replaces this file.

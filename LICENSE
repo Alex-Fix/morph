@@ -4,6 +4,14 @@ This software and its source code are proprietary. No license is granted to use,
 copy, modify, merge, publish, distribute, sublicense or sell copies of it, in whole
 or in part, without the prior written permission of the copyright holder.
 
-Third-party components keep their own licenses (see the third-party notices that
-are generated with every build, web/dist/web/3rdpartylicenses.txt, and the
-packages listed in web/package-lock.json and server/Directory.Packages.props).
+Third-party components keep their own licenses. The terms above do not apply to
+them and do not restrict any right that their licenses give you. In particular,
+the video and audio engine that the web app serves (FFmpeg, from the npm package
+@ffmpeg/core) is a separate program under the GNU General Public License, version
+2 or later: you may copy, change and share it under that license.
+
+The site lists its third-party components, their license texts and where to get
+their source code at /licences. In this repository the same texts are in
+web/src/licences/, web/src/pyodide/NOTICE.txt, web/src/quickjs/NOTICE.txt and
+web/csharp/NOTICE.txt. The packages are listed in web/package-lock.json and
+server/Directory.Packages.props.

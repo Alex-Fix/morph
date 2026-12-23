@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
+import { FFMPEG_NOTICE_URL } from '../../shared/ffmpeg/ffmpeg-assets';
 import { AudioToolService } from './audio-tool.service';
 import { AUDIO_FORMATS, AudioError, AudioFormat, BITRATES, Bitrate, checkTrim, copyExtOf, formatBytes, hasBitrate, inputExtOf, isMediaFile, labelOf, outputName, parseTime } from './audio-format';
 import { Decoded, decodeForWaveform } from '../../shared/media/media-decode';
@@ -33,6 +34,7 @@ export class AudioPage {
   private readonly tool = inject(AudioToolService);
   protected readonly engineMissing = this.tool.engineMissing;
   protected readonly i18n = inject(I18n);
+  protected readonly noticeUrl = FFMPEG_NOTICE_URL;
   private abort?: AbortController;
   private player: SelectionPlayer | null = null;
   private loadId = 0;

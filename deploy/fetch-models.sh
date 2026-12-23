@@ -12,6 +12,8 @@
 # The folder names carry the first 7 characters of the pinned Hugging Face revision (whisper-tiny-5332fcc, u2netp-7112208). nginx caches
 # /models/ as immutable, so changing a revision means a new folder name here, in models.sha256 and in
 # web/src/app/core/speech/speech-models.ts or web/src/app/tools/bgremove/bg-model.ts (specs check that models.sha256 and those files agree).
+#
+# Every model folder also gets a NOTICE.txt with the licence (deploy/notices/<folder>.txt, written by "npm run licences" in web/).
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -30,6 +32,12 @@ target="${target%/}"
 mkdir -p "$target"
 tmp="$(mktemp -d "$target.fetch.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
+
+for name in "${!repo[@]}"; do
+  [[ -f "$here/notices/$name.txt" ]] || { echo "Missing $here/notices/$name.txt" >&2; exit 1; }
+  mkdir -p "$target/$name"
+  cp "$here/notices/$name.txt" "$target/$name/NOTICE.txt"
+done
 
 total=0
 # "|| [[ -n ${sum:-} ]]" also handles a last line without a newline.

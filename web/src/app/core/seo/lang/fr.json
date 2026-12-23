@@ -27,6 +27,10 @@
     "shortcuts": {
       "title": "Raccourcis clavier | Morph",
       "description": "Tous les raccourcis clavier de Morph : ouverture rapide avec Ctrl+K, fermeture des fenêtres, visite guidée, éditeur Markdown et éditeur CSV."
+    },
+    "licences": {
+      "title": "Licences | Morph",
+      "description": "Les logiciels, modèles et polices utilisés par Morph : la licence, son texte et le code source de chaque élément."
     }
   },
   "ui": {

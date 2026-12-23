@@ -1,0 +1,2 @@
+This is a development copy of Morph.
+The licence texts of the libraries inside Morph are collected by "npm run build", which replaces this file.

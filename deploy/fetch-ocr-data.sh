@@ -8,6 +8,7 @@
 # the form tesseract.js asks for, into a folder named after the first 7 characters of the pinned commit. The host caches the
 # folder as immutable, so a new commit means a new folder name here and in web/src/app/core/ocr/ocr-assets.ts.
 # Existing correct files are skipped, and nothing half-written is left in the target.
+# The folder also gets a NOTICE.txt with the licence (deploy/notices/, written by "npm run licences" in web/).
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -23,6 +24,9 @@ target="${target%/}"
 mkdir -p "$target/$folder"
 tmp="$(mktemp -d "$target/$folder/.fetch.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
+
+[[ -f "$here/notices/$folder.txt" ]] || { echo "Missing $here/notices/$folder.txt" >&2; exit 1; }
+cp "$here/notices/$folder.txt" "$target/$folder/NOTICE.txt"
 
 total=0
 while read -r sum file || [[ -n "${sum:-}" ]]; do

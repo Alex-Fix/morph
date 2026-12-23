@@ -8,7 +8,7 @@ import { I18n } from '../i18n/i18n.service';
 import { toolIdFromUrl } from '../tools/tool-prefs';
 import { TOOLS } from '../tools/tool-registry';
 import { loadSeoLang, SeoLangData } from './seo-lang';
-import { HOME_DESCRIPTION, HOME_TITLE, FEEDBACK_DESCRIPTION, FEEDBACK_TITLE, GUIDE_DESCRIPTION, GUIDE_TITLE, OFFLINE_DESCRIPTION, OFFLINE_TITLE, SHORTCUTS_DESCRIPTION, SHORTCUTS_TITLE, PRIVACY_DESCRIPTION, PRIVACY_TITLE, seoDescription, seoTitle } from './seo-text';
+import { HOME_DESCRIPTION, HOME_TITLE, LICENCES_DESCRIPTION, LICENCES_TITLE, FEEDBACK_DESCRIPTION, FEEDBACK_TITLE, GUIDE_DESCRIPTION, GUIDE_TITLE, OFFLINE_DESCRIPTION, OFFLINE_TITLE, SHORTCUTS_DESCRIPTION, SHORTCUTS_TITLE, PRIVACY_DESCRIPTION, PRIVACY_TITLE, seoDescription, seoTitle } from './seo-text';
 
 export interface PageMeta { title: string; description: string }
 
@@ -19,6 +19,7 @@ export function pageMeta(url: string, data?: SeoLangData): PageMeta {
   if (id === 'feedback') return page('feedback', FEEDBACK_TITLE, FEEDBACK_DESCRIPTION);
   if (id === 'offline') return page('offline', OFFLINE_TITLE, OFFLINE_DESCRIPTION);
   if (id === 'shortcuts') return page('shortcuts', SHORTCUTS_TITLE, SHORTCUTS_DESCRIPTION);
+  if (id === 'licences') return page('licences', LICENCES_TITLE, LICENCES_DESCRIPTION);
   if (id === 'guide') return page('guide', GUIDE_TITLE, GUIDE_DESCRIPTION);
   const tool = TOOLS.find((t) => t.id === id && t.ready);
   if (tool && data?.tools[tool.id]) {
@@ -85,7 +86,7 @@ export class SeoService {
     const origin = this.canonicalOrigin();
     if (!origin) return;
     const path = '/' + url.split(/[?#]/)[0].split('/').filter(Boolean).slice(0, 1).join('/');
-    const known = path === '/' || path === '/privacy' || path === '/feedback' || path === '/guide' || path === '/offline' || path === '/shortcuts' || path === '/open' || TOOLS.some((t) => t.ready && path === `/${t.id}`);
+    const known = path === '/' || path === '/privacy' || path === '/feedback' || path === '/guide' || path === '/offline' || path === '/shortcuts' || path === '/licences' || path === '/open' || TOOLS.some((t) => t.ready && path === `/${t.id}`);
     const shown = known ? path : '/';
     const at = (code: string) => origin + (code === 'en' ? '' : `/${code}`) + (code !== 'en' && shown === '/' ? '/' : shown);
     const href = at(lang);

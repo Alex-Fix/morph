@@ -3,3 +3,5 @@ label.btn input:disabled { cursor: not-allowed; }
 input[aria-invalid='true'] { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
 .head > div { min-width: 0; }
 .head .hint { overflow-wrap: anywhere; }
+.engine { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.engine a { display: flex; align-items: center; width: fit-content; min-height: 44px; color: var(--link); }

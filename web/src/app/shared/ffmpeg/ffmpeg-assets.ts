@@ -4,6 +4,8 @@
  * and package.json; `npm run check:assets` (run in CI) verifies all three.
  */
 export const FFMPEG_CORE_VERSION = '0.12.10-0.12.15';
+/** Licence texts and the way to the source of FFmpeg, served next to it. */
+export const FFMPEG_NOTICE_URL = `/ffmpeg/${FFMPEG_CORE_VERSION}/NOTICE.txt`;
 
 /** The full address of the engine's folder. */
 export const ffmpegBaseUrl = (): string => new URL(`ffmpeg/${FFMPEG_CORE_VERSION}/`, document.baseURI).href;
