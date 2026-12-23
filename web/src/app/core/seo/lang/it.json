@@ -76,6 +76,10 @@
    "name": "Sandbox JavaScript",
    "description": "Esegui codice JavaScript nel browser, in un motore separato con limite di tempo e pulsante di arresto, senza accesso alla rete. Funziona con QuickJS sul tuo dispositivo; nulla viene caricato o salvato."
   },
+  "csharp": {
+   "name": "Sandbox C#",
+   "description": "Compila ed esegui codice C# nel browser, con limite di tempo e pulsante di arresto, senza accesso alla rete. Funziona con .NET sul tuo dispositivo; nulla viene caricato o salvato."
+  },
   "python": {
    "name": "Sandbox Python",
    "description": "Esegui codice Python nel browser, con limite di tempo e pulsante di arresto, senza accesso alla rete. Funziona con Pyodide sul tuo dispositivo; nulla viene caricato o salvato."

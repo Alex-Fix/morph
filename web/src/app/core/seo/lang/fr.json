@@ -76,6 +76,10 @@
    "name": "Bac à sable JavaScript",
    "description": "Exécutez du code JavaScript dans le navigateur, dans un moteur séparé avec limite de temps et bouton d’arrêt, sans accès au réseau. Fonctionne avec QuickJS sur votre appareil ; rien n’est envoyé ni enregistré."
   },
+  "csharp": {
+   "name": "Bac à sable C#",
+   "description": "Compilez et exécutez du code C# dans le navigateur, avec limite de temps et bouton d’arrêt, sans accès au réseau. Fonctionne avec .NET sur votre appareil ; rien n’est envoyé ni enregistré."
+  },
   "python": {
    "name": "Bac à sable Python",
    "description": "Exécutez du code Python dans le navigateur, avec limite de temps et bouton d’arrêt, sans accès au réseau. Fonctionne avec Pyodide sur votre appareil ; rien n’est envoyé ni enregistré."

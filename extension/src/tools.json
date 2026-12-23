@@ -66,6 +66,12 @@
     "aliases": ["js"]
   },
   {
+    "id": "csharp",
+    "name": "C# sandbox",
+    "route": "/csharp",
+    "aliases": ["cs", "dotnet"]
+  },
+  {
     "id": "python",
     "name": "Python sandbox",
     "route": "/python",

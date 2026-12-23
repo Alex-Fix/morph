@@ -75,13 +75,13 @@ describe('search by translated words', () => {
   it('still finds by English words, and drops translated matches after switching to English', async () => {
     const { type, hrefs, show } = await open('de');
     await type('Stopp-Taste');
-    expect(hrefs()).toEqual(['/javascript', '/python']);
+    expect(hrefs()).toEqual(['/javascript', '/csharp', '/python']);
     await show('en');
     expect(hrefs()).toEqual([]);
     await type('Stop button');
-    expect(hrefs()).toEqual(['/javascript', '/python']);
+    expect(hrefs()).toEqual(['/javascript', '/csharp', '/python']);
     await show('de');
-    expect(hrefs()).toEqual(['/javascript', '/python']);
+    expect(hrefs()).toEqual(['/javascript', '/csharp', '/python']);
   });
 
   it('shows the translated "no match" line for unknown and very long input, and all cards when cleared', async () => {

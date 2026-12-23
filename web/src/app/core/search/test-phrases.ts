@@ -20,6 +20,9 @@ export const PHRASES: readonly (readonly [lang: Lang, phrase: string, first: str
   ['en', 'miles to km', 'utils-units'], ['en', 'strong password', 'utils-password'], ['en', 'binary to hex', 'utils-bases'], ['en', 'lorem ipsum', 'utils-lorem'],
   ['en', 'pdf', 'tool:pdf'], ['en', 'PDF tools', 'tool:pdf'], ['en', 'video', 'tool:video'], ['en', 'json', 'tool:json'], ['en', 'text to pdf', 'tool:topdf'], ['en', 'qr', 'tool:qr'],
   ['en', 'convert jpg to png', 'tool:image'],
+  ['en', 'run c#', 'csharp-run'], ['en', 'compile C# code', 'csharp-run'], ['en', 'run .net code', 'csharp-run'], ['en', 'csharp online', 'tool:csharp'],
+  ['de', 'c# ausführen', 'csharp-run'], ['pl', 'uruchom c#', 'csharp-run'], ['uk', 'запустити c#', 'csharp-run'], ['es', 'ejecutar c#', 'csharp-run'],
+  ['fr', 'exécuter c#', 'csharp-run'], ['pt', 'executar c#', 'csharp-run'], ['it', 'eseguire c#', 'csharp-run'], ['tr', 'c# çalıştır', 'csharp-run'],
   // Polish
   ['pl', 'podpisz pdf', 'pdf-sign'], ['pl', 'jak podpisać PDF', 'pdf-sign'], ['pl', 'podpisac pdf', 'pdf-sign'], ['pl', 'zmniejszyć pdf', 'pdf-compress'],
   ['pl', 'zmniejszyć zdjęcie', 'photo-resize'], ['pl', 'zmniejszyc zdjecie', 'photo-resize'], ['pl', 'połączyć pdf', 'pdf-merge'], ['pl', 'polaczyc pdf', 'pdf-merge'],

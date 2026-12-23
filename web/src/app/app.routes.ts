@@ -37,6 +37,7 @@ export const routes: Routes = [
   { path: 'bgremove', loadComponent: () => import('./tools/bgremove/bgremove-page').then((m) => m.BgRemovePage) },
   { path: 'sqlite', loadComponent: () => import('./tools/sqlite/sqlite-page').then((m) => m.SqlitePage), canDeactivate: [(c: { canLeave(): boolean }) => c.canLeave()] },
   { path: 'javascript', loadComponent: () => import('./tools/javascript/javascript-page').then((m) => m.JavascriptPage) },
+  { path: 'csharp', loadComponent: () => import('./tools/csharp/csharp-page').then((m) => m.CSharpPage) },
   { path: 'python', loadComponent: () => import('./tools/python/python-page').then((m) => m.PythonPage) },
   { path: 'sheet', loadComponent: () => import('./tools/sheet/sheet-page').then((m) => m.SheetPage) },
   { path: 'topdf', loadComponent: () => import('./tools/topdf/topdf-page').then((m) => m.ToPdfPage) },

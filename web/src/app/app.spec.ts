@@ -75,6 +75,6 @@ describe('menu search', () => {
     input.value = 'Stopp-Taste';
     input.dispatchEvent(new Event('input'));
     await f.whenStable();
-    expect(Array.from(el.querySelectorAll('nav .group .row a.item'), (a) => a.getAttribute('href'))).toEqual(['/python', '/javascript'].sort((a, b) => a.localeCompare(b)));
+    expect(Array.from(el.querySelectorAll('nav .group .row a.item'), (a) => a.getAttribute('href'))).toEqual(['/javascript', '/csharp', '/python']);
   });
 });

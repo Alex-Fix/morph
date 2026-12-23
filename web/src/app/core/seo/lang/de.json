@@ -76,6 +76,10 @@
    "name": "JavaScript-Sandbox",
    "description": "JavaScript-Code im Browser ausführen, in einer eigenen Engine mit Zeitlimit und Stopp-Taste, ohne Netzwerkzugriff. Läuft mit QuickJS auf Ihrem Gerät; nichts wird hochgeladen oder gespeichert."
   },
+  "csharp": {
+   "name": "C#-Sandbox",
+   "description": "C#-Code im Browser kompilieren und ausführen, mit Zeitlimit und Stopp-Taste, ohne Netzwerkzugriff. Läuft mit .NET auf Ihrem Gerät; nichts wird hochgeladen oder gespeichert."
+  },
   "python": {
    "name": "Python-Sandbox",
    "description": "Python-Code im Browser ausführen, mit Zeitlimit und Stopp-Taste, ohne Netzwerkzugriff. Läuft mit Pyodide auf Ihrem Gerät; nichts wird hochgeladen oder gespeichert."

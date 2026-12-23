@@ -41,7 +41,7 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
     { keys: ['Ctrl+Shift+Z', 'Ctrl+Y'], what: 'Redo the table edit', id: 'csv-redo' },
     { keys: ['Ctrl+V'], what: 'Open the CSV text you pasted' },
   ] },
-  { title: 'Code editor (Python, JavaScript and SQLite)', rows: EDITOR_KEYS },
+  { title: 'Code editor (Python, JavaScript, C# and SQLite)', rows: EDITOR_KEYS },
 ];
 
 export { showKeys };

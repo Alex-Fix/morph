@@ -9,7 +9,7 @@ beforeAll(async () => {
   fs = (await import(/* @vite-ignore */ name)) as Fs;
 });
 
-const PINNED = ['@codemirror/state', '@codemirror/view', '@codemirror/language', '@codemirror/commands', '@codemirror/search', '@codemirror/lang-python', '@codemirror/lang-sql', '@codemirror/lang-javascript', '@lezer/highlight'];
+const PINNED = ['@codemirror/state', '@codemirror/view', '@codemirror/language', '@codemirror/commands', '@codemirror/search', '@codemirror/lang-python', '@codemirror/lang-sql', '@codemirror/lang-javascript', '@codemirror/legacy-modes', '@lezer/highlight'];
 
 describe('CodeMirror in the lockfile', () => {
   it('has exactly one @codemirror/state and one @codemirror/view', () => {

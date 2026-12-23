@@ -36,6 +36,7 @@ export const ALIASES: Readonly<Record<string, string>> = {
   bgremove: 'remove background cutout cut out transparent bg remover background eraser png transparent photo subject isolate',
   sqlite: 'sqlite3 db database sql editor query tables rows schema db3 browse csv import export',
   javascript: 'js javascript ecmascript es2023 node run snippet script code interpreter repl console sandbox playground quickjs mjs wasm',
+  csharp: 'c# cs csx csharp dotnet roslyn compile run snippet script program code compiler console sandbox playground repl linq wasm',
   python: 'py pyodide run python snippet script code interpreter repl sandbox playground cpython wasm',
   archive: 'zip tar gz tgz gzip unzip extract compress decompress pack unpack',
 };

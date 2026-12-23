@@ -76,6 +76,10 @@
    "name": "Piaskownica JavaScript",
    "description": "Uruchamiaj kod JavaScript w przeglądarce, w osobnym silniku z limitem czasu i przyciskiem zatrzymania, bez dostępu do sieci. Działa dzięki QuickJS na Twoim urządzeniu; nic nie jest wysyłane ani zapisywane."
   },
+  "csharp": {
+   "name": "Piaskownica C#",
+   "description": "Kompiluj i uruchamiaj kod C# w przeglądarce, z limitem czasu i przyciskiem zatrzymania, bez dostępu do sieci. Działa dzięki .NET na Twoim urządzeniu; nic nie jest wysyłane ani zapisywane."
+  },
   "python": {
    "name": "Piaskownica Pythona",
    "description": "Uruchamiaj kod Pythona w przeglądarce, z limitem czasu i przyciskiem zatrzymania, bez dostępu do sieci. Działa dzięki Pyodide na Twoim urządzeniu; nic nie jest wysyłane ani zapisywane."

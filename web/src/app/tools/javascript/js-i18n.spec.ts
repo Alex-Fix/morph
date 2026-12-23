@@ -33,7 +33,7 @@ describe('JavaScript sandbox texts in every language', () => {
     '{n} s',
     ...(HELP['javascript']?.steps ?? []),
     'Nothing you write in the JavaScript sandbox is saved. The code, the input and the output stay in that tab and are gone when you close it or leave the page.',
-    'The code editor (in the Python and JavaScript sandboxes and the SQLite tool) never saves your code or your queries.',
+    'The code editor (in the Python, JavaScript and C# sandboxes and the SQLite tool) never saves your code or your queries.',
   ];
 
   it('knows its help steps, and tells how to leave the editor', () => {
