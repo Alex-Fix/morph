@@ -62,7 +62,7 @@ export const dict: Dict = {
   'Page {n} of {pages}': 'Sayfa {n} / {pages}',
   'No row matches the filter.': 'Hiçbir satır süzgece uymuyor.',
   'This table has no rows.': 'Bu tabloda satır yok.',
-  'Choose a table or view on the left.': 'Soldan bir tablo veya görünüm seçin.',
+  'Choose a table or view in the list.': 'Listeden bir tablo veya görünüm seçin.',
   'Several statements run one after another.': 'Birden çok ifade art arda çalışır.',
   'Export result as CSV': 'Sonucu CSV olarak dışa aktar',
   'Export result as JSON': 'Sonucu JSON olarak dışa aktar',

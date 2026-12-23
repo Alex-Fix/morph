@@ -62,7 +62,7 @@ export const dict: Dict = {
   'Page {n} of {pages}': 'Pagina {n} di {pages}',
   'No row matches the filter.': 'Nessuna riga corrisponde al filtro.',
   'This table has no rows.': 'Questa tabella non ha righe.',
-  'Choose a table or view on the left.': 'Scegli una tabella o una vista a sinistra.',
+  'Choose a table or view in the list.': 'Scegli una tabella o una vista dall’elenco.',
   'Several statements run one after another.': 'Più istruzioni vengono eseguite una dopo l’altra.',
   'Export result as CSV': 'Esporta il risultato come CSV',
   'Export result as JSON': 'Esporta il risultato come JSON',

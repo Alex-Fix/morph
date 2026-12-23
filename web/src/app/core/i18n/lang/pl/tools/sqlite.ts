@@ -62,7 +62,7 @@ export const dict: Dict = {
   'Page {n} of {pages}': 'Strona {n} z {pages}',
   'No row matches the filter.': 'Żaden wiersz nie pasuje do filtra.',
   'This table has no rows.': 'Ta tabela nie ma wierszy.',
-  'Choose a table or view on the left.': 'Wybierz tabelę lub widok po lewej.',
+  'Choose a table or view in the list.': 'Wybierz tabelę lub widok z listy.',
   'Several statements run one after another.': 'Kilka instrukcji jest wykonywanych po kolei.',
   'Export result as CSV': 'Eksportuj wynik jako CSV',
   'Export result as JSON': 'Eksportuj wynik jako JSON',

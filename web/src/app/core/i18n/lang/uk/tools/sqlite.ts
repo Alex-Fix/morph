@@ -62,7 +62,7 @@ export const dict: Dict = {
   'Page {n} of {pages}': 'Сторінка {n} із {pages}',
   'No row matches the filter.': 'Жоден рядок не відповідає фільтру.',
   'This table has no rows.': 'У цій таблиці немає рядків.',
-  'Choose a table or view on the left.': 'Виберіть таблицю або подання ліворуч.',
+  'Choose a table or view in the list.': 'Виберіть таблицю або подання зі списку.',
   'Several statements run one after another.': 'Кілька інструкцій виконуються одна за одною.',
   'Export result as CSV': 'Експортувати результат як CSV',
   'Export result as JSON': 'Експортувати результат як JSON',
