@@ -25,6 +25,7 @@ type Outcome =
   | { kind: 'done'; ms: number; exitCode?: number }
   | { kind: 'not_compiled' }
   | { kind: 'error'; ms: number }
+  | { kind: 'memory' }
   | { kind: 'stopped' }
   | { kind: 'timeout'; seconds: number }
   | { kind: 'failed'; message: string };
@@ -90,16 +91,26 @@ export class CSharpPage {
   protected readonly elapsed = signal(0);
   protected readonly outcome = signal<Outcome>({ kind: 'none' });
   protected readonly error = signal<string | null>(null);
-  protected readonly note = signal<string | null>(null);
+  /** Why files were not added; next to Add files. */
+  protected readonly filesNote = signal('');
+  /** That copying failed; next to Copy output. */
+  protected readonly copyNote = signal('');
   protected readonly value = signal<string | null>(null);
   protected readonly failure = signal<string | null>(null);
-  protected readonly memory = signal(false);
   protected readonly truncated = signal(false);
   protected readonly attached = signal<Attached[]>([]);
   protected readonly downloads = signal<Download[]>([]);
   protected readonly skipped = signal(0);
   protected readonly copied = signal(false);
   protected readonly more = signal(false);
+
+  /** What the shown result belongs to. */
+  private readonly ranWith = signal<{ code: string; stdin: string; files: Attached[] } | null>(null);
+  /** The code, the input or the files changed since, so the result is an old one. */
+  protected readonly stale = computed(() => {
+    const r = this.ranWith();
+    return this.phase() === 'idle' && r !== null && (r.code !== this.code() || r.stdin !== this.stdin() || r.files !== this.attached());
+  });
 
   private readonly log = new OutputLog();
   private readonly version = signal(0);
@@ -143,12 +154,16 @@ export class CSharpPage {
     }
   });
 
+  /** The engine did not load or stopped: a text worth noticing. */
+  protected readonly failedNote = computed(() => this.phase() === 'idle' && this.outcome().kind === 'failed');
+
   private outcomeText(o: Outcome): string {
     switch (o.kind) {
-      case 'none': return this.i18n.t('Ready.');
+      case 'none': return this.supported ? this.i18n.t('Ready.') : '';
       case 'done': return o.exitCode ? this.i18n.t('Finished with exit code {code} in {time}.', { code: o.exitCode, time: this.seconds(o.ms) }) : this.i18n.t('Finished in {time}.', { time: this.seconds(o.ms) });
       case 'not_compiled': return this.i18n.t('The code did not compile.');
       case 'error': return this.i18n.t('Finished with an error in {time}.', { time: this.seconds(o.ms) });
+      case 'memory': return this.i18n.t('The code used more memory than the sandbox allows (512 MB).');
       case 'stopped': return this.i18n.t('Stopped.');
       case 'timeout': return this.i18n.t('Stopped: the time limit of {n} s was reached.', { n: o.seconds });
       case 'failed': return o.message;
@@ -212,7 +227,6 @@ export class CSharpPage {
     const list = Array.from(input.files ?? []);
     input.value = '';
     if (this.phase() !== 'idle') return;
-    this.error.set(null);
     const have = this.attached().map((a) => ({ name: a.name, size: a.file.size }));
     const { accepted, rejected, reason } = acceptDataFiles(have, list.map((f) => ({ name: f.name, size: f.size })));
     const taken = new Set(this.attached().map((a) => a.name));
@@ -229,26 +243,21 @@ export class CSharpPage {
     this.attached.update((a) => [...a, ...add]);
     if (add.length > 0) this.more.set(true);
     if (rejected > 0) {
-      this.note.set(
+      this.filesNote.set(
         reason === 'too_many' ? this.i18n.t('At most {n} files can be added.', { n: LIMITS.maxInputFiles })
         : reason === 'too_big' ? this.i18n.t('A file is larger than {size}, which is the most for one file.', { size: formatBytes(LIMITS.maxInputFileBytes) })
         : this.i18n.t('The files together are larger than {size}.', { size: formatBytes(LIMITS.maxInputTotalBytes) }),
       );
-    } else this.note.set(null);
+    } else this.filesNote.set('');
   }
 
   protected removeFile(a: Attached, ev: Event) {
     if (this.phase() !== 'idle') return;
-    const list = this.attached();
-    const i = list.indexOf(a);
-    this.attached.set(list.filter((x) => x !== a));
-    // The button goes away with its row: focus the next Remove button, or the previous one, or Add files.
-    const host = (ev.currentTarget as HTMLElement | null)?.closest('ul');
-    setTimeout(() => {
-      const buttons = host?.querySelectorAll<HTMLButtonElement>('button') ?? [];
-      const next = buttons[Math.min(i, buttons.length - 1)];
-      (next ?? this.addFiles()?.nativeElement)?.focus();
-    });
+    // The button goes away with its row: first move the focus to the next Remove button, or the previous one, or Add files.
+    const buttons = Array.from((ev.currentTarget as HTMLElement).closest('ul')?.querySelectorAll('button') ?? []);
+    const i = buttons.indexOf(ev.currentTarget as HTMLButtonElement);
+    (buttons[i + 1] ?? buttons[i - 1] ?? this.addFiles()?.nativeElement)?.focus();
+    this.attached.update((list) => list.filter((x) => x !== a));
   }
 
   // ---- running
@@ -258,6 +267,7 @@ export class CSharpPage {
     const source = this.code();
     const fromButton = this.doc.activeElement === this.runButton()?.nativeElement;
     this.resetResult();
+    this.ranWith.set({ code: source, stdin: this.stdin(), files: this.attached() });
     this.progress.set(0);
     this.elapsed.set(0);
     this.phase.set(this.loaded() ? 'compiling' : 'loading');
@@ -324,14 +334,12 @@ export class CSharpPage {
         // Nothing ran, and the engine is fine; nothing is counted.
         const message = `${e.fileName}: ${this.i18n.t('This file could not be read.')}`;
         this.outcome.set({ kind: 'failed', message });
-        this.error.set(message);
       } else {
         const kind = failureKind(e instanceof ToolError ? e.kind : undefined);
         this.runner.dispose();
         this.loaded.set(false);
         const message = this.i18n.t(ERR[kind]);
         this.outcome.set({ kind: 'failed', message });
-        this.error.set(message);
         this.record(sizeBytes, statsError(kind));
       }
     } finally {
@@ -354,10 +362,10 @@ export class CSharpPage {
 
   private resetResult() {
     this.error.set(null);
-    this.note.set(null);
+    this.filesNote.set('');
+    this.copyNote.set('');
     this.value.set(null);
     this.failure.set(null);
-    this.memory.set(false);
     this.truncated.set(false);
     this.skipped.set(0);
     this.dropDownloads();
@@ -378,8 +386,7 @@ export class CSharpPage {
       this.record(sizeBytes);
     } else {
       this.failure.set(r.error ?? null);
-      this.memory.set(r.status === 'memory');
-      this.outcome.set({ kind: 'error', ms });
+      this.outcome.set(r.status === 'memory' ? { kind: 'memory' } : { kind: 'error', ms });
       // The kind only: the error text is the visitor's content.
       this.record(sizeBytes, r.status === 'memory' ? 'memory_limit' : 'csharp_error');
     }
@@ -425,11 +432,12 @@ export class CSharpPage {
   protected clearOutput() {
     if (!this.hasAnyOutput()) return;
     this.log.clear();
+    this.ranWith.set(null);
+    this.copyNote.set('');
     this.outcome.set({ kind: 'none' });
     this.truncated.set(false);
     this.value.set(null);
     this.failure.set(null);
-    this.memory.set(false);
     this.skipped.set(0);
     this.dropDownloads();
     this.bump();
@@ -449,11 +457,12 @@ export class CSharpPage {
     if (!this.hasAnyOutput()) return;
     try {
       await copyText(this.outputText());
+      this.copyNote.set('');
       this.copied.set(true);
       clearTimeout(this.copiedTimer);
       this.copiedTimer = setTimeout(() => this.copied.set(false), 2000);
     } catch {
-      this.note.set(this.i18n.t('Could not copy. Select the text and copy it yourself.'));
+      this.copyNote.set(this.i18n.t('Could not copy. Select the text and copy it yourself.'));
     }
   }
 

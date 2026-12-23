@@ -56,6 +56,7 @@ describe('the run answer', () => {
     expect(parseRun({ ...ENDED, error: 'StackOverflowException' })).toMatchObject({ status: 'ended', error: 'StackOverflowException' });
     expect(parseRun({ ...ENDED, memory: true, error: 'x' })).toMatchObject({ status: 'memory' });
     expect(parseRun({ ...ENDED, exitCode: 7 })).toMatchObject({ status: 'ok', exitCode: 7 });
+    expect(parseRun({ ...ENDED, exitCode: 0, files: [{ name: 'a.txt', data: new ArrayBuffer(2) }], skipped: 1 })).toMatchObject({ status: 'ok', skippedFiles: 1, files: [{ name: 'a.txt' }] });
   });
   it('keeps forged answers within limits', () => {
     expect(parseRun({ type: 'ran', result: '<b>' })).toBeNull();

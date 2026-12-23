@@ -36,7 +36,7 @@ export function parseRun(data: unknown): RunResult | null {
     return { status: error === undefined ? 'ok' : 'error', error, value: capped(r['value'], LIMITS.maxValueChars + 100), exitCode: exitCode(r['exitCode']), truncated, ...parseOutFiles(d['files'], d['skipped']) };
   }
   if (d?.['type'] === 'ended') {
-    const base = { truncated, files: [], skippedFiles: 0 };
+    const base = { truncated, ...parseOutFiles(d['files'], d['skipped']) };
     if (d['memory'] === true) return { status: 'memory', ...base };
     const error = capped(d['error'], LIMITS.maxErrorChars);
     return error === undefined ? { status: 'ok', exitCode: exitCode(d['exitCode']), ...base } : { status: 'ended', error, ...base };

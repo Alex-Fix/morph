@@ -44,7 +44,9 @@ class EngineWorker {
       }
       // Nothing of the visitor's is in the worker yet, so this text is only about the engine (for example policy_missing: the server does not send the sandbox policy).
       console.error('C# sandbox: the engine did not start:', error);
-      throw fail(startFailure(error));
+      const reason = fail(startFailure(error));
+      this.end(reason); // or it would keep its memory, and a failed spare would be handed out
+      throw reason;
     });
     this.ready.catch(() => undefined); // a spare may fail while nobody waits for it; the next run hears of it
     worker.postMessage({ files, port: port2 }, [port2]);
@@ -202,7 +204,7 @@ export class CSharpRunner implements ToolRunner<CSharpJob, CSharpResult> {
       const all = [...files.values()];
       const total = all.reduce((n, f) => n + f.size, 0);
       let done = all.reduce((n, f) => n + (this.files.has(f.name) ? f.size : 0), 0);
-      if (done < total) onProgress?.(done / total);
+      onProgress?.(done / total); // also when nothing is missing, as after a stopped compile
       await Promise.all(all.filter((f) => !this.files.has(f.name)).map(async (f) => {
         const response = await this.browser.fetch(`${base}files/${f.name}`, { signal, integrity: f.integrity });
         if (!response.ok) throw fail('load_failed');

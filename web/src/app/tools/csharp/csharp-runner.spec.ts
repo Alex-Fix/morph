@@ -130,6 +130,33 @@ describe('CSharpRunner', () => {
     log.mockRestore();
   });
 
+  it('ends a worker that did not start, and does not hand it out again', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const t = setup();
+    await t.runner.run({ op: 'init' });
+    t.world.start = { type: 'failed', error: 'seal_failed' };
+    await t.runner.run(run); // starts a spare, which fails
+    await new Promise((r) => setTimeout(r, 20));
+    expect(t.live()).toEqual(['compile.worker.js']);
+    t.world.start = { type: 'ready' };
+    expect(await t.runner.run(run)).toMatchObject({ op: 'done' });
+    t.runner.dispose();
+    log.mockRestore();
+  });
+
+  it('reports the files as loaded when only the compiler has to start again', async () => {
+    const t = setup({ compile: null });
+    await t.runner.run({ op: 'init' });
+    const abort = new AbortController();
+    const going = t.runner.run({ op: 'compile', source: 'x' }, { signal: abort.signal });
+    setTimeout(() => abort.abort());
+    await expect(going).rejects.toBeInstanceOf(ToolAbortedError);
+    const progress: number[] = [];
+    await t.runner.run({ op: 'init' }, { onProgress: (f) => progress.push(f) });
+    expect(progress).toEqual([1]);
+    t.runner.dispose();
+  });
+
   it('refuses too much code, input or files before a worker sees them', async () => {
     const t = setup();
     await expect(t.runner.run({ op: 'compile', source: 'x'.repeat(300_000) })).rejects.toMatchObject({ kind: 'source_too_big' });

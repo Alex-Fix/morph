@@ -90,7 +90,8 @@ describe('CSharpPage', () => {
     expect(record.mock.lastCall![0]['error']).toMatchObject({ kind: 'csharp_error', message: 'csharp_error' });
     ran = () => ({ op: 'done', result: { ...OK, status: 'memory' } });
     p = await runPage();
-    expect(p.el.textContent).toContain('The code used more memory than the sandbox allows (512 MB).');
+    expect(p.status()).toBe('The code used more memory than the sandbox allows (512 MB).');
+    expect(p.el.textContent!.split('more memory than the sandbox')).toHaveLength(2);
     expect(record.mock.lastCall![0]['error']).toMatchObject({ kind: 'memory_limit' });
   });
 
@@ -120,6 +121,50 @@ describe('CSharpPage', () => {
     p.button('Stop').click();
     await p.settle();
     expect(p.el.querySelector('.run-row .hint')).toBeNull();
+  });
+
+  it('says once that the engine did not load, and what to do', async () => {
+    runner.run.mockRejectedValueOnce(new ToolError('x', 'load_failed'));
+    const p = await runPage();
+    expect(p.status()).toBe('The C# engine could not be loaded. Check your connection, then press Run again.');
+    expect(p.el.textContent!.split('could not be loaded')).toHaveLength(2);
+  });
+
+  it('marks a result as old once the code or the input changes, until it runs again', async () => {
+    const old = (p: { el: HTMLElement }) => p.el.textContent!.includes('From before your last change');
+    const p = await runPage();
+    expect(old(p)).toBe(false);
+    const stdin = p.el.querySelector<HTMLTextAreaElement>('textarea.small')!;
+    stdin.value = 'Ada';
+    stdin.dispatchEvent(new Event('input'));
+    await p.settle();
+    expect(old(p)).toBe(true);
+    p.button('Run').click();
+    await p.settle();
+    expect(old(p)).toBe(false);
+  });
+
+  it('keeps the focus when files are removed, and explains a refused file next to Add files', async () => {
+    const p = await runPage();
+    document.body.append(p.el);
+    const input = p.el.querySelector<HTMLInputElement>('input[type=file]')!;
+    const pick = async (files: File[]) => {
+      Object.defineProperty(input, 'files', { value: files, configurable: true });
+      input.dispatchEvent(new Event('change'));
+      await p.settle();
+    };
+    await pick([new File(['x'], 'a.txt'), new File(['y'], 'b.txt')]);
+    const remove = () => [...p.el.querySelectorAll<HTMLButtonElement>('ul.list button')];
+    remove()[1].click();
+    await p.settle();
+    expect(document.activeElement).toBe(remove()[0]);
+    remove()[0].click();
+    await p.settle();
+    expect(remove()).toEqual([]);
+    expect(document.activeElement).toBe(input);
+    await pick(Array.from({ length: 200 }, (_, i) => new File(['x'], `${i}.txt`)));
+    expect(p.el.querySelector('.more-body [role=status]')!.textContent).toMatch(/^At most \d+ files/);
+    p.el.remove();
   });
 
   it('stops a run without counting it, and keeps the compiler for the next one', async () => {
@@ -170,7 +215,8 @@ describe('CSharpPage', () => {
     runner.supported = false;
     const p = await runPage();
     expect(p.el.querySelector('[role=alert]')!.textContent).toContain('This browser cannot run the C# sandbox');
-    expect(p.el.textContent).not.toContain('The first run loads');
+    expect(p.el.textContent).not.toContain('The first run downloads');
+    expect(p.status()).toBe('');
     expect(jobs).toEqual([]);
   });
 

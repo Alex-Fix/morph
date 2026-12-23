@@ -21,7 +21,7 @@ export const ERR: Readonly<Record<FailureKind, string>> = {
   input_too_big: 'The input text is longer than 100,000 characters.',
   bad_files: 'The files do not fit the limits of the sandbox.',
   not_supported: 'This browser cannot run the C# sandbox: .NET needs WebAssembly with SIMD, which is missing or switched off here. Try a current version of Chrome, Edge, Firefox or Safari.',
-  load_failed: 'The C# engine could not be loaded.',
+  load_failed: 'The C# engine could not be loaded. Check your connection, then press Run again.',
   engine_crash: 'The C# engine stopped. The next run starts a fresh one.',
   unexpected: 'The code could not be run.',
 };

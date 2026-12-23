@@ -3,7 +3,8 @@
 textarea.small { min-height: 80px; width: 100%; box-sizing: border-box; }
 textarea:focus-visible, pre:focus-visible, select:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .bad { color: var(--bad); }
-.status { margin: 0; font-size: 13px; color: var(--text-2); min-height: 20px; }
+.status:not(.bad) { color: var(--text-2); }
+.status { margin: 0; font-size: 13px; min-height: 20px; }
 pre.out { min-height: 160px; max-height: 420px; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; }
 .errtext { color: var(--bad); }
 .result { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; padding: 10px 14px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
@@ -34,3 +35,4 @@ label.btn[aria-disabled='true'] input[type='file'] { cursor: default; }
 .badge .mark { font-weight: 700; }
 .badge.good .mark { color: var(--ok); }
 .badge.failed .mark { color: var(--bad); }
+.link { color: var(--link); }

@@ -50,13 +50,19 @@ Attacks, layers and how to run the test: `web/csharp/README.md`.
 - **Page** `tools/csharp/`: the JavaScript sandbox's layout, on `core/sandbox` and the shared editor. `csharp-runner.ts` owns the workers and hands them the engine files (fetched with their hashes); `csharp-protocol.ts` checks every answer, since a program may forge them.
 - **Time limit.** Loading has none. Compiling and running each get the full limit. The compiler compiles one line while loading, because the first time takes over a second.
 - **Output is streamed**, so what was printed before a crash, `Environment.Exit` or the end of memory stays visible. .NET says why it ended only in its own error output; `worker/fatal.ts` reads the reason from there.
-- **Program or statements** is decided from the syntax tree: a namespace, or a `Main` without statements next to it, makes a program. Both get the usual global `using`s.
+- **Program or statements** is decided from the syntax tree: a namespace, or a `Main` without statements next to it, makes a program. Statements compile as a script first (that gives the value of the last line). If that fails, they are compiled as the top-level statements of a program, which also know `using var`, `args`, extension methods, spans and ref locals. If both fail, the page shows the errors of the program, unless the code uses what only a script has. All get the usual global `using`s.
 - **`/csharp/` holds two things**: the engine and the prerendered page (`csharp/index.html`). The cache rules (nginx, service worker) therefore match only `engine.json` and the hashed folder.
 - **`ng serve`** cannot send a header for single files, and its asset step comes before the proxy. So the engine is not a development asset; `proxy.conf.mjs` serves it with the policy.
 - **Outcome, cut output, seconds counter** work as in the Python sandbox (#208), and nothing on the page moves during the first run.
 - **The gate was run again** on the finished workers: Chrome and Firefox passed. After the last rebase, which changed `core/sandbox/sandbox-output.ts` (bundled into the run worker), it was repeated in Chrome only.
+- **Raw output.** `Console.OpenStandardOutput()` is shown too, a line at a time. `Console.OpenStandardError()` is not: .NET prints its own messages there.
+- **Files in `/out`** are read past .NET, so they are handed back after `Environment.Exit` or a crash too.
+- **SDK.** `web/csharp/global.json` pins the exact SDK and `packs.json` the hash of the runtime pack, which the lock files do not cover. How to move to a new version: `web/csharp/README.md`.
 - **Very deep nesting** (about 20,000 brackets) crashes the compile worker. The page says that the engine stopped, and the next run starts a new one.
 - **Statistics**: tool and converter `csharp`, `cs`, size, status and one of `compile_error`, `csharp_error`, `timeout`, `memory_limit`, `engine_crash`, `load_failed`, `not_supported`.
+
+## Known limit
+- **DevTools and `sourceMappingURL` (not tested).** Code that reaches `eval` could name a source map in a comment. With the developer tools open, the browser may then fetch that address itself, outside the worker and its policy. The policy has no `'unsafe-eval'`, so JavaScript `eval` fails, but a WebAssembly module can carry such an address too. It needs the visitor to run hostile code with the tools open; the gate runs without them.
 
 ## Not verified
 - **C# in Safari or any WebKit.** Playwright's WebKit has WebAssembly SIMD switched off here, probably because this VM's processor has no AVX, so .NET cannot start. Only the plain JavaScript attacker ran there. The owner will test Safari by hand; until then the tool is unverified there. This is not a condition for the release (owner, 2026-12-23).

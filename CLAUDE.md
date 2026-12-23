@@ -30,7 +30,7 @@ Private, on-device browser toolbox. Repo `Alex-Fix/morph`. Details: `README.md`,
 
 ## Dev site (owner's review copy, https://192.168.0.111:4200)
 - Served by `ng serve` from `~/projects/morph/web` (main checkout). Other servers use their own ports (UI reviews 4330 to 4339), never 4200.
-- After a merge (release-ops): `git -C ~/projects/morph pull --ff-only`. If `web/csharp/`, `web/src/app/core/sandbox/` or `global.json` changed: `cd ~/projects/morph/web && npm run build:csharp` (both PATH lines above; the C# sandbox gets its engine from there). If `web/package-lock.json`, `web/angular.json` or `web/proxy.conf.*` changed between the old and new commit: stop that `ng serve` (its pid only), `cd ~/projects/morph/web && npm ci`, then restart in the background: `cd ~/projects/morph/web && nohup npx ng serve --host 0.0.0.0 --ssl --proxy-config proxy.conf.mjs > <scratchpad>/ng-serve.log 2>&1 &`.
+- After a merge (release-ops): `git -C ~/projects/morph pull --ff-only`. If `web/csharp/` or `web/src/app/core/sandbox/` changed: `cd ~/projects/morph/web && npm run build:csharp` (both PATH lines above, and the SDK version of `web/csharp/global.json` in `~/.dotnet`; the C# sandbox gets its engine from there). If `web/package-lock.json`, `web/angular.json` or `web/proxy.conf.*` changed between the old and new commit: stop that `ng serve` (its pid only), `cd ~/projects/morph/web && npm ci`, then restart in the background: `cd ~/projects/morph/web && nohup npx ng serve --host 0.0.0.0 --ssl --proxy-config proxy.conf.mjs > <scratchpad>/ng-serve.log 2>&1 &`.
 - Verify: `curl -sk -o /dev/null -w '%{http_code}' https://localhost:4200/main.js` is 200 and `main.js` contains a string from the change.
 
 ## Product rules
