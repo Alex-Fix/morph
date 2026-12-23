@@ -1,10 +1,3 @@
-/**
- * Versions of @ffmpeg/core and @ffmpeg/ffmpeg (core-lib) served from /ffmpeg/<version>/. The folder name changes with the version, so a browser or
- * service worker can never mix an old cached core with a new worker. Keep in sync with angular.json (assets output)
- * and package.json; `npm run check:assets` (run in CI) verifies all three.
- */
-export const FFMPEG_CORE_VERSION = '0.12.10-0.12.15';
-
 export type VideoFormat = 'mp4' | 'webm' | 'gif';
 
 export const VIDEO_FORMATS: readonly VideoFormat[] = ['mp4', 'webm', 'gif'];
