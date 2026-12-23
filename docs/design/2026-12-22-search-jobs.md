@@ -68,6 +68,7 @@ First tools: PDF, Image toolkit, Image editor, Audio, Documents, Archives, Sprea
 | `audio` | `convert` | Get the sound out of a video |
 | `audio` | `transcribe` | Turn speech into text |
 | `docs` | `docx` | Turn a Word file into HTML |
+| `docs` | `wordpdf` | Turn a Word file into a PDF |
 | `docs` | `markdown` | Turn Markdown into HTML |
 | `docs` | `csvjson` | Convert between CSV and JSON |
 | `archive` | `open` | Open a ZIP file |
@@ -87,12 +88,11 @@ Morph cannot do these jobs. The search shows the closest real tool, and the labe
 
 | Search | Opens | Label |
 |---|---|---|
-| Word to PDF | `docs`, `docx` | Turn a Word file into HTML (no PDF yet) |
 | PDF to Word | `pdf`, `text` | Get the text out of a PDF (no Word file) |
 | HEIC to JPG | `photo`, `resize` | Open a HEIC photo (if this browser can) |
 
 - HEIC: the Image toolkit accepts `.heic` names, but reading them is up to the browser, and it shows an error where the browser cannot. The build must check this in the browsers we support before the label is final. The Image converter does not accept HEIC, so `heic` leaves its search words **(detail)**.
-- Word to PDF is proposed in #236. The PR that adds it also replaces its entry here. Trimming video was the third gap; #235 replaced it with the real job "Trim a video".
+- Two gaps are closed: #235 replaced "trim video" with the real job "Trim a video", and #236 replaced "Word to PDF" with "Turn a Word file into a PDF".
 
 ## Translations: `core/i18n/lang/<code>/jobs.ts`
 

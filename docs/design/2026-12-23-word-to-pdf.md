@@ -98,6 +98,18 @@ Measured in a production `ng build` in desktop Chrome, inside a module worker an
 | Hidden text | `mammoth` shows text that Word hides. The same trick (a marker in `highlight`) finds it, so it is left out and the page says so. |
 | Picture size, crop | The size on the page can be passed through in the picture's title. Without it a cropped picture would show, or at least contain, the part that was cut off. |
 
+## Implementation notes
+
+- **Layout** moved from `tools/topdf/` to `shared/pdf/`, because tools may not import each other. Text to PDF gives the same pages as before.
+- **Fonts** are in `web/public/fonts/liberation-2.1.5/` with their licence, so `angular.json` needs no entry. `check:assets` compares every file with a stored hash.
+- **`jszip`** is now a direct dependency (same version `mammoth` already brought in), to read and rewrite the .docx parts before `mammoth` sees them.
+- **Pictures** have their size from Word, limited to the page. Cropped and turned ones are redrawn, so the part that was cut off is not in the PDF. Location and camera data in JPEGs is removed. Pictures Morph cannot draw (WMF, EMF, linked files) are counted on the page.
+- **Text:** hidden text is left out, tracked changes are shown as accepted, comments are left out, footnotes and endnotes are at the end. The page numbers in a table of contents are the ones Word saved, so they may not match the PDF.
+- **Notices:** headers and footers, charts, equations, hidden text, comments, tracked changes, unusual list numbers and right-to-left text each have one sentence, shown only when the document has them.
+- **Limits:** 25 MB file, 200 MB unpacked, 60 million characters of XML, 3 million characters of text, 500 pages, 40 megapixels a picture.
+- **Tab:** made when first opened, then kept, so looking at another tab does not lose the PDF. A file opened in Word to HTML is already chosen here.
+- **Speed** (desktop Chrome): a normal file well under a second, 294 pages of text and tables 8 seconds.
+
 ## Not verified
 
 - Safari and Firefox.
