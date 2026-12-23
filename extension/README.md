@@ -38,7 +38,7 @@ MORPH_ORIGIN=https://192.168.0.111:4200 npm run build
 
 Load `dist/` as an unpacked extension, then open the dev site once in the same browser and accept its self-signed certificate (otherwise the side panel stays blank). The store build ignores `MORPH_ORIGIN` and contains no trace of it.
 
-`npm run package` builds both flavours and zips them into `dist-zips/morph-extension-<version>-dev.zip` and `-store.zip`. CI runs it and uploads them as the artifacts `morph-extension-dev` (14 days) and `morph-extension-store` (30 days, for a Web Store upload).
+`npm run package` builds both flavours and zips them into `dist-zips/morph-extension-<version>-dev.zip` and `-store.zip`. CI runs it and uploads them as the artifacts `morph-extension-dev` (14 days) and `morph-extension-store` (30 days, for a Web Store upload). Upload only the store zip to the Web Store, never the dev zip or `dist/`; see [docs/extension-publishing.md](../docs/extension-publishing.md).
 
 ### Development build and store build
 
@@ -63,16 +63,16 @@ Morph's `/open` page must call `chrome.runtime.sendMessage(<extension id>, ...)`
 
 ## Permissions
 
-| Permission                              | Why                                                                                                                                                                                                                            |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `contextMenus`                          | The "Morph" entries for images and selected text.                                                                                                                                                                              |
-| `sidePanel`                             | Shows Morph beside the page.                                                                                                                                                                                                   |
-| `activeTab`                             | Access to the one tab where the user clicked a Morph entry, for that click only. Needed to read an image that only the page can read.                                                                                          |
-| `scripting`                             | Runs one function in that clicked tab to read the clicked image (`blob:` images, same-site images behind a login). Only after a click, only for images; never text, never on its own.                                          |
-| `commands` (manifest key)               | Four keyboard shortcuts: Alt+M opens Morph on the selection, Alt+Shift+M the home page, Alt+Shift+R / Alt+Shift+V screenshots. No permission, no warning.                                                                      |
-| `omnibox` (manifest key)                | The `m` keyword. No permission, no warning.                                                                                                                                                                                    |
-| `externally_connectable` (manifest key) | Lets Morph, and only Morph, ask for its one-time payload.                                                                                                                                                                      |
-| `optional_host_permissions`             | `https://*/*` and `http://*/*`, asked only when the user presses "Allow reading images from other sites" on the settings page. Used to fetch the one image the user right-clicked. Off by default, removable on the same page. |
+| Permission                              | Why                                                                                                                                                                                                                                                                                                         |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contextMenus`                          | The "Morph" entries for images, selected text, pages and links.                                                                                                                                                                                                                                             |
+| `sidePanel`                             | Shows Morph beside the page.                                                                                                                                                                                                                                                                                |
+| `activeTab`                             | Access to the one tab where the user clicked a Morph entry, pressed a Morph shortcut or used the popup, for that action only: reading the clicked image, the selection for Alt+M, the field for "Put result back", and the screenshot.                                                                      |
+| `scripting`                             | Runs one packaged function in that tab after that action: read the clicked image (`blob:`, same-site images behind a login), read the selection for the Alt+M shortcut (never a password field), remember and later fill the text field for "Put result back", or show the region picker. Never on its own. |
+| `commands` (manifest key)               | Four keyboard shortcuts: Alt+M opens Morph on the selection, Alt+Shift+M the home page, Alt+Shift+R / Alt+Shift+V screenshots. No permission, no warning.                                                                                                                                                   |
+| `omnibox` (manifest key)                | The `m` keyword. No permission, no warning.                                                                                                                                                                                                                                                                 |
+| `externally_connectable` (manifest key) | Lets Morph, and only Morph, ask for its one-time payload.                                                                                                                                                                                                                                                   |
+| `optional_host_permissions`             | `https://*/*` and `http://*/*`, asked only when the user presses "Allow reading images from other sites" on the settings page. Used to fetch the one image the user picked (menu or shortcut). Off by default, removable on the same page.                                                                  |
 
 No host permissions at install, **no `storage`**. Settings, the recent-tools list and the one-time payloads are in the extension's own IndexedDB (no permission needed, works in the worker and in the extension pages, nothing is synced to an account). `src/permissions.ts` is the single list; `test/manifest.test.ts` fails if it changes.
 
@@ -101,11 +101,11 @@ Languages: `src/_locales/<lang>/messages.json` for en, de, es, fr, it, pl, pt, t
 
 ## Privacy
 
-- No network request of its own: no analytics, no telemetry, no call to Morph or any server. The only request it can make is the `fetch` of the one image the user right-clicked.
+- No network request of its own: no analytics, no telemetry, no call to Morph or any server. The only request it can make is the `fetch` of the one image the user picked (menu or shortcut).
 - No remote code; the default Manifest V3 content security policy.
 - The content is held for at most two minutes in the extension's database until Morph takes it once. Expired items are deleted when the worker starts (every wake, `onStartup`, `onInstalled`), by a timer about 2 minutes after the hand-over while the worker is still awake, and when they are asked for (also when that transaction fails); a failed open deletes its payload at once. When a payload is taken or expires, the tab's side panel goes back to Morph's home, so no used one-time id stays as the panel's address. No `alarms` permission is used.
 - The address Morph opens carries a one-time id and a tool name, never content. The page's host name (never its address) is passed so Morph can say "From the page you were on".
-- Store listing and privacy text: `store/` (English).
+- Store texts: `store/listing.<lang>.txt` (nine languages), `store/dashboard.en.txt` (single purpose, permission justifications, data-usage answers, test instructions) and `store/privacy.en.txt`. `test/store-listing.test.ts` checks them against the package. How to publish: [docs/extension-publishing.md](../docs/extension-publishing.md).
 
 ## What is not covered by tests here
 

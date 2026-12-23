@@ -1,0 +1,34 @@
+Chrome Web Store listing (pl). How to use this file: docs/extension-publishing.md
+
+=== Name (from the package) ===
+Morph
+
+=== Summary (from the package, extDescription) ===
+Kliknij prawym obraz lub zaznaczony tekst, by otworzyć go w Morph. Prywatne narzędzia na urządzeniu: nic nie jest wysyłane.
+
+=== Detailed description (paste into the dashboard) ===
+Kliknij prawym przyciskiem zaznaczony tekst lub obraz na stronie, a Morph otworzy się obok z zaznaczoną treścią w odpowiednim narzędziu. Wynik dla tekstu możesz jednym kliknięciem wstawić z powrotem na stronę.
+
+CO ROBI ROZSZERZENIE
+- Zaznaczony tekst: formatuje JSON, dekoduje Base64 lub JWT, koduje lub dekoduje URL, oblicza skrót SHA-256, porównuje dwa teksty.
+- Obrazy: usuwa tło, wyodrębnia tekst z obrazu (OCR), kompresuje lub konwertuje.
+- Zrzuty ekranu: przechwyć widoczny obszar karty albo zaznacz prostokąt i otwórz obraz w Morph.
+- Kody QR: kliknij prawym przyciskiem stronę lub link, wybierz „Kod QR tej strony” lub „Kod QR tego linku” i zeskanuj kod telefonem.
+- Wstawianie wyniku: zaznacz tekst w polu tekstowym, otwórz go w Morph z menu kontekstowego i kliknij „Wstaw wynik z powrotem”. Działa z narzędziami do JSON, kodowania, skrótów i zmiany wielkości liter.
+- Skróty: Alt+M otwiera zaznaczenie, Alt+Shift+M stronę główną Morph, Alt+Shift+R przechwytuje obszar, a Alt+Shift+V widoczny obszar. Możesz je zmienić w ustawieniach przeglądarki.
+- Pasek adresu: wpisz „m”, spację i nazwę narzędzia.
+- Najpierw Twoje narzędzia: menu kontekstowe zaczyna się od maksymalnie pięciu narzędzi przypiętych lub ostatnio używanych w Morph. Możesz to wyłączyć.
+
+Morph otwiera się w panelu bocznym. W ustawieniach możesz wybrać kartę, ukryć pozycje menu albo sprawić, by przycisk na pasku narzędzi pokazywał małą wyszukiwarkę narzędzi.
+
+PRYWATNOŚĆ OD PODSTAW
+- Narzędzia działają w Twojej przeglądarce. Zaznaczona treść trafia do Morph na Twoim urządzeniu i nigdy nie jest wysyłana do internetu.
+- Rozszerzenie czyta stronę tylko wtedy, gdy go na niej używasz, i tylko to, co wybierzesz.
+- Przekazuje zaznaczoną treść do Morph jeden raz, w ciągu około dwóch minut, a potem ją usuwa.
+- Niektóre obrazy z innych witryn można odczytać tylko z opcjonalnym uprawnieniem, wyłączonym, dopóki nie zezwolisz na nie w ustawieniach. Obraz jest wtedy pobierany z jego własnej witryny, w razie potrzeby z plikami cookie tej witryny.
+- Bez konta, bez reklam i bez analityki w rozszerzeniu. Strona Morph anonimowo liczy, które narzędzia są używane, nigdy Twoje treści. Możesz to wyłączyć na morph.alexfix.dev/privacy
+
+Narzędzia są częścią strony Morph (morph.alexfix.dev), więc przy pierwszym użyciu każdego z nich potrzebne jest połączenie z internetem.
+
+Języki: English, Deutsch, Español, Français, Italiano, Polski, Português, Türkçe, Українська.
+Kod źródłowy: github.com/Alex-Fix/morph

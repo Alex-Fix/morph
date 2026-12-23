@@ -1,0 +1,34 @@
+Chrome Web Store listing (pt). How to use this file: docs/extension-publishing.md
+
+=== Name (from the package) ===
+Morph
+
+=== Summary (from the package, extDescription) ===
+Clique com o botão direito em uma imagem ou texto para abri-lo no Morph. Ferramentas privadas no dispositivo: nada é enviado.
+
+=== Detailed description (paste into the dashboard) ===
+Clique com o botão direito em um texto selecionado ou em uma imagem de uma página, e o Morph abre ao lado com a sua seleção já na ferramenta certa. Se for texto, você pode devolver o resultado à página com um clique.
+
+O QUE ELA FAZ
+- Texto selecionado: formatar JSON, decodificar Base64 ou um JWT, codificar ou decodificar uma URL, calcular um hash SHA-256, comparar dois textos.
+- Imagens: remover o fundo, extrair o texto da imagem (OCR), comprimir ou converter.
+- Capturas de tela: capture a área visível de uma guia, ou arraste um retângulo, e abra a imagem no Morph.
+- Códigos QR: clique com o botão direito em uma página ou em um link, escolha “Código QR desta página” ou “Código QR deste link” e escaneie com o celular.
+- Devolver o resultado: selecione texto em um campo de texto, abra-o no Morph pelo menu de contexto e clique em “Devolver o resultado”. Funciona com as ferramentas de JSON, codificação, hash e maiúsculas/minúsculas.
+- Atalhos: Alt+M abre a seleção, Alt+Shift+M abre a página inicial do Morph, Alt+Shift+R captura uma região e Alt+Shift+V a área visível. Você pode mudá-los nas configurações do navegador.
+- Barra de endereço: digite “m”, um espaço e o nome de uma ferramenta.
+- Suas ferramentas primeiro: o menu de contexto começa com até cinco ferramentas que você fixou ou usou recentemente no Morph. Você pode desativar isso.
+
+O Morph abre no painel lateral. Nas configurações, você pode escolher uma guia, ocultar itens do menu ou fazer o botão da barra mostrar uma pequena busca de ferramentas.
+
+PRIVADA POR PRINCÍPIO
+- As ferramentas funcionam no seu navegador. O que você seleciona passa para o Morph no seu dispositivo e nunca é enviado para a internet.
+- A extensão só lê uma página quando você a usa ali, e só o que você escolheu.
+- Ela entrega a sua seleção ao Morph uma única vez, em cerca de dois minutos no máximo, e depois a apaga.
+- Algumas imagens de outros sites só podem ser lidas com uma permissão opcional, desativada até você permitir nas configurações. A imagem é então pedida ao próprio site dela, com os cookies desse site se for preciso.
+- Sem conta, sem anúncios e sem análises na extensão. O site do Morph conta de forma anônima quais ferramentas são usadas, nunca o seu conteúdo. Você pode desativar isso em morph.alexfix.dev/privacy
+
+As ferramentas fazem parte do site do Morph (morph.alexfix.dev), então você precisa de conexão na primeira vez que usar cada uma.
+
+Idiomas: English, Deutsch, Español, Français, Italiano, Polski, Português, Türkçe, Українська.
+Código-fonte: github.com/Alex-Fix/morph

@@ -1,77 +1,34 @@
-Morph for the Chrome Web Store: listing text (English)
-======================================================
-Source of truth for the dashboard fields. Copied from docs/design/extension/08-first-run-and-store.html and adjusted to the
-implementation: no `storage` permission (settings live in the extension's own IndexedDB), `scripting` added, optional host
-permission for images of other sites. A legal and policy review by the owner is still needed before submission.
+Chrome Web Store listing (en). How to use this file: docs/extension-publishing.md
 
-Name
-----
+=== Name (from the package) ===
 Morph
 
-Short description (manifest "description", 132 characters at most)
--------------------------------------------------------------------
+=== Summary (from the package, extDescription) ===
 Right-click an image or selected text to open it in Morph. Private, on-device tools: nothing is uploaded.
 
-Detailed description
---------------------
-Morph for Chrome is a small launcher for Morph (morph.alexfix.dev), a set of file and developer tools that run on your own device.
+=== Detailed description (paste into the dashboard) ===
+Right-click text or an image on a page, and Morph opens beside it with your selection already in the right tool. For text, you can put the result back into the page with one click.
 
-Select some text or right-click an image, choose Morph in the menu, and the right tool opens in the side panel with your selection already in place.
+WHAT IT DOES
+- Selected text: format JSON, decode Base64 or a JWT, encode or decode a URL, compute a SHA-256 hash, compare two texts.
+- Images: remove the background, read the text in the picture (OCR), compress or convert.
+- Screenshots: capture the visible area of a tab, or drag a rectangle, and open the picture in Morph.
+- QR codes: right-click a page or a link, choose "QR code of this page" or "QR code of this link", and scan it with your phone.
+- Put the result back: select text in a text field, open it in Morph from the right-click menu, and click "Put result back". Works with the JSON, encoding, hash and upper/lower case tools.
+- Shortcuts: Alt+M opens the selection, Alt+Shift+M opens Morph's home page, Alt+Shift+R captures a region and Alt+Shift+V the visible area. You can change them in the browser's settings.
+- Address bar: type "m", a space and the name of a tool.
+- Your tools first: the right-click menu starts with up to five tools you pinned or used lately in Morph. You can turn this off.
 
-What you can do
-- Format JSON, decode Base64 and JWT tokens, encode or decode a URL, compute a hash, compare two texts.
-- Remove the background of an image, read the text in an image (OCR), compress an image or convert it to another format.
-- Take a picture of the visible area of a tab, or of a rectangle you drag, and open it in OCR, the background remover or the image tools (right-click menu, toolbar popup or a keyboard shortcut).
-- Right-click a page or a link and choose "QR code of this page" or "QR code of this link" to scan it with your phone. The address goes to Morph on your device only when you click, and is never uploaded.
-- The right-click menu lists the tools you pinned or used lately in Morph first (only their names are shared with the extension; you can turn it off).
-- Type "m" and a space in the address bar, then a tool name, to jump straight to a tool.
-- Use the toolbar button to search all tools.
+Morph opens in the side panel. In the settings you can choose a tab instead, hide menu entries, or let the toolbar button show a small tool search.
 
-Private by design
-- The extension has no access to pages except the one you click a Morph entry on, and only at that moment. It only receives the text or image you choose and hands it to Morph on your device. (Reading an image from another site needs the optional site access on the settings page, which stays off until you allow it. If you do, and an image sits behind a login, the extension asks that site for it again with that site's own cookies, sent back only to that site.)
-- Nothing is uploaded. The extension has no accounts, no analytics and no tracking, and it collects no data.
-- No remote code: all of the extension's own code is in the package. The tools open from the Morph website, which you can also install as an app and use offline.
+PRIVATE BY DESIGN
+- The tools run in your browser. What you select is handed to Morph on your device and is never uploaded.
+- The extension reads a page only when you use it there, and only what you picked.
+- It hands your selection to Morph once, within about two minutes, and then deletes it.
+- Some images from other sites can only be read with an optional permission, which stays off until you allow it in the settings. The image is then requested from its own site, with that site's cookies if needed.
+- No account, no ads and no analytics in the extension. The Morph website counts anonymously which tools are used, never your content. You can switch that off at morph.alexfix.dev/privacy
+
+The tools are part of the Morph website (morph.alexfix.dev), so you need a connection the first time you use one.
 
 Languages: English, Deutsch, Español, Français, Italiano, Polski, Português, Türkçe, Українська.
-
-Morph is open source: github.com/Alex-Fix/morph
-
-Single purpose
---------------
-Open the text or image the user selects on a web page, or a screenshot of it that the user takes, in the Morph tools (morph.alexfix.dev), from the right-click menu, the side panel, the toolbar button, keyboard shortcuts and the address-bar keyword.
-
-Permission justifications
--------------------------
-contextMenus
-Adds the Morph entries to the right-click menu for selected text and for images. This is the extension's main way to start.
-
-sidePanel
-Shows Morph in the browser's side panel, next to the page the user is reading, so they can use a tool without leaving the page.
-
-activeTab
-When the user clicks a Morph menu entry, gives access to that one tab, once, so the extension can read the image that was clicked. It gives no access to other tabs and none at any other time. It is also what lets the extension take the screenshot the user asks for (tabs.captureVisibleTab): only when the user clicks "Capture a region" or "Capture visible area" (menu, popup or shortcut), only for that tab.
-
-scripting
-Used only together with activeTab, right after the user clicks a Morph menu entry on an image: it runs one small function in that tab to read the clicked image or, for a selection inside a text field, to remember that one field so the person can put Morph's result back into it (a second small function writes the result there when the person clicks Put result back in Morph) (for example a blob: image or one behind a login), and nothing else. When the user asks to capture a region, it also shows a selection overlay in that tab (drag a rectangle, Escape cancels); the overlay reads nothing from the page and only reports the rectangle's size and position. It never injects anything into a page on its own and never reads page text.
-
-commands (manifest key, no permission)
-Two optional keyboard shortcuts for "Capture a region" and "Capture visible area".
-
-Host permissions
-----------------
-No host permissions at install. The extension does not read, change or inject anything into pages on its own; activeTab and scripting work only on the tab where the user clicked a Morph entry, right after the click.
-Optional host permissions (https://*/*, http://*/*) are requested only when the user presses "Allow reading images from other sites" on the settings page. They are used only to fetch the one image the user right-clicks, from the site that serves it; if the first request fails, it is repeated with that site's own cookies (sent back to that same site) so that images behind a login can be read. Off until the user allows it, and the user can remove it again on the same page.
-Dashboard field "Host permission justification": the optional permission above.
-
-Remote code
------------
-No. All JavaScript of the extension is in the package; nothing is downloaded and run. Morph itself is a website that opens in the side panel or a tab; it is not code loaded into the extension.
-Dashboard question "Are you using remote code?": No.
-
-Data usage (privacy practices tab)
-----------------------------------
-Does the extension collect any user data? No. None of the data-type boxes (personally identifiable information, health, financial, authentication, personal communications, location, web history, user activity, website content) is ticked.
-- I do not sell or transfer user data to third parties, outside of the approved use cases: certified.
-- I do not use or transfer user data for purposes unrelated to the item's single purpose: certified.
-- I do not use or transfer user data to determine creditworthiness or for lending purposes: certified.
-Privacy policy URL: https://morph.alexfix.dev/privacy (a section for the extension is added there).
+Source code: github.com/Alex-Fix/morph

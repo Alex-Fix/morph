@@ -1,6 +1,6 @@
 {
   "name": "morph-extension",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Chromium extension: open selected text or an image in Morph from the right-click menu, side panel or address bar.",
   "license": "SEE LICENSE IN ../LICENSE",

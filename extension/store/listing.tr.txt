@@ -1,0 +1,34 @@
+Chrome Web Store listing (tr). How to use this file: docs/extension-publishing.md
+
+=== Name (from the package) ===
+Morph
+
+=== Summary (from the package, extDescription) ===
+Bir görsele veya seçili metne sağ tıklayıp Morph'ta açın. Cihazınızda çalışan gizli araçlar: hiçbir şey yüklenmez.
+
+=== Detailed description (paste into the dashboard) ===
+Bir sayfada seçtiğiniz metne veya bir görsele sağ tıklayın; Morph, seçiminiz doğru araca yerleştirilmiş olarak yanda açılır. Metinlerde sonucu tek tıklamayla sayfaya geri koyabilirsiniz.
+
+NELER YAPAR
+- Seçili metin: JSON biçimlendirme, Base64 veya JWT çözme, URL kodlama veya çözme, SHA-256 karması hesaplama, iki metni karşılaştırma.
+- Görseller: arka planı kaldırma, görseldeki metni çıkarma (OCR), sıkıştırma veya dönüştürme.
+- Ekran görüntüleri: bir sekmenin görünen alanını yakalayın veya bir dikdörtgen çizin ve görüntüyü Morph'ta açın.
+- QR kodları: bir sayfaya veya bağlantıya sağ tıklayın, “Bu sayfanın QR kodu” ya da “Bu bağlantının QR kodu” seçeneğini seçin ve kodu telefonunuzla tarayın.
+- Sonucu geri koyma: bir metin alanında metin seçin, sağ tık menüsünden Morph'ta açın ve “Sonucu geri koy” düğmesine tıklayın. JSON, kodlama, karma ve büyük/küçük harf araçlarıyla çalışır.
+- Kısayollar: Alt+M seçimi, Alt+Shift+M Morph ana sayfasını açar; Alt+Shift+R bir bölgeyi, Alt+Shift+V görünen alanı yakalar. Bunları tarayıcı ayarlarından değiştirebilirsiniz.
+- Adres çubuğu: “m” yazın, bir boşluk bırakın ve bir araç adı girin.
+- Önce sizin araçlarınız: sağ tık menüsü, Morph'ta sabitlediğiniz veya son kullandığınız en fazla beş araçla başlar. Bunu kapatabilirsiniz.
+
+Morph yan panelde açılır. Ayarlardan bunun yerine sekmeyi seçebilir, menü öğelerini gizleyebilir veya araç çubuğu düğmesinin küçük bir araç araması göstermesini sağlayabilirsiniz.
+
+GİZLİLİK ÖNCELİKLİ
+- Araçlar tarayıcınızda çalışır. Seçtiğiniz içerik, cihazınızdaki Morph'a aktarılır ve asla internete yüklenmez.
+- Uzantı bir sayfayı yalnızca orada kullandığınızda, yalnızca seçtiğiniz kadarıyla okur.
+- Seçiminizi Morph'a yalnızca bir kez, en fazla yaklaşık iki dakika içinde verir, sonra siler.
+- Diğer sitelerdeki bazı görseller yalnızca isteğe bağlı bir izinle okunabilir; bu izin, siz ayarlardan verene kadar kapalıdır. Görsel o zaman kendi sitesinden, gerekirse o sitenin çerezleriyle istenir.
+- Uzantıda hesap, reklam ve analiz yoktur. Morph web sitesi hangi araçların kullanıldığını anonim olarak sayar, içeriğinizi asla. Bunu morph.alexfix.dev/privacy adresinden kapatabilirsiniz.
+
+Araçlar Morph web sitesinin (morph.alexfix.dev) parçasıdır; bu yüzden bir aracı ilk kullanışınızda internet bağlantısı gerekir.
+
+Diller: English, Deutsch, Español, Français, Italiano, Polski, Português, Türkçe, Українська.
+Kaynak kodu: github.com/Alex-Fix/morph

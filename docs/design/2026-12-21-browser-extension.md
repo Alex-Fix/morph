@@ -325,3 +325,11 @@ The extension is in `extension/` (TypeScript, esbuild, vitest; see `extension/RE
 ## Screenshot and region capture (#193)
 
 A tab screenshot or a dragged region goes to OCR, the Background remover or the Image toolkit through the same one-time handoff. No new permission (`activeTab`, `scripting`, and the `commands` manifest key). Details, privacy and open points: `docs/design/2026-12-22-extension-capture.md`. The non-goal "screenshots; select an area of the page" above is superseded by it.
+
+## Store submission (#200)
+
+- The store texts are in `extension/store/`: one listing per language, and `dashboard.en.txt` for the Privacy tab. The steps are in `docs/extension-publishing.md`. They replace the text blocks above and in mockup 08.
+- The data-usage answer changed from "nothing ticked" to **Website content**. Google's User Data FAQ (question 3) requires disclosure even when data is only handled on the device. The listing no longer says that the extension "collects no data"; it says what is read, when, and that nothing is uploaded.
+- The listing no longer calls the extension a "launcher". The store's Minimum Functionality policy refuses extensions whose single purpose is to launch a website, so the text describes what the extension does itself: reads the selection, takes screenshots, writes the result back.
+- The listing no longer says "open source": the source is public, but `LICENSE` reserves all rights.
+- The privacy page now says that the extension keeps a selection in its own storage until Morph takes it (it said "in memory only"), what else it keeps and requests, and carries the Limited Use statement.

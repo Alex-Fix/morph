@@ -1,0 +1,34 @@
+Chrome Web Store listing (es). How to use this file: docs/extension-publishing.md
+
+=== Name (from the package) ===
+Morph
+
+=== Summary (from the package, extDescription) ===
+Clic derecho en una imagen o texto seleccionado para abrirlo en Morph. Herramientas privadas en tu dispositivo: no se sube nada.
+
+=== Detailed description (paste into the dashboard) ===
+Haz clic derecho en un texto seleccionado o en una imagen de una página y Morph se abre al lado, con tu selección ya en la herramienta adecuada. Si es texto, puedes devolver el resultado a la página con un clic.
+
+QUÉ HACE
+- Texto seleccionado: formatear JSON, decodificar Base64 o un JWT, codificar o decodificar una URL, calcular un hash SHA-256, comparar dos textos.
+- Imágenes: quitar el fondo, extraer el texto de la imagen (OCR), comprimir o convertir.
+- Capturas de pantalla: captura el área visible de una pestaña, o arrastra un rectángulo, y abre la imagen en Morph.
+- Códigos QR: haz clic derecho en una página o en un enlace, elige «Código QR de esta página» o «Código QR de este enlace» y escanéalo con el móvil.
+- Devolver el resultado: selecciona texto en un campo de texto, ábrelo en Morph desde el menú contextual y haz clic en «Devolver el resultado». Funciona con las herramientas de JSON, codificación, hash y mayúsculas y minúsculas.
+- Atajos: Alt+M abre la selección, Alt+Mayús+M abre la página de inicio de Morph, Alt+Mayús+R captura una región y Alt+Mayús+V el área visible. Puedes cambiarlos en los ajustes del navegador.
+- Barra de direcciones: escribe «m», un espacio y el nombre de una herramienta.
+- Tus herramientas primero: el menú contextual empieza con hasta cinco herramientas que fijaste o usaste hace poco en Morph. Puedes desactivarlo.
+
+Morph se abre en el panel lateral. En los ajustes puedes elegir una pestaña, ocultar entradas del menú o hacer que el botón de la barra muestre un pequeño buscador de herramientas.
+
+PRIVADO POR DISEÑO
+- Las herramientas funcionan en tu navegador. Lo que seleccionas pasa a Morph en tu dispositivo y nunca se sube.
+- La extensión solo lee una página cuando la usas en ella, y solo lo que has elegido.
+- Entrega tu selección a Morph una sola vez, en unos dos minutos como máximo, y después la borra.
+- Algunas imágenes de otros sitios solo se pueden leer con un permiso opcional, desactivado hasta que lo permitas en los ajustes. La imagen se pide entonces a su propio sitio, con las cookies de ese sitio si hace falta.
+- Sin cuenta, sin anuncios y sin analíticas en la extensión. El sitio web de Morph cuenta de forma anónima qué herramientas se usan, nunca tu contenido. Puedes desactivarlo en morph.alexfix.dev/privacy
+
+Las herramientas forman parte del sitio web de Morph (morph.alexfix.dev), así que necesitas conexión la primera vez que uses cada una.
+
+Idiomas: English, Deutsch, Español, Français, Italiano, Polski, Português, Türkçe, Українська.
+Código fuente: github.com/Alex-Fix/morph
