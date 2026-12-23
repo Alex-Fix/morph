@@ -34,6 +34,8 @@ export class VideoPage {
   protected readonly target = signal<VideoFormat>('mp4');
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
+  /** The Trim tab is made when it is first opened and then kept, so a look at Convert does not throw the work away. */
+  protected readonly trimOpened = signal(false);
   /** True while the Trim tab works; the file and the tab are locked then. */
   protected readonly trimBusy = signal(false);
   protected readonly locked = computed(() => this.busy() || this.trimBusy());
@@ -62,7 +64,9 @@ export class VideoPage {
   }
 
   protected setMode(m: Tab<'video'>) {
-    if (!this.locked()) this.mode.set(m);
+    if (this.locked()) return;
+    this.mode.set(m);
+    if (m === 'trim') this.trimOpened.set(true);
   }
 
   protected onPick(ev: Event) {
@@ -104,6 +108,7 @@ export class VideoPage {
     this.error.set(null);
     this.revokeOutput();
     this.output.set(null);
+    this.trimOpened.set(this.mode() === 'trim');
     this.file.set(file);
   }
 

@@ -9,7 +9,7 @@ import { Decoded, decodeForWaveform } from '../../shared/media/media-decode';
 import { SelectionPlayer } from './selection-player';
 import { WaveformTrim } from '../../shared/media/waveform-trim';
 import { TranscribePanel } from './transcribe-panel';
-import { Peaks, formatClock, minGap } from '../../shared/media/waveform';
+import { Peaks, formatClock, minGap, usesFineSteps } from '../../shared/media/waveform';
 import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
 import { followTab } from '../../core/search/follow-tab';
@@ -54,6 +54,7 @@ export class AudioPage {
   protected readonly dragging = signal(false);
   protected readonly copy = signal(false);
   protected readonly wave = signal<Wave | null>(null);
+  protected readonly fineSteps = computed(() => usesFineSteps(this.wave()?.duration ?? 0));
   protected readonly waveLoading = signal(false);
   protected readonly waveLarge = signal(false);
   protected readonly waveNone = signal(false);

@@ -59,6 +59,7 @@ describe('exact cut arguments', () => {
     const mp4 = exact('mov', 1, 3);
     expect([after(mp4, '-c:v'), after(mp4, '-c:a'), after(mp4, '-map_metadata')]).toEqual(['libx264', 'aac', '-1']);
     expect(mp4).not.toContain('copy');
+    expect(after(mp4, '-a53cc')).toBe('0');
     const webm = exact('webm', 1, 3);
     expect([after(webm, '-c:v'), after(webm, '-c:a'), after(webm, '-f')]).toEqual(['libvpx', 'libvorbis', 'webm']);
   });

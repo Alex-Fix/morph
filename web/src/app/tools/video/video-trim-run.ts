@@ -55,11 +55,12 @@ export async function runTrim(ffmpeg: TrimEngine, job: TrimJob, progress: (fract
     const data = await ffmpeg.readFile(output);
     if (typeof data === 'string' || data.length === 0) throw failed(job);
     if (data.length >= MAX_RESULT_BYTES) throw tooLarge();
-    const wanted = chosenSeconds(job.trim, log.duration);
+    // Without a stored length (a browser recording) the typed end may lie past the end of the file, so nothing can be said about it.
+    const wanted = log.duration === null ? null : chosenSeconds(job.trim, log.duration);
     return {
       blob: new Blob([data as Uint8Array<ArrayBuffer>], { type: trimMime(trimOutputExt(job.inputExt, job.exact)) }),
       seconds: made.seconds,
-      extraSeconds: made.seconds !== null && wanted !== null ? Math.max(0, made.seconds - wanted) : 0,
+      extraSeconds: job.exact ? 0 : made.seconds !== null && wanted !== null ? Math.max(0, made.seconds - wanted) : null,
     };
   } catch (e) {
     if (e instanceof ToolError) throw e;

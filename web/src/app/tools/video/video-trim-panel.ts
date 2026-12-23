@@ -1,17 +1,17 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, Injector, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, Injector, WritableSignal, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { I18n } from '../../core/i18n/i18n.service';
 import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
 import { decodeForWaveform } from '../../shared/media/media-decode';
 import { TimeError, checkTrim, parseTime } from '../../shared/media/media-time';
-import { Peaks, formatClock, minGap } from '../../shared/media/waveform';
+import { Peaks, formatClock, minGap, usesFineSteps } from '../../shared/media/waveform';
 import { WaveformTrim } from '../../shared/media/waveform-trim';
 import { formatBytes } from './video-format';
 import { VideoToolService } from './video-tool.service';
 import { canQuickCut, hereAsEnd, hereAsStart, isGif, trimInputExt, trimOutputExt, trimmedName } from './video-trim';
 
-interface Output { url: string; name: string; ext: string; size: number; seconds: number | null; extra: number }
+interface Output { url: string; name: string; ext: string; size: number; seconds: number | null; extra: number | null }
 
 /** Shown instead of the sound when it cannot be drawn: the handles work the same on a flat line. */
 const FLAT: Peaks = { min: new Float32Array(1), max: new Float32Array(1) };
@@ -28,6 +28,8 @@ const NOTABLE_SECONDS = 0.3;
 })
 export class VideoTrimPanel {
   readonly file = input.required<File>();
+  /** False while another tab is shown: the choices and the result stay, the player stops. */
+  readonly active = input(true);
   readonly busyChange = output<boolean>();
 
   protected readonly tool = inject(VideoToolService);
@@ -65,6 +67,7 @@ export class VideoTrimPanel {
   protected readonly alwaysExact = computed(() => !canQuickCut(this.inputExt()));
   protected readonly useExact = computed(() => this.exact() || this.alwaysExact());
   protected readonly duration = computed(() => this.videoSeconds() ?? this.soundSeconds());
+  protected readonly fineSteps = computed(() => usesFineSteps(this.duration() ?? 0));
   protected readonly pct = computed(() => Math.round(this.progress() * 100));
 
   /** The typed times as numbers, or the text that says what is wrong with them. */
@@ -100,12 +103,14 @@ export class VideoTrimPanel {
     return this.lastSelection ?? { start: 0, end: d };
   });
   protected readonly selectedText = computed(() => {
-    const s = this.selection();
+    const s = this.timeError() ? null : this.selection();
     return s ? this.i18n.t('Selected: {start} to {end} ({length})', { start: formatClock(s.start), end: formatClock(s.end), length: formatClock(s.end - s.start) }) : '';
   });
   protected readonly extraText = computed(() => {
     const o = this.output();
-    if (!o || o.extra < NOTABLE_SECONDS) return null;
+    if (!o) return null;
+    if (o.extra === null) return this.i18n.t('The result may start before the time you chose. Anything before that time can be seen by anyone who gets the file.');
+    if (o.extra < NOTABLE_SECONDS) return null;
     return this.i18n.t('The result is about {seconds} s longer than the part you chose. The extra part can be seen by anyone who gets the file.', { seconds: new Intl.NumberFormat(this.i18n.shown(), { maximumFractionDigits: 1 }).format(o.extra) });
   });
 
@@ -114,6 +119,7 @@ export class VideoTrimPanel {
       const f = this.file();
       untracked(() => this.open(f));
     });
+    effect(() => { if (!this.active()) this.player()?.nativeElement.pause(); });
     effect(() => this.busyChange.emit(this.busy()));
     inject(DestroyRef).onDestroy(() => {
       this.abort?.abort();
@@ -192,6 +198,15 @@ export class VideoTrimPanel {
     this.seek(t);
   }
 
+  /** A typed time shows its frame too, as soon as it is a time. */
+  protected typeTime(field: WritableSignal<string>, text: string) {
+    this.change(field, text);
+    try {
+      const t = parseTime(text);
+      if (t !== null) this.seek(Math.min(t, this.duration() ?? t));
+    } catch { /* not a time yet */ }
+  }
+
   protected startHere() {
     const v = this.player()?.nativeElement;
     if (v) this.change(this.startText, v.currentTime <= 0 ? '' : formatClock(hereAsStart(v.currentTime)));
@@ -245,7 +260,7 @@ export class VideoTrimPanel {
       if (ctrl.signal.aborted) return;
       const ext = trimOutputExt(this.inputExt(), exact);
       this.resultShows.set(true);
-      this.output.set({ url: URL.createObjectURL(r.blob), name: trimmedName(f.name, ext), ext, size: r.blob.size, seconds: r.seconds, extra: r.extraSeconds });
+      this.output.set({ url: URL.createObjectURL(r.blob), name: trimmedName(f.name, ext), ext, size: r.blob.size, seconds: r.seconds, extra: r.extraSeconds === null && !start ? 0 : r.extraSeconds });
       this.focusNext(this.outcome);
     } catch (e) {
       if (e instanceof ToolAbortedError) this.focusNext(this.trimButton);

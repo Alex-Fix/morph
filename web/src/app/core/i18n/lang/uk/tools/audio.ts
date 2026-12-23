@@ -29,6 +29,7 @@ export const dict: Dict = {
   'Loading the waveform…': 'Завантаження хвилі звуку…',
   'Waveform not shown for large files; use the time fields': 'Хвиля не показується для великих файлів; скористайтеся полями часу',
   'Drag the handles or click the waveform to choose the part to keep. Arrow keys move a handle by 1 second, Shift by 10.': 'Перетягніть маркери або клацніть хвилю, щоб вибрати частину, яку залишити. Стрілки зсувають маркер на 1 секунду, Shift на 10.',
+  'Drag the handles or click the waveform to choose the part to keep. Arrow keys move a handle by 0.1 seconds, Shift by 1.': 'Перетягніть маркери або клацніть хвилю, щоб вибрати частину, яку залишити. Стрілки зсувають маркер на 0,1 секунди, Shift на 1.',
   'Play selection': 'Відтворити вибране',
   'Stop': 'Зупинити',
   'Reset': 'Скинути',

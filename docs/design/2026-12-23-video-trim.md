@@ -29,7 +29,7 @@ A "Trim" tab in the Video converter (`/video`). The person picks a start and an 
 - New `video-trim.ts` holds the pure argument builder and time checks. Only numbers and fixed words reach ffmpeg. The time parsing and checks from `audio-format.ts` are shared, not copied.
 - The input is mounted with ffmpeg's `WORKERFS` instead of being copied into memory. The installed core and wrapper both contain it. The output is still held in memory, so it is limited to 600 MB.
 - Only the first video track and the sound tracks are kept. Subtitle and data tracks are dropped.
-- Metadata is removed (`-map_metadata -1`), because phone videos can hold a location. Rotation must survive.
+- Metadata of the file is removed (`-map_metadata -1`), because phone videos can hold a location. Rotation must survive. **Limit:** a quick cut copies the video stream unchanged, so data a camera or editor put inside the stream itself may remain. Use the exact cut to get rid of it: it encodes a new stream.
 - **Privacy trap:** a quick cut can leave frames from before the chosen start in the file, hidden by an MP4 edit list. Some players skip them, but the data is still there. The quick cut uses `-avoid_negative_ts make_zero`, which makes those frames visible (see the spike findings). The page shows the real length of the result.
 - If a quick cut fails, the page offers the exact cut.
 - GIF input can't be trimmed in this version.
@@ -102,7 +102,8 @@ Measured with the installed core (ffmpeg 5.1.4 build, `0.12.10-0.12.15`) in desk
 - Moving a handle shows the frame at that time in the player. "Start here" rounds up to a tenth of a second and "End here" rounds down, so a frame outside the part never slips in.
 - "Trim video" is off until a start or an end is chosen.
 - AVI and other kinds the quick cut can't write are always cut exactly and saved as MP4.
-- If the result is at least 0.3 s longer than the chosen part, the page says by how much, that the extra part can be seen, and offers the exact cut.
+- If a quick cut is at least 0.3 s longer than the chosen part, the page says by how much, that the extra part can be seen, and offers the exact cut. If the file doesn't store its length (a browser recording), the page says without a number that the result may start early. An exact cut never shows this.
+- Switching to Convert and back keeps the times and the result. Choosing another video clears them.
 - The browser may know the sound but not the picture (HEVC in Chrome on Linux). That counts as no preview, for the input and for the result.
 - ffmpeg's wrapper waits for ever if its own worker can't be fetched. `loadFfmpeg` asks for those files first, so Convert and Trim now show an error offline. The Audio converter has its own loading code and still waits.
 - The offline notice in this tool looks at ffmpeg's files only, not at every large engine.

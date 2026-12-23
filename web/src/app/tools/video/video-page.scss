@@ -1,7 +1,8 @@
 :host { display: flex; flex-direction: column; gap: 20px; min-height: 100%; }
 .head { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
 h1 { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -0.5px; }
-.sub { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+.sub { margin: 4px 0 0; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.head > div { min-width: 0; }
 .num { font-variant-numeric: tabular-nums; }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; box-sizing: border-box; padding: 0 20px; border-radius: 10px; border: 1px solid var(--control-border); background: var(--surface); font: 14px var(--font); color: var(--text); cursor: pointer; text-decoration: none; }
 .btn { position: relative; }

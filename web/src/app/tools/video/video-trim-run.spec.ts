@@ -38,6 +38,16 @@ describe('runTrim', () => {
     expect(r.seconds).toBe(7.2);
     expect(r.extraSeconds).toBeCloseTo(2.6);
   });
+  it('does not guess how much longer the result is when the file has no stored length', async () => {
+    const log = ['  Duration: N/A, start: 0.000000, bitrate: N/A', INPUT[1], INPUT[2]];
+    // The end is past the end of the recording, so the result is shorter than asked for although it starts early.
+    expect((await runTrim(engine({ log }).e, job({ inputExt: 'webm', trim: { start: 2, end: 99 } }), () => undefined)).extraSeconds).toBeNull();
+    expect((await runTrim(engine({ log }).e, job({ inputExt: 'webm', trim: { start: 2, end: null } }), () => undefined)).extraSeconds).toBeNull();
+    expect((await runTrim(engine({ log }).e, job({ inputExt: 'webm', trim: { start: 2, end: 99 }, exact: true }), () => undefined)).extraSeconds).toBe(0);
+  });
+  it('never reports an exact cut as longer', async () => {
+    expect((await runTrim(engine().e, job({ exact: true }), () => undefined)).extraSeconds).toBe(0);
+  });
   it('measures progress against the chosen part', async () => {
     const seen: number[] = [];
     await runTrim(engine({ time: 2_300_000 }).e, job(), (p) => seen.push(p));

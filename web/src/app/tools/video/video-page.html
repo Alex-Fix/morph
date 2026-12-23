@@ -19,9 +19,10 @@
 </div>
 
 @if (file(); as f) {
-  @if (mode() === 'trim') {
-    <app-video-trim-panel [file]="f" (busyChange)="trimBusy.set($event)" />
-  } @else {
+  @if (trimOpened()) {
+    <app-video-trim-panel [file]="f" [active]="mode() === 'trim'" [hidden]="mode() !== 'trim'" (busyChange)="trimBusy.set($event)" />
+  }
+  @if (mode() === 'convert') {
   <section class="controls" [attr.aria-label]="i18n.t('Output settings')">
     <div class="seg" role="radiogroup" [attr.aria-label]="i18n.t('Convert to')">
       @for (f of formats; track f) {

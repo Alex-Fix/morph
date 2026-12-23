@@ -20,8 +20,8 @@ export interface TrimResult {
   blob: Blob;
   /** Real length of the result, read from the finished file; null when it could not be read. */
   seconds: number | null;
-  /** How much longer the result is than the chosen part. */
-  extraSeconds: number;
+  /** How much longer a quick cut is than the chosen part; null when the file does not say how long it is. 0 for an exact cut. */
+  extraSeconds: number | null;
 }
 
 /** The kinds a quick cut can write: the same container as the input. */
@@ -81,7 +81,8 @@ export function buildTrimArgs(job: Pick<TrimJob, 'inputExt' | 'trim' | 'exact'>,
   } else if (ext === 'webm') {
     args.push('-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-c:v', 'libvpx', '-pix_fmt', 'yuv420p', '-b:v', '4M', '-crf', '10', '-deadline', 'realtime', '-cpu-used', '8', '-c:a', 'libvorbis', '-b:a', '128k');
   } else {
-    args.push('-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k');
+    // a53cc 0: x264 would otherwise carry captions hidden in the old stream over into the new one.
+    args.push('-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-a53cc', '0', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k');
   }
   // Phone videos carry the location, the phone model and the date.
   args.push('-map_metadata', '-1', '-map_chapters', '-1');

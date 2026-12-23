@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-const result = (extraSeconds = 0) => ({ blob: new Blob(['abc'], { type: 'video/mp4' }), seconds: 7.2, extraSeconds });
+const result = (extraSeconds: number | null = 0) => ({ blob: new Blob(['abc'], { type: 'video/mp4' }), seconds: 7.2, extraSeconds });
 
 describe('Trim tab', () => {
   it('needs a part before it can trim, and checks the times', async () => {
@@ -93,6 +93,53 @@ describe('Trim tab', () => {
     expect(p.el.querySelector('a[download]')!.getAttribute('download')).toBe('clip-trimmed.mp4');
     await p.click('Use the exact cut');
     expect(trim.mock.calls[1][2]).toBe(true);
+  });
+  it('warns without a number when the length of the file is unknown, but not for a part from the very beginning', async () => {
+    trim.mockResolvedValue(result(null));
+    const p = await open();
+    await p.type(0, '2');
+    await p.click('Trim video');
+    expect(p.text()).toContain('may start before the time you chose');
+    const outcome = p.el.querySelector('.outcome')!;
+    expect(p.el.querySelector(`#${outcome.getAttribute('aria-describedby')}`)!.textContent).toContain('may start before');
+    await p.type(0, '');
+    await p.type(1, '3');
+    await p.click('Trim video');
+    expect(p.text()).not.toContain('may start before');
+  });
+  it('shows no warning after an exact cut', async () => {
+    trim.mockResolvedValue(result(0));
+    const p = await open();
+    await p.type(0, '2');
+    p.el.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+    await p.click('Trim video');
+    expect(p.el.querySelector('.outcome')!.hasAttribute('aria-describedby')).toBe(false);
+    expect(p.button('Use the exact cut')).toBeUndefined();
+  });
+  it('shows the frame of a typed time, hides the summary while a time is wrong, and trims with Enter', async () => {
+    trim.mockResolvedValue(result());
+    const p = await open();
+    const v = await p.loaded(20);
+    await p.type(1, '9');
+    expect(v.currentTime).toBe(9);
+    await p.type(0, '4.5');
+    expect(v.currentTime).toBe(4.5);
+    expect(p.text()).toContain('Selected: 0:04.5 to 0:09');
+    await p.type(0, '12');
+    expect(p.text()).not.toContain('Selected:');
+    const enter = async () => { p.el.querySelector('.time input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); await p.f.whenStable(); };
+    await enter();
+    expect(trim).not.toHaveBeenCalled();
+    await p.type(0, '4');
+    await enter();
+    expect(trim).toHaveBeenCalledTimes(1);
+  });
+  it('says how far the arrow keys move for short and long videos', async () => {
+    const p = await open();
+    await p.loaded(20);
+    expect(p.text()).toContain('by 0.1 seconds, Shift by 1.');
+    await p.loaded(60);
+    expect(p.text()).toContain('by 1 second, Shift by 10.');
   });
   it('drops the result when anything changes', async () => {
     trim.mockResolvedValue(result());

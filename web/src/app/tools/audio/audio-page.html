@@ -23,7 +23,7 @@
     @if (wave(); as w) {
       @if (selection(); as sel) {
         <app-waveform-trim [peaks]="w.peaks" [duration]="w.duration" [start]="sel.start" [end]="sel.end" [playhead]="playhead()" [disabled]="locked()" (startChange)="setStart($event)" (endChange)="setEnd($event)" />
-        <p class="hint">{{ i18n.t('Drag the handles or click the waveform to choose the part to keep. Arrow keys move a handle by 1 second, Shift by 10.') }}</p>
+        <p class="hint">{{ fineSteps() ? i18n.t('Drag the handles or click the waveform to choose the part to keep. Arrow keys move a handle by 0.1 seconds, Shift by 1.') : i18n.t('Drag the handles or click the waveform to choose the part to keep. Arrow keys move a handle by 1 second, Shift by 10.') }}</p>
         <div class="controls">
           <button type="button" class="btn" [attr.aria-pressed]="playing()" [disabled]="locked()" (click)="togglePlay()">{{ playing() ? i18n.t('Stop') : i18n.t('Play selection') }}</button>
           <button type="button" class="btn" [disabled]="locked() || !hasSelection()" (click)="resetSelection()">{{ i18n.t('Reset') }}</button>
