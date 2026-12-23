@@ -107,7 +107,7 @@ export const dict: Dict = {
   '{n} code points, unchanged': '{n} Codepoints, unverändert',
   '{n} code points, changed': '{n} Codepoints, geändert',
   'Use {form}': '{form} verwenden',
-  'The same-looking text can be stored in different ways (é as one code point or as e plus an accent). Normalizing makes comparisons and searches reliable.': 'Gleich aussehender Text kann auf verschiedene Arten gespeichert sein (é als ein Codepoint oder als e plus Akzent). Normalisierung macht Vergleichen und Suchen zuverlässig.',
+  'The same-looking text can be stored in different ways (é as one code point or as e plus an accent). Normalizing makes comparisons and searches reliable.': 'Gleich aussehender Text kann auf verschiedene Arten gespeichert sein (é als ein Codepoint oder als e plus Akzent). Normalisierung macht Vergleiche und Suchen zuverlässig.',
   'Diff': 'Vergleich',
   'Count': 'Zählen',
   'Test data': 'Testdaten',

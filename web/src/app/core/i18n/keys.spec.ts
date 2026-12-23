@@ -13,7 +13,7 @@ const CODES = ['pl', 'uk', 'de', 'es', 'fr', 'pt', 'it', 'tr'];
 // German addresses the reader as "Sie". Pronouns give away almost every "du" sentence; an imperative
 // has none ("Wähle eine Datei"), so those are listed. Words that are also nouns ("Suche", "Teile") are not.
 const DU_FORMS =
-  /(?<![\p{L}\p{N}_])(du|dich|dir|dein(e|em|en|er|es|s)?|euch|euer|eure[mnrs]?|aktiviere|ändere|beginne|behalte|bearbeite|bestätige|bestimme|drücke|entferne|entscheide|erstelle|formatiere|füge|gehe|gib|halte|klicke|kopiere|korrigiere|lade|lass|lege|lies|male(?= mit)|markiere|nimm|nutze|öffne|packe|passe|platziere|probiere?|prüfe|schau|schließe|schreibe|scrolle|setze|sieh|speichere|starte|tippe|transkribiere|verdecke|vergleiche|verschiebe|versuche|verwende|wähle|wandle|wechsle|zeichne|ziehe?)(?![\p{L}\p{N}_])/iu;
+  /(?<![\p{L}\p{N}_])(du|dich|dir|dein(e|em|en|er|es|s)?|euch|euer|eure[mnrs]?|aktiviere|ändere|beginne|behalte|bearbeite|bestätige|bestimme|drücke|entferne|entscheide|erstelle|formatiere|füge|gehe|gib|halte|klicke|kopiere|korrigiere|lade|lass|lege|lies|male(?= mit)|markiere|nimm|nutze|öffne|packe|passe|platziere|probiere?|prüfe|schau|schließe|schreibe|scrolle|setze|sieh|speichere|starte|tippe|transkribiere|verdecke|vergleiche(?! und Suchen)|verschiebe|versuche?(?= (es|ein|eine|einen)\b)|benutze|ersetze|fülle|führe|installiere|leg|lösche|schick|sende|stelle(?= (es|sie)\b)|warte|verwende|wähle|wandle|wechsle|zeichne|ziehe?)(?![\p{L}\p{N}_])/iu;
 // The unit GiB is not the imperative "Gib".
 const usesDu = (text: string) => DU_FORMS.test(text.replace(/\bGiB\b/g, ''));
 
