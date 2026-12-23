@@ -1,0 +1,39 @@
+<header>
+  <h1>{{ i18n.t('Licences') }}</h1>
+  <p>{{ i18n.t('Morph uses software made by others. Each part keeps its own licence.') }}</p>
+</header>
+
+<section class="card" aria-labelledby="ffmpeg">
+  <h2 id="ffmpeg">FFmpeg</h2>
+  <p>{{ i18n.t('Video and audio conversion uses FFmpeg, a separate program under the GNU GPL, version 2 or later. It comes with no warranty. You may copy, change and share it under that licence.') }}</p>
+  <p class="links">
+    <a [href]="ffmpeg.text" target="_blank" rel="noopener">{{ i18n.t('Licence text') }}<span class="sr-only">: FFmpeg ({{ i18n.t('opens in a new tab') }})</span></a>
+    <a [href]="ffmpeg.source" target="_blank" rel="noopener">{{ i18n.t('Source code') }}<span class="sr-only">: FFmpeg ({{ i18n.t('opens in a new tab') }})</span></a>
+  </p>
+</section>
+
+<section class="card" aria-labelledby="parts">
+  <h2 id="parts">{{ i18n.t('Engines, models and fonts') }}</h2>
+  <ul>
+    @for (p of parts; track p.id) {
+      <li>
+        <div class="what">
+          <span class="name" lang="en">{{ p.name }}</span>
+          <span class="meta">@if (p.version) {<span class="num">{{ p.version }}</span> · }{{ p.licence }}</span>
+        </div>
+        <div class="links">
+          <a [href]="p.text" target="_blank" rel="noopener">{{ i18n.t('Licence text') }}<span class="sr-only">: {{ p.name }} ({{ i18n.t('opens in a new tab') }})</span></a>
+          <a [href]="p.source" target="_blank" rel="noopener noreferrer">{{ i18n.t('Source code') }}<span class="sr-only">: {{ p.name }} ({{ i18n.t('opens in a new tab') }})</span></a>
+        </div>
+      </li>
+    }
+  </ul>
+</section>
+
+<section class="card" aria-labelledby="libraries">
+  <h2 id="libraries">{{ i18n.t('Libraries inside Morph') }}</h2>
+  <p>{{ i18n.t('One file lists the libraries that are part of Morph\'s own scripts, with their licence texts.') }}</p>
+  <p class="links"><a href="/licences/third-party.txt" target="_blank" rel="noopener">{{ i18n.t('Libraries and licence texts') }}<span class="sr-only"> ({{ i18n.t('opens in a new tab') }})</span></a></p>
+</section>
+
+<p class="note">{{ i18n.t('The licence texts are in English.') }}</p>

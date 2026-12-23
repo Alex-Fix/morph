@@ -34,7 +34,6 @@ if (!readFileSync('src/app/tools/javascript/js-assets.ts', 'utf8').includes(`QUI
 if (!readFileSync('src/quickjs/NOTICE.txt', 'utf8').includes(`quickjs-wasi ${quickjsVersion}`)) errors.push(`src/quickjs/NOTICE.txt: must name quickjs-wasi ${quickjsVersion}`);
 
 const pdfjsVersion = version('pdfjs-dist');
-if (!angularJson.includes(`"output": "pdf-fonts/${pdfjsVersion}"`)) errors.push(`angular.json: missing "output": "pdf-fonts/${pdfjsVersion}"`);
 if (!readFileSync('src/app/tools/pdf/pdf-assets.ts', 'utf8').includes(`PDFJS_VERSION = '${pdfjsVersion}'`)) errors.push(`pdf-assets.ts: PDFJS_VERSION must be '${pdfjsVersion}'`);
 
 const ortVersion = version('onnxruntime-web');
@@ -63,6 +62,12 @@ const FONT_SUMS = {
 };
 const fontsVersion = /FONTS_VERSION = '([^']+)'/.exec(readFileSync('src/app/tools/docs/pdf-fonts.ts', 'utf8'))?.[1];
 const fontDir = `public/fonts/${fontsVersion}`;
+// The PDF tools use the same Liberation Sans in place of the older one (GPL) that pdfjs-dist brings.
+const pdfFonts = `pdf-fonts/${pdfjsVersion}-${fontsVersion}`;
+if (!angularJson.includes(`"output": "${pdfFonts}"`)) errors.push(`angular.json: missing "output": "${pdfFonts}"`);
+if (!angularJson.includes(`"input": "${fontDir}"`)) errors.push(`angular.json: ${pdfFonts} must take LiberationSans-*.ttf from ${fontDir}`);
+if (/"glob": "[^"]*ttf[^"]*",\s*"input": "node_modules\/pdfjs-dist/.test(angularJson)) errors.push('angular.json: do not copy the .ttf files of pdfjs-dist, they are Liberation 1.x under the GPL');
+if (!readFileSync('src/app/tools/pdf/pdf-assets.ts', 'utf8').includes(`PDF_FONTS_LIBERATION = '${fontsVersion}'`)) errors.push(`pdf-assets.ts: PDF_FONTS_LIBERATION must be '${fontsVersion}'`);
 const fontFiles = readdirSync(fontDir).sort();
 if (fontFiles.join() !== Object.keys(FONT_SUMS).join()) errors.push(`${fontDir}: must hold exactly ${Object.keys(FONT_SUMS).join(', ')}`);
 for (const f of fontFiles) if (createHash('sha256').update(readFileSync(`${fontDir}/${f}`)).digest('hex') !== FONT_SUMS[f]) errors.push(`${fontDir}/${f}: not the file of the official release`);

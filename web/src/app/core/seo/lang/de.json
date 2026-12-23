@@ -27,6 +27,10 @@
   "shortcuts": {
    "title": "Tastenkürzel | Morph",
    "description": "Alle Tastenkürzel in Morph: Schnellöffnen mit Strg+K, Fenster schließen, die Tour, der Markdown-Editor und der CSV-Editor."
+  },
+  "licences": {
+   "title": "Lizenzen | Morph",
+   "description": "Software, Modelle und Schriften, die Morph verwendet: Lizenz, Lizenztext und Quellcode zu jedem Teil."
   }
  },
  "ui": {

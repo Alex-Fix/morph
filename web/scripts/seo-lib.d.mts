@@ -6,6 +6,8 @@ export const PRIVACY_TITLE: string;
 export const PRIVACY_DESCRIPTION: string;
 export const SHORTCUTS_TITLE: string;
 export const SHORTCUTS_DESCRIPTION: string;
+export const LICENCES_TITLE: string;
+export const LICENCES_DESCRIPTION: string;
 export const OFFLINE_TITLE: string;
 export const OFFLINE_DESCRIPTION: string;
 export const GUIDE_TITLE: string;
@@ -27,7 +29,7 @@ export interface SeoLangData {
   ui: { allTools: string; privacy: string; runs: string; tools: string };
   tools: Record<string, { name: string; description: string }>;
 }
-export function renderPage(template: string, page: { kind: 'home' | 'tool' | 'privacy' | 'feedback' | 'guide' | 'offline' | 'shortcuts'; tool?: SeoTool; tools: SeoTool[]; site?: string; lang?: { code: string; data: SeoLangData }; langs?: string[] }): string;
+export function renderPage(template: string, page: { kind: 'home' | 'tool' | 'privacy' | 'feedback' | 'guide' | 'offline' | 'shortcuts' | 'licences'; tool?: SeoTool; tools: SeoTool[]; site?: string; lang?: { code: string; data: SeoLangData }; langs?: string[] }): string;
 export function sitemapXml(tools: SeoTool[], site: string | undefined, langs?: string[]): string | null;
 export function countToolLines(source: string): number;
 export function robotsTxt(site?: string): string;

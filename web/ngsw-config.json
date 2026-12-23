@@ -101,6 +101,14 @@
       }
     },
     {
+      "name": "licences",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": ["/licences/*.txt"]
+      }
+    },
+    {
       "name": "assets",
       "installMode": "lazy",
       "updateMode": "prefetch",

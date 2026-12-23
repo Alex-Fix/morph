@@ -29,6 +29,8 @@ if (!verify) {
   if (existsSync(join(dist, 'models'))) throw new Error('dist/models exists: the speech models must be served by nginx from /models/, not built into the app.');
   const fonts = list('pdf-fonts');
   if (fonts.length === 0) throw new Error('No files under dist/pdf-fonts: PDFs without embedded fonts would not render offline.');
+  for (const need of ['FoxitSerif.pfb', 'FoxitFixed.pfb', 'FoxitSymbol.pfb', 'FoxitDingbats.pfb', ...['Regular', 'Bold', 'Italic', 'BoldItalic'].map((s) => `LiberationSans-${s}.ttf`)])
+    if (!fonts.some((f) => f.url.endsWith('/' + need))) throw new Error(`No ${need} under dist/pdf-fonts: PDFs without embedded fonts would not render.`);
   const wordFonts = list('fonts');
   for (const family of ['Sans', 'Serif']) for (const style of ['Regular', 'Bold', 'Italic', 'BoldItalic'])
     if (!wordFonts.some((f) => f.url.endsWith(`/Liberation${family}-${style}.ttf`))) throw new Error(`No Liberation${family}-${style}.ttf under dist/fonts: Word to PDF would not work offline.`);

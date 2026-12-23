@@ -33,6 +33,8 @@ RUN test -n "$SITE_URL" && SITE_URL="$SITE_URL" npm run build
 FROM public.ecr.aws/docker/library/alpine:3.22 AS data
 RUN apk add --no-cache bash curl coreutils gzip
 COPY deploy/fetch-models.sh deploy/fetch-ocr-data.sh deploy/models.sha256 deploy/ocr-data.sha256 /deploy/
+# Their licences, which the scripts put next to the files as NOTICE.txt.
+COPY deploy/notices/ /deploy/notices/
 RUN /deploy/fetch-models.sh /data/models && /deploy/fetch-ocr-data.sh /data/ocr-lang
 
 FROM public.ecr.aws/nginx/nginx-unprivileged:1.29-alpine AS final

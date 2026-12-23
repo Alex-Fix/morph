@@ -1,0 +1,17 @@
+{
+  "components": [
+    { "id": "ffmpeg", "name": "FFmpeg (ffmpeg.wasm core)", "package": "@ffmpeg/core", "version": "0.12.10", "licence": "GPL-2.0-or-later", "folder": "ffmpeg", "text": "/ffmpeg/0.12.10-0.12.15/NOTICE.txt", "source": "/licences/ffmpeg-source.txt" },
+    { "id": "ort", "name": "ONNX Runtime Web", "package": "onnxruntime-web", "version": "1.31.0-dev.20260914-8d85527a0", "licence": "MIT", "folder": "ort", "text": "/ort/1.31.0-dev.20260914-8d85527a0/NOTICE.txt", "source": "https://github.com/microsoft/onnxruntime/tree/8d85527a010e294a26b274749f74294b2a32cec5" },
+    { "id": "whisper", "name": "Whisper tiny, Whisper base (ONNX)", "version": "", "licence": "MIT, Apache-2.0", "folder": "models", "text": "/licences/whisper.txt", "source": "https://github.com/openai/whisper" },
+    { "id": "u2netp", "name": "U-2-Net small (ONNX)", "version": "", "licence": "Apache-2.0", "folder": "models", "text": "/licences/u2netp.txt", "source": "https://github.com/xuebinqin/U-2-Net" },
+    { "id": "ocr", "name": "Tesseract.js", "package": "tesseract.js", "version": "7.0.0", "licence": "Apache-2.0", "folder": "ocr", "text": "/ocr/7.0.0/NOTICE.txt", "source": "https://github.com/naptha/tesseract.js-core/tree/v7.0.0" },
+    { "id": "tessdata", "name": "Tesseract language data (tessdata_fast)", "version": "", "licence": "Apache-2.0", "folder": "ocr-lang", "text": "/licences/tessdata.txt", "source": "https://github.com/tesseract-ocr/tessdata_fast/tree/87416418657359cb625c412a48b6e1d6d41c29bd" },
+    { "id": "pdf-fonts", "name": "Foxit fonts, Liberation Sans", "package": "pdfjs-dist", "version": "6.5.438", "licence": "BSD-3-Clause, OFL-1.1", "folder": "pdf-fonts", "text": "/pdf-fonts/6.5.438-liberation-2.1.5/NOTICE.txt", "source": "https://github.com/mozilla/pdf.js" },
+    { "id": "fonts", "name": "Liberation Sans, Liberation Serif", "version": "2.1.5", "licence": "OFL-1.1", "folder": "fonts", "text": "/fonts/liberation-2.1.5/LICENSE.txt", "source": "https://github.com/liberationfonts/liberation-fonts" },
+    { "id": "jq", "name": "jq (jq-wasm)", "package": "jq-wasm", "version": "3.0.0-jq-1.8.2", "licence": "MIT", "folder": "jq", "text": "/jq/3.0.0-jq-1.8.2/NOTICE.txt", "source": "https://github.com/owenthereal/jq-wasm/tree/v3.0.0-jq-1.8.2" },
+    { "id": "sqlite", "name": "SQLite (sqlite-wasm)", "package": "@sqlite.org/sqlite-wasm", "version": "3.55.0-build1", "licence": "Public domain, Apache-2.0", "folder": "sqlite", "text": "/sqlite/3.55.0-build1/NOTICE.txt", "source": "https://github.com/sqlite/sqlite-wasm" },
+    { "id": "pyodide", "name": "Pyodide, CPython", "package": "pyodide", "version": "314.0.8", "licence": "MPL-2.0, PSF-2.0", "folder": "pyodide", "text": "/pyodide/314.0.8/NOTICE.txt", "source": "https://github.com/pyodide/pyodide/tree/314.0.8" },
+    { "id": "quickjs", "name": "QuickJS-ng (quickjs-wasi)", "package": "quickjs-wasi", "version": "3.10.0", "licence": "MIT", "folder": "quickjs", "text": "/quickjs/quickjs-wasi-3.10.0/NOTICE.txt", "source": "https://github.com/vercel-labs/quickjs-wasi" },
+    { "id": "csharp", "name": ".NET, Roslyn", "version": "", "licence": "MIT", "folder": "csharp", "text": "/licences/csharp.txt", "source": "https://github.com/dotnet/dotnet" }
+  ]
+}

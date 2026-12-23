@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
+import { FFMPEG_NOTICE_URL } from '../../shared/ffmpeg/ffmpeg-assets';
 import { VideoPage } from './video-page';
 import { VideoToolService } from './video-tool.service';
 
@@ -72,5 +73,18 @@ describe('Video page tabs', () => {
     expect(scrolled.mock.contexts).toEqual([el.querySelector('[role=alert]')]);
     el.remove();
     vi.restoreAllMocks();
+  });
+});
+
+describe('Video page licence line', () => {
+  it('names FFmpeg and its licence, and links to the notice on this site', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const f = TestBed.createComponent(VideoPage);
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement;
+    const link = el.querySelector<HTMLAnchorElement>(`a[href="${FFMPEG_NOTICE_URL}"]`)!;
+    expect(link.textContent).toBe('Licences and source');
+    expect(link.rel).toContain('noopener');
+    expect(link.closest('p')!.textContent).toContain('FFmpeg, a separate program under the GNU GPL');
   });
 });

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as lib from '../../../../scripts/seo-lib.mjs';
 import { GROUPS, TOOLS } from '../tools/tool-registry';
-import { HOME_DESCRIPTION, HOME_TITLE, FEEDBACK_DESCRIPTION, FEEDBACK_TITLE, GUIDE_DESCRIPTION, GUIDE_TITLE, OFFLINE_DESCRIPTION, OFFLINE_TITLE, SHORTCUTS_DESCRIPTION, SHORTCUTS_TITLE, PRIVACY_DESCRIPTION, PRIVACY_TITLE, seoDescription, seoTitle } from './seo-text';
+import { HOME_DESCRIPTION, HOME_TITLE, LICENCES_DESCRIPTION, LICENCES_TITLE, FEEDBACK_DESCRIPTION, FEEDBACK_TITLE, GUIDE_DESCRIPTION, GUIDE_TITLE, OFFLINE_DESCRIPTION, OFFLINE_TITLE, SHORTCUTS_DESCRIPTION, SHORTCUTS_TITLE, PRIVACY_DESCRIPTION, PRIVACY_TITLE, seoDescription, seoTitle } from './seo-text';
 import { pageMeta } from './seo.service';
 import { LANGS } from '../i18n/i18n';
 import { DICTS } from '../i18n/test-dicts';
@@ -30,7 +30,7 @@ describe('build script and app agree', () => {
     }
   });
   it('uses the same wording', () => {
-    expect([lib.HOME_TITLE, lib.HOME_DESCRIPTION, lib.PRIVACY_TITLE, lib.PRIVACY_DESCRIPTION, lib.FEEDBACK_TITLE, lib.FEEDBACK_DESCRIPTION, lib.GUIDE_TITLE, lib.GUIDE_DESCRIPTION, lib.OFFLINE_TITLE, lib.OFFLINE_DESCRIPTION, lib.SHORTCUTS_TITLE, lib.SHORTCUTS_DESCRIPTION]).toEqual([HOME_TITLE, HOME_DESCRIPTION, PRIVACY_TITLE, PRIVACY_DESCRIPTION, FEEDBACK_TITLE, FEEDBACK_DESCRIPTION, GUIDE_TITLE, GUIDE_DESCRIPTION, OFFLINE_TITLE, OFFLINE_DESCRIPTION, SHORTCUTS_TITLE, SHORTCUTS_DESCRIPTION]);
+    expect([lib.HOME_TITLE, lib.HOME_DESCRIPTION, lib.PRIVACY_TITLE, lib.PRIVACY_DESCRIPTION, lib.FEEDBACK_TITLE, lib.FEEDBACK_DESCRIPTION, lib.GUIDE_TITLE, lib.GUIDE_DESCRIPTION, lib.OFFLINE_TITLE, lib.OFFLINE_DESCRIPTION, lib.SHORTCUTS_TITLE, lib.SHORTCUTS_DESCRIPTION, lib.LICENCES_TITLE, lib.LICENCES_DESCRIPTION]).toEqual([HOME_TITLE, HOME_DESCRIPTION, PRIVACY_TITLE, PRIVACY_DESCRIPTION, FEEDBACK_TITLE, FEEDBACK_DESCRIPTION, GUIDE_TITLE, GUIDE_DESCRIPTION, OFFLINE_TITLE, OFFLINE_DESCRIPTION, SHORTCUTS_TITLE, SHORTCUTS_DESCRIPTION, LICENCES_TITLE, LICENCES_DESCRIPTION]);
     for (const t of TOOLS) {
       expect(lib.seoTitle(t.name)).toBe(seoTitle(t.name));
       expect(lib.seoDescription(t.description)).toBe(seoDescription(t.description));
@@ -75,6 +75,7 @@ describe('static pages', () => {
     { kind: 'guide' as const, tools },
     { kind: 'offline' as const, tools },
     { kind: 'shortcuts' as const, tools },
+    { kind: 'licences' as const, tools },
   ];
   it('each has one h1, one title, one description, a canonical and valid JSON-LD', () => {
     for (const p of pages()) {
@@ -147,14 +148,14 @@ describe('sitemap, robots and llms.txt', () => {
       expect(full).toContain(`URL: ${SITE}/${t.id}`);
     }
     expect(sitemap).toContain(`<loc>${SITE}/</loc>`);
-    for (const p of ['guide', 'offline', 'shortcuts', 'privacy']) expect(sitemap).toContain(`<loc>${SITE}/${p}</loc>`);
+    for (const p of ['guide', 'offline', 'shortcuts', 'privacy', 'licences']) expect(sitemap).toContain(`<loc>${SITE}/${p}</loc>`);
     expect(sitemap).not.toContain('/feedback');
     expect(llms).toContain(`(${SITE}/guide)`);
     expect(llms.startsWith('# Morph\n\n> ')).toBe(true);
   });
   it('every route has a static page, because the host answers 404 for anything else', () => {
     const routes = [...read('src/app/app.routes.ts').matchAll(/path: '([^']+)'/g)].map((m) => m[1]).filter((p) => p !== '**');
-    const pages = new Set([...tools.filter((t) => t.ready).map((t) => t.id), 'privacy', 'feedback', 'guide', 'offline', 'shortcuts', 'open']);
+    const pages = new Set([...tools.filter((t) => t.ready).map((t) => t.id), 'privacy', 'feedback', 'guide', 'offline', 'shortcuts', 'licences', 'open']);
     for (const r of routes) expect(pages.has(r), `route "${r}" has no static page; add it to scripts/seo.mjs`).toBe(true);
   });
   it('has a not-found page that search engines skip and that needs no script', () => {
@@ -254,7 +255,7 @@ describe('translated SEO texts', () => {
         expect(m.title.length, m.title).toBeLessThanOrEqual(75);
         expect(m.description.length, m.description).toBeLessThanOrEqual(240);
       }
-      for (const k of ['home', 'privacy', 'feedback', 'offline', 'guide', 'shortcuts']) {
+      for (const k of ['home', 'privacy', 'feedback', 'offline', 'guide', 'shortcuts', 'licences']) {
         expect(d.pages[k].title.length, `${code} ${k}`).toBeGreaterThan(5);
         expect(d.pages[k].description.length, `${code} ${k}`).toBeGreaterThan(40);
       }

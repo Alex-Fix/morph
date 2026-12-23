@@ -4,13 +4,15 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "npm run build:csharp && ng build && node scripts/seo.mjs && node scripts/csp.mjs && node scripts/offline.mjs && ngsw-config dist/web/browser ngsw-config.json && node scripts/offline.mjs --verify",
+    "build": "npm run build:csharp && ng build && node scripts/seo.mjs && node scripts/licences.mjs --dist && node scripts/csp.mjs && node scripts/offline.mjs && ngsw-config dist/web/browser ngsw-config.json && node scripts/offline.mjs --verify",
     "build:csharp": "node csharp/scripts/build.mjs --if-needed",
     "build:app": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "check:offline": "node scripts/offline.mjs --verify",
-    "check:assets": "node scripts/check-ffmpeg-version.mjs",
+    "licences": "node scripts/licences.mjs",
+    "source:ffmpeg": "node scripts/ffmpeg-source.mjs",
+    "check:assets": "node scripts/check-ffmpeg-version.mjs && node scripts/licences.mjs --check",
     "check:docx": "node scripts/check-docx-bundle.mjs",
     "icons": "node scripts/build-icons.mjs && node scripts/check-icon-fringe.mjs --verify",
     "check:icons": "node scripts/check-icon-fringe.mjs --verify"

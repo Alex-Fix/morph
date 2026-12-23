@@ -42,6 +42,7 @@ export const routes: Routes = [
   { path: 'sheet', loadComponent: () => import('./tools/sheet/sheet-page').then((m) => m.SheetPage) },
   { path: 'topdf', loadComponent: () => import('./tools/topdf/topdf-page').then((m) => m.ToPdfPage) },
   { path: 'privacy', loadComponent: () => import('./pages/privacy/privacy-page').then((m) => m.PrivacyPage) },
+  { path: 'licences', loadComponent: () => import('./pages/licences/licences-page').then((m) => m.LicencesPage) },
   { path: 'offline', loadComponent: () => import('./pages/offline/offline-page').then((m) => m.OfflinePage) },
   { path: 'open', loadComponent: () => import('./pages/open/open-page').then((m) => m.OpenPage) },
   { path: 'shortcuts', loadComponent: () => import('./pages/shortcuts/shortcuts-page').then((m) => m.ShortcutsPage) },

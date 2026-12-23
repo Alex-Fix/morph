@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FileHandoff } from '../../core/files/file-handoff';
 import { StatsService } from '../../core/stats/stats.service';
+import { FFMPEG_NOTICE_URL } from '../../shared/ffmpeg/ffmpeg-assets';
 import { AUDIO_RUNNER } from './audio-runner';
 import { AudioPage } from './audio-page';
 import { AudioToolService } from './audio-tool.service';
@@ -73,5 +74,18 @@ describe('AudioPage result', () => {
     expect(area.querySelector('a[download]')).not.toBeNull();
     expect(el.querySelector(`#${area.getAttribute('aria-describedby')}`)!.textContent).toContain('3 B');
     el.remove();
+  });
+});
+
+describe('Audio page licence line', () => {
+  it('names FFmpeg and its licence, and links to the notice on this site', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const f = TestBed.createComponent(AudioPage);
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement;
+    const link = el.querySelector<HTMLAnchorElement>(`a[href="${FFMPEG_NOTICE_URL}"]`)!;
+    expect(link.textContent).toBe('Licences and source');
+    expect(link.rel).toContain('noopener');
+    expect(link.closest('p')!.textContent).toContain('FFmpeg, a separate program under the GNU GPL');
   });
 });

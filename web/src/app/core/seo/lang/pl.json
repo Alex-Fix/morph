@@ -27,6 +27,10 @@
   "shortcuts": {
    "title": "Skróty klawiszowe | Morph",
    "description": "Wszystkie skróty klawiszowe w Morph: szybkie otwieranie z Ctrl+K, zamykanie okien, wycieczka, edytor Markdown i edytor CSV."
+  },
+  "licences": {
+   "title": "Licencje | Morph",
+   "description": "Oprogramowanie, modele i czcionki, z których korzysta Morph: licencja, tekst licencji i kod źródłowy każdej części."
   }
  },
  "ui": {

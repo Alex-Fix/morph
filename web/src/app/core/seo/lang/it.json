@@ -27,6 +27,10 @@
     "shortcuts": {
       "title": "Scorciatoie da tastiera | Morph",
       "description": "Tutte le scorciatoie da tastiera di Morph: apertura rapida con Ctrl+K, chiusura delle finestre, tour guidato, editor Markdown ed editor CSV."
+    },
+    "licences": {
+      "title": "Licenze | Morph",
+      "description": "Il software, i modelli e i font usati da Morph: la licenza, il suo testo e il codice sorgente di ogni parte."
     }
   },
   "ui": {

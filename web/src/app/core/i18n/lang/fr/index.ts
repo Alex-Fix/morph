@@ -1,6 +1,7 @@
 import { codeEditor } from './code-editor';
 import { feedback } from './feedback';
 import { jobs } from './jobs';
+import { licences } from './licences';
 import { offline } from './offline';
 import { open } from './open';
 import { privacy } from './privacy';
@@ -51,7 +52,7 @@ import { dict as t_guide } from './tools/guide';
 
 /** Everything for this language. Loaded only when the language is used. */
 export const dict: Readonly<Record<string, string>> = {
-  ...shell, ...open, ...offline, ...privacy, ...feedback, ...codeEditor, ...jobs,
+  ...shell, ...open, ...offline, ...privacy, ...feedback, ...codeEditor, ...jobs, ...licences,
   ...t_common,
   ...t_cards,
   ...t_audio,

@@ -22,6 +22,7 @@ const PAGES: readonly PaletteItem[] = [
   { id: 'page:shortcuts', kind: 'Page', label: 'Keyboard shortcuts', hint: 'Every shortcut in Morph', url: '/shortcuts', keywords: 'keys keyboard hotkeys ctrl' },
   { id: 'page:feedback', kind: 'Page', label: 'Feedback', hint: 'Tell us what to improve', url: '/feedback', keywords: 'contact bug idea report' },
   { id: 'page:privacy', kind: 'Page', label: 'Privacy', hint: 'What is and is not shared', url: '/privacy', keywords: 'data statistics tracking' },
+  { id: 'page:licences', kind: 'Page', label: 'Licences', hint: 'Software made by others', url: '/licences', keywords: 'license open source gpl ffmpeg notices credits' },
 ];
 
 const ACTIONS: readonly PaletteItem[] = [

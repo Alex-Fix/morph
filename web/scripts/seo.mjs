@@ -24,7 +24,7 @@ const write = (rel, text) => {
 const langDir = join(root, 'src/app/core/seo/lang');
 const langData = Object.fromEntries(readdirSync(langDir).filter((f) => f.endsWith('.json')).sort().map((f) => [f.slice(0, -5), JSON.parse(readFileSync(join(langDir, f), 'utf8'))]));
 const langs = Object.keys(langData);
-const kinds = ['privacy', 'feedback', 'offline', 'shortcuts', 'guide'];
+const kinds = ['privacy', 'feedback', 'offline', 'shortcuts', 'guide', 'licences'];
 for (const lang of [undefined, ...langs]) {
   const px = lang ? `${lang}/` : '';
   const ctx = { tools, site, langs, lang: lang ? { code: lang, data: langData[lang] } : undefined };

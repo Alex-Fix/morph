@@ -11,6 +11,8 @@ export const FEEDBACK_DESCRIPTION = 'Report a bug or ask for a new tool or featu
 export const OFFLINE_TITLE = 'Offline use | Morph';
 export const OFFLINE_DESCRIPTION = 'Use Morph without a connection: save every tool on this device, see what is stored and clear it. Nothing leaves your device.';
 export const GUIDE_TITLE = 'Guide | Morph';
+export const LICENCES_TITLE = 'Licences | Morph';
+export const LICENCES_DESCRIPTION = 'The software, models and fonts that Morph uses, with the licence, the licence text and the source code of each part.';
 export const SHORTCUTS_TITLE = 'Keyboard shortcuts | Morph';
 export const SHORTCUTS_DESCRIPTION = 'Every keyboard shortcut in Morph: quick open with Ctrl+K, closing dialogs, the tour, the Markdown editor and the CSV editor.';
 export const GUIDE_DESCRIPTION = 'A short hands-on tour of Morph: find a tool, convert a file, pin favorites, use it offline, install it and see what is shared.';
@@ -117,7 +119,7 @@ const HIDE = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:i
 
 /**
  * Builds one static HTML page from the app's index.html.
- * page: { kind: 'home' | 'tool' | 'privacy' | 'feedback' | 'guide' | 'offline' | 'shortcuts', tool?, tools, site, ogImage }
+ * page: { kind: 'home' | 'tool' | 'privacy' | 'feedback' | 'guide' | 'offline' | 'shortcuts' | 'licences', tool?, tools, site, ogImage }
  */
 export function renderPage(template, page) {
   const { kind, site } = page;
@@ -134,6 +136,7 @@ export function renderPage(template, page) {
   const english = {
     home: [HOME_TITLE, HOME_DESCRIPTION, 'Morph'], privacy: [PRIVACY_TITLE, PRIVACY_DESCRIPTION, 'Privacy'], feedback: [FEEDBACK_TITLE, FEEDBACK_DESCRIPTION, 'Feedback'],
     guide: [GUIDE_TITLE, GUIDE_DESCRIPTION, 'Guide'], offline: [OFFLINE_TITLE, OFFLINE_DESCRIPTION, 'Offline use'], shortcuts: [SHORTCUTS_TITLE, SHORTCUTS_DESCRIPTION, 'Keyboard shortcuts'],
+    licences: [LICENCES_TITLE, LICENCES_DESCRIPTION, 'Licences'],
   };
   let title, description, heading;
   if (kind === 'tool') {
@@ -189,7 +192,7 @@ export function renderPage(template, page) {
 
 export function sitemapXml(tools, site, langs = []) {
   if (!site) return null;
-  const urls = ['/', ...tools.filter((t) => t.ready).map((t) => `/${t.id}`), '/guide', '/offline', '/shortcuts', '/privacy'];
+  const urls = ['/', ...tools.filter((t) => t.ready).map((t) => `/${t.id}`), '/guide', '/offline', '/shortcuts', '/privacy', '/licences'];
   const codes = ['en', ...langs];
   const at = (code, u) => absolute(site, (code === 'en' ? '' : `/${code}`) + (u === '/' && code !== 'en' ? '/' : u));
   const body = urls.flatMap((u) => codes.map((c) => {
@@ -241,7 +244,7 @@ export function llmsTxt(tools, site) {
   const ready = tools.filter((t) => t.ready);
   const groups = [...new Set(ready.map((t) => t.group))];
   const sections = groups.map((g) => `## ${g}\n\n${ready.filter((t) => t.group === g).map((t) => `- [${t.name}](${link('/' + t.id)}): ${t.description}`).join('\n')}`).join('\n\n');
-  return `# Morph\n\n> ${HOME_DESCRIPTION} Morph is a free web app. Files and text are processed in the browser and are never uploaded.\n\n${sections}\n\n## About\n\n- [Guide](${link('/guide')}): a short tour of finding a tool, converting a file, pinning favorites, offline use and installing.\n- [Offline use](${link('/offline')}): save every tool on the device so Morph works without a connection.\n- [Privacy](${link('/privacy')}): what is and is not shared. Only anonymous usage statistics are shared (tool, file type, size, result, time zone, language, app version, a random install ID and a short sanitized error message when something fails), never file names or content, and users can switch them off.\n- [Full description for language models](${link('/llms-full.txt')}): every tool with details.\n`;
+  return `# Morph\n\n> ${HOME_DESCRIPTION} Morph is a free web app. Files and text are processed in the browser and are never uploaded.\n\n${sections}\n\n## About\n\n- [Guide](${link('/guide')}): a short tour of finding a tool, converting a file, pinning favorites, offline use and installing.\n- [Offline use](${link('/offline')}): save every tool on the device so Morph works without a connection.\n- [Privacy](${link('/privacy')}): what is and is not shared. Only anonymous usage statistics are shared (tool, file type, size, result, time zone, language, app version, a random install ID and a short sanitized error message when something fails), never file names or content, and users can switch them off.\n- [Licences](${link('/licences')}): the software, models and fonts Morph uses, with licence texts and source code.\n- [Full description for language models](${link('/llms-full.txt')}): every tool with details.\n`;
 }
 
 export function llmsFullTxt(tools, site) {

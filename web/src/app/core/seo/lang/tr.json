@@ -27,6 +27,10 @@
     "shortcuts": {
       "title": "Klavye kısayolları | Morph",
       "description": "Morph'taki tüm klavye kısayolları: Ctrl+K ile hızlı açma, pencereleri kapatma, tanıtım, Markdown düzenleyici ve CSV düzenleyici."
+    },
+    "licences": {
+      "title": "Lisanslar | Morph",
+      "description": "Morph’un kullandığı yazılımlar, modeller ve yazı tipleri: her parçanın lisansı, lisans metni ve kaynak kodu."
     }
   },
   "ui": {

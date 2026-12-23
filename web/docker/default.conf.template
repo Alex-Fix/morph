@@ -74,6 +74,23 @@ server {
         add_header Cache-Control "no-cache" always;
     }
 
+    # Licence notices can be corrected without a new version of the engine next to them, so they are always revalidated.
+    # (/models/ and /ocr-lang/ are other folders on disk and keep their own rules.)
+    location ~ ^/(?!models/|ocr-lang/).+/(?:NOTICE|LICENSE|worker\.min\.js\.LICENSE)\.txt$ {
+        try_files $uri =404;
+        charset utf-8;
+        include /etc/nginx/morph/security-headers.conf;
+        include /etc/nginx/morph/hsts.conf;
+        add_header Cache-Control "no-cache" always;
+    }
+    location ~ ^/licences/[a-z0-9-]+\.txt$ {
+        try_files $uri =404;
+        charset utf-8;
+        include /etc/nginx/morph/security-headers.conf;
+        include /etc/nginx/morph/hsts.conf;
+        add_header Cache-Control "no-cache" always;
+    }
+
     # Files with a hash in their name never change.
     location ~* ^/[^/]+\.(?:js|css)$ {
         try_files $uri =404;
@@ -136,7 +153,7 @@ server {
         add_header Cache-Control "public, max-age=31536000, immutable"; # no "always": errors must not be cached for a year
     }
 
-    # The PDF font folder name carries the pdfjs-dist version, so it is immutable too.
+    # The PDF font folder name carries the versions of pdfjs-dist and Liberation Sans, so it is immutable too.
     location /pdf-fonts/ {
         try_files $uri =404;
         include /etc/nginx/morph/security-headers.conf;

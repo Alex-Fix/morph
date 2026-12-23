@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
+import { FFMPEG_NOTICE_URL } from '../../shared/ffmpeg/ffmpeg-assets';
 import { VideoToolService } from './video-tool.service';
 import { VIDEO_FORMATS, VideoFormat, formatBytes, inputExtOf, isVideoFile, labelOf, outputName } from './video-format';
 import { I18n } from '../../core/i18n/i18n.service';
@@ -29,6 +30,7 @@ export class VideoPage {
   private readonly view = resultView(this.resultArea);
   protected readonly tool = inject(VideoToolService);
   protected readonly i18n = inject(I18n);
+  protected readonly noticeUrl = FFMPEG_NOTICE_URL;
 
   protected readonly modes = tabList('video');
   protected readonly mode = signal<Tab<'video'>>('convert');
