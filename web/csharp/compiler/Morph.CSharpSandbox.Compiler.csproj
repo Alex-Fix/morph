@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks><!-- host only: required by the JSExport generator -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <UseSystemResourceKeys>false</UseSystemResourceKeys>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <WasmEnableThreads>false</WasmEnableThreads>
+    <PublishTrimmed>true</PublishTrimmed>
+    <CompressionEnabled>false</CompressionEnabled>
+    <XmlResolverIsNetworkingEnabledByDefault>false</XmlResolverIsNetworkingEnabledByDefault>
+  </PropertyGroup>
+  <Import Project="../bcl-roots.props" />
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(RootInterop)' == 'true'"><!-- gate only: lets attack code compile against the interop library -->
+    <TrimmerRootAssembly Include="System.Runtime.InteropServices.JavaScript" />
+  </ItemGroup>
+</Project>

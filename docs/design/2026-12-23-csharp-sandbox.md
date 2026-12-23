@@ -16,8 +16,42 @@ Date: 2026-12-23. Issue #205. Status: approved by the owner on 2026-12-23, all r
 ## Gate before any UI work
 C# can reach the runtime's JavaScript bridge by reflection, probably including `INTERNAL.dynamicImport` (untested). It could put content into a request to our own server. Try: delete unneeded `INTERNAL` entries, and give the run worker a stricter CSP. Pass: attack code causes no request. If neither fix works, stop.
 
+### Result (2026-12-23): passed in Chrome and Firefox, C# not tested in Safari's engine
+
+| Browser (headless, Linux) | Attacks without .NET (plain JavaScript) | C# attacks | Ordinary programs |
+| --- | --- | --- | --- |
+| Chrome 159 | 0 requests | 0 requests | all work |
+| Firefox 162 | 0 requests | 0 requests | all work |
+| WebKit 27.2 (Playwright) | 0 requests | **not run**: .NET does not start on this machine | not run |
+
+With all layers on, 74 attack runs per browser each ran to the end, without a request, without anything left in storage, and without a message to the page past the private port. With no layer on, the same attacks made 47 requests in Chrome and 42 in Firefox.
+
+The route was real: with only the globals removed, `INTERNAL.dynamicImport`, `JSHost.ImportAsync` and `getDotnetInstance` each put a URL in the server log. In Chrome and Firefox either fix alone (the policy, or the emptied bridge with the globals removed) stops every request we tried. In WebKit the policy alone does not: a service worker registration still loads its script (seen with plain JavaScript). So we use both, plus a third.
+
+1. **Strict policy.** The run worker's script is sent with `default-src 'none'; script-src 'wasm-unsafe-eval'` (`buildSandboxCsp`). The browser then blocks even plain JavaScript with `import()` in the worker. Two gaps: it does not cover storage (`caches`, IndexedDB), and WebKit still loads a script for `navigator.serviceWorker.register`. Removing the globals closes both (storage checked in Chrome and Firefox only).
+2. **Emptied bridge.** Every `INTERNAL` entry is deleted after start, and every global that is not on a short allowlist. This holds against the attacks we know; it is not a guarantee by itself.
+3. **No `import()` in the bundle.** The build replaces it in .NET's loader, so there is none left to find.
+
+The page fetches the engine files and hands them over; results come back on a private `MessagePort`. The worker refuses to start without the strict policy, so a server that forgets the header breaks the tool instead of opening it. `ng serve` sends no such header: the build step must add it there.
+
+Attacks, layers and how to run the test: `web/csharp/README.md`.
+
+### Also measured
+- `async Main` (`Task`, `Task<int>`, private, in a namespace) works. The runner calls the user's own `Main`, because .NET 11's generated entry point does not work on WebAssembly.
+- Exception line numbers work, also after `await`, in lambdas and for inner exceptions, by mapping frames through the PDB.
+- The 512 MB cap works. It is written into the .wasm file, so user code cannot lift it. One allocation that is too large gives `OutOfMemoryException`; many small ones end the runtime at about 500 MB, and output that was not sent yet is lost. So output must be streamed, and that end must read as "out of memory". The cap covers .NET memory, not JavaScript buffers made through the bridge.
+
+### For the build
+- nginx, `_headers`, `ng serve`: send the strict policy with the two worker scripts.
+- .NET needs WebAssembly SIMD. Without it the start would hang forever; the worker now answers `no_simd`, and the page must turn that into a "browser not supported" message.
+- Text from the worker (errors, output) is user content: never into stats.
+
 ## Not verified
-Phones, Safari, Firefox, offline, real network timing, `async Main`, exception line numbers, the memory cap.
+- **C# in Safari or any WebKit.** Playwright's WebKit has WebAssembly SIMD switched off here, probably because this VM's processor has no AVX, so .NET cannot start. Only the plain JavaScript attacker ran there. Run the gate on a machine with AVX, and try real Safari (macOS and iOS), before release.
+- The production servers: the gate has its own server with the planned headers, not nginx or `_headers`. The offline test uses Angular's real service worker, but a small manifest, not the app's build.
+- Other versions of the browsers, and Chrome or Firefox on phones.
+- First-run time with a real network.
+- Attacks we did not think of. No request seen is evidence, not proof.
 
 ## Decisions (all approved: yes)
 1. Build at about 8 MB download?

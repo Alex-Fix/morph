@@ -43,6 +43,14 @@ export function buildCsp(scriptHashes) {
   ].join('; ');
 }
 
+/**
+ * The policy for a sandbox worker script that runs a visitor's own code: WebAssembly may compile, and nothing at all can
+ * be loaded or connected to. The page hands such a worker its files. Sent only with the worker's own script file.
+ */
+export function buildSandboxCsp() {
+  return ["default-src 'none'", "script-src 'wasm-unsafe-eval'"].join('; ');
+}
+
 export const OTHER_HEADERS = [
   ['X-Content-Type-Options', 'nosniff'],
   ['Referrer-Policy', 'no-referrer'],

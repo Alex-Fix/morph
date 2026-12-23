@@ -35,6 +35,10 @@ describe('csp-lib', () => {
     expect(p).not.toMatch(/script-src[^;]*'unsafe-inline'/);
     expect(p).not.toMatch(/https?:\/\//);
   });
+  it('gives sandbox workers a policy without any address', () => {
+    // web/csharp/worker/seal.ts compares the policy it runs under with exactly these directives.
+    expect(csp.buildSandboxCsp()).toBe("default-src 'none'; script-src 'wasm-unsafe-eval'");
+  });
   it('writes nginx and _headers output with every header', () => {
     const p = csp.buildCsp([]);
     const nginx = csp.nginxSnippet(p);
