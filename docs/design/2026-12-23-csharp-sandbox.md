@@ -1,6 +1,6 @@
 # C# sandbox
 
-Date: 2026-12-23. Issue #205. Status: approved by the owner on 2026-12-23, all recommendations. Measurements: branch `chore/csharp-spike`.
+Date: 2026-12-23. Issue #205. Status: approved by the owner on 2026-12-23, all recommendations; built (see "Implementation notes"). Unverified in Safari: the owner tests it by hand. Measurements: branch `chore/csharp-spike`.
 
 ## What it is
 `/csharp` compiles and runs a C# snippet in the tab, laid out like the Python and JavaScript sandboxes (editor, Run, Stop, time limit, examples, input, files, output). Nothing is stored or uploaded.
@@ -46,9 +46,19 @@ Attacks, layers and how to run the test: `web/csharp/README.md`.
 - .NET needs WebAssembly SIMD. Without it the start would hang forever; the worker now answers `no_simd`, and the page must turn that into a "browser not supported" message.
 - Text from the worker (errors, output) is user content: never into stats.
 
+## Implementation notes (#205)
+- **Page** `tools/csharp/`: the JavaScript sandbox's layout, on `core/sandbox` and the shared editor. `csharp-runner.ts` owns the workers and hands them the engine files (fetched with their hashes); `csharp-protocol.ts` checks every answer, since a program may forge them.
+- **Time limit.** Loading has none. Compiling and running each get the full limit. The compiler compiles one line while loading, because the first time takes over a second.
+- **Output is streamed**, so what was printed before a crash, `Environment.Exit` or the end of memory stays visible. .NET says why it ended only in its own error output; `worker/fatal.ts` reads the reason from there.
+- **Program or statements** is decided from the syntax tree: a namespace, or a `Main` without statements next to it, makes a program. Both get the usual global `using`s.
+- **`/csharp/` holds two things**: the engine and the prerendered page (`csharp/index.html`). The cache rules (nginx, service worker) therefore match only `engine.json` and the hashed folder.
+- **`ng serve`** cannot send a header for single files, and its asset step comes before the proxy. So the engine is not a development asset; `proxy.conf.mjs` serves it with the policy.
+- **Very deep nesting** (about 20,000 brackets) crashes the compile worker. The page says that the engine stopped, and the next run starts a new one.
+- **Statistics**: tool and converter `csharp`, `cs`, size, status and one of `compile_error`, `csharp_error`, `timeout`, `memory_limit`, `engine_crash`, `load_failed`, `not_supported`.
+
 ## Not verified
-- **C# in Safari or any WebKit.** Playwright's WebKit has WebAssembly SIMD switched off here, probably because this VM's processor has no AVX, so .NET cannot start. Only the plain JavaScript attacker ran there. Run the gate on a machine with AVX, and try real Safari (macOS and iOS), before release.
-- The production servers: the gate has its own server with the planned headers, not nginx or `_headers`. The offline test uses Angular's real service worker, but a small manifest, not the app's build.
+- **C# in Safari or any WebKit.** Playwright's WebKit has WebAssembly SIMD switched off here, probably because this VM's processor has no AVX, so .NET cannot start. Only the plain JavaScript attacker ran there. The owner will test Safari by hand; until then the tool is unverified there. This is not a condition for the release (owner, 2026-12-23).
+- A real host with `_headers` (Netlify, Cloudflare Pages): the gate has its own server. It does test that a worker with both policies in one header starts, which is what those hosts send. The offline test uses Angular's real service worker, but a small manifest, not the app's build.
 - Other versions of the browsers, and Chrome or Firefox on phones.
 - First-run time with a real network.
 - Attacks we did not think of. No request seen is evidence, not proof.

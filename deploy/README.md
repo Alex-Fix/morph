@@ -11,7 +11,7 @@ deployment configuration (web server, service units, secrets, backups, monitorin
 
 This repository now also builds the two container images that the other repository runs (API and nginx with the web build): see [docs/docker-images.md](../docs/docker-images.md). It lists the settings, probes and the publish workflow; the web image already contains the speech models and OCR data (it runs the two fetch scripts during its build). Without the images, the other repository has to provide, taken from this one:
 
-- the web build (`cd web && SITE_URL=https://<site> npm run build`, output in `web/dist/web/browser`, plus `web/dist/web/security-headers.conf`);
+- the web build (`cd web && SITE_URL=https://<site> npm run build`, output in `web/dist/web/browser`, plus `web/dist/web/security-headers.conf` and, for the C# sandbox, `web/dist/web/sandbox-headers.conf`; needs the .NET 11 SDK);
 - the API (`dotnet publish server/src/Morph.Api -c Release`) with its settings from the table in the main README;
 - the OCR language files, if reading scanned PDFs is wanted (`/ocr-lang/`: the folder written by `fetch-ocr-data.sh`, immutable cache; the files are already gzipped, so serve them as they are and do not add `Content-Encoding`);
 - the model files, if speech-to-text or the Background remover is wanted (`/models/`: serve the folder with `fetch-models.sh`, no gzip, immutable cache).
