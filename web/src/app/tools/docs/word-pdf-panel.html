@@ -36,7 +36,7 @@
   <section #outcome class="outcome" tabindex="-1" aria-labelledby="wp-result">
     <h2 id="wp-result">{{ i18n.t('The PDF is ready') }}</h2>
     <div class="row">
-      <span class="value num">{{ o.result.pages === 1 ? i18n.t('{n} page', { n: o.result.pages }) : i18n.t('{n} pages', { n: o.result.pages }) }} · {{ bytes(o.size) }}</span>
+      <span class="value num">{{ o.result.pages === 1 ? i18n.t('{n} page', { n: o.result.pages }) : i18n.t('{n} pages', { n: o.result.pages }) }} <span>· {{ bytes(o.size) }}</span></span>
       <a class="btn primary" [href]="o.url" [download]="o.name">{{ i18n.t('Download PDF') }}</a>
     </div>
     @if (differences().length) {
