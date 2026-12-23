@@ -34,7 +34,7 @@ async function render(hash: string, answer: unknown | null) {
 }
 
 describe('OpenPage with the browser extension', () => {
-  beforeEach(() => { localStorage.clear(); URL.createObjectURL = vi.fn(() => 'blob:x'); URL.revokeObjectURL = vi.fn(); });
+  beforeEach(() => { localStorage.clear(); sessionStorage.clear(); URL.createObjectURL = vi.fn(() => 'blob:x'); URL.revokeObjectURL = vi.fn(); });
   afterEach(() => history.replaceState(null, '', '/'));
 
   it('removes the fragment at once, asks for the content and opens the named tool pre-filled', async () => {
