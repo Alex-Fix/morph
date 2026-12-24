@@ -5,6 +5,7 @@ namespace Morph.Api.Features.Stats.Ingest;
 public static class Schema
 {
     // Deliberately no ip column: the client IP is never stored.
+    // error_message is not written any more (#267); only rows from before that have it, until the retention job deletes them.
     private const string Sql = """
         CREATE TABLE IF NOT EXISTS stats_events (
             event_id      uuid PRIMARY KEY,

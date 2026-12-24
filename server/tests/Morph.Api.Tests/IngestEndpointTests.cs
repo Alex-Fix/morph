@@ -135,6 +135,41 @@ public class IngestEndpointTests
         Assert.Equal(old with { Converter = "unknown-to-mp4", InputExt = "other", OutputExt = "other" }, repo.Stored[0]);
     }
 
+    /// <summary>What app versions from before #267 send, as raw JSON: the event type has no such field any more.</summary>
+    [Theory]
+    [InlineData("error", "\"Cannot open Mr.Kowalski\"")]
+    [InlineData("error", "\"see https://example.com/kowalski or me@kowalski.pl, C:\\\\Users\\\\kowalski \\u0000\"")]
+    [InlineData("error", "null")]
+    [InlineData("error", "{\"text\":[\"kowalski\",7]}")]
+    [InlineData("ok", "\"kowalski\"")]
+    public async Task Error_message_from_old_app_versions_is_discarded_and_the_event_kept(string status, string message)
+    {
+        var (c, repo) = Create();
+        var r = await PostOldEvent(c, status, status == "error" ? "Kowalski" : null, message);
+        Assert.Equal(HttpStatusCode.Accepted, r.StatusCode);
+        var stored = Assert.Single(repo.Stored);
+        Assert.Equal(status == "error" ? "unexpected" : null, stored.ErrorType);
+        Assert.DoesNotContain("kowalski", stored.ToString(), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("kowalski", await r.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact] public async Task Error_message_of_any_length_is_discarded()
+    {
+        var (c, repo) = Create();
+        var r = await PostOldEvent(c, "error", "pdf_read", $"\"{new string('x', 5000)}\"");
+        Assert.Equal(HttpStatusCode.Accepted, r.StatusCode);
+        Assert.Equal("pdf_read", Assert.Single(repo.Stored).ErrorType);
+    }
+
+    private static Task<HttpResponseMessage> PostOldEvent(HttpClient c, string status, string? errorType, string messageJson)
+    {
+        var e = StatsValidatorTests.Valid() with { Status = status, ErrorType = errorType };
+        var json = System.Text.Json.JsonSerializer.Serialize(Batch(e), AppJsonContext.Default.StatsBatch)
+            .Replace("\"appVersion\":", $"\"errorMessage\":{messageJson},\"appVersion\":", StringComparison.Ordinal);
+        Assert.Contains("errorMessage", json, StringComparison.Ordinal);
+        return c.PostAsync("/api/stats", new StringContent(json, System.Text.Encoding.UTF8, "application/json"));
+    }
+
     [Fact] public async Task Duplicate_event_id_is_stored_once()
     {
         var (c, _) = Create();

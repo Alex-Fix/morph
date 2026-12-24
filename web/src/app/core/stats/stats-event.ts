@@ -1,5 +1,5 @@
 /**
- * The only data Morph ever sends. The server allowlist has one more field, `errorMessage`, which only older versions send.
+ * The only data Morph ever sends. Older versions also send `errorMessage`, which the server ignores.
  * Must never hold a file name, path or content.
  */
 export interface StatsEvent {

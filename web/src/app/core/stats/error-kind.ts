@@ -4,6 +4,7 @@ import type { StatsEvent } from './stats-event';
  * The only errors statistics may name. The message of an error is never used: JSON.parse, ffmpeg, the PDF and
  * spreadsheet libraries and others quote the file or its name in it, and no filter can tell a surname from a word.
  * A new kind of a `ToolError` (or a similar class) goes here too; error-kind.spec.ts fails when one is missing.
+ * The server keeps the same list (`KnownErrorKinds.cs`, a server test compares them): change both.
  */
 const TOOL_KINDS = [
   // any tool

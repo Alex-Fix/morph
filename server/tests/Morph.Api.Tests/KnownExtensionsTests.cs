@@ -1,12 +1,9 @@
-using System.Text.RegularExpressions;
 using Morph.Api.Features.Stats.Ingest;
 
 namespace Morph.Api.Tests;
 
-public partial class KnownExtensionsTests
+public class KnownExtensionsTests
 {
-    private const string WebList = "web/src/app/core/stats/known-ext.ts";
-
     private static StatsEvent Guard(string tool, string converter, string inputExt = "txt", string? outputExt = null) =>
         KnownExtensions.Guard(StatsValidatorTests.Valid() with { Tool = tool, Converter = converter, InputExt = inputExt, OutputExt = outputExt });
 
@@ -50,29 +47,6 @@ public partial class KnownExtensionsTests
     }
 
     /// <summary>The app and the server must know the same extensions, or the server stores "other" for a real one.</summary>
-    [Fact] public void List_is_the_same_as_in_the_web_app()
-    {
-        var source = LineCommentRx().Replace(File.ReadAllText(Path.Combine(RepositoryRoot(), WebList)), "");
-        var lists = ListRx().Matches(source).ToDictionary(m => m.Groups["name"].Value, m => m.Groups["items"].Value);
-        Assert.Equal(["FIXED", "IMAGE_EXT", "KNOWN"], lists.Keys.Order(StringComparer.Ordinal));
-        // KNOWN is made of the two other lists and its own items; a new spread would be missed below.
-        Assert.Equal(["FIXED", "IMAGE_EXT"], SpreadRx().Matches(lists["KNOWN"]).Select(m => m.Groups[1].Value).Order(StringComparer.Ordinal));
-
-        var web = lists.Values.SelectMany(items => ItemRx().Matches(items)).Select(m => m.Groups[1].Value).ToHashSet();
-        Assert.True(web.SetEquals(KnownExtensions.All),
-            $"{WebList} and KnownExtensions.cs differ. Only in the web app: [{string.Join(", ", web.Except(KnownExtensions.All))}]. " +
-            $"Only on the server: [{string.Join(", ", KnownExtensions.All.Except(web))}].");
-    }
-
-    private static string RepositoryRoot()
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-            if (File.Exists(Path.Combine(dir.FullName, WebList))) return dir.FullName;
-        throw new FileNotFoundException($"{WebList} was not found above {AppContext.BaseDirectory}");
-    }
-
-    [GeneratedRegex(@"^\s*//.*$", RegexOptions.Multiline)] private static partial Regex LineCommentRx();
-    [GeneratedRegex(@"\bconst (?<name>[A-Z_]+)\b[^=;]*=\s*(?:new Set\()?\[(?<items>[^\]]*)\]")] private static partial Regex ListRx();
-    [GeneratedRegex(@"\.\.\.(\w+)")] private static partial Regex SpreadRx();
-    [GeneratedRegex("'([^']+)'")] private static partial Regex ItemRx();
+    [Fact] public void List_is_the_same_as_in_the_web_app() =>
+        WebSource.AssertSameWords("web/src/app/core/stats/known-ext.ts", KnownExtensions.All, "FIXED", "IMAGE_EXT");
 }
