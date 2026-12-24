@@ -237,4 +237,22 @@ describe('PhotoPage, text from an image', () => {
     expect(record).toHaveBeenCalled();
     expect(JSON.stringify(record.mock.calls)).not.toContain('secret');
   });
+
+  it('moves the focus to the file button when Remove takes its own button away', async () => {
+    document.body.append(el);
+    const removes = () => [...el.querySelectorAll('button')].filter((b) => b.textContent?.trim() === 'Remove');
+    const press = async (b: HTMLButtonElement) => { b.focus(); b.click(); await stable(); };
+    const picker = () => el.querySelector('app-file-drop input');
+    await choose(png('a.png'));
+    await press(removes()[0]);
+    expect(document.activeElement).toBe(picker());
+    page.setMode('pdf');
+    await page.add([png('a.png'), png('b.png'), png('c.png')]);
+    await stable();
+    await press(removes()[0]);
+    expect(document.activeElement).toBe(removes()[0]); // the next image moved up to it
+    await press(removes()[1]);
+    expect(document.activeElement).toBe(picker());
+    el.remove();
+  });
 });

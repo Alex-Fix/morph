@@ -6,8 +6,8 @@
   </div>
 </header>
 
-<!-- Kept while the other mode shows, so an image dropped there opens here instead of leaving Morph. -->
-<app-file-drop [hidden]="mode() !== 'encode'" [heading]="i18n.t('Choose or drop an image')" [button]="i18n.t('Choose an image')" [again]="i18n.t('Choose another image')"
+<!-- Kept while the other mode shows, so an image dropped there opens here instead of leaving Morph. It comes into view while a file is over the page. -->
+<app-file-drop #zone [hidden]="mode() !== 'encode' && !zone.dragging()" [heading]="i18n.t('Choose or drop an image')" [button]="i18n.t('Choose an image')" [again]="i18n.t('Choose another image')"
   [hint]="i18n.t('You can also paste an image here (Ctrl+V). It is turned into text on this device and never uploaded.')"
   accept="image/*" [name]="name()" [detail]="detail()" [check]="check" [error]="mode() === 'encode' ? rejected() : null" (chosen)="onFiles($event)" />
 

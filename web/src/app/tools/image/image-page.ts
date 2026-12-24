@@ -79,7 +79,8 @@ export class ImagePage {
   }
 
   protected onFiles(files: File[]) {
-    void this.load(firstImage(files, RULE)!);
+    // With several files the page stays at the line that says the others were left out; the result is only announced.
+    void this.load(firstImage(files, RULE)!, files.length === 1);
   }
 
   /** Ctrl/Cmd+V anywhere on the page opens an image from the clipboard. */

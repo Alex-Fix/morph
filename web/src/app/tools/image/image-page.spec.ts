@@ -101,4 +101,19 @@ describe('ImagePage', () => {
     expect(record).toHaveBeenCalled();
     expect(JSON.stringify(record.mock.calls)).not.toContain('secret');
   });
+
+  it('stays at the line about left-out files instead of moving to the result', async () => {
+    const scrolled: Element[] = [];
+    const proto = Element.prototype as { scrollIntoView?: unknown };
+    const old = proto.scrollIntoView;
+    proto.scrollIntoView = function (this: Element) { scrolled.push(this); };
+    try {
+      document.body.dispatchEvent(Object.assign(new Event('drop', { bubbles: true, cancelable: true }), { dataTransfer: { types: ['Files'], files: [png('a.png'), png('b.png')] } }));
+      await settle();
+    } finally { proto.scrollIntoView = old; }
+    expect(scrolled).toEqual([el.querySelector('app-file-drop .extra')]);
+    expect(el.querySelector('[data-result-area]')).not.toBeNull();
+    expect(document.activeElement).toBe(document.body);
+    expect(el.querySelector('[data-result-status]')!.textContent).toContain('Result');
+  });
 });

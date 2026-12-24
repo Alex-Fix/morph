@@ -170,4 +170,71 @@ describe('FileDrop', () => {
     page.multiple.set(true); // Images to PDF
     expect(await said()).toBe(false);
   });
+
+  describe('for a screen reader', () => {
+    const said = async () => { await f.whenStable(); return el.querySelector('[role=status]')!.textContent; };
+    const described = (at: Element) => document.getElementById(at.querySelector('input')!.getAttribute('aria-describedby')!)!.textContent;
+    const load = async (name: string | null, error: string | null = null) => {
+      page.error.set(null);
+      await page.check.check(async () => { await f.whenStable(); });
+      if (name) page.name.set(name);
+      page.error.set(error);
+    };
+
+    it('describes the button with the open file, or with what the zone is for', async () => {
+      expect(described(el)).toContain('Drop it');
+      page.name.set('a.png');
+      await f.whenStable();
+      expect(described(el)).toContain('a.png');
+      page.two.set(true);
+      await f.whenStable();
+      expect(['a', 'b'].map((id) => described(el.querySelector(`#${id}`)!)!.trim())).toEqual(['A', 'B']);
+    });
+
+    it('says which file opened, also a second one with the same name', async () => {
+      expect(await said()).toBe('');
+      await load('a.png');
+      expect(await said()).toBe('“a.png” opened.');
+      page.check.running.set(true);
+      expect(await said()).toBe('Opening…');
+      page.check.running.set(false);
+      expect(await said()).toBe('“a.png” opened.');
+      page.name.set(null);
+      expect(await said()).toBe('');
+    });
+
+    it('does not say that after a refused or a cancelled file', async () => {
+      await load('a.png');
+      await said();
+      await load(null, '“b.png” was not opened.');
+      expect(await said()).toBe('');
+      page.error.set(null);
+      void page.check.check(() => new Promise(() => undefined));
+      expect(await said()).toBe('Opening…');
+      page.check.cancel();
+      expect(await said()).toBe('');
+    });
+
+    it('says how many files a list has', async () => {
+      page.multiple.set(true);
+      page.name.set('3 images');
+      expect(await said()).toBe('3 images');
+    });
+
+    it('has the line about left-out files in the page before it is needed, and brings it into view', async () => {
+      const proto = Element.prototype as { scrollIntoView?: unknown };
+      const old = proto.scrollIntoView;
+      const seen: Element[] = [];
+      proto.scrollIntoView = function (this: Element) { seen.push(this); };
+      try {
+        const line = el.querySelector('.extra')!;
+        expect([line.getAttribute('role'), line.textContent]).toEqual(['status', '']);
+        drag('drop', elsewhere(), [file('a'), file('b')]);
+        await f.whenStable();
+        expect(el.querySelector('.extra')).toBe(line);
+        expect(line.textContent).toContain('Only one file');
+        expect(seen).toEqual([line]);
+      } finally { proto.scrollIntoView = old; }
+    });
+  });
 });

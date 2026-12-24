@@ -171,7 +171,8 @@ export class BgRemovePage {
   }
 
   protected onFiles(files: File[]) {
-    void this.load(firstImage(files, BG_IMAGE)!);
+    // With several files the page stays at the line that says the others were left out; the result is only announced.
+    void this.load(firstImage(files, BG_IMAGE)!, files.length === 1);
   }
 
   protected onPaste(ev: ClipboardEvent) {

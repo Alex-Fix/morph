@@ -99,6 +99,7 @@ export class DatauriPage {
 
   protected setInput(v: string) {
     this.input.set(v);
+    this.rejected.set(null);
     this.drop(this.decodedUrl());
     this.dims.set(null);
     const d = this.decoded().value;
@@ -106,7 +107,8 @@ export class DatauriPage {
   }
 
   protected onFiles(files: File[]) {
-    void this.load(firstImage(files, ANY_IMAGE)!);
+    // With several files the page stays at the line that says the others were left out; the result is only announced.
+    void this.load(firstImage(files, ANY_IMAGE)!, files.length === 1);
   }
 
   /** Pasting an image anywhere on the page (not into a text box) loads it. */

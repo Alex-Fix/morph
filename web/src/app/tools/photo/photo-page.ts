@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, DOCUMENT, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { StatsService } from '../../core/stats/stats.service';
@@ -44,6 +44,9 @@ const MAX_FILES = 50;
 export class PhotoPage {
   private readonly resultArea = viewChild(ResultArea);
   private readonly view = resultView(this.resultArea);
+  private readonly fileDrop = viewChild.required(FileDrop);
+  private readonly doc = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
   private readonly stats = inject(StatsService);
   protected readonly i18n = inject(I18n);
 
@@ -319,6 +322,10 @@ export class PhotoPage {
     }
     this.files.set(this.files().filter((_, k) => k !== i));
     this.clearResults();
+    // The pressed button may be gone now, and the focus with it.
+    afterNextRender(() => {
+      if (!this.doc.activeElement || this.doc.activeElement === this.doc.body) this.fileDrop().focus();
+    }, { injector: this.injector });
   }
 
   protected move(i: number, d: -1 | 1) {

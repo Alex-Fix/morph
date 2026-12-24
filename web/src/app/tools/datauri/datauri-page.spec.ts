@@ -122,4 +122,21 @@ describe('DatauriPage', () => {
     await dropped(new File([PNG], 'a.png', { type: 'image/png' }));
     expect([mode(), el.querySelector('[role=alert]')]).toEqual(['Image to data URI', null]);
   });
+
+  it('shows the drop zone in the other mode while a file is over the page', async () => {
+    await open();
+    (f.componentInstance as any).setMode('decode');
+    await settle();
+    const zone = el.querySelector<HTMLElement>('app-file-drop')!;
+    expect(zone.hidden).toBe(true);
+    document.body.dispatchEvent(Object.assign(new Event('dragover', { bubbles: true, cancelable: true }), { dataTransfer: { types: ['Files'], files: [] } }));
+    await settle();
+    expect([zone.hidden, !!zone.querySelector('.over')]).toEqual([false, true]);
+    await dropped(new File(['hello'], 'n.txt'));
+    expect(zone.hidden).toBe(true);
+    expect(el.querySelector('[role=alert]')).not.toBeNull();
+    (f.componentInstance as any).setInput('data:image/png;base64,iVBORw0KGgo=');
+    await settle();
+    expect(el.textContent).not.toContain('was not opened');
+  });
 });

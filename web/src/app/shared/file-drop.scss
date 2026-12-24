@@ -1,14 +1,19 @@
-:host { display: flex; flex-direction: column; gap: 12px; }
+:host { display: block; }
 :host([hidden]) { display: none; }
 .zone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; min-height: 260px; padding: 20px 16px; text-align: center; border-radius: 18px; border: 2px dashed var(--control-border); background: var(--surface); }
 .zone.open { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 8px 16px; min-height: 0; padding: 12px 16px; text-align: start; }
 .zone.over { border-color: var(--link); background: var(--accent-bg); }
 p { margin: 0; }
+.err, .extra:not(:empty) { margin-top: 12px; }
 .text { min-width: 0; max-width: 100%; }
-.open .text { flex: 1 1 200px; }
+.open .text { flex: 1 1 160px; }
+/* The buttons wrap together, below the name. */
+.acts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; max-width: 100%; }
+.open .acts { justify-content: flex-start; }
 .big { font-size: 20px; font-weight: 600; }
 .name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .note, .extra { font-size: 13px; color: var(--text-2); }
+.extra { scroll-margin: calc(var(--topbar-h, 0px) + env(safe-area-inset-top) + 16px) 0 calc(env(safe-area-inset-bottom) + 16px); }
 .num { font-variant-numeric: tabular-nums; }
 .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; min-width: 44px; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--control-border); background: var(--surface); font: 14px var(--font); color: var(--text); cursor: pointer; }
 .btn.primary { background: var(--link); border-color: var(--link); color: var(--on-link); font-weight: 600; }

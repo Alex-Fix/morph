@@ -54,6 +54,7 @@ export const dict: Dict = {
   'Exit full screen': 'Esci da schermo intero',
   'Exit full screen (Esc)': 'Esci da schermo intero (Esc)',
   '“{name}” was not opened.': '«{name}» non è stato aperto.',
+  '“{name}” opened.': '«{name}» è stato aperto.',
   '“{name}” is still open.': '«{name}» è ancora aperto.',
   'Opening…': 'Apertura…',
   'That file is empty.': 'Il file è vuoto.',

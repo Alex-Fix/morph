@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { FileCheck } from '../core/files/file-check';
 import { I18n } from '../core/i18n/i18n.service';
+import { scrollTo } from './result-view';
 
 /** Browsers repeat `dragover` at least every 350 ms while a file is over the page. When it stops, the file has left or Esc was pressed. */
 const DRAG_GONE_MS = 600;
+let count = 0;
 
 /**
  * The place to choose or drop a file: a large zone while nothing is open, one row with the name afterwards. It only collects files
@@ -27,7 +29,7 @@ const DRAG_GONE_MS = 600;
   template: `
     <div class="zone" role="group" [class.open]="open()" [class.over]="dragging()" [attr.aria-label]="heading()">
       <ng-content select="[leading]" />
-      <div class="text">
+      <div class="text" [id]="textId">
         @if (open()) {
           <p class="name">{{ name() }}</p>
           <p class="note num" [attr.aria-hidden]="checking() || null">{{ checking() ? i18n.t('Opening…') : detail() }}</p>
@@ -35,16 +37,18 @@ const DRAG_GONE_MS = 600;
           <p class="big">{{ heading() }}</p>
         }
       </div>
-      <label class="btn" [class.primary]="!open()" [class.off]="disabled()">{{ open() ? again() : button() }}
-        <input #picker type="file" [accept]="accept()" [multiple]="multiple()" [disabled]="disabled()" (change)="onPick()" />
-      </label>
-      <ng-content />
+      <div class="acts">
+        <label class="btn" [class.primary]="!open()" [class.off]="disabled()">{{ open() ? again() : button() }}
+          <input #picker type="file" [attr.aria-describedby]="textId" [accept]="accept()" [multiple]="multiple()" [disabled]="disabled()" (change)="onPick()" />
+        </label>
+        <ng-content />
+      </div>
       @if (!open()) { <p class="note" [attr.aria-hidden]="checking() || null">{{ checking() ? i18n.t('Opening…') : hint() }}</p> }
     </div>
-    <!-- Always in the page, so a screen reader watches it before it says anything. -->
-    <p class="sr-only" role="status">{{ checking() ? i18n.t('Opening…') : '' }}</p>
+    <!-- Both status lines are always in the page, so a screen reader watches them before they say anything. -->
+    <p class="sr-only" role="status">{{ checking() ? i18n.t('Opening…') : said() }}</p>
     @if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
-    @if (leftOut()) { <p class="extra" role="status">{{ i18n.t('Only one file can be open here. The others were left out.') }}</p> }
+    <p #extra class="extra" role="status">{{ leftOut() ? i18n.t('Only one file can be open here. The others were left out.') : '' }}</p>
   `,
   styleUrl: './file-drop.scss',
 })
@@ -76,7 +80,15 @@ export class FileDrop {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly picker = viewChild.required<ElementRef<HTMLInputElement>>('picker');
   protected readonly open = computed(() => this.name() !== null);
-  protected readonly dragging = signal(false);
+  /** True while a file that can be dropped is over the page. */
+  readonly dragging = signal(false);
+  /** Read with the button: which file is open, or what the zone is for. */
+  protected readonly textId = `file-drop-${++count}`;
+  private readonly extra = viewChild.required<ElementRef<HTMLElement>>('extra');
+  /** What a screen reader hears once a file has opened. */
+  protected readonly said = signal('');
+  private lastName: string | null = null;
+  private runningRound: number | null = null;
   protected readonly checking = computed(() => this.check()?.running() ?? false);
   /** The round of the check whose load left files out. The message goes when a paste, Remove or another tab starts a new round. */
   private readonly leftOutIn = signal<number | null>(null);
@@ -87,6 +99,28 @@ export class FileDrop {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.gone));
+    effect(() => {
+      const [running, round, name, error] = [this.checking(), this.check()?.round() ?? 0, this.name(), this.error()];
+      untracked(() => this.sayOpened(running, round, name, error));
+    });
+    const injector = inject(Injector);
+    effect(() => {
+      if (this.leftOut() && !this.checking()) afterNextRender(() => scrollTo(this.extra().nativeElement, 'nearest'), { injector });
+    });
+  }
+
+  /** A new name means that a file opened, and so does a check that ended well, for a file with the same name. A cancelled one has a new round. */
+  private sayOpened(running: boolean, round: number, name: string | null, error: string | null) {
+    if (running) {
+      this.runningRound = round;
+      this.said.set('');
+      return;
+    }
+    const opened = name !== this.lastName || (this.runningRound === round && !error);
+    this.runningRound = null;
+    this.lastName = name;
+    if (name === null) this.said.set('');
+    else if (opened) this.said.set(this.multiple() ? name : this.i18n.t('“{name}” opened.', { name }));
   }
 
   focus(): void {
