@@ -1,0 +1,5 @@
+@use '../../shared/tool-page.scss';
+
+/* Make PDF stays focusable while it works, so it is not `disabled`. */
+.btn[aria-disabled='true'] { opacity: 0.5; cursor: default; transition: opacity 0s 0.25s; }
+.warn { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--warn-bg); color: var(--warn-text); font-size: 13px; overflow-wrap: anywhere; }

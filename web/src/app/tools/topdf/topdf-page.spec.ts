@@ -48,6 +48,7 @@ describe('Text to PDF page', () => {
     expect(p.text()).toContain('Text that runs from right to left');
     const described = p.el.querySelector('[data-result-area]')!.getAttribute('aria-describedby')!.split(' ');
     expect(described).toEqual(['topdf-result', 'topdf-replaced', 'topdf-rtl']);
+    expect(Array.from(p.el.querySelectorAll('.warn'), (e) => e.id)).toEqual(['topdf-replaced', 'topdf-rtl']);
     for (const id of described) expect(p.el.querySelector(`#${id}`)).not.toBeNull();
     expect(record.mock.calls).toEqual([[{ tool: 'topdf', converter: 'markdown-to-pdf', inputExt: 'md', outputExt: 'pdf', sizeBytes: 4 }]]);
     p.f.destroy();
@@ -56,7 +57,7 @@ describe('Text to PDF page', () => {
     endless();
     const p = await open();
     await p.click('Make PDF');
-    expect(p.button('Making PDF…')!.disabled).toBe(true);
+    expect(p.button('Making PDF…')!.getAttribute('aria-disabled')).toBe('true');
     await p.click('Cancel');
     expect(p.button('Cancel')).toBeUndefined();
     expect(p.alert()).toBeUndefined();
@@ -67,13 +68,28 @@ describe('Text to PDF page', () => {
     expect(p.text()).toContain('1 page ·');
     p.f.destroy();
   });
+  it('keeps the focus on the button while it works and after an error', async () => {
+    let fail = (_: Error) => {};
+    run.mockImplementationOnce(() => new Promise((_, no) => (fail = no)));
+    const p = await open();
+    const button = p.button('Make PDF')!;
+    button.focus();
+    await p.click('Make PDF');
+    expect(document.activeElement).toBe(button);
+    button.click();
+    expect(run).toHaveBeenCalledTimes(1);
+    fail(new ToolError(NO_FONTS, 'assets'));
+    await vi.waitFor(() => expect(p.alert()).toBe(NO_FONTS));
+    expect(document.activeElement).toBe(button);
+    p.f.destroy();
+  });
   it('stops the job when the text changes or the page is left', async () => {
     const p = await open();
     endless();
     await p.click('Make PDF');
     await p.type('other');
     expect(run.mock.calls[0][1]!.signal!.aborted).toBe(true);
-    expect(p.button('Make PDF')!.disabled).toBe(false);
+    expect(p.button('Make PDF')!.hasAttribute('aria-disabled')).toBe(false);
     endless();
     await p.click('Make PDF');
     p.f.destroy();

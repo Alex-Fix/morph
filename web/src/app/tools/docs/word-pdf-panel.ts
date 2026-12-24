@@ -7,6 +7,7 @@ import { StatsService } from '../../core/stats/stats.service';
 import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
 import type { Note } from './docx-blocks';
 import { fontsUrl } from '../../shared/pdf/pdf-fonts';
+import { saveFonts } from '../../shared/pdf/save-fonts';
 import type { WordFamily, WordPdfResult } from './docx-pdf';
 import { WORD_ACCEPT, refusal } from './word-file';
 import { WORD_PDF_RUNNER } from './word-pdf-runner';
@@ -150,6 +151,7 @@ export class WordPdfPanel {
       if (ctrl.signal.aborted) return;
       this.output.set({ url: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), name: `${file.name.replace(/\.docx$/i, '') || 'document'}.pdf`, size: bytes.length, result });
       this.view.show();
+      void saveFonts(fontsUrl(this.base), this.document.defaultView);
       void this.stats.record(report);
     } catch (e) {
       if (!(e instanceof ToolAbortedError)) {

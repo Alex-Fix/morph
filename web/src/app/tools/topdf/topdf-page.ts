@@ -7,6 +7,7 @@ import { StatsService } from '../../core/stats/stats.service';
 import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
 import { formatBytes } from '../photo/photo';
 import { PdfFamily, fontsUrl } from '../../shared/pdf/pdf-fonts';
+import { saveFonts } from '../../shared/pdf/save-fonts';
 import type { PageSize, PdfResult, Source } from './render-pdf';
 import { TOPDF_RUNNER } from './topdf-runner';
 import { ResultArea, resultView } from '../../shared/result-view';
@@ -19,7 +20,7 @@ const MAX_FILE = 2 * 1024 * 1024;
   imports: [FormsModule, ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './topdf-page.html',
-  styleUrl: '../../shared/tool-page.scss',
+  styleUrl: './topdf-page.scss',
 })
 export class ToPdfPage {
   private readonly resultArea = viewChild(ResultArea);
@@ -28,7 +29,8 @@ export class ToPdfPage {
   private readonly stats = inject(StatsService);
   private readonly runner = inject(TOPDF_RUNNER);
   private readonly injector = inject(Injector);
-  private readonly fonts = fontsUrl(inject(DOCUMENT).baseURI);
+  private readonly document = inject(DOCUMENT);
+  private readonly fonts = fontsUrl(this.document.baseURI);
   private readonly makeButton = viewChild<ElementRef<HTMLButtonElement>>('makeButton');
   private url: string | null = null;
   private job?: AbortController;
@@ -127,6 +129,7 @@ export class ToPdfPage {
       this.url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
       this.result.set({ ...r, url: this.url, size: bytes.length });
       this.view.show();
+      void saveFonts(this.fonts, this.document.defaultView);
       void this.stats.record(report);
     } catch (e) {
       if (job.signal.aborted || e instanceof ToolAbortedError) return;
