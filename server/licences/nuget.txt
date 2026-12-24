@@ -1,0 +1,13 @@
+# Every NuGet package that restoring the API brings in: name (linux-* is any processor) | licence, exactly as the package says | use | texts.
+# use: "binary" = code of it is in the program, "build" = only used to make it. Texts of the "binary" ones, separated by spaces:
+# package:X is a file of the package itself, texts/X a file in this folder, common:X the Ubuntu copy in /usr/share/common-licenses.
+# server/licences/packages.sh stops the image build for a package that is not here or has another licence.
+dapper                                             | Apache-2.0 | binary | texts/dapper-License.txt common:Apache-2.0
+dapper.aot                                         | Apache-2.0 | binary | texts/dapper-aot-License.txt common:Apache-2.0
+npgsql                                             | PostgreSQL | binary | texts/npgsql-LICENSE.txt
+microsoft.aspnetcore.app.runtime.linux-*           | MIT        | binary | package:LICENSE.txt package:THIRD-PARTY-NOTICES.TXT
+microsoft.netcore.app.runtime.nativeaot.linux-*    | MIT        | binary | package:LICENSE.TXT package:THIRD-PARTY-NOTICES.TXT
+microsoft.netcore.app.runtime.linux-*               | MIT        | binary | package:LICENSE.TXT package:THIRD-PARTY-NOTICES.TXT
+runtime.linux-*.microsoft.dotnet.ilcompiler        | MIT        | binary | package:THIRD-PARTY-NOTICES.TXT
+microsoft.dotnet.ilcompiler                        | MIT        | build  |
+microsoft.net.illink.tasks                         | MIT        | build  |

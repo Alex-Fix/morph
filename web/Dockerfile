@@ -4,7 +4,7 @@
 #   docker run --rm -p 8080:8080 -e API_UPSTREAM=api:8080 morph-web
 #
 # The build context is the repository root (the model and language-data scripts live in deploy/). SITE_URL is the public address (it ends up in canonical links, the sitemap and
-# the social cards), so build one image per site. Runtime settings are environment variables, see web/docker/README.md.
+# the social cards), so build one image per site. Runtime settings are environment variables, see docs/docker-images.md.
 # Exactly the .NET SDK that web/csharp/global.json asks for, only to build the engine of the C# sandbox. Change both together.
 FROM mcr.microsoft.com/dotnet/sdk:11.0.101-alpine3.24 AS dotnet
 
@@ -37,18 +37,32 @@ COPY deploy/fetch-models.sh deploy/fetch-ocr-data.sh deploy/models.sha256 deploy
 COPY deploy/notices/ /deploy/notices/
 RUN /deploy/fetch-models.sh /data/models && /deploy/fetch-ocr-data.sh /data/ocr-lang
 
-FROM public.ecr.aws/nginx/nginx-unprivileged:1.29-alpine AS final
+# The slim variant: nginx and its start scripts without curl, njs and the extra modules, which Morph does not use.
+FROM public.ecr.aws/nginx/nginx-unprivileged:1.29-alpine-slim AS base
+
+FROM base AS system
+USER root
+# Pull the security fixes that were released after the base image was built.
+RUN apk upgrade --no-cache
+
+# The list of Alpine packages in the image, with their licence texts. Stops for a package or licence that is not in
+# web/docker/licences/ (docs/docker-images.md, "Licences inside the images").
+FROM system AS licences
+COPY --from=base /lib/apk/db/installed /base-installed
+COPY web/docker/licences/ /in/
+COPY web/docker/packages.sh /in/
+RUN sh /in/packages.sh /base-installed /lib/apk/db/installed /in /out
+
+FROM system AS final
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="morph-web" \
       org.opencontainers.image.description="Morph web app behind nginx" \
       org.opencontainers.image.source="https://github.com/Alex-Fix/morph" \
       org.opencontainers.image.version="$VERSION"
-USER root
-# Pull the security fixes that were released after the base image was built.
-RUN apk upgrade --no-cache \
- && rm -f /etc/nginx/conf.d/default.conf /usr/share/nginx/html/* \
+RUN rm -f /etc/nginx/conf.d/default.conf /usr/share/nginx/html/* \
  && mkdir -p /etc/nginx/morph \
  && chown -R 101:0 /etc/nginx/morph
+COPY --from=licences /out/ /usr/share/licenses/morph/
 COPY --from=build /app/web/dist/web/browser/ /usr/share/nginx/html/
 COPY --from=data /data/models/ /usr/share/nginx/models/
 COPY --from=data /data/ocr-lang/ /usr/share/nginx/ocr-lang/

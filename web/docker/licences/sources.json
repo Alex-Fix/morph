@@ -1,0 +1,78 @@
+{
+  "apk-tools-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/alpinelinux/apk-tools/44dcdfc255c26a4e19a4a27f66a54169cce5ca72/LICENSE",
+    "sha256": "b3c87315aae4c9f276c37168f2655dd8bd990544d7a0bbfb929664155c7ab257"
+  },
+  "busybox-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/vda-linux/busybox_mirror/be7d1b7b1701d225379bc1665487ed0871b592a5/LICENSE",
+    "sha256": "bbfc9843646d483c334664f651c208b9839626891d8f17604db2146962f43548"
+  },
+  "docker-nginx-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/nginx/docker-nginx/0f97ccfcfb9b2c1947583e741d33ee2535953ffa/LICENSE",
+    "sha256": "5e01e80542c4ee1c1640501bea5bd55e1e2174034343b45e228465c300ce5158"
+  },
+  "docker-nginx-unprivileged-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/nginx/docker-nginx-unprivileged/c4edb2fc1a693a7bdae4ab2bbc1c7fe63622290f/LICENSE",
+    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+  },
+  "gettext-COPYING.LIB.txt": {
+    "url": "https://raw.githubusercontent.com/autotools-mirror/gettext/a79c9816903c0528b1ac8cc207efc5792119b437/gettext-runtime/intl/COPYING.LIB",
+    "sha256": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95"
+  },
+  "gettext-COPYING.txt": {
+    "url": "https://raw.githubusercontent.com/autotools-mirror/gettext/a79c9816903c0528b1ac8cc207efc5792119b437/COPYING",
+    "sha256": "e79e9c8a0c85d735ff98185918ec94ed7d175efc377012787aebcf3b80f0d90b"
+  },
+  "gpl-2.0.txt": {
+    "url": "https://raw.githubusercontent.com/gentoo/pax-utils/9ef54b472e42ba2c5479fbd86b8be2275724b064/COPYING",
+    "sha256": "e6d6a009505e345fe949e1310334fcb0747f28dae2856759de102ab66b722cb4"
+  },
+  "mit-general.txt": {
+    "url": "https://raw.githubusercontent.com/spdx/license-list-data/d46e94e2c78ceede1cfc63cfa0396472d2798d4c/text/MIT.txt",
+    "sha256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5"
+  },
+  "mpl-2.0.txt": {
+    "url": "https://raw.githubusercontent.com/spdx/license-list-data/d46e94e2c78ceede1cfc63cfa0396472d2798d4c/text/MPL-2.0.txt",
+    "sha256": "66a3107d5ad6a058aab753eaac2047ccb2ed0e39465dd0fe5844da3e300d5172"
+  },
+  "musl-COPYRIGHT.txt": {
+    "url": "https://raw.githubusercontent.com/kraj/musl/0784374d561435f7c787a555aeab8ede699ed298/COPYRIGHT",
+    "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+  },
+  "musl-utils-getconf.c.txt": {
+    "url": "https://raw.githubusercontent.com/alpinelinux/aports/8aef0c37b0ad23dc4137f0e4755b97a59dc698b8/main/musl/getconf.c",
+    "sha256": "d87d0cbb3690ae2c5d8cc218349fd8278b93855dd625deaf7ae50e320aad247c"
+  },
+  "musl-utils-getent.c.txt": {
+    "url": "https://raw.githubusercontent.com/alpinelinux/aports/8aef0c37b0ad23dc4137f0e4755b97a59dc698b8/main/musl/getent.c",
+    "sha256": "a6171c2db641cdd99c164169d3c5c6ca323617483cedec4cbbe3eb39c5834df0"
+  },
+  "musl-utils-iconv.c.txt": {
+    "url": "https://raw.githubusercontent.com/alpinelinux/aports/8aef0c37b0ad23dc4137f0e4755b97a59dc698b8/main/musl/iconv.c",
+    "sha256": "f79a2930a2e5bb0624321589edf8b889d1e9b603e01e6b7ae214616605b3fdd7"
+  },
+  "nginx-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/nginx/nginx/5eaf45f11e85459b52c18f876e69320df420ae29/LICENSE",
+    "sha256": "08845fe39e06b51dad7685c28140ab49577a86e947523e16b536a46caf89ad5c"
+  },
+  "openssl-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/openssl/openssl/938b2b47eb2a7c2d12fd0f23aa14b560249883ca/LICENSE.txt",
+    "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"
+  },
+  "pcre2-LICENCE.md": {
+    "url": "https://raw.githubusercontent.com/PCRE2Project/pcre2/6f9d7c1373262c541324a16a358785b33ef116cf/LICENCE.md",
+    "sha256": "197d8a73ffee0d6b09adba2f9c677b5f5aede24edf89258a68e48248d010d811"
+  },
+  "sljit-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/zherczeg/sljit/de0259c7aaf36aa40cba8014f3fad3edde9307f9/LICENSE",
+    "sha256": "5f216505c0f6ea3273caec89e766eef93cdeb7bbb0c429f9360116d7c938feeb"
+  },
+  "tzdata-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/eggert/tz/a6cb1a1cebcc96269a02b25323c1a9424e3349a8/LICENSE",
+    "sha256": "0613408568889f5739e5ae252b722a2659c02002839ad970a63dc5e9174b27cf"
+  },
+  "zlib-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/madler/zlib/99623ef7097352da7993ba614161fd6a311e046e/LICENSE",
+    "sha256": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2"
+  }
+}
