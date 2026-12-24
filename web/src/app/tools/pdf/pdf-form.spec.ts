@@ -1,5 +1,5 @@
 import fontkit from '@pdf-lib/fontkit';
-import { PDFArray, PDFBool, PDFDict, PDFDocument, PDFFont, PDFHexString, PDFName, PDFRawStream, PDFRef, PDFString, StandardFonts, TextAlignment, decodePDFRawStream, degrees } from 'pdf-lib';
+import { PDFArray, PDFBool, PDFDict, PDFDocument, PDFFont, PDFHexString, PDFInvalidObject, PDFName, PDFRawStream, PDFRef, PDFString, StandardFonts, TextAlignment, decodePDFRawStream, degrees } from 'pdf-lib';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { inBlocks } from '../../shared/pdf/pdf-fonts';
@@ -826,6 +826,41 @@ describe('passwords in a flattened form', () => {
     });
     expect(await everything((await fill(file, { name: 'Ada' }, await read(file))).files[0].bytes)).not.toContain('xfasecret');
   });
+  it('leave what is used only by an object that pdf-lib cannot read, or by the trailer', async () => {
+    const file = await withPassword((_t, d) => {
+      const glyph = d.context.register(d.context.stream('% glyph of a letter'));
+      const id = d.context.register(PDFString.of('id of the file'));
+      const font = PDFInvalidObject.of(latin1(`<< /Type /Font /Subtype /Type3 /ItalicAngle --5 /CharProcs << /a ${glyph.objectNumber}\n0 R>> >>`));
+      d.getPage(0).node.setFontDictionary(PDFName.of('T3'), d.context.register(font));
+      d.context.trailerInfo.ID = id;
+    });
+    const all = await everything((await fill(file, { name: 'Ada' }, await read(file), true)).files[0].bytes);
+    expect(all).toContain('% glyph of a letter');
+    expect(all).toContain('id of the file');
+  });
+  it('leave no copy of the old one when replaced in a form that stays editable', async () => {
+    const group = (sibling: boolean) => withPassword((t, d) => {
+      const g = d.context.obj({ T: PDFString.of('group'), V: PDFString.of('secret'), DV: PDFString.of('secret') }) as PDFDict;
+      const ref = d.context.register(g);
+      const acro = d.getForm().acroForm;
+      acro.removeField(t.acroField);
+      const kids = [t.ref];
+      if (sibling) kids.push(d.context.register(d.context.obj({ FT: 'Tx', T: PDFString.of('other'), Parent: ref }) as PDFDict));
+      g.set(PDFName.of('Kids'), d.context.obj(kids));
+      t.acroField.dict.set(PDFName.of('Parent'), ref);
+      t.acroField.dict.delete(PDFName.of('V'));
+      t.acroField.dict.set(PDFName.of('DV'), d.context.register(PDFString.of('secret')));
+      t.acroField.dict.set(PDFName.of('RV'), PDFString.of('<p>secret</p>'));
+      acro.addField(ref);
+    });
+    const alone = await group(false);
+    const out = (await fill(alone, { 'group.pw': 'new' }, await read(alone))).files[0].bytes;
+    expect(await everything(out)).not.toMatch(/secret|736563726574/i);
+    expect((await PDFDocument.load(out)).getForm().getTextField('group.pw').getText()).toBe('new');
+    const shared = await group(true);
+    const kept = await PDFDocument.load((await fill(shared, { 'group.pw': 'new' }, await read(shared))).files[0].bytes);
+    expect(kept.getForm().getTextField('group.other').getText()).toBe('secret');
+  });
   it('are not given to the page, and stay as they are when untouched', async () => {
     const file = await withPassword(() => undefined);
     const info = await read(file);
@@ -964,6 +999,31 @@ describe('tick boxes without a look for "off"', () => {
     expect(drawn.filter((c) => c.includes('own'))).toHaveLength(1);
     expect(drawn.some((c) => c.includes('own dot'))).toBe(true);
     expect(doc.getForm().getFields()).toHaveLength(0);
+  });
+});
+
+describe('a tick box whose value names none of its looks, when flattened', () => {
+  const box = (value: string | null, state: string | null) => build((d, p) => {
+    sampleForm(d, p);
+    const { dict } = d.getForm().getCheckBox('agree').acroField;
+    const look = (n: string) => d.context.register(d.context.stream(`% look ${n}`, { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 16, 16] }));
+    const w = d.getForm().getCheckBox('agree').acroField.getWidgets()[0].dict;
+    w.set(PDFName.of('AP'), d.context.obj({ N: { On: look('on'), Off: look('off') } }));
+    if (value) dict.set(PDFName.of('V'), PDFName.of(value)); else dict.delete(PDFName.of('V'));
+    if (state) w.set(PDFName.of('AS'), PDFName.of(state)); else w.delete(PDFName.of('AS'));
+  }, 1, true);
+  const look = async (file: Blob) => {
+    const doc = await PDFDocument.load((await fill(file, { name: 'Ada' }, await read(file), true)).files[0].bytes);
+    const objects = doc.getPage(0).node.Resources()!.lookup(PDFName.of('XObject'), PDFDict);
+    return objects.keys().map((k) => new TextDecoder('latin1').decode(unpack(objects.lookup(k) as PDFRawStream))).find((c) => c.startsWith('% look'));
+  };
+  it.each<[string | null, string | null, string]>([
+    ['Yes', 'On', 'on'], ['Yes', 'Off', 'off'], [null, 'On', 'on'], [null, null, 'off'], ['On', 'Off', 'on'], ['Off', null, 'off'],
+  ])('shows for /V %s and /AS %s the look "%s"', async (value, state, want) => {
+    expect(await look(await box(value, state))).toBe(`% look ${want}`);
+  });
+  it.each([['Yes', null], ['Yes', 'Other']])('names the field when nothing tells its look (/V %s, /AS %s)', async (value, state) => {
+    await expect(look(await box(value, state))).rejects.toMatchObject({ kind: 'pdf_form_save', detail: 'agree' });
   });
 });
 

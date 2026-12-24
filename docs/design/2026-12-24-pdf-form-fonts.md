@@ -104,7 +104,8 @@ Also different from the plan:
 - A password is drawn as stars while the form stays editable, since viewers no longer replace the drawing. A flattened form shows stars too, also for a password typed just now (see `2026-12-21-pdf-form-fill.md`).
 - **Long values**: pdf-lib decodes a text with one function call for all its letters, which fails in a Chrome worker above about 62,900 letters. `long-text.ts` makes pdf-lib decode long texts in parts, so the limit of 100,000 works.
 - **Reading old drawings** (`form-shown.ts`): each drawing is read once, in one pass, and at most 1 MB of it, packed or unpacked, and 50 MB for a whole form. The text of a list does not tell which option is marked, so in a form with `/NeedAppearances` on, lists are always drawn again.
-- A tick box without a look for "off" keeps its own look. When flattening, a tick box place without a drawing is skipped, and the other places of the field are kept.
+- A tick box without a look for "off" keeps its own look. When flattening, a tick box place without a drawing is skipped, and the other places of the field are kept. If its value names none of its looks, the state of the place (`/AS`) decides, and if that does not help, the save fails and names the field.
+- Deleting unused objects starts at the whole trailer and also follows the references inside objects that pdf-lib cannot parse, so nothing in use is lost.
 - A font size below 1 in the file counts as 1.
 - Both fonts use the line height of Helvetica, so fields of one form look alike.
 

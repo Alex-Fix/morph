@@ -9,6 +9,7 @@ import {
   PDFField,
   PDFForm,
   PDFHexString,
+  PDFInvalidObject,
   PDFName,
   PDFObject,
   PDFPage,
@@ -109,6 +110,35 @@ function internals(form: PDFForm): FormInternals {
   return form as unknown as FormInternals;
 }
 
+/** A tick box says that it is on, but not which of its looks shows that. */
+class UnknownState extends Error {}
+
+/**
+ * The drawing of one place of a tick box or radio group. The value of the field says which look to use. If no place has a look of that
+ * name, the state of the place itself (/AS) decides, as in viewers. Fails when that does not help either: an empty box could be wrong.
+ */
+function lookOf(field: PDFCheckBox | PDFRadioGroup, widget: PDFWidgetAnnotation): PDFRef | undefined {
+  const off = PDFName.of('Off');
+  const looksOf = (w: PDFWidgetAnnotation) => {
+    const look = w.getAppearances()?.normal;
+    return look instanceof PDFDict ? look : undefined;
+  };
+  const looks = looksOf(widget);
+  if (!looks) {
+    const only = widget.getNormalAppearance();
+    return only instanceof PDFRef ? only : undefined;
+  }
+  const pick = (state: PDFName) => {
+    const ref = looks.get(state);
+    return ref instanceof PDFRef ? ref : undefined;
+  };
+  const value = field.acroField.V();
+  if (value instanceof PDFName && (value === off || field.acroField.getWidgets().some((w) => looksOf(w)?.has(value)))) return pick(value) ?? pick(off);
+  const state = widget.getAppearanceState() ?? (value ? undefined : off);
+  if (!state || (state !== off && !pick(state))) throw new UnknownState();
+  return pick(state);
+}
+
 /** The places of a field that are on a page, each with its drawing if it has one. */
 function placesOnPages(form: PDFForm, field: PDFField): { widget: PDFWidgetAnnotation; page: PDFPage; drawing: PDFRef | undefined }[] {
   const x = internals(form);
@@ -122,8 +152,10 @@ function placesOnPages(form: PDFForm, field: PDFField): { widget: PDFWidgetAnnot
       continue;
     }
     try {
-      drawing = x.findWidgetAppearanceRef(field, widget);
-    } catch {
+      const toggle = field instanceof PDFCheckBox || field instanceof PDFRadioGroup;
+      drawing = toggle ? lookOf(field, widget) : x.findWidgetAppearanceRef(field, widget);
+    } catch (e) {
+      if (e instanceof UnknownState) throw e;
       // nothing to see here
     }
     out.push({ widget, page, drawing });
@@ -142,7 +174,13 @@ function missesDrawing(form: PDFForm, field: PDFField): boolean {
 
 function isOnPage(form: PDFForm, field: PDFField): boolean {
   try {
-    return placesOnPages(form, field).length > 0;
+    return field.acroField.getWidgets().some((w) => {
+      try {
+        return !!internals(form).findWidgetPage(w);
+      } catch {
+        return false;
+      }
+    });
   } catch {
     return false;
   }
@@ -257,8 +295,8 @@ function hasLook(field: PDFField): boolean {
     const looks = field.acroField.getWidgets().map((w) => w.getAppearances()?.normal);
     if (!looks.every((look) => (look instanceof PDFDict ? look.keys().length > 0 : !!look))) return false;
     if (!(field instanceof PDFCheckBox || field instanceof PDFRadioGroup)) return true;
-    const value = field.acroField.getValue();
-    return value === PDFName.of('Off') || looks.some((look) => look instanceof PDFDict && look.has(value));
+    const off = PDFName.of('Off');
+    return field.acroField.getValue() === off || looks.some((look) => !(look instanceof PDFDict) || look.keys().some((key) => key !== off));
   } catch {
     return false;
   }
@@ -293,11 +331,36 @@ function parentsOf(field: PDFField): PDFDict[] {
   return out;
 }
 
+/**
+ * Takes the text of a replaced password out of the places where the file may still have it: the default value, the formatted value and
+ * the values of the groups it is in, unless another field has its value from there.
+ */
+function forgetOld(field: PDFField, all: readonly PDFField[]) {
+  const [, ...copies] = VALUE_KEYS;
+  for (const key of copies) field.acroField.dict.delete(key);
+  const groups = parentsOf(field);
+  for (const key of VALUE_KEYS) {
+    const holders = groups.filter((g) => g.has(key));
+    if (holders.length === 0) continue;
+    const inUse = new Set(all.filter((f) => f !== field).map((f) => [f.acroField.dict, ...parentsOf(f)].find((d) => d.has(key))));
+    for (const g of holders) if (!inUse.has(g)) g.delete(key);
+  }
+}
+
+/** The references in an object that pdf-lib could not read and keeps as it is (`12 0 R`). Finds too many rather than too few. */
+function refsIn(broken: PDFInvalidObject): PDFRef[] {
+  const bytes = new Uint8Array(broken.sizeInBytes());
+  broken.copyBytesInto(bytes, 0);
+  const words = new TextDecoder('latin1').decode(bytes).match(/\d+|[A-Za-z]+/g) ?? [];
+  const out: PDFRef[] = [];
+  words.forEach((w, i) => { if (w === 'R' && i > 1 && /^\d/.test(words[i - 1]) && /^\d/.test(words[i - 2])) out.push(PDFRef.of(Number(words[i - 2]), Number(words[i - 1]))); });
+  return out;
+}
+
 /** Deletes what the file does not use any more, such as old drawings. pdf-lib would save it all the same, and it may hold a password. */
 function dropUnused(doc: PDFDocument) {
-  const { Root, Info } = doc.context.trailerInfo;
   const used = new Set<PDFRef>();
-  const todo: (PDFObject | undefined)[] = [Root, Info];
+  const todo: (PDFObject | undefined)[] = Object.values(doc.context.trailerInfo);
   while (todo.length) {
     let object = todo.pop();
     if (object instanceof PDFRef) {
@@ -305,6 +368,7 @@ function dropUnused(doc: PDFDocument) {
       used.add(object);
       object = doc.context.lookup(object);
     }
+    if (object instanceof PDFInvalidObject) for (const ref of refsIn(object)) todo.push(ref);
     if (object instanceof PDFStream) object = object.dict;
     if (object instanceof PDFDict) for (const value of object.values()) todo.push(value);
     else if (object instanceof PDFArray) for (let i = 0; i < object.size(); i++) todo.push(object.get(i));
@@ -546,6 +610,7 @@ export async function fillForm(doc: PDFDocument, values: ReadonlyMap<number, For
     for (const w of widgets) if (w instanceof PDFRef) doc.context.delete(w);
     dropAnnots(doc, widgets);
   } else {
+    for (const f of changedFields) if (isPassword(f)) forgetOld(f, fields);
     ensureDefaultFonts(doc, acro, [...dasBefore, ...collectDas(drawn)]);
     if (viewerDraws) acro.set(NEED_APPEARANCES, PDFBool.True);
     else acro.delete(NEED_APPEARANCES);
