@@ -22,9 +22,9 @@ let count = 0;
     '(drop)': 'onOwnDrop($event)',
     '(document:dragover)': 'onPageDrag($event)',
     '(document:drop)': 'onPageDrop($event)',
-    '(document:dragstart)': 'fromPage = true',
-    '(document:dragend)': 'fromPage = false',
-    '(document:pointerdown)': 'fromPage = false',
+    '(document:dragstart)': 'setFromPage(true)',
+    '(document:dragend)': 'setFromPage(false)',
+    '(document:pointerdown)': 'setFromPage(false)',
   },
   template: `
     <div class="zone" role="group" [class.open]="open()" [class.over]="dragging()" [attr.aria-label]="heading()">
@@ -94,8 +94,14 @@ export class FileDrop {
   private readonly leftOutIn = signal<number | null>(null);
   protected readonly leftOut = computed(() => !this.multiple() && this.leftOutIn() !== null && this.leftOutIn() === (this.check()?.round() ?? 0));
   /** Something on this page is being dragged, such as a preview. Browsers call that a file too, but it is not a new one. */
-  protected fromPage = false;
+  private fromPage = false;
+  /** Returns nothing on purpose: Angular cancels an event whose listener gives false, and a cancelled press starts no drag. */
+  protected setFromPage(yes: boolean): void {
+    this.fromPage = yes;
+  }
   private gone: ReturnType<typeof setTimeout> | undefined;
+  /** The button had the focus when the tool got busy, and a disabled button loses it. */
+  private hadFocus = false;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.gone));
@@ -104,6 +110,17 @@ export class FileDrop {
       untracked(() => this.sayOpened(running, round, name, error));
     });
     const injector = inject(Injector);
+    effect(() => {
+      const disabled = this.disabled();
+      if (!disabled && !this.hadFocus) return;
+      const el = this.picker().nativeElement;
+      this.hadFocus = disabled && el.ownerDocument.activeElement === el;
+      if (disabled) return;
+      afterNextRender(() => {
+        const now = el.ownerDocument.activeElement;
+        if (!now || now === el.ownerDocument.body) el.focus({ preventScroll: true });
+      }, { injector });
+    });
     effect(() => {
       if (this.leftOut() && !this.checking()) afterNextRender(() => scrollTo(this.extra().nativeElement, 'nearest'), { injector });
     });
