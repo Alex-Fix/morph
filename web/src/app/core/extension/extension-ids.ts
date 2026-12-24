@@ -22,9 +22,9 @@ export const STORE_LISTING_URL = 'https://chromewebstore.google.com/detail/' + C
 
 /**
  * Whether production Morph may point people to the store listing (docs/design/2026-12-22-get-extension.md).
- * Flip to true in a one-line PR once the listing is public; development builds ignore it.
+ * On since before the listing was public (owner, 2026-12-24): until then the link finds nothing in the store. Development builds ignore it.
  */
-export const STORE_LISTING_LIVE: boolean = false;
+export const STORE_LISTING_LIVE: boolean = true;
 
 /** Production Morph's origin; the same as MORPH_ORIGIN in extension/src/origins.ts (extension-ids.spec.ts checks it). */
 export const MORPH_ORIGIN = 'https://morph.alexfix.dev';

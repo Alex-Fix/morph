@@ -2,7 +2,7 @@
 
 Date: 2026-12-22 · Issue #199 · Builds on `2026-12-21-browser-extension.md` and `extension/protocol.md`. Mockup: `extension/10-get-extension.html` (approved).
 
-**Status:** built. PR 1: the ids (`web/src/app/core/extension/extension-ids.ts`, its spec and the docs). PR 2: the tile, the menu entry and the presence check. Hidden in production until `STORE_LISTING_LIVE` is true.
+**Status:** built. PR 1: the ids (`web/src/app/core/extension/extension-ids.ts`, its spec and the docs). PR 2: the tile, the menu entry and the presence check. `STORE_LISTING_LIVE` has been true since 2026-12-24: the owner chose to show the link before the listing is public.
 
 ## The store id
 
@@ -17,7 +17,7 @@ Date: 2026-12-22 · Issue #199 · Builds on `2026-12-21-browser-extension.md` an
 - A "Get the extension" tile on the home page and an entry in the menu, shown only on desktop Chromium when the extension does not answer. Feature check through `navigator.userAgentData` (brands, `mobile`, `platform`); no user-agent string parsing. Browsers without `userAgentData` see nothing.
 - Hidden once the extension answers or the person dismisses the tile. Dismiss is stored as `localStorage` `morph.extension-tip = 'dismissed'`: validated in `BACKUP_KEYS` like the other keys, and listed on the privacy page in all languages. The menu entry stays after a dismiss.
 - The link opens `STORE_LISTING_URL` with `rel="noopener noreferrer"` and `target="_blank"`. A link is not a fetch, so there is no new CSP origin.
-- Production shows the tile only when `STORE_LISTING_LIVE` is true; it stays false until the owner flips it in a one-line PR once the listing is public. Development builds ignore the flag.
+- Production shows the tile only when `STORE_LISTING_LIVE` is true; it was to stay false until the listing is public, and the owner turned it on earlier (2026-12-24). Development builds ignore the flag.
 
 ## Presence check (PR 2)
 
@@ -37,7 +37,7 @@ Date: 2026-12-22 · Issue #199 · Builds on `2026-12-21-browser-extension.md` an
 
 1. PR 1: ids, specs and docs (this PR).
 2. PR 2: tile, menu entry, presence service and ping, the storage key in `BACKUP_KEYS`, the privacy page, i18n in all languages, the extension ping test.
-3. Later: the one-line PR that sets `STORE_LISTING_LIVE = true` once the listing is public.
+3. The one-line PR that sets `STORE_LISTING_LIVE = true` (made on 2026-12-24, before the listing was public).
 
 ## Owner decisions (approved 2026-12-22)
 
