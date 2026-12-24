@@ -1,5 +1,5 @@
 :host { display: block; }
-.banner { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; padding: 12px 14px; border-radius: 14px; background: var(--accent-bg, var(--surface)); box-shadow: 0 0 0 1px var(--hairline); }
+.banner { display: flex; flex-direction: column; gap: 8px; margin: 0 0 24px; padding: 12px 14px; border-radius: 14px; background: var(--accent-bg, var(--surface)); box-shadow: 0 0 0 1px var(--hairline); }
 .top { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .shield { flex: none; display: grid; place-items: center; color: var(--link); }
 .tx { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; }
