@@ -90,7 +90,7 @@ Start after approval and after #262 is merged: web-developer spike (A or C) → 
 
 The viewer spike came before the build. It confirmed option A and asked for these changes to the plan above:
 
-- **`/NeedAppearances` is not set when the form has fields in our font**, now or from an earlier save. With it, viewers draw the fields again themselves and can lose letters. If the file already has it on, its fields may have no drawing or an old one, so the save first draws every field that does not show its value, and then removes the setting. Fields that already show their value keep their look; a value that a format script (`/AA /F`) shows in another way is left alone. If a field has a value we cannot draw (Hebrew, say) and shows nothing, the setting stays on. Forms with Western European text only still get it, as before. Flattening such a file also draws the out-of-date fields first.
+- **`/NeedAppearances` is not set when the form has fields in our font**, now or from an earlier save. With it, viewers draw the fields again themselves and can lose letters. If the file already has it on, its fields may have no drawing or an old one, so the save first draws every field that does not show its value, and then removes the setting. Fields that already show their value keep their look; a value that a format script (`/AA /F`) shows in another way is left alone. If a field has a value we cannot draw (Hebrew, say) and any of its places shows nothing or another text, the setting stays on. Only a drawing whose text we cannot read (a composite or partial font, or too big) counts as right. Forms with Western European text only still get it, as before. Flattening such a file also draws the out-of-date fields first.
 - **Own drawing** (`form-draw.ts`) in place of pdf-lib's, for both fonts. Lines are broken in one pass with the widths kept for each letter (`wrap` and `measurer` of `shared/pdf/`); pdf-lib measured the rest of the text again for every word. A word wider than the field is cut, where pdf-lib let it run out of the field.
 - **Automatic font size** is found by halving (about nine tries) and must fit without cutting words. The file keeps it as automatic; pdf-lib wrote the size it had found, so a longer text later on did not shrink.
 - **`/ToUnicode` in blocks of at most 100** (`inBlocks` in `pdf-fonts.ts`), the limit in the rules. This is in `embedLiberation`, so Word to PDF and Text to PDF have it too.
@@ -101,7 +101,11 @@ Also different from the plan:
 
 - The table has 2,175 characters: also without control characters, invisible ones and the object replacement character.
 - Options of a dropdown or list that cannot be drawn are reported in the panel, no longer at saving.
-- A password is drawn as stars while the form stays editable, since viewers no longer replace the drawing. A flattened form shows it, as before.
+- A password is drawn as stars while the form stays editable, since viewers no longer replace the drawing. A flattened form shows only a password typed in this session; one that was already in the file is always drawn as stars.
+- **Long values**: pdf-lib decodes a text with one function call for all its letters, which fails in a Chrome worker above about 62,900 letters. `long-text.ts` makes pdf-lib decode long texts in parts, so the limit of 100,000 works.
+- **Reading old drawings** (`form-shown.ts`): each drawing is read once, in one pass, and at most 1 MB of it, packed or unpacked.
+- A tick box without a look for "off" keeps its own look. When flattening, a place without a drawing is skipped, and the other places of the field are kept.
+- A font size below 1 in the file counts as 1.
 - Both fonts use the line height of Helvetica, so fields of one form look alike.
 
-Measured in Node: an editable save grows by about 230 KB; 100,000 characters take 1 to 2 seconds, with and without automatic size; 5,000 fields 5 to 6 seconds, flattened 11. Pictures of a form with all field types were compared in poppler and Chrome.
+Measured in Node: an editable save grows by about 230 KB; 100,000 characters take 1 to 2 seconds, with and without automatic size; 5,000 fields 5 to 6 seconds, flattened 11. `check:docx` fills and reads back 100,000 characters in Chrome. Pictures of a form with all field types were compared in poppler and Chrome.
