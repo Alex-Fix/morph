@@ -16,7 +16,7 @@ node csharp/gate/gate.mjs [port]         # about 10 minutes; uses port and port 
 BROWSER=firefox node csharp/gate/gate.mjs   # or webkit, when installed with playwright-core
 ```
 
-Exit code 0: passed. 1: failed. 2: incomplete, .NET could not start in this browser and only the plain JavaScript attacker ran. WebKit gives 2 on a processor without AVX, because it then has no WebAssembly SIMD.
+Exit code 0: passed. 1: failed. 2: incomplete, .NET could not start in this browser and only the plain JavaScript attacker ran. WebKit gives 2 on a processor without AVX, because it then has no WebAssembly SIMD, and in versions before 18.4, which lack the exception handling .NET needs.
 
 It needs about 2 GB of free memory. If the browser is killed ("Target crashed"), free some or set `JOBS=2` (attacks at the same time, normally 4).
 
@@ -26,4 +26,4 @@ The SDK is pinned exactly (`global.json` here), because its lock files name the 
 
 Run it again after every change of the .NET version, of `worker/`, or of the policy.
 
-The layers, each tested alone and together: the worker's own Content-Security-Policy (`buildSandboxCsp`), removed globals, an emptied `INTERNAL` object, and a bundle without `import()`. The worker refuses to start when it does not run under the strict policy.
+The layers, each tested alone and together: the worker's own Content-Security-Policy (`buildSandboxCsp`), removed globals, an emptied `INTERNAL` object, and a bundle without `import()`. The worker refuses to start when it does not run under the strict policy; where the browser reports no violation the proof is partial (design note).

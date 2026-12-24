@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ending } from '../../../../csharp/worker/fatal';
 import { ByteText, FileSystem, takeFiles } from '../../../../csharp/worker/leftovers';
-import { sealInternal, sealScope } from '../../../../csharp/worker/seal';
+import { policyIsStrict, SANDBOX_POLICY, sealInternal, sealScope } from '../../../../csharp/worker/seal';
 import { SANDBOX_LIMITS } from '../../core/sandbox/sandbox-model';
 
 /** The parts of the C# workers (web/csharp/worker) that need no .NET. The rest is tested by the gate. */
@@ -28,6 +28,96 @@ describe('sealing the worker', () => {
     expect(sealScope(Object.create(proto) as object)).toEqual(['secret']);
   });
   it('empties the bridge', () => expect(sealInternal({ dynamicImport: () => 1 })).toEqual([]));
+});
+
+describe('the proof of the strict policy', () => {
+  const refused = (directive: string) => `Refused to evaluate a string as JavaScript because 'unsafe-eval' or 'trusted-types-eval' is not an allowed source of script in the following Content Security Policy directive: "${directive}".\n`;
+  const evalThrows = (error: Error) => vi.stubGlobal('eval', () => { throw error; });
+  const blocked = () => Promise.reject(new TypeError('Load failed'));
+  const strict = async () => {
+    const answer = policyIsStrict();
+    await vi.advanceTimersByTimeAsync(2000);
+    return answer;
+  };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', blocked);
+    vi.stubGlobal('eval', () => 0);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('takes the reported violation (Chrome, Firefox, Safari 27)', async () => {
+    const report = (over: object) => Promise.resolve().then(() => self.dispatchEvent(Object.assign(new Event('securitypolicyviolation'), { disposition: 'enforce', originalPolicy: SANDBOX_POLICY, ...over })));
+    vi.stubGlobal('fetch', () => (void report({}), blocked()));
+    expect(await strict()).toBe(true);
+    vi.stubGlobal('fetch', () => (void report({ disposition: 'report' }), blocked()));
+    expect(await strict()).toBe(false);
+    vi.stubGlobal('fetch', () => (void report({ originalPolicy: "script-src 'self'" }), blocked()));
+    expect(await strict()).toBe(false);
+  });
+  it('goes by the report alone where there is one, whatever eval() says', async () => {
+    evalThrows(new EvalError(refused("script-src 'wasm-unsafe-eval'")));
+    for (const over of [{ disposition: 'report' }, { originalPolicy: "script-src 'wasm-unsafe-eval'" }]) {
+      vi.stubGlobal('fetch', () => {
+        setTimeout(() => self.dispatchEvent(Object.assign(new Event('securitypolicyviolation'), { disposition: 'enforce', originalPolicy: SANDBOX_POLICY, ...over })), 100);
+        return blocked();
+      });
+      expect(await strict()).toBe(false);
+    }
+  });
+  it('waits for a slow report', async () => {
+    vi.stubGlobal('fetch', () => {
+      setTimeout(() => self.dispatchEvent(Object.assign(new Event('securitypolicyviolation'), { disposition: 'enforce', originalPolicy: SANDBOX_POLICY })), 1500);
+      return blocked();
+    });
+    expect(await strict()).toBe(true);
+  });
+  it('takes the refused eval() where nothing is reported (Safari 26 and older)', async () => {
+    evalThrows(new EvalError(refused("script-src 'wasm-unsafe-eval'")));
+    expect(await strict()).toBe(true);
+  });
+  it('is not satisfied by the refused eval() alone', async () => {
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response('')));
+    evalThrows(new EvalError(refused("script-src 'wasm-unsafe-eval'")));
+    expect(await strict()).toBe(false);
+  });
+  it('is not satisfied where the site itself can still be fetched', async () => {
+    evalThrows(new EvalError(refused("script-src 'wasm-unsafe-eval'")));
+    vi.stubGlobal('fetch', (url: string) => (url === 'data:,' ? blocked() : Promise.resolve(new Response(''))));
+    expect(await strict()).toBe(false);
+  });
+  it('is not satisfied while the fetch of its own script gets no answer', async () => {
+    evalThrows(new EvalError(refused("script-src 'wasm-unsafe-eval'")));
+    vi.stubGlobal('fetch', (url: string) => (url === 'data:,' ? blocked() : new Promise<Response>(() => {})));
+    const answer = policyIsStrict();
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(await answer).toBe(false);
+  });
+  it('drops the weaker proof when a report arrives while it is being made', async () => {
+    evalThrows(new EvalError(refused("script-src 'wasm-unsafe-eval'")));
+    vi.stubGlobal('fetch', (url: string) => {
+      if (url !== 'data:,') self.dispatchEvent(Object.assign(new Event('securitypolicyviolation'), { disposition: 'report', originalPolicy: SANDBOX_POLICY }));
+      return blocked();
+    });
+    expect(await strict()).toBe(false);
+  });
+  it.each([
+    ["the site's own policy", new EvalError(refused("script-src 'self' 'wasm-unsafe-eval'"))],
+    ['a policy that allows more after it', new EvalError(refused("script-src 'wasm-unsafe-eval' 'self'"))],
+    ['another kind of error', new Error(refused("script-src 'wasm-unsafe-eval'"))],
+    ['an error that names no directive', new EvalError('call to eval() blocked by CSP')],
+  ])('refuses %s', async (_, error) => {
+    evalThrows(error);
+    expect(await strict()).toBe(false);
+  });
+  it('refuses a worker without any policy, also when the fetch fails', async () => {
+    expect(await strict()).toBe(false);
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response('')));
+    expect(await strict()).toBe(false);
+  });
 });
 
 describe('how the runtime ended', () => {

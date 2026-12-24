@@ -34,6 +34,8 @@ The route was real: with only the globals removed, `INTERNAL.dynamicImport`, `JS
 
 The page fetches the engine files and hands them over; results come back on a private `MessagePort`. The worker refuses to start without the strict policy, so a server that forgets the header breaks the tool instead of opening it. `ng serve` sends no such header: the build step must add it there.
 
+**How the worker proves the policy (#276).** It fetches `data:,`, which the site's own policy allows. If that works, the strict policy is missing. If it is refused, the browser's violation report must quote exactly the strict policy. Playwright's WebKit up to 26.6 reports nothing inside a worker, and the tool did not start in Safari. When no report of any kind came within 250 ms, a weaker proof counts: the error of a refused `eval()` must quote exactly `script-src 'wasm-unsafe-eval'`, and a fetch of the worker's own script must be refused too. This shows the script rules and two blocked requests, not the whole policy text: anything looser beside them would go unnoticed, for example a `connect-src` that names another origin, and a fetch that fails for lack of a network counts as refused too. The policies this repository sends have no such additions. A browser that has reported anything within those 250 ms is judged by its reports alone. Neither this proof nor the gate has a result from Safari or from WebKit 26 and older.
+
 Attacks, layers and how to run the test: `web/csharp/README.md`.
 
 ### Also measured
@@ -43,7 +45,7 @@ Attacks, layers and how to run the test: `web/csharp/README.md`.
 
 ### For the build
 - nginx, `_headers`, `ng serve`: send the strict policy with the two worker scripts.
-- .NET needs WebAssembly SIMD. Without it the start would hang forever; the worker now answers `no_simd`, and the page must turn that into a "browser not supported" message.
+- .NET needs WebAssembly SIMD and exception handling in its final form (`exnref`, Safari 18.4 and later). Without either the start would hang forever; `hasWasmSimd` tests both with the modules .NET itself uses, the worker answers `no_simd`, and the page shows a "browser not supported" message.
 - Text from the worker (errors, output) is user content: never into stats.
 
 ## Implementation notes (#205)

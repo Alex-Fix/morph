@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { hasWasmSimd } from '../../core/sandbox/wasm-simd';
 import { fatalReason, isOutOfMemory } from '../../../../csharp/worker/fatal';
 import { ENGINE_URL, parseEngine } from './csharp-assets';
@@ -92,5 +92,10 @@ describe('why .NET ended', () => {
     expect(isOutOfMemory('Error: Garbage collector could not allocate 16384u bytes of memory for major heap section.')).toBe(true);
     expect(isOutOfMemory('System.OutOfMemoryException')).toBe(false);
   });
-  it('finds WebAssembly SIMD where it exists', () => expect(hasWasmSimd()).toBe(true));
+  it('finds what .NET needs of WebAssembly where it exists', () => expect(hasWasmSimd()).toBe(true));
+  it.each([['SIMD', 0xfd], ['exception handling', 0x1f]])('a browser without %s cannot run .NET', (_, opcode) => {
+    const validate = vi.spyOn(WebAssembly, 'validate').mockImplementation((code) => !(code as Uint8Array).includes(opcode));
+    expect(hasWasmSimd()).toBe(false);
+    validate.mockRestore();
+  });
 });

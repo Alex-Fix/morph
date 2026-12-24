@@ -56,9 +56,11 @@ export function sealInternal(internal: object): string[] {
  */
 export async function policyIsStrict(): Promise<boolean> {
   let listener!: EventListener;
+  let anyReport = false;
   // Firefox reports the violation a moment after the fetch has failed.
   const reported = new Promise<boolean>((resolve) => {
     listener = (e) => {
+      anyReport = true;
       const { disposition, originalPolicy } = e as SecurityPolicyViolationEvent;
       if (disposition === 'enforce' && originalPolicy.split(';').map((d) => d.trim()).filter(Boolean).sort().join(';') === SANDBOX_POLICY) resolve(true);
     };
@@ -68,9 +70,40 @@ export async function policyIsStrict(): Promise<boolean> {
     await fetch('data:,');
     return false;
   } catch {
-    return await Promise.race([reported, new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 2000))]);
+    const reportedWithin = (ms: number) => Promise.race([reported, new Promise<boolean>((resolve) => setTimeout(() => resolve(false), ms))]);
+    if (await reportedWithin(REPORT_MS)) return true;
+    // A browser that has reported anything by now is judged by its reports alone.
+    // The refused eval() and data: fetch do not show that the site itself is out of reach, so that is tried too: the worker's own script.
+    if (!anyReport && evalRefusedBy("script-src 'wasm-unsafe-eval'") && (await isRefused(self.location.href)) && !anyReport) return true;
+    return await reportedWithin(2000 - REPORT_MS);
   } finally {
     self.removeEventListener('securitypolicyviolation', listener);
+  }
+}
+
+/** False also when there is no answer in time: a request that is on its way was not refused. */
+function isRefused(url: string): Promise<boolean> {
+  const answer = fetch(url).then(
+    () => false,
+    () => true,
+  );
+  return Promise.race([answer, new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 2000 - REPORT_MS))]);
+}
+
+/** How long a report may take before the weaker proof counts. Browsers that report are expected well within it. */
+const REPORT_MS = 250;
+
+/**
+ * Playwright's WebKit up to 26.6 blocks the fetch but reports no violation inside a worker. Their error for a refused eval() quotes the
+ * directive in force, and the site's own is a different one. It is weaker than a report, which quotes the whole policy: it
+ * shows the script rules only, so it counts only together with refused fetches and where nothing was reported.
+ */
+function evalRefusedBy(directive: string): boolean {
+  try {
+    (0, eval)('0');
+    return false;
+  } catch (e) {
+    return e instanceof EvalError && e.message.includes(`Content Security Policy directive: "${directive}"`);
   }
 }
 

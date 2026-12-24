@@ -14,7 +14,7 @@ export const dict: Dict = {
   'The code did not compile.': 'Kod derlenemedi.',
   'The code used more memory than the sandbox allows (512 MB).': 'Kod, korumalı alanın izin verdiğinden fazla bellek kullandı (512 MB).',
   'C# runs with .NET and Roslyn (both MIT). The files come from this site.': 'C#, .NET ve Roslyn ile çalışır (ikisi de MIT). Dosyalar bu siteden gelir.',
-  'This browser cannot run the C# sandbox: .NET needs WebAssembly with SIMD, which is missing or switched off here. Try a current version of Chrome, Edge, Firefox or Safari.': 'Bu tarayıcı C# korumalı alanını çalıştıramıyor: .NET, SIMD destekli WebAssembly gerektirir; bu özellik burada yok veya kapalı. Chrome, Edge, Firefox veya Safari’nin güncel bir sürümünü deneyin.',
+  'This browser cannot run the C# sandbox: .NET needs newer WebAssembly features (SIMD and exception handling), which are missing or switched off here. Try a current version of Chrome, Edge, Firefox or Safari.': 'Bu tarayıcı C# korumalı alanını çalıştıramıyor: .NET, daha yeni WebAssembly özellikleri (SIMD ve özel durum işleme) gerektirir; bu özellikler burada yok veya kapalı. Chrome, Edge, Firefox veya Safari’nin güncel bir sürümünü deneyin.',
   'The C# engine stopped. The next run starts a fresh one.': 'C# motoru durdu. Sonraki çalıştırma yenisini başlatır.',
   'A whole program with Main': 'Main içeren tam bir program',
   'LINQ queries': 'LINQ sorguları',

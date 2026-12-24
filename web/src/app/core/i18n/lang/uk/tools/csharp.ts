@@ -14,7 +14,7 @@ export const dict: Dict = {
   'The code did not compile.': 'Код не скомпілювався.',
   'The code used more memory than the sandbox allows (512 MB).': 'Код використав більше пам’яті, ніж дозволяє пісочниця (512 МБ).',
   'C# runs with .NET and Roslyn (both MIT). The files come from this site.': 'C# працює на .NET і Roslyn (обидва за ліцензією MIT). Файли надходять із цього сайту.',
-  'This browser cannot run the C# sandbox: .NET needs WebAssembly with SIMD, which is missing or switched off here. Try a current version of Chrome, Edge, Firefox or Safari.': 'Цей браузер не може запустити пісочницю C#: для .NET потрібен WebAssembly із SIMD, якого тут немає або який вимкнено. Спробуйте актуальну версію Chrome, Edge, Firefox або Safari.',
+  'This browser cannot run the C# sandbox: .NET needs newer WebAssembly features (SIMD and exception handling), which are missing or switched off here. Try a current version of Chrome, Edge, Firefox or Safari.': 'Цей браузер не може запустити пісочницю C#: для .NET потрібні новіші можливості WebAssembly (SIMD та обробка винятків), яких тут немає або які вимкнено. Спробуйте актуальну версію Chrome, Edge, Firefox або Safari.',
   'The C# engine stopped. The next run starts a fresh one.': 'Рушій C# зупинився. Наступний запуск використає новий.',
   'A whole program with Main': 'Ціла програма з Main',
   'LINQ queries': 'Запити LINQ',
