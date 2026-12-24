@@ -1,6 +1,7 @@
-import { Injectable, inject } from '@angular/core';
+import { DOCUMENT, Injectable, inject } from '@angular/core';
 import { StatsService } from '../../core/stats/stats.service';
 import { RunOptions, ToolAbortedError } from '../../core/tool-runner/tool-runner';
+import { fontsUrl } from '../../shared/pdf/pdf-fonts';
 import { PageRange } from './page-ranges';
 import { MAX_PAGES_PER_RUN } from './pdf-text';
 import { FormInfo, FormValue } from './pdf-form-model';
@@ -43,6 +44,7 @@ const REDACT_SCALE = 2;
 export class PdfToolService {
   private readonly runner = inject(PDF_RUNNER);
   private readonly stats = inject(StatsService);
+  private readonly document = inject(DOCUMENT);
   /** The OCR engine maker; a field so a test can replace it. */
   engineFactory: typeof createOcrEngine = createOcrEngine;
 
@@ -101,7 +103,7 @@ export class PdfToolService {
 
   /** Writes the changed field values (by field position) and saves a new PDF; `flatten` makes the form plain page content. */
   async fillForm(file: Blob, values: ReadonlyMap<number, FormValue>, flatten: boolean, options?: RunOptions): Promise<PdfOutput> {
-    return this.report('fill', file.size, () => this.runner.run({ op: 'form-fill', file, values: [...values], flatten }, options));
+    return this.report('fill', file.size, () => this.runner.run({ op: 'form-fill', file, values: [...values], flatten, fontsUrl: fontsUrl(this.document.baseURI) }, options));
   }
 
   /** One page drawn about `widthPx` wide, with its shown size in points. Not reported as usage. */

@@ -4,6 +4,7 @@
 //   1. previews a generated .docx,
 //   2. turns one into a PDF: letters of all nine languages, list numbers, a table and a cropped picture,
 //   3. does that again offline, after the service worker has seen the fonts once.
+// PDF forms (/pdf, Fill form) use the same font: one is filled with Cyrillic online, offline after that, and offline before the font was saved.
 // Text to PDF uses the same fonts: it is checked online, offline with the saved fonts, offline before they were saved, and offline after one short PDF
 // (which must save the other styles and families too).
 //
@@ -20,6 +21,7 @@ const require = createRequire(join(root, 'package.json'));
 const { chromium } = require('playwright-core');
 const JSZip = require('jszip');
 const sharp = require('sharp');
+const { PDFDocument } = require('pdf-lib');
 const { getDocument } = await import(require.resolve('pdfjs-dist/legacy/build/pdf.mjs'));
 if (!existsSync(join(dist, 'index.html'))) throw new Error('dist/web/browser is missing: run `npm run build` first.');
 
@@ -125,21 +127,46 @@ try {
     if (await alert.count()) return `Error: ${await alert.textContent()}`;
     return pdfText(Buffer.from(await link.evaluate(async (a) => Array.from(new Uint8Array(await (await fetch(a.href)).arrayBuffer())))));
   };
+  const form = await PDFDocument.create();
+  form.getForm().createTextField('name').addToPage(form.addPage([300, 100]), { x: 20, y: 40, width: 260, height: 24 });
+  const formFile = { name: 'form.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await form.save()) };
+  /** Fills in a PDF form. Gives back the text of the PDF, or the error the page shows. */
+  const fillForm = async (page, text) => {
+    await page.goto(`${base}/pdf?do=fill`);
+    await page.locator('button[aria-pressed=true]', { hasText: 'Fill form' }).waitFor();
+    await page.setInputFiles('app-pdf-page input[type=file]', formFile);
+    await page.locator('app-form-panel input[type=text]').fill(text);
+    await page.getByRole('button', { name: 'Fill and save PDF' }).click();
+    const link = page.locator('app-pdf-page a[download="filled.pdf"]');
+    const alert = page.locator('app-pdf-page [role=alert]');
+    await link.or(alert).first().waitFor({ timeout: 30000 });
+    if (await alert.count()) return `Error: ${await alert.first().textContent()}`;
+    const bytes = await link.evaluate(async (a) => Array.from(new Uint8Array(await (await fetch(a.href)).arrayBuffer())));
+    const field = (await PDFDocument.load(Uint8Array.from(bytes))).getForm().getTextField('name');
+    return `${field.getText()} ${bytes.length > 150000 ? 'with' : 'without'} font`;
+  };
+  const checkForm = async (when) => {
+    const got = await fillForm(page, WORDS.uk);
+    if (got !== `${WORDS.uk} with font`) problems.push(`Fill form ${when} did not fill in Ukrainian: ${got}`);
+  };
   const checkText = async (when) => {
     const text = await textPdf(page, `${Object.values(WORDS).join('\n\n')}\n\n\`\`\`\n${Object.values(WORDS).join('\n')}\n\`\`\`\n`);
     for (const want of Object.values(WORDS)) if (text.split(want).length !== 3) problems.push(`Text to PDF ${when} lacks "${want}" in the text or in the code. Text: ${JSON.stringify(text)}`);
   };
+  await checkForm('online');
   await makePdf('online');
   await checkText('online');
   // The fonts are cached when the service worker, once in charge, sees them requested.
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 60000 });
+  await checkForm('with the service worker');
   await makePdf('with the service worker');
   await checkText('with the service worker');
   await until(page, async () => (await fetch('/ngsw/state')).ok && !!(await caches.match(new URL('/index.html', location.href).href)));
   await context.setOffline(true);
   server.closeAllConnections();
+  await checkForm('offline');
   await makePdf('offline');
   await checkText('offline');
 
@@ -162,6 +189,10 @@ try {
   server.closeAllConnections();
   const western = await textPdf(first, 'Größe, café, señal');
   if (!western.includes('Größe, café, señal')) problems.push(`Text to PDF offline without saved fonts did not make a Western European text: ${western}`);
+  const westernForm = await fillForm(first, 'Größe, café');
+  if (westernForm !== 'Größe, café without font') problems.push(`Fill form offline without the saved font did not fill in a Western European text: ${westernForm}`);
+  const ukrainianForm = await fillForm(first, WORDS.uk);
+  if (!ukrainianForm.startsWith('Error: The fonts for the PDF could not be loaded.')) problems.push(`Fill form offline without the saved font did not explain what is missing: ${ukrainianForm}`);
   const polish = await textPdf(first, WORDS.pl);
   if (!polish.startsWith('Error: The fonts for the PDF could not be loaded.')) problems.push(`Text to PDF offline without saved fonts did not explain what is missing: ${polish}`);
 
@@ -186,4 +217,4 @@ try {
   server.close();
 }
 if (problems.length) throw new Error(problems.join('\n'));
-console.log('Docx check passed: the built app previews a .docx and turns one into a PDF, also offline; so does Text to PDF.');
+console.log('Docx check passed: the built app previews a .docx and turns one into a PDF, also offline; so does Text to PDF, and PDF forms take Ukrainian.');

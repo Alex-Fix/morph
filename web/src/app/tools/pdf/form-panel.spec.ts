@@ -47,10 +47,10 @@ describe('FormPanel', () => {
   it('says next to the button how many fields to fix, and goes to the first one', async () => {
     await render([field(0), field(1), field(2)]);
     expect(el.querySelector('.fix')).toBeNull();
-    await type(1, 'Оле');
+    await type(1, '漢字か');
     expect(el.querySelector('.fix')?.textContent).toContain('Fix 1 field to save');
-    expect(el.querySelector('#ff-1-hint')?.textContent).toContain('О, л, е.');
-    await type(2, 'Я');
+    expect(el.querySelector('#ff-1-hint')?.textContent).toContain('漢, 字, か.');
+    await type(2, 'ש');
     const fix = el.querySelector<HTMLButtonElement>('.fix')!;
     expect(fix.textContent).toContain('Fix 2 fields to save');
     fix.click();
@@ -60,12 +60,24 @@ describe('FormPanel', () => {
     expect(el.querySelector('.fix')).toBeNull();
   });
 
+  it('says when a font is added to the file, not for a flattened form', async () => {
+    await render([field(0)]);
+    await type(0, 'Ole');
+    expect(el.textContent).not.toContain('font for these letters');
+    await type(0, 'Оля');
+    expect(el.querySelector('.fix')).toBeNull();
+    expect(el.textContent).toContain('The font for these letters is added to the PDF');
+    el.querySelector<HTMLInputElement>('.flatten input')!.click();
+    await stable();
+    expect(el.textContent).not.toContain('font for these letters');
+  });
+
   it('states the letter limit up front, only for forms with text fields', async () => {
     await render([field(0)]);
-    expect(el.textContent).toContain('Text fields take Western European letters only');
+    expect(el.textContent).toContain('Latin, Cyrillic and Greek letters work.');
     el.remove();
     TestBed.resetTestingModule();
     await render([field(0, { kind: 'checkbox', value: false })]);
-    expect(el.textContent).not.toContain('Text fields take Western European letters only');
+    expect(el.textContent).not.toContain('Latin, Cyrillic and Greek letters work.');
   });
 });

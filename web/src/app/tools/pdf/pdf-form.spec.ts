@@ -1,6 +1,10 @@
-import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFString, StandardFonts } from 'pdf-lib';
-import { describe, expect, it } from 'vitest';
-import { FormFieldInfo, FormInfo, FormValue, checkValue, unencodableChars } from './pdf-form-model';
+import fontkit from '@pdf-lib/fontkit';
+import { PDFArray, PDFBool, PDFDict, PDFDocument, PDFFont, PDFHexString, PDFName, PDFRawStream, PDFString, StandardFonts, TextAlignment, decodePDFRawStream, degrees } from 'pdf-lib';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { ToolError } from '../../core/tool-runner/tool-runner';
+import { inBlocks } from '../../shared/pdf/pdf-fonts';
+import { FormFieldInfo, FormInfo, FormValue, addsFont, checkValue } from './pdf-form-model';
+import { canFill, describeChars, isWinAnsi, unencodableChars } from './form-chars';
 import { dropAnnots } from './pdf-form';
 import { runPdf } from './pdf-ops';
 
@@ -38,8 +42,14 @@ function sampleForm(doc: PDFDocument, page: ReturnType<PDFDocument['addPage']>) 
 
 const read = async (file: Blob): Promise<FormInfo> => (await runPdf({ op: 'form-read', file })).form!;
 const byName = (f: FormInfo, n: string) => f.fields.find((x) => x.name === n)!;
-const fill = (file: Blob, vals: Record<string, FormValue>, info: FormInfo, flatten = false) =>
-  runPdf({ op: 'form-fill', file, flatten, values: Object.entries(vals).map(([n, v]) => [byName(info, n).id, v] as [number, FormValue]) });
+const fontsUrl = 'public/fonts/liberation-2.1.5/';
+// The tests run from web/. node:fs is loaded dynamically so the browser tsconfig needs no node types.
+type Fs = { readFileSync(p: string): Uint8Array };
+let fs: Fs;
+beforeAll(async () => { const name = 'node:fs'; fs = (await import(/* @vite-ignore */ name)) as Fs; });
+const loadFont = async (url: string) => new Uint8Array(fs.readFileSync(url));
+const fill = (file: Blob, vals: Record<string, FormValue>, info: FormInfo, flatten = false, load = loadFont) =>
+  runPdf({ op: 'form-fill', file, flatten, fontsUrl, values: Object.entries(vals).map(([n, v]) => [byName(info, n).id, v] as [number, FormValue]) }, undefined, undefined, load);
 
 describe('form-read', () => {
   it('lists every kind of field with its page and settings', async () => {
@@ -168,11 +178,11 @@ describe('form-fill', () => {
     const file = await build(sampleForm);
     const info = await read(file);
     // The message is a fixed key: what the user typed never reaches it (it would end up in stats).
-    const err = await fill(file, { name: 'Привіт' }, info).catch((e: unknown) => e as Error & { kind: string; detail?: string });
+    const err = await fill(file, { name: 'Привіт 漢 שלום' }, info).catch((e: unknown) => e as Error & { kind: string; detail?: string });
     expect(err).toMatchObject({ kind: 'pdf_form_chars', message: 'These characters cannot be saved in a PDF form.' });
     expect((err as { detail?: string }).detail).toBeUndefined();
     // Latin-1 letters and the euro sign are fine.
-    const ok = await fill(file, { name: 'Zażółć'.replace(/[żółć]/g, 'e') + ' Müller €' }, info);
+    const ok = await fill(file, { name: 'Zaeeee Müller €' }, info);
     expect(byName(await read(new Blob([ok.files[0].bytes])), 'name').value).toBe('Zaeeee Müller €');
   });
 
@@ -199,7 +209,7 @@ describe('form-fill', () => {
     const t0 = Date.now();
     const info = await read(file);
     expect(info.fields).toHaveLength(500);
-    const out = await runPdf({ op: 'form-fill', file, flatten: false, values: info.fields.filter((_, i) => i % 5 === 0).map((f) => [f.id, `v${f.id}`] as [number, FormValue]) });
+    const out = await runPdf({ op: 'form-fill', file, flatten: false, fontsUrl, values: info.fields.filter((_, i) => i % 5 === 0).map((f) => [f.id, `v${f.id}`] as [number, FormValue]) });
     const back = await read(new Blob([out.files[0].bytes]));
     expect(byName(back, 'f10').value).toBe('v10');
     expect(byName(back, 'f11').value).toBe('');
@@ -249,7 +259,7 @@ describe('flatten with odd fields', () => {
       sampleForm(d, p);
       const t = d.getForm().createTextField('old');
       t.addToPage(p, { x: 200, y: 300, width: 100, height: 20 });
-      t.acroField.dict.set(PDFName.of('V'), PDFHexString.fromText('Привіт'));
+      t.acroField.dict.set(PDFName.of('V'), PDFHexString.fromText('שלום'));
       d.getForm().acroForm.dict.set(PDFName.of('NeedAppearances'), PDFName.of('true'));
       const w = t.acroField.getWidgets()[0];
       w.dict.delete(PDFName.of('AP'));
@@ -336,10 +346,10 @@ describe('editable dropdown', () => {
     const file = await editable();
     const info = await read(file);
     expect(byName(info, 'city').editable).toBe(true);
-    expect(checkValue(byName(info, 'city'), ['Привіт'])).toMatchObject({ kind: 'chars' });
+    expect(checkValue(byName(info, 'city'), ['漢'])).toMatchObject({ kind: 'chars' });
     expect(checkValue(byName(info, 'city'), ['x'.repeat(100_001)])).toMatchObject({ kind: 'length' });
-    expect(checkValue(byName(info, 'city'), ['Köln'])).toBeNull();
-    await expect(fill(file, { city: ['Привіт'] }, info)).rejects.toMatchObject({ kind: 'pdf_form_chars' });
+    expect(checkValue(byName(info, 'city'), ['Київ'])).toBeNull();
+    await expect(fill(file, { city: ['漢'] }, info)).rejects.toMatchObject({ kind: 'pdf_form_chars' });
     const ok = await fill(file, { city: ['Köln'] }, info);
     expect(byName(await read(new Blob([ok.files[0].bytes])), 'city').value).toEqual(['Köln']);
   });
@@ -385,7 +395,7 @@ describe('dropAnnots', () => {
 
 describe('form model', () => {
   it('finds unencodable characters once each', () => {
-    expect(unencodableChars('abc é € ж ж 😀', false)).toEqual(['ж', '😀']);
+    expect(unencodableChars('abc é € ж ж 😀', false)).toEqual(['😀']);
     expect(unencodableChars('a\nb', false)).toEqual(['\n']);
     expect(unencodableChars('a\nb', true)).toEqual([]);
   });
@@ -398,3 +408,291 @@ describe('form model', () => {
   });
 });
 
+const WORDS = ['Zażółć gęślą jaźń ŁÓDŹ', 'Щастя єднає їжака ґречно', 'Größe Übung', '¿Qué señal?', 'Cœur façade', 'Ação', 'Perché', 'Yağız şoför İIıi ĞÜŞÇ', 'Ταχίστη αλώπηξ', 'Tiếng Việt', 'ő ű ș ț'];
+
+describe('characters', () => {
+  it('takes the letters of all our languages, Greek and Vietnamese', () => {
+    for (const w of WORDS) expect([w, unencodableChars(w, false)]).toEqual([w, []]);
+    expect(unencodableChars('Їжак'.normalize('NFD'), false)).toEqual([]);
+  });
+  it('refuses right-to-left and Asian scripts, emoji and invisible characters', () => {
+    for (const ch of ['ש', 'س', '漢', 'あ', '한', 'ა', 'ա', '😀', '\t', '\u200b', '\u200f', '\ufeff']) expect([ch, unencodableChars(ch, true)]).toEqual([ch, [ch]]);
+    expect(describeChars(['\u200b', '\t', '漢'])).toBe('U+200B, U+0009, 漢');
+  });
+  it('knows the letters of the font file', async () => {
+    const font = fontkit.create(await loadFont(`${fontsUrl}LiberationSans-Regular.ttf`)) as unknown as { characterSet: number[]; hasGlyphForCodePoint(cp: number): boolean };
+    const inFont = new Set(font.characterSet);
+    const missing = Array.from({ length: 0x10000 }, (_, cp) => cp).filter((cp) => !isWinAnsi(cp) && canFill(cp) && !(inFont.has(cp) && font.hasGlyphForCodePoint(cp)));
+    expect(missing).toEqual([]);
+    const refused = font.characterSet.filter((cp) => !canFill(cp)).map((cp) => String.fromCodePoint(cp));
+    expect(refused.filter((ch) => !/\p{Script=Hebrew}|\p{C}|\p{Default_Ignorable_Code_Point}|\ufffc/u.test(ch))).toEqual([]);
+  });
+  it('checks the options of the PDF too, before saving', () => {
+    const base = { id: 0, name: 'x', page: 1, readOnly: false, value: [], multiline: false, password: false, maxLength: 0, multiSelect: false, editable: false };
+    expect(checkValue({ ...base, kind: 'list', options: ['Львів', '漢'] }, ['Львів'])).toEqual({ kind: 'chars', chars: ['漢'] });
+    expect(checkValue({ ...base, kind: 'dropdown', options: ['Львів', '漢'] }, ['Львів'])).toBeNull();
+    expect(checkValue({ ...base, kind: 'dropdown', options: ['a\tb'] }, ['a\tb'])).toBeNull();
+    expect(addsFont({ ...base, kind: 'list', options: ['Львів', 'Rome'] }, ['Rome'])).toBe(true);
+    expect(addsFont({ ...base, kind: 'text', options: [] }, 'Café')).toBe(false);
+    expect(addsFont({ ...base, kind: 'text', options: [], password: true }, 'Пароль')).toBe(false);
+  });
+});
+
+/** What a field shows: the font in use, the drawing and, for Liberation, the text found back through /ToUnicode. */
+async function shown(bytes: Uint8Array, name: string) {
+  const doc = await PDFDocument.load(bytes);
+  const field = doc.getForm().getField(name);
+  const drawing = field.acroField.getWidgets()[0].getAppearances()!.normal as PDFRawStream;
+  const content = new TextDecoder('latin1').decode(decodePDFRawStream(drawing).decode());
+  const fonts = drawing.dict.lookup(PDFName.of('Resources'), PDFDict).lookup(PDFName.of('Font'), PDFDict);
+  const key = fonts.keys()[0];
+  const font = fonts.lookup(key, PDFDict);
+  const cmap = font.lookup(PDFName.of('ToUnicode'));
+  const letters = new Map<string, string>();
+  const map = cmap instanceof PDFRawStream ? new TextDecoder().decode(decodePDFRawStream(cmap).decode()) : '';
+  for (const m of map.matchAll(/^<(\w{4})> <(\w*)>$/gm)) letters.set(m[1].toLowerCase(), String.fromCharCode(...m[2].match(/.{4}/g)!.map((x) => parseInt(x, 16))));
+  const text = content.split('\n').filter((l) => /T[jJ]$/.test(l)).map((l) => [...l.matchAll(/<([^>]*)>/g)].map(([, hex]) => (letters.size ? hex.match(/.{4}/g) ?? [] : hex.match(/../g) ?? []).map((c) => letters.get(c.toLowerCase()) ?? String.fromCharCode(parseInt(c, 16))).join('')).join(''));
+  const da = field.acroField.getWidgets()[0].getDefaultAppearance() ?? field.acroField.getDefaultAppearance() ?? '';
+  return { doc, content, key: key.decodeText(), ref: fonts.get(key), map, text, da, acro: doc.getForm().acroForm.dict };
+}
+const formFontsOf = (acro: PDFDict) => acro.lookup(PDFName.of('DR'), PDFDict).lookup(PDFName.of('Font'), PDFDict);
+const NEED = PDFName.of('NeedAppearances');
+const blobOf = (out: { files: { bytes: Uint8Array<ArrayBuffer> }[] }) => new Blob([out.files[0].bytes]);
+
+describe('letters beyond Western European', () => {
+  it('fills every kind of field, with one font under one name', async () => {
+    const file = await build((d, p) => {
+      sampleForm(d, p);
+      d.getForm().getTextField('note').setFontSize(10);
+      for (const [name, options] of [['місто', ['Київ', 'Łódź']], ['list2', ['Львів', 'Rome', 'Gdańsk']]] as const) {
+        const f = name === 'list2' ? d.getForm().createOptionList(name) : d.getForm().createDropdown(name);
+        f.addOptions(name === 'list2' ? ['x'] : ['x']);
+        f.addToPage(p, { x: 200, y: name === 'list2' ? 200 : 300, width: 100, height: 60 });
+        f.setFontSize(10);
+        f.acroField.setOptions(options.map((o) => ({ value: PDFHexString.fromText(o), display: PDFHexString.fromText(o) })));
+      }
+    }, 1, true);
+    const load = vi.fn(loadFont);
+    const vals = { name: 'Їжак ґречний', note: 'Zażółć\nΤαχίστη', code: 'ЖЩЇЄ', 'місто': ['Київ'], list2: ['Львів'], country: ['Poland'] };
+    const out = await fill(file, vals, await read(file), false, load);
+    expect(load).toHaveBeenCalledTimes(1);
+    const back = await read(blobOf(out));
+    for (const [n, v] of Object.entries(vals)) expect(byName(back, n).value).toEqual(v);
+    const name = await shown(out.files[0].bytes, 'name');
+    expect(name.text).toEqual(['Їжак ґречний']);
+    expect(name.key).toBe('MorphSans');
+    expect(name.da).toMatch(/\/MorphSans \d+ Tf/);
+    expect(formFontsOf(name.acro).get(PDFName.of('MorphSans'))).toBe(name.ref);
+    expect(name.acro.has(NEED)).toBe(false);
+    expect((await shown(out.files[0].bytes, 'note')).text).toEqual(['Zażółć', 'Ταχίστη']);
+    expect((await shown(out.files[0].bytes, 'list2')).text).toEqual(['Львів', 'Rome', 'Gdańsk']);
+    expect((await shown(out.files[0].bytes, 'місто')).text).toEqual(['Київ']);
+    expect((await shown(out.files[0].bytes, 'country')).key).toBe('Helvetica');
+    expect(out.files[0].bytes.length - file.size).toBeLessThan(300_000);
+  });
+
+  it('writes the letters of the font in blocks of 100', async () => {
+    const file = await build(sampleForm);
+    const out = await fill(file, { name: 'Ж' }, await read(file));
+    const { map } = await shown(out.files[0].bytes, 'name');
+    const counts = [...map.matchAll(/^(\d+) beginbfchar\n([^]*?)\nendbfchar$/gm)].map((m) => [Number(m[1]), m[2].split('\n').length]);
+    expect(counts.length).toBeGreaterThan(20);
+    for (const [said, there] of counts) { expect(said).toBe(there); expect(said).toBeLessThanOrEqual(100); }
+    expect(inBlocks('1 beginbfchar\n<01> <02>\nendbfchar\nend')).toBe('1 beginbfchar\n<01> <02>\nendbfchar\nend');
+  });
+
+  it('never loads the font for Western European text, and keeps such forms as they were', async () => {
+    const file = await build(sampleForm);
+    const load = vi.fn(loadFont);
+    const out = await fill(file, { name: 'Café €' }, await read(file), false, load);
+    expect(load).not.toHaveBeenCalled();
+    expect((await shown(out.files[0].bytes, 'name')).acro.lookup(NEED)).toBe(PDFBool.True);
+  });
+
+  it('saves nothing when the font cannot be loaded', async () => {
+    const file = await build(sampleForm);
+    const offline = async () => { throw new ToolError('The fonts for the PDF could not be loaded.', 'assets'); };
+    await expect(fill(file, { name: 'Ж' }, await read(file), false, offline)).rejects.toMatchObject({ kind: 'assets' });
+  });
+
+  it('puts only the letters used into a flattened form', async () => {
+    const file = await build(sampleForm);
+    const out = await fill(file, { name: 'Їжак', note: 'Łódź' }, await read(file), true);
+    expect(out.files[0].bytes.length).toBeLessThan(40_000);
+    expect(await fieldNames(out.files[0].bytes)).toEqual([]);
+  });
+
+  it('draws an old value without a drawing when flattening', async () => {
+    const file = await build((d, p) => {
+      sampleForm(d, p);
+      d.getForm().getTextField('note').acroField.dict.set(PDFName.of('V'), PDFHexString.fromText('Привіт'));
+      d.getForm().getTextField('note').acroField.getWidgets()[0].dict.delete(PDFName.of('AP'));
+    }, 1, true);
+    const out = await fill(file, { name: 'Ada' }, await read(file), true);
+    expect(new TextDecoder('latin1').decode(out.files[0].bytes)).toContain('LiberationSans');
+  });
+
+  it('does not take the name of a font in the form, and repairs a broken /DR', async () => {
+    const taken = await build((d, p) => {
+      sampleForm(d, p);
+      d.getForm().acroForm.dict.set(PDFName.of('DR'), d.context.obj({ Font: { MorphSans: d.embedStandardFont(StandardFonts.Courier).ref } }));
+    }, 1, true);
+    const a = await shown((await fill(taken, { name: 'Ж' }, await read(taken))).files[0].bytes, 'name');
+    expect(a.key).toBe('MorphSans2');
+    expect(a.da).toContain('/MorphSans2 ');
+    expect(formFontsOf(a.acro).lookup(PDFName.of('MorphSans'), PDFDict).get(PDFName.of('BaseFont'))?.toString()).toBe('/Courier');
+    for (const dr of [undefined, PDFString.of('x')]) {
+      const broken = await build((d, p) => {
+        sampleForm(d, p);
+        if (dr) d.getForm().acroForm.dict.set(PDFName.of('DR'), dr);
+        else d.getForm().acroForm.dict.delete(PDFName.of('DR'));
+      }, 1, true);
+      const b = await shown((await fill(broken, { name: 'Ж' }, await read(broken))).files[0].bytes, 'name');
+      expect(formFontsOf(b.acro).has(PDFName.of('MorphSans'))).toBe(true);
+    }
+  });
+
+  it('can be filled again, and stays without the viewer drawing the fields', async () => {
+    const file = await build(sampleForm);
+    const first = blobOf(await fill(file, { name: 'Їжак' }, await read(file)));
+    const second = await fill(first, { note: 'Western' }, await read(first));
+    const name = await shown(second.files[0].bytes, 'name');
+    expect(name.text).toEqual(['Їжак']);
+    expect(name.acro.has(NEED)).toBe(false);
+    const third = await fill(blobOf(second), { name: 'Ґудзик' }, await read(blobOf(second)));
+    expect((await shown(third.files[0].bytes, 'name')).text).toEqual(['Ґудзик']);
+  });
+
+  it('puts accents without a letter of their own above their letter, and keeps the value as typed', async () => {
+    const file = await build(sampleForm);
+    const typed = 'за\u0301мок e\u0301';
+    const out = await fill(file, { name: typed }, await read(file));
+    expect(byName(await read(blobOf(out)), 'name').value).toBe(typed);
+    const { content, text } = await shown(out.files[0].bytes, 'name');
+    expect(content).toMatch(/\] TJ/);
+    expect(text.join('')).toBe('за\u0301мок é');
+  });
+
+  it('draws a password as stars while the form stays editable', async () => {
+    const file = await build((d, p) => {
+      const t = d.getForm().createTextField('pw');
+      t.enablePassword();
+      t.addToPage(p, { x: 10, y: 10, width: 100, height: 20 });
+    });
+    const out = await fill(file, { pw: 'Таємниця' }, await read(file));
+    expect((await shown(out.files[0].bytes, 'pw')).text).toEqual(['********']);
+  });
+});
+
+describe('forms whose fields the viewer should draw', () => {
+  const file = (old: string, setup?: (d: PDFDocument) => void) => build((d, p) => {
+    sampleForm(d, p);
+    const form = d.getForm();
+    form.getTextField('note').setText('current');
+    form.getTextField('note').updateAppearances(d.embedStandardFont(StandardFonts.TimesRoman));
+    form.getTextField('code').updateAppearances(d.embedStandardFont(StandardFonts.TimesRoman)); // an empty drawing, and then a value
+    form.getTextField('code').acroField.dict.set(PDFName.of('V'), PDFHexString.fromText(old));
+    form.acroForm.dict.set(NEED, PDFBool.True);
+    setup?.(d);
+  }, 1, true);
+
+  it('draws what is not up to date, leaves the rest, and turns the setting off', async () => {
+    const f = await file('Їжа');
+    const out = (await fill(f, { name: 'Ж' }, await read(f))).files[0].bytes;
+    const old = await shown(out, 'code');
+    expect(old.text).toEqual(['Їжа']);
+    expect(old.acro.has(NEED)).toBe(false);
+    expect((await shown(out, 'note')).key).toBe('Times-Roman');
+  });
+  it('shows the value, and not the old drawing, when flattened', async () => {
+    const f = await file('Їжа');
+    const out = (await fill(f, { name: 'Ada' }, await read(f), true)).files[0].bytes;
+    expect(new TextDecoder('latin1').decode(out)).toContain('LiberationSans');
+    const old = await file('שלום');
+    expect((await fill(old, { name: 'Ada' }, await read(old), true)).files).toHaveLength(1); // as before: the old drawing stays
+  });
+  it('keeps the setting when a value without a drawing cannot be drawn', async () => {
+    const f = await file('שלום');
+    const out = (await fill(f, { name: 'Ж' }, await read(f))).files[0].bytes;
+    expect((await shown(out, 'name')).acro.lookup(NEED)).toBe(PDFBool.True);
+  });
+  it('leaves a value alone that a script shows in another way', async () => {
+    const f = await file('7', (d) => {
+      const note = d.getForm().getTextField('note');
+      note.acroField.dict.set(PDFName.of('V'), PDFString.of('1234.5'));
+      note.acroField.dict.set(PDFName.of('AA'), d.context.obj({ F: {} }));
+    });
+    const out = (await fill(f, { name: 'Ж' }, await read(f))).files[0].bytes;
+    expect((await shown(out, 'note')).text).toEqual(['current']);
+  });
+});
+
+describe('drawing', () => {
+  const one = async (text: string, setup: (t: ReturnType<ReturnType<PDFDocument['getForm']>['createTextField']>) => void, size?: number, rotate = 0) => {
+    const file = await build((d, p) => {
+      const t = d.getForm().createTextField('t');
+      t.enableMultiline();
+      t.addToPage(p, { x: 10, y: 10, width: 200, height: 100, borderWidth: 0, rotate: degrees(rotate) });
+      t.setFontSize(size ?? 0);
+      setup(t);
+    }, 1, true);
+    const t0 = performance.now();
+    const out = await fill(file, { t: text }, await read(file));
+    return { ...(await shown(out.files[0].bytes, 't')), ms: performance.now() - t0, bytes: out.files[0].bytes };
+  };
+  const places = (content: string) => [...content.matchAll(/^1 0 0 1 (\S+) (\S+) Tm$/gm)].map((m) => [Number(m[1]), Number(m[2])]);
+  const usedSize = (content: string) => Number(/ (\S+) Tf/.exec(content)![1]);
+
+  it.each(['Western words and more ', 'Українські слова та ще '])('breaks 100,000 characters quickly, with every line inside the field: %s', async (words) => {
+    const text = words.repeat(5000).slice(0, 99_999).trim();
+    for (const size of [10, undefined]) {
+      const r = await one(text, () => undefined, size);
+      expect(r.text.join(' ') === text).toBe(true); // not `toBe(text)`: a failure would print it all
+      expect(r.ms).toBeLessThan(10_000);
+      const font: PDFFont = await (await PDFDocument.create()).embedFont(StandardFonts.Helvetica);
+      if (words.startsWith('W')) for (const line of r.text) expect(font.widthOfTextAtSize(line, usedSize(r.content))).toBeLessThanOrEqual(200);
+    }
+  }, 60_000);
+
+  it('picks an automatic size that fits, and leaves it automatic in the file', async () => {
+    const short = await one('Короткий текст', () => undefined);
+    const long = await one('Довгий текст '.repeat(20).trim(), () => undefined);
+    expect(usedSize(short.content)).toBeGreaterThan(usedSize(long.content));
+    expect(usedSize(long.content)).toBeGreaterThan(8);
+    expect(Math.min(...places(long.content).map(([, y]) => y))).toBeGreaterThanOrEqual(0);
+    expect(long.da).toContain(' 0 Tf');
+    const line = await one('Довгий текст '.repeat(4), (t) => t.disableMultiline());
+    expect(usedSize(line.content)).toBeLessThan(10);
+  });
+
+  it('keeps empty lines and cuts words wider than the field', async () => {
+    const r = await one(`а\r\n\r\n${'Ж'.repeat(50)}`, () => undefined, 12);
+    expect(r.text.slice(0, 2)).toEqual(['а', '']);
+    expect(r.text.length).toBeGreaterThan(4);
+    expect(r.text.slice(2).join('')).toBe('Ж'.repeat(50));
+  });
+
+  it('aligns to the right, and turns the text of a rotated field', async () => {
+    const r = await one('Київ', (t) => { t.disableMultiline(); t.setAlignment(TextAlignment.Right); }, 12);
+    expect(places(r.content)[0][0]).toBeGreaterThan(150);
+    expect((await one('Київ', () => undefined, 12, 90)).content).toMatch(/^\S+ -?1 -?1 \S+ \S+ \S+ cm$/m);
+  });
+
+  it('puts one letter with its accent into each cell of a comb', async () => {
+    const r = await one('Жи\u0301Щ', (t) => { t.disableMultiline(); t.setMaxLength(8); t.enableCombing(); }, 12);
+    const x = [...new Set(places(r.content).map((p) => p[0]))];
+    expect(x).toHaveLength(3);
+    expect(x[1] - x[0]).toBeGreaterThan(20);
+  });
+
+  it('handles 1,000 fields', async () => {
+    const file = await build((d, p) => {
+      const form = d.getForm();
+      for (let i = 0; i < 1000; i++) form.createTextField(`f${i}`).addToPage(p, { x: (i % 50) * 8, y: Math.floor(i / 50) * 4, width: 8, height: 4 });
+    }, 1, true);
+    const info = await read(file);
+    const t0 = performance.now();
+    await fill(file, Object.fromEntries(info.fields.map((f) => [f.name, 'Їжак'])), info);
+    expect(performance.now() - t0).toBeLessThan(20_000);
+  }, 60_000);
+});

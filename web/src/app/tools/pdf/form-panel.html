@@ -8,7 +8,7 @@
 @if (info(); as form) {
   <p class="hint num" role="status">{{ i18n.t('{fillable} of {total} fields can be filled.', { fillable: fillable().length, total: form.fields.length }) }}</p>
   @if (hasText()) {
-    <p class="hint">{{ i18n.t('Text fields take Western European letters only: Cyrillic, Greek or Asian text cannot be saved here.') }}</p>
+    <p class="hint">{{ i18n.t('Latin, Cyrillic and Greek letters work. Hebrew, Arabic, Asian scripts and emoji cannot be saved here.') }}</p>
   }
   @if (form.xfa) {
     <p class="warn" role="note">{{ i18n.t('This form also uses XFA, which this tool cannot handle, so some fields may be missing. The XFA part is left out of the saved file, so viewers show the fields you filled.') }}</p>
@@ -55,7 +55,7 @@
               </datalist>
             } @else {
               <label class="fld" [for]="'ff-' + f.id"><span class="lbl">{{ label(f) }}</span></label>
-              <select [id]="'ff-' + f.id" [disabled]="busy()" (change)="setSelect(f, $any($event.target))" [attr.aria-describedby]="hintId(f)">
+              <select [id]="'ff-' + f.id" [disabled]="busy()" (change)="setSelect(f, $any($event.target))" [attr.aria-invalid]="problems().has(f.id) ? 'true' : null" [attr.aria-describedby]="hintId(f)">
                 <option value="" [selected]="list(f).length === 0">{{ i18n.t('(none)') }}</option>
                 @for (o of f.options; track $index) { <option [value]="o" [selected]="list(f).includes(o)">{{ o }}</option> }
               </select>
@@ -63,7 +63,7 @@
           }
           @case ('list') {
             <label class="fld" [for]="'ff-' + f.id"><span class="lbl">{{ label(f) }}</span></label>
-            <select [id]="'ff-' + f.id" [multiple]="f.multiSelect" size="5" [disabled]="busy()" (change)="setSelect(f, $any($event.target))" [attr.aria-describedby]="hintId(f)">
+            <select [id]="'ff-' + f.id" [multiple]="f.multiSelect" size="5" [disabled]="busy()" (change)="setSelect(f, $any($event.target))" [attr.aria-invalid]="problems().has(f.id) ? 'true' : null" [attr.aria-describedby]="hintId(f)">
               @for (o of f.options; track $index) { <option [value]="o" [selected]="list(f).includes(o)">{{ o }}</option> }
             </select>
             @if (list(f).length > 0) {
@@ -107,6 +107,9 @@
 
   <label class="check flatten"><input type="checkbox" [checked]="flatten()" [disabled]="busy()" (change)="setFlatten($any($event.target).checked)" aria-describedby="flatten-help" /> {{ i18n.t('Flatten (make the form non-editable)') }}</label>
   <p id="flatten-help" class="hint">{{ i18n.t('A flattened form can no longer be edited: the values become part of the page. Without this, viewers show the values and the fields stay editable.') }}</p>
+  @if (fontAdded()) {
+    <p class="hint" role="note">{{ i18n.t('The font for these letters is added to the PDF (about 0.2 MB). Chrome can drop some of them when a field is edited there. Use Flatten for a final copy.') }}</p>
+  }
 
   <footer class="status">
     <span class="num">{{ i18n.t('{n} changed', { n: changed().length }) }}</span>

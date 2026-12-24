@@ -14,7 +14,7 @@ export type PdfJob =
   | { op: 'redact'; file: Blob; pages: { index: number; jpeg: Uint8Array<ArrayBuffer>; widthPt: number; heightPt: number }[] }
   | { op: 'sign'; file: Blob; png: Uint8Array<ArrayBuffer>; placements: Placement[] }
   | { op: 'form-read'; file: Blob }
-  | { op: 'form-fill'; file: Blob; values: [number, FormValue][]; flatten: boolean }
+  | { op: 'form-fill'; file: Blob; values: [number, FormValue][]; flatten: boolean; /** Folder of the font files, with a slash at the end. */ fontsUrl: string }
   | { op: 'split'; file: Blob; ranges: PageRange[]; mode: 'separate' | 'single' };
 
 export interface PdfOutput {
