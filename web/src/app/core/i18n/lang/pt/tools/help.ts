@@ -70,7 +70,7 @@ export const dict: Dict = {
   'Paste your text (two versions for a diff).': 'Cole seu texto (duas versões para comparar diferenças).',
   'Read the differences or copy the tidy result.': 'Leia as diferenças ou copie o resultado organizado.',
   'Pick the format you have and the format you want.': 'Escolha o formato que você tem e o formato que quer.',
-  'Paste your data or choose a file. Use Detect format if unsure.': 'Cole seus dados ou escolha um arquivo. Use Detectar formato se tiver dúvida.',
+  'Paste your data. Use Detect format if unsure.': 'Cole seus dados. Use Detectar formato se tiver dúvida.',
   'Paste your JSON.': 'Cole seu JSON.',
   'Pick JSONPath or jq and type a query, or choose an example.': 'Escolha JSONPath ou jq e digite uma consulta, ou escolha um exemplo.',
   'The matches appear as you type. Copy them when they look right.': 'Os resultados aparecem enquanto você digita. Copie quando estiverem certos.',

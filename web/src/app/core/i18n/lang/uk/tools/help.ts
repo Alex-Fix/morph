@@ -70,7 +70,7 @@ export const dict: Dict = {
   'Paste your text (two versions for a diff).': 'Вставте свій текст (для diff дві версії).',
   'Read the differences or copy the tidy result.': 'Прочитайте відмінності або скопіюйте впорядкований результат.',
   'Pick the format you have and the format you want.': 'Виберіть формат, який маєте, і формат, який хочете отримати.',
-  'Paste your data or choose a file. Use Detect format if unsure.': 'Вставте дані або виберіть файл. Якщо не впевнені, скористайтеся Визначити формат.',
+  'Paste your data. Use Detect format if unsure.': 'Вставте дані. Якщо не впевнені, скористайтеся Визначити формат.',
   'Paste your JSON.': 'Вставте свій JSON.',
   'Pick JSONPath or jq and type a query, or choose an example.': 'Виберіть JSONPath або jq і введіть запит або виберіть приклад.',
   'The matches appear as you type. Copy them when they look right.': 'Збіги з’являються під час введення. Скопіюйте їх, коли вони будуть правильними.',
