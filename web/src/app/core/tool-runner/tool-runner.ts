@@ -26,6 +26,7 @@ export class ToolAbortedError extends Error {
 export class ToolError extends Error {
   constructor(
     message: string,
+    /** What statistics record. List a new kind in core/stats/error-kind.ts. */
     readonly kind: string = 'tool_error',
     /** Optional extra text for the screen only (for example a field name from the file). It never goes to stats. */
     readonly detail?: string,

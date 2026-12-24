@@ -19,7 +19,7 @@ export const shell: Dict = {
   'You can have up to 24 favorites': 'Możesz mieć maksymalnie 24 ulubione',
   '1 tool': '1 narzędzie',
   '{n} tools': 'Narzędzi: {n}',
-  "Morph shares only anonymous usage statistics: the tool, file type and size, your time zone and language, and an error message if something fails. Never file names or content, and we don't store your IP address.": 'Morph udostępnia tylko anonimowe statystyki użycia: narzędzie, typ i rozmiar pliku, Twoją strefę czasową i język oraz komunikat błędu, jeśli coś zawiedzie. Nigdy nazw plików ani zawartości, a adresu IP nie przechowujemy.',
+  "Morph shares only anonymous usage statistics: the tool, file type and size, your time zone and language, and the kind of error if something fails. Never file names or content, and we don't store your IP address.": 'Morph udostępnia tylko anonimowe statystyki użycia: narzędzie, typ i rozmiar pliku, Twoją strefę czasową i język oraz rodzaj błędu, jeśli coś zawiedzie. Nigdy nazw plików ani zawartości, a adresu IP nie przechowujemy.',
   'Open the CSV text you pasted': 'Otwórz wklejony tekst CSV',
   'tour not finished': 'wycieczka nieukończona',
   'Favorite': 'Ulubione',

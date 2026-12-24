@@ -2,8 +2,8 @@ import { randomId } from '../platform/random-id';
 import { DOCUMENT, Injectable, InjectionToken, inject, signal } from '@angular/core';
 import { APP_VERSION_VALUE } from '../version/app-version';
 import { IndexedDbOutboxStore, OutboxStore } from './outbox-store';
+import { errorKind, guardError } from './error-kind';
 import { extensionOf, guardExtensions } from './known-ext';
-import { errorType, sanitizeErrorMessage } from './sanitize';
 import { StatsEvent, UsageReport } from './stats-event';
 
 export const STATS_ENDPOINT = new InjectionToken<string>('STATS_ENDPOINT', { factory: () => '/api/stats' });
@@ -17,6 +17,9 @@ const ENABLED_KEY = 'morph.statsEnabled';
 const BATCH = 100;
 /** The server looked at the event and refused it; retrying cannot help. */
 const REJECTED = new Set([400, 422]);
+
+/** Every event passes this when it is queued and when it is sent, so neither a tool nor an old event can put a name or content in the extensions or the error. */
+const guard = (e: StatsEvent): StatsEvent => guardError(guardExtensions(e));
 
 function readEnabled(): boolean {
   try {
@@ -123,14 +126,14 @@ export class StatsService {
     const res = await fetch(this.endpoint, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ events: events.map(guardExtensions) }),
+      body: JSON.stringify({ events: events.map(guard) }),
     });
     return res.status;
   }
 
   private toEvent(r: UsageReport): StatsEvent {
     const failed = r.error !== undefined;
-    return guardExtensions({
+    return guard({
       eventId: randomId(),
       installId: this.installId(),
       occurredAt: new Date().toISOString(),
@@ -140,8 +143,7 @@ export class StatsService {
       outputExt: r.outputExt,
       sizeBytes: Math.max(0, Math.round(r.sizeBytes)),
       status: failed ? 'error' : 'ok',
-      errorType: failed ? errorType(r.error) : undefined,
-      errorMessage: failed ? sanitizeErrorMessage(r.error instanceof Error ? r.error.message : String(r.error)) : undefined,
+      errorType: failed ? errorKind(r.error) : undefined,
       appVersion: this.appVersion,
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       locale: this.win?.navigator.language,

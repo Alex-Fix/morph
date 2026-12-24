@@ -23,7 +23,7 @@ vi.mock('tesseract.js', () => {
 });
 
 /** Every field a statistics event may carry (docs/design/2026-12-12-morph-architecture.md). */
-const ALLOWED = new Set(['eventId', 'installId', 'occurredAt', 'tool', 'converter', 'inputExt', 'outputExt', 'sizeBytes', 'status', 'errorType', 'errorMessage', 'appVersion', 'timeZone', 'locale']);
+const ALLOWED = new Set(['eventId', 'installId', 'occurredAt', 'tool', 'converter', 'inputExt', 'outputExt', 'sizeBytes', 'status', 'errorType', 'appVersion', 'timeZone', 'locale']);
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
 /** A real 1x1 JPEG, so that a real PDF can be made of it. */
 const JPEG = Uint8Array.from(atob('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA='), (c) => c.charCodeAt(0));

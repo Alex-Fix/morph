@@ -8,7 +8,7 @@ import { StatsToggle } from '../../core/stats/stats-toggle';
 export const STATS_FIELDS: readonly { name: string; what: string }[] = [
   { name: 'Tool and conversion', what: 'Which tool you used and the formats, for example "mov to mp4".' },
   { name: 'File size', what: 'The size of the file in bytes. Never its name or content.' },
-  { name: 'Result', what: 'Whether it worked, and if not a short error type and a cleaned-up error message.' },
+  { name: 'Result', what: 'Whether it worked, and if not the kind of error, from a fixed list.' },
   { name: 'Time zone and language', what: 'For example Europe/Warsaw and pl-PL. We use it to see roughly which countries use Morph.' },
   { name: 'App version and time', what: 'Which version of Morph you ran and when.' },
   { name: 'Anonymous install ID', what: 'A random ID stored in this browser so repeat use can be counted. It is not linked to you and is deleted when you switch statistics off.' },

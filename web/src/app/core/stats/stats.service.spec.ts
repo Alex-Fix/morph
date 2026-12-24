@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InMemoryOutboxStore } from './outbox-store';
+import { ToolError } from '../tool-runner/tool-runner';
+import { StatsEvent } from './stats-event';
 import { OUTBOX_STORE, STATS_ENDPOINT, StatsService } from './stats.service';
-import { sanitizeErrorMessage } from './sanitize';
 
 const ALLOWED = [
   'eventId', 'installId', 'occurredAt', 'tool', 'converter', 'inputExt', 'outputExt', 'sizeBytes',
-  'status', 'errorType', 'errorMessage', 'appVersion', 'timeZone', 'locale',
+  'status', 'errorType', 'appVersion', 'timeZone', 'locale',
 ];
 
 describe('StatsService', () => {
@@ -156,28 +157,30 @@ describe('StatsService', () => {
     expect(fetchMock).toHaveBeenCalled();
   });
 
-  it('records errors without leaking paths or file names', async () => {
-    await service.record({ ...report, error: new Error('Cannot read "secret plans.csv" at /home/me/docs/secret plans.csv') });
-    const [e] = await store.peek(1);
-    expect(e.status).toBe('error');
-    expect(e.errorMessage).not.toContain('secret');
-    expect(e.errorMessage).not.toContain('/home');
+  it('records only the kind of an error, never its message', async () => {
+    fetchMock.mockRejectedValue(new TypeError('offline'));
+    await service.record({ ...report, error: new ToolError('Unexpected token in "Mr.Kowalski"', 'invalid_json') });
+    await service.record({ ...report, error: new ToolError('Cannot open Anna Kowalski notes.csv', 'unexpected') });
+    await service.record({ ...report, error: Object.assign(new Error('Kowalski'), { name: 'Kowalski' }) });
+    await service.record({ ...report, error: 'Kowalski' });
+    const events = await store.peek(10);
+    expect(events.map((e) => [e.status, e.errorType])).toEqual([['error', 'invalid_json'], ['error', 'unexpected'], ['error', 'unexpected'], ['error', 'unexpected']]);
+    expect(JSON.stringify(events)).not.toMatch(/Kowalski|errorMessage/);
   });
-});
 
-describe('sanitize', () => {
-  it('strips paths, file names and quoted text', () => {
-    const out = sanitizeErrorMessage('Failed on C:\\Users\\me\\a.pdf and "my text" in report.csv');
-    expect(out).not.toMatch(/Users|a\.pdf|my text|report/);
+  it('removes the error message that an older version left in the queue', async () => {
+    fetchMock.mockRejectedValue(new TypeError('offline'));
+    await service.record({ ...report, error: new Error('x') });
+    await new Promise((r) => setTimeout(r)); // let the flush started by record() finish
+    const [e] = await store.peek(1);
+    await store.remove([e.eventId]);
+    await store.add({ ...e, errorType: 'Kowalski', errorMessage: 'Cannot open Mr.Kowalski' } as StatsEvent);
+    fetchMock.mockClear();
+    fetchMock.mockResolvedValue({ ok: true, status: 202 });
+    await service.flush();
+    const { body } = fetchMock.mock.calls[0][1];
+    expect(body).not.toMatch(/Kowalski|errorMessage/);
+    expect(JSON.parse(body).events[0]).toMatchObject({ status: 'error', errorType: 'unexpected' });
+    expect(await store.count()).toBe(0);
   });
-  it('strips single-segment paths, urls, e-mails and control characters', () => {
-    const out = sanitizeErrorMessage('open /secret failed\u0000 at https://x.test/a?b=1 for me@example.com');
-    expect(out).not.toMatch(/secret|https|x\.test|example|@|\u0000/);
-  });
-  it('keeps ordinary apostrophes and leaves no slash or backslash behind', () => {
-    const out = sanitizeErrorMessage("can't read it and don't retry, use and/or");
-    expect(out).toContain("can't read it and don't retry");
-    expect(out).not.toMatch(/[\\/]/);
-  });
-  it('truncates', () => expect(sanitizeErrorMessage('x'.repeat(900)).length).toBe(500));
 });
