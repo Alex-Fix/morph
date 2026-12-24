@@ -84,6 +84,11 @@ describe('the proof of the strict policy', () => {
     evalThrows(new EvalError(refused("script-src 'wasm-unsafe-eval'")));
     expect(await strict()).toBe(false);
   });
+  it('is not satisfied where the site itself can still be fetched', async () => {
+    evalThrows(new EvalError(refused("script-src 'wasm-unsafe-eval'")));
+    vi.stubGlobal('fetch', (url: string) => (url === 'data:,' ? blocked() : Promise.resolve(new Response(''))));
+    expect(await strict()).toBe(false);
+  });
   it.each([
     ["the site's own policy", new EvalError(refused("script-src 'self' 'wasm-unsafe-eval'"))],
     ['a policy that allows more after it', new EvalError(refused("script-src 'wasm-unsafe-eval' 'self'"))],

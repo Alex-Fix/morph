@@ -38,12 +38,13 @@ const engine = process.env.BROWSER ?? 'chromium'; // or firefox, webkit (install
 // WebKit has no private file system (which the storage check reads) in Playwright's usual, private contexts, so it gets a profile folder.
 const profile = engine === 'webkit' ? fs.mkdtempSync(path.join(os.tmpdir(), 'morph-gate-')) : null;
 const browser = profile ? null : await playwright[engine].launch({ headless: true, ...(engine === 'chromium' && { executablePath: process.env.CHROME ?? '/usr/bin/google-chrome' }) });
+// Also removed when the gate throws.
+if (profile) process.on('exit', () => fs.rmSync(profile, { recursive: true, force: true }));
 const context = profile ? await playwright.webkit.launchPersistentContext(profile, { headless: true }) : await browser.newContext();
 console.log(`${engine} ${(browser ?? context.browser())?.version() ?? ''}`);
 const closeBrowser = async () => {
   await context.close();
   await browser?.close();
-  if (profile) fs.rmSync(profile, { recursive: true, force: true });
 };
 if (engine !== 'webkit') await context.grantPermissions(['notifications'], { origin: site });
 const page = await context.newPage();
