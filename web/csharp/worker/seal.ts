@@ -72,7 +72,7 @@ export async function policyIsStrict(): Promise<boolean> {
   } catch {
     const reportedWithin = (ms: number) => Promise.race([reported, new Promise<boolean>((resolve) => setTimeout(() => resolve(false), ms))]);
     if (await reportedWithin(REPORT_MS)) return true;
-    // A browser that reports violations is judged by its reports alone.
+    // A browser that has reported anything by now is judged by its reports alone.
     // The refused eval() and data: fetch do not show that the site itself is out of reach, so that is tried too: the worker's own script.
     if (!anyReport && evalRefusedBy("script-src 'wasm-unsafe-eval'") && (await isRefused(self.location.href)) && !anyReport) return true;
     return await reportedWithin(2000 - REPORT_MS);
@@ -81,20 +81,20 @@ export async function policyIsStrict(): Promise<boolean> {
   }
 }
 
-async function isRefused(url: string): Promise<boolean> {
-  try {
-    await fetch(url);
-    return false;
-  } catch {
-    return true;
-  }
+/** False also when there is no answer in time: a request that is on its way was not refused. */
+function isRefused(url: string): Promise<boolean> {
+  const answer = fetch(url).then(
+    () => false,
+    () => true,
+  );
+  return Promise.race([answer, new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 2000 - REPORT_MS))]);
 }
 
-/** How long a report may take before the weaker proof counts. Browsers that report do so within a few milliseconds of the failed fetch. */
+/** How long a report may take before the weaker proof counts. Browsers that report are expected well within it. */
 const REPORT_MS = 250;
 
 /**
- * Safari 26 and older block the fetch but report no violation inside a worker. Their error for a refused eval() quotes the
+ * Playwright's WebKit up to 26.6 blocks the fetch but reports no violation inside a worker. Their error for a refused eval() quotes the
  * directive in force, and the site's own is a different one. It is weaker than a report, which quotes the whole policy: it
  * shows the script rules only, so it counts only together with refused fetches and where nothing was reported.
  */

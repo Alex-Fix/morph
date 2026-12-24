@@ -26,4 +26,4 @@ The SDK is pinned exactly (`global.json` here), because its lock files name the 
 
 Run it again after every change of the .NET version, of `worker/`, or of the policy.
 
-The layers, each tested alone and together: the worker's own Content-Security-Policy (`buildSandboxCsp`), removed globals, an emptied `INTERNAL` object, and a bundle without `import()`. The worker refuses to start when it does not run under the strict policy.
+The layers, each tested alone and together: the worker's own Content-Security-Policy (`buildSandboxCsp`), removed globals, an emptied `INTERNAL` object, and a bundle without `import()`. The worker refuses to start when it does not run under the strict policy; where the browser reports no violation the proof is partial (design note).

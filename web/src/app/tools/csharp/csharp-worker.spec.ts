@@ -89,6 +89,21 @@ describe('the proof of the strict policy', () => {
     vi.stubGlobal('fetch', (url: string) => (url === 'data:,' ? blocked() : Promise.resolve(new Response(''))));
     expect(await strict()).toBe(false);
   });
+  it('is not satisfied while the fetch of its own script gets no answer', async () => {
+    evalThrows(new EvalError(refused("script-src 'wasm-unsafe-eval'")));
+    vi.stubGlobal('fetch', (url: string) => (url === 'data:,' ? blocked() : new Promise<Response>(() => {})));
+    const answer = policyIsStrict();
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(await answer).toBe(false);
+  });
+  it('drops the weaker proof when a report arrives while it is being made', async () => {
+    evalThrows(new EvalError(refused("script-src 'wasm-unsafe-eval'")));
+    vi.stubGlobal('fetch', (url: string) => {
+      if (url !== 'data:,') self.dispatchEvent(Object.assign(new Event('securitypolicyviolation'), { disposition: 'report', originalPolicy: SANDBOX_POLICY }));
+      return blocked();
+    });
+    expect(await strict()).toBe(false);
+  });
   it.each([
     ["the site's own policy", new EvalError(refused("script-src 'self' 'wasm-unsafe-eval'"))],
     ['a policy that allows more after it', new EvalError(refused("script-src 'wasm-unsafe-eval' 'self'"))],
