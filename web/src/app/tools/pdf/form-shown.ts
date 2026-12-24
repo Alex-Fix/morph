@@ -12,10 +12,13 @@ const NOTHING: Shown = { text: '', readable: true };
 const UNKNOWN: Shown = { text: '?', readable: false };
 /** Largest drawing that is looked at, packed or unpacked. The longest value fits. */
 const MAX_BYTES = 1_000_000;
+/** What is unpacked for a whole form. Drawings after that count as unreadable. */
+const MAX_TOTAL = 50_000_000;
 
 /** Reads drawings, each only once: many fields may share one. */
 export class ShownReader {
   private readonly known = new Map<PDFRawStream, Shown>();
+  constructor(private left = MAX_TOTAL) {}
 
   of(field: PDFField): Shown[] {
     return field.acroField.getWidgets().map((w) => {
@@ -28,18 +31,25 @@ export class ShownReader {
       if (!(drawing instanceof PDFStream)) return NOTHING;
       if (!(drawing instanceof PDFRawStream)) return UNKNOWN;
       let shown = this.known.get(drawing);
-      if (!shown) this.known.set(drawing, (shown = read(drawing)));
+      if (!shown) this.known.set(drawing, (shown = this.read(drawing)));
       return shown;
     });
   }
-}
 
-function read(drawing: PDFRawStream): Shown {
-  try {
-    const text = new TextDecoder('windows-1252').decode(stringBytes(unpack(drawing))).replace(/\s/g, '');
-    return { text, readable: !hasOwnNumbers(drawing.dict) };
-  } catch {
-    return UNKNOWN;
+  private read(drawing: PDFRawStream): Shown {
+    const max = Math.min(MAX_BYTES, this.left);
+    if (max <= 0) return UNKNOWN;
+    let used = max; // also when it fails: it may have been unpacked up to there
+    try {
+      const content = unpack(drawing, max);
+      used = content.length;
+      const text = new TextDecoder('windows-1252').decode(stringBytes(content)).replace(/\s/g, '');
+      return { text, readable: !hasOwnNumbers(drawing.dict) };
+    } catch {
+      return UNKNOWN;
+    } finally {
+      this.left -= used;
+    }
   }
 }
 

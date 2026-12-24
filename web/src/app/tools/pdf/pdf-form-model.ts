@@ -21,6 +21,8 @@ export interface FormFieldInfo {
   options: string[];
   multiline: boolean;
   password: boolean;
+  /** The file has a password in this field. It is not given to the page, so `value` is empty. */
+  stored?: boolean;
   /** Longest text allowed, 0 for no limit. */
   maxLength: number;
   /** Option list that allows several choices. */

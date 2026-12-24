@@ -12,6 +12,7 @@ import {
   PDFName,
   PDFObject,
   PDFPage,
+  PDFStream,
   PDFString,
   PDFWidgetAnnotation,
   StandardFonts,
@@ -108,14 +109,40 @@ function internals(form: PDFForm): FormInternals {
   return form as unknown as FormInternals;
 }
 
-function hasAppearance(form: PDFForm, field: PDFField): boolean {
-  try {
-    const x = internals(form);
-    for (const w of field.acroField.getWidgets()) {
-      x.findWidgetPage(w);
-      x.findWidgetAppearanceRef(field, w);
+/** The places of a field that are on a page, each with its drawing if it has one. */
+function placesOnPages(form: PDFForm, field: PDFField): { widget: PDFWidgetAnnotation; page: PDFPage; drawing: PDFRef | undefined }[] {
+  const x = internals(form);
+  const out: ReturnType<typeof placesOnPages> = [];
+  for (const widget of field.acroField.getWidgets()) {
+    let page: PDFPage;
+    let drawing: PDFRef | undefined;
+    try {
+      page = x.findWidgetPage(widget);
+    } catch {
+      continue;
     }
-    return true;
+    try {
+      drawing = x.findWidgetAppearanceRef(field, widget);
+    } catch {
+      // nothing to see here
+    }
+    out.push({ widget, page, drawing });
+  }
+  return out;
+}
+
+/** Whether some place of a field on a page has no drawing. */
+function missesDrawing(form: PDFForm, field: PDFField): boolean {
+  try {
+    return placesOnPages(form, field).some((p) => !p.drawing);
+  } catch {
+    return false;
+  }
+}
+
+function isOnPage(form: PDFForm, field: PDFField): boolean {
+  try {
+    return placesOnPages(form, field).length > 0;
   } catch {
     return false;
   }
@@ -246,15 +273,44 @@ function isStale(field: PDFField, reader: ShownReader): boolean {
   if (!isTextual(field)) return !hasLook(field);
   try {
     const shown = reader.of(field);
-    const text = fieldText(field, false).replace(/\s/g, '');
-    if (shown.every((s) => s.text === text)) return false;
-    return !(shown.every((s) => s.text) && hasFormat(field));
+    const text = fieldText(field).replace(/\s/g, '');
+    // The text of a list does not tell which option is marked.
+    if (!(field instanceof PDFOptionList) && shown.every((s) => s.text === text)) return false;
+    return !(text && shown.every((s) => s.text) && hasFormat(field));
   } catch {
     return true; // drawing it fails too, and then the viewer goes on drawing the fields
   }
 }
 
 const isPassword = (field: PDFField) => field instanceof PDFTextField && field.isPassword();
+
+const VALUE_KEYS = ['V', 'DV', 'RV'].map((key) => PDFName.of(key));
+
+/** The groups a field is in. They can hold its value too. */
+function parentsOf(field: PDFField): PDFDict[] {
+  const out: PDFDict[] = [];
+  for (let at = dictIn(field.acroField.dict, 'Parent'); at && !out.includes(at) && out.length < 20; at = dictIn(at, 'Parent')) out.push(at);
+  return out;
+}
+
+/** Deletes what the file does not use any more, such as old drawings. pdf-lib would save it all the same, and it may hold a password. */
+function dropUnused(doc: PDFDocument) {
+  const { Root, Info } = doc.context.trailerInfo;
+  const used = new Set<PDFRef>();
+  const todo: (PDFObject | undefined)[] = [Root, Info];
+  while (todo.length) {
+    let object = todo.pop();
+    if (object instanceof PDFRef) {
+      if (used.has(object)) continue;
+      used.add(object);
+      object = doc.context.lookup(object);
+    }
+    if (object instanceof PDFStream) object = object.dict;
+    if (object instanceof PDFDict) for (const value of object.values()) todo.push(value);
+    else if (object instanceof PDFArray) for (let i = 0; i < object.size(); i++) todo.push(object.get(i));
+  }
+  for (const [ref] of doc.context.enumerateIndirectObjects()) if (!used.has(ref)) doc.context.delete(ref);
+}
 
 /** Whether every place of a field has a drawing whose text we cannot tell. */
 function mayBeRight(field: PDFField, reader: ShownReader): boolean {
@@ -287,8 +343,12 @@ function describe(field: PDFField, id: number, pages: Map<PDFDict, number>): For
   }
   const tip = tooltipOf(field);
   if (tip) base.tooltip = tip;
+  if (field instanceof PDFTextField && field.isPassword()) {
+    // The text of a password stays in the file: the page only learns that there is one.
+    return { ...base, kind: 'text', multiline: field.isMultiline(), password: true, stored: !!field.getText(), maxLength: field.getMaxLength() ?? 0 };
+  }
   if (field instanceof PDFTextField) {
-    return { ...base, kind: 'text', value: field.getText() ?? '', multiline: field.isMultiline(), password: field.isPassword(), maxLength: field.getMaxLength() ?? 0 };
+    return { ...base, kind: 'text', value: field.getText() ?? '', multiline: field.isMultiline(), password: false, maxLength: field.getMaxLength() ?? 0 };
   }
   if (field instanceof PDFCheckBox) return { ...base, kind: 'checkbox', value: field.isChecked() };
   if (field instanceof PDFRadioGroup) return { ...base, kind: 'radio', value: field.getSelected() ?? '', options: field.getOptions() };
@@ -360,7 +420,7 @@ function apply(field: PDFField, info: FormFieldInfo, value: FormValue) {
  * font. Viewers that draw the fields again (/NeedAppearances) may lose letters of such a font, so that setting is then taken away, after
  * drawing the fields that relied on it. It stays when one of them cannot be drawn and shows nothing or an old value.
  *
- * A password is printed on the page only when it was typed now: one that was in the file is drawn as stars, also when flattening.
+ * A password is never printed: it is drawn as stars, also when flattening, and older drawings of it are deleted.
  */
 export async function fillForm(doc: PDFDocument, values: ReadonlyMap<number, FormValue>, flatten: boolean, loadSans: () => Promise<Uint8Array>): Promise<{ changed: number }> {
   const info = readForm(doc);
@@ -391,10 +451,9 @@ export async function fillForm(doc: PDFDocument, values: ReadonlyMap<number, For
   if (info.xfa) acro.delete(XFA);
 
   const touched = new Set(changedFields);
-  const inClear = (field: PDFField) => flatten && touched.has(field);
   const needsSans = (field: PDFField) => {
     try {
-      return isTextual(field) && needsLiberation(fieldText(field, inClear(field)));
+      return isTextual(field) && needsLiberation(fieldText(field));
     } catch {
       return false; // drawing it fails too, and says so
     }
@@ -407,7 +466,8 @@ export async function fillForm(doc: PDFDocument, values: ReadonlyMap<number, For
   // Fields the user did not change, but that need a drawing because no viewer will draw them any more.
   const others = (flatten ? plain : fields).filter((f) => {
     if (touched.has(f)) return false;
-    if (flatten && (isPassword(f) || (isTextual(f) ? !hasAppearance(form, f) : !hasLook(f)))) return true;
+    if (flatten && !isOnPage(form, f)) return false; // it is on no page, so it leaves nothing
+    if (flatten && (isPassword(f) || (isTextual(f) ? missesDrawing(form, f) : !hasLook(f)))) return true;
     return (flatten || ours) && viewerDrew && isStale(f, reader);
   });
 
@@ -431,9 +491,9 @@ export async function fillForm(doc: PDFDocument, values: ReadonlyMap<number, For
   const refresh = (field: PDFField) => {
     try {
       if (isTextual(field)) {
-        const text = fieldText(field, inClear(field));
+        const text = fieldText(field);
         if ([...text].some((ch) => ch !== '\n' && !canFill(ch.codePointAt(0)!))) throw new Error('A character has no glyph.');
-        drawField(field, needsLiberation(text) ? sans! : plainPen(), inClear(field));
+        drawField(field, needsLiberation(text) ? sans! : plainPen());
       } else if (field instanceof PDFCheckBox || field instanceof PDFRadioGroup) field.updateAppearances();
       else if (field instanceof PDFButton) field.updateAppearances((sans ?? plainPen()).font);
     } catch {
@@ -449,8 +509,9 @@ export async function fillForm(doc: PDFDocument, values: ReadonlyMap<number, For
     try {
       refresh(f);
     } catch (e) {
-      if (flatten && (isPassword(f) || !hasAppearance(form, f))) throw e;
-      // A value we cannot draw (Hebrew, say). The viewer must go on drawing the fields, unless this one has a drawing that we cannot read
+      // A value we cannot draw (Hebrew, say). A flattened page must not show nothing or an old value in its place.
+      if (flatten && (isPassword(f) || missesDrawing(form, f) || (viewerDrew && !mayBeRight(f, reader)))) throw e;
+      // In a form that stays editable, the viewer must go on drawing the fields, unless this one has a drawing that we cannot read
       // and that may well be right.
       if (!mayBeRight(f, reader)) viewerDraws = true;
     }
@@ -458,20 +519,13 @@ export async function fillForm(doc: PDFDocument, values: ReadonlyMap<number, For
 
   if (flatten) {
     const widgets = widgetsOf(doc, plain);
-    const x = internals(form);
     for (const field of plain) {
+      if (isPassword(field)) for (const group of parentsOf(field)) for (const key of VALUE_KEYS) group.delete(key);
       try {
-        for (const w of field.acroField.getWidgets()) {
-          let page: PDFPage;
-          let drawing: PDFRef;
-          try {
-            page = x.findWidgetPage(w);
-            drawing = x.findWidgetAppearanceRef(field, w);
-          } catch {
-            continue; // nothing to see in this place (no drawing, or no page), so nothing to keep
-          }
+        for (const { widget, page, drawing } of placesOnPages(form, field)) {
+          if (!drawing) continue; // nothing to see in this place, so nothing to keep
           const key = page.node.newXObject('FlatWidget', drawing);
-          const r = w.getRectangle();
+          const r = widget.getRectangle();
           page.pushOperators(pushGraphicsState(), translate(r.x, r.y), drawObject(key), popGraphicsState());
         }
       } catch {
@@ -489,11 +543,13 @@ export async function fillForm(doc: PDFDocument, values: ReadonlyMap<number, For
         doc.context.delete(field.ref);
       }
     }
+    for (const w of widgets) if (w instanceof PDFRef) doc.context.delete(w);
     dropAnnots(doc, widgets);
   } else {
     ensureDefaultFonts(doc, acro, [...dasBefore, ...collectDas(drawn)]);
     if (viewerDraws) acro.set(NEED_APPEARANCES, PDFBool.True);
     else acro.delete(NEED_APPEARANCES);
   }
+  if (info.xfa || (flatten ? plain : drawn).some(isPassword)) dropUnused(doc);
   return { changed: changedFields.length };
 }

@@ -29,7 +29,7 @@ import { drawnText } from './form-chars';
 
 /**
  * Draws the text of form fields. It looks like pdf-lib's own drawing, with these differences: lines are broken in one pass (pdf-lib
- * measures the whole rest of the text again for every word), accents sit on their letters, a password can be drawn as stars, and an automatic font size stays automatic in the file.
+ * measures the whole rest of the text again for every word), accents sit on their letters, a password is drawn as stars, and an automatic font size stays automatic in the file.
  */
 
 export type TextualField = PDFTextField | PDFDropdown | PDFOptionList;
@@ -48,11 +48,11 @@ const MIN_GIVEN_SIZE = 1;
 const MIN_SIZE = 4;
 const MAX_SIZE = 500;
 
-/** What to draw for the file's value of a field; for a list all its options. A password is stars, unless `inClear`. */
-export function fieldText(field: TextualField, inClear: boolean): string {
+/** What to draw for the file's value of a field; for a list all its options. A password is always stars: it is never printed. */
+export function fieldText(field: TextualField): string {
   if (field instanceof PDFTextField) {
     const text = drawnText(field.getText() ?? '');
-    if (field.isPassword() && !inClear) return '*'.repeat([...text].length);
+    if (field.isPassword()) return '*'.repeat([...text].length);
     return field.isMultiline() ? text : text.replaceAll('\n', ' ');
   }
   if (field instanceof PDFDropdown) return drawnText(shownOption(field, field.getSelected()[0] ?? '')).replaceAll('\n', ' ');
@@ -97,8 +97,8 @@ function breakLines(source: readonly string[], size: number, width: number, meas
 }
 
 /** Draws a field for all the places it has, in the font of `pen`, which must have all the letters of `fieldText`. */
-export function drawField(field: TextualField, pen: Pen, inClear: boolean): void {
-  const text = fieldText(field, inClear);
+export function drawField(field: TextualField, pen: Pen): void {
+  const text = fieldText(field);
   (field as { updateAppearances(font: PDFFont, provider: (f: unknown, widget: PDFWidgetAnnotation) => PDFOperator[]): void })
     .updateAppearances(pen.font, (_, widget) => operators(field, widget, text, pen));
 }

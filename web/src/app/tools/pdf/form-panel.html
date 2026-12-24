@@ -21,6 +21,10 @@
     <p class="warn" role="note">{{ i18n.t('A password field is being filled. Its text is saved in the PDF as plain text.') }}</p>
   }
 
+  @if (passwordLost()) {
+    <p class="warn" role="note">{{ i18n.t('A flattened form shows stars in place of a password. The password itself is not in the new PDF.') }}</p>
+  }
+
   <section class="fields" [attr.aria-label]="i18n.t('Form fields')">
     @for (f of fillable(); track f.id) {
       <div class="row" [class.bad]="problems().has(f.id)">
@@ -84,6 +88,7 @@
         <span class="meta" [id]="hintId(f)">
           @if (where(f); as w) { {{ w }} }
           @if (tip(f); as t) { · {{ t }} }
+          @if (f.stored) { · {{ i18n.t('A password is stored here. Type to replace it.') }} }
           @if (f.maxLength > 0) { · {{ i18n.t('Maximum {n} characters', { n: f.maxLength }) }} }
           @if (problems().has(f.id)) { <span class="bad-text" role="alert">{{ problemText(f) }}</span> }
         </span>

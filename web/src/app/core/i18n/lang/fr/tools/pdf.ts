@@ -219,4 +219,6 @@ export const dict: Dict = {
   'Field: {name}': 'Champ : {name}',
   'This PDF has signature fields. Filling or flattening it makes existing signatures invalid. The signature fields themselves are left as they are.': 'Ce PDF contient des champs de signature. Le remplir ou l’aplatir invalide les signatures existantes. Les champs de signature eux-mêmes restent tels quels.',
   'A password field is being filled. Its text is saved in the PDF as plain text.': 'Un champ de mot de passe est en cours de remplissage. Son texte est enregistré dans le PDF en clair.',
+  'A flattened form shows stars in place of a password. The password itself is not in the new PDF.': 'Un formulaire aplati affiche des astérisques à la place du mot de passe. Le mot de passe lui-même n’est pas dans le nouveau PDF.',
+  'A password is stored here. Type to replace it.': 'Un mot de passe est enregistré ici. Saisissez-en un autre pour le remplacer.',
 };

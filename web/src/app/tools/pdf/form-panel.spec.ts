@@ -72,6 +72,19 @@ describe('FormPanel', () => {
     expect(el.textContent).not.toContain('font for these letters');
   });
 
+  it('says that a password is stored without showing it, and that a flattened form has only stars', async () => {
+    await render([field(0, { password: true, stored: true })]);
+    expect(el.querySelector<HTMLInputElement>('#ff-0')!.value).toBe('');
+    expect(el.querySelector('#ff-0-hint')?.textContent).toContain('A password is stored here. Type to replace it.');
+    expect(el.textContent).not.toContain('shows stars');
+    await type(0, 'new');
+    expect(el.textContent).toContain('saved in the PDF as plain text');
+    el.querySelector<HTMLInputElement>('.flatten input')!.click();
+    await stable();
+    expect(el.textContent).toContain('A flattened form shows stars in place of a password.');
+    expect(el.textContent).not.toContain('saved in the PDF as plain text');
+  });
+
   it('states the letter limit up front, only for forms with text fields', async () => {
     await render([field(0)]);
     expect(el.textContent).toContain('Latin, Cyrillic and Greek letters work.');

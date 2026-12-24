@@ -219,4 +219,6 @@ export const dict: Dict = {
   'Field: {name}': 'Alan: {name}',
   'This PDF has signature fields. Filling or flattening it makes existing signatures invalid. The signature fields themselves are left as they are.': 'Bu PDF’de imza alanları var. Doldurmak veya düzleştirmek mevcut imzaları geçersiz kılar. İmza alanlarının kendisi olduğu gibi bırakılır.',
   'A password field is being filled. Its text is saved in the PDF as plain text.': 'Bir parola alanı dolduruluyor. Metni PDF’ye düz metin olarak kaydedilir.',
+  'A flattened form shows stars in place of a password. The password itself is not in the new PDF.': 'Düzleştirilmiş formda parola yerine yıldızlar görünür. Parolanın kendisi yeni PDF’de bulunmaz.',
+  'A password is stored here. Type to replace it.': 'Burada kayıtlı bir parola var. Değiştirmek için yenisini yazın.',
 };

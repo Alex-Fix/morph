@@ -61,7 +61,9 @@ export class FormPanel {
   });
   protected readonly hasSignatures = computed(() => (this.info()?.fields ?? []).some((f) => f.skip === 'signature'));
   protected readonly signatureWarning = computed(() => this.hasSignatures() && (this.flatten() || this.changed().length > 0));
-  protected readonly passwordFilled = computed(() => this.changed().some((f) => f.password));
+  protected readonly passwordFilled = computed(() => !this.flatten() && this.changed().some((f) => f.password));
+  /** A flattened form has only stars for its passwords, typed now or already in the file. */
+  protected readonly passwordLost = computed(() => this.flatten() && ((this.info()?.fields ?? []).some((f) => f.stored) || this.changed().some((f) => f.password)));
   /** The saved form stays editable and gets the font for letters beyond Western European. */
   protected readonly fontAdded = computed(() => !this.flatten() && this.changed().some((f) => !this.problems().has(f.id) && addsFont(f, this.vals[f.id])));
   protected readonly canApply = computed(() => !this.busy() && !this.loading() && this.info() !== null && this.problems().size === 0 && (this.changed().length > 0 || this.flatten()));

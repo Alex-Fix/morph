@@ -1,5 +1,5 @@
 import fontkit from '@pdf-lib/fontkit';
-import { PDFArray, PDFBool, PDFDict, PDFDocument, PDFFont, PDFHexString, PDFName, PDFRawStream, PDFString, StandardFonts, TextAlignment, decodePDFRawStream, degrees } from 'pdf-lib';
+import { PDFArray, PDFBool, PDFDict, PDFDocument, PDFFont, PDFHexString, PDFName, PDFRawStream, PDFRef, PDFString, StandardFonts, TextAlignment, decodePDFRawStream, degrees } from 'pdf-lib';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { inBlocks } from '../../shared/pdf/pdf-fonts';
@@ -611,7 +611,7 @@ describe('forms whose fields the viewer should draw', () => {
     const out = (await fill(f, { name: 'Ada' }, await read(f), true)).files[0].bytes;
     expect(new TextDecoder('latin1').decode(out)).toContain('LiberationSans');
     const old = await file('שלום');
-    expect((await fill(old, { name: 'Ada' }, await read(old), true)).files).toHaveLength(1); // as before: the old drawing stays
+    await expect(fill(old, { name: 'Ada' }, await read(old), true)).rejects.toMatchObject({ kind: 'pdf_form_save', detail: 'code' });
   });
   it('keeps the setting when a value without a drawing cannot be drawn', async () => {
     const f = await file('שלום');
@@ -626,6 +626,31 @@ describe('forms whose fields the viewer should draw', () => {
     });
     const out = (await fill(f, { name: 'Ж' }, await read(f))).files[0].bytes;
     expect((await shown(out, 'note')).text).toEqual(['current']);
+  });
+  it('does not keep the old text of an empty value, even with a script', async () => {
+    const f = await file('7', (d) => {
+      const note = d.getForm().getTextField('note');
+      note.acroField.dict.delete(PDFName.of('V'));
+      note.acroField.dict.set(PDFName.of('AA'), d.context.obj({ F: {} }));
+    });
+    const out = (await fill(f, { name: 'Ж' }, await read(f))).files[0].bytes;
+    expect((await shown(out, 'note')).text.join('')).toBe('');
+  });
+  it('marks the chosen option of a list, although its text is the same', async () => {
+    const f = await file('7', (d) => {
+      const list = d.getForm().getOptionList('tags');
+      list.setFontSize(10);
+      list.select('a');
+      list.updateAppearances(d.embedStandardFont(StandardFonts.Helvetica));
+      list.acroField.dict.set(PDFName.of('V'), PDFString.of('c'));
+    });
+    const mark = async (bytes: Uint8Array) => {
+      const { content } = await shown(bytes, 'tags');
+      return /0\.6 \S+ \S+ rg\n[^]*?1 0 0 1 \S+ (\S+) cm/.exec(content)![1];
+    };
+    const before = await mark(new Uint8Array(await f.arrayBuffer()));
+    const out = (await fill(f, { name: 'Ж' }, await read(f))).files[0].bytes;
+    expect(Number(await mark(out))).toBeLessThan(Number(before));
   });
 });
 
@@ -734,8 +759,18 @@ describe('old values that cannot be drawn', () => {
     const file = await hebrew(shows, font);
     const out = (await fill(file, { name: 'Ж' }, await read(file))).files[0].bytes;
     expect((await PDFDocument.load(out)).getForm().acroForm.dict.has(NEED)).toBe(stays);
+    // Flattened, the page would show the wrong thing for good, so the field is named instead.
+    const flat = fill(file, { name: 'Ada' }, await read(file), true);
+    if (stays) await expect(flat).rejects.toMatchObject({ kind: 'pdf_form_save', detail: 'old' });
+    else expect(await printed((await flat).files[0].bytes)).toContain('ab');
   });
 });
+
+/** Everything in a file as text, with all its streams unpacked. */
+async function everything(bytes: Uint8Array) {
+  const doc = await PDFDocument.load(bytes);
+  return doc.context.enumerateIndirectObjects().map(([, o]) => (o instanceof PDFRawStream ? new TextDecoder('latin1').decode(decodePDFRawStream(o).decode()) : o.toString())).join('\n');
+}
 
 describe('passwords in a flattened form', () => {
   const withPassword = (setup: (t: ReturnType<ReturnType<PDFDocument['getForm']>['createTextField']>, d: PDFDocument) => void) => build((d, p) => {
@@ -752,16 +787,54 @@ describe('passwords in a flattened form', () => {
     ['without a drawing', (t) => t.acroField.getWidgets()[0].dict.delete(PDFName.of('AP'))],
     ['with an old drawing, for the viewer to draw', (t, d) => { t.acroField.dict.set(PDFName.of('V'), PDFString.of('secret2')); d.getForm().acroForm.dict.set(NEED, PDFBool.True); }],
     ['that is read-only', (t) => t.enableReadOnly()],
+    ['with its value in a group', (t, d) => {
+      const group = d.context.obj({ T: PDFString.of('group'), V: d.context.register(PDFString.of('secret')) }) as PDFDict;
+      const ref = d.context.register(group);
+      const acro = d.getForm().acroForm;
+      acro.removeField(t.acroField);
+      group.set(PDFName.of('Kids'), d.context.obj([t.ref]));
+      t.acroField.dict.set(PDFName.of('Parent'), ref);
+      t.acroField.dict.delete(PDFName.of('V'));
+      acro.addField(ref);
+    }],
   ])('are never printed when they were in the file (%s)', async (_name, setup) => {
     const file = await withPassword(setup);
-    const text = (await printed((await fill(file, { name: 'Ada' }, await read(file), true)).files[0].bytes)).join('|');
+    const out = (await fill(file, { name: 'Ada' }, await read(file), true)).files[0].bytes;
+    const text = (await printed(out)).join('|');
     expect(text).toContain('Ada');
     expect(text).toMatch(/\*{6}/);
     expect(text).not.toContain('secret');
+    expect(await everything(out)).not.toMatch(/secret|736563726574|007300650063/i);
   });
-  it('are printed when typed now', async () => {
+  it('are not printed when typed now, and nothing of the old one or the new one is left', async () => {
     const file = await withPassword(() => undefined);
-    expect(await printed((await fill(file, { pw: 'typed' }, await read(file), true)).files[0].bytes)).toContain('typed');
+    const out = (await fill(file, { pw: 'typed' }, await read(file), true)).files[0].bytes;
+    expect(await printed(out)).toContain('*****');
+    expect(await everything(out)).not.toMatch(/secret|736563726574|007300650063|typed|7479706564|007400790070/i);
+  });
+  it('keep a drawing that something else uses', async () => {
+    const file = await withPassword((t, d) => {
+      const ref = t.acroField.getWidgets()[0].getNormalAppearance() as PDFRef;
+      d.getPage(0).node.newXObject('Shared', ref);
+    });
+    const out = (await fill(file, { name: 'Ada' }, await read(file), true)).files[0].bytes;
+    expect((await printed(out)).some((x) => x.includes('secret'))).toBe(true);
+  });
+  it('leave the file with the XFA part that was taken out', async () => {
+    const file = await withPassword((_t, d) => {
+      d.getForm().acroForm.dict.set(PDFName.of('XFA'), d.context.obj([PDFString.of('datasets'), d.context.register(d.context.stream('<pw>xfasecret</pw>'))]));
+    });
+    expect(await everything((await fill(file, { name: 'Ada' }, await read(file))).files[0].bytes)).not.toContain('xfasecret');
+  });
+  it('are not given to the page, and stay as they are when untouched', async () => {
+    const file = await withPassword(() => undefined);
+    const info = await read(file);
+    expect(byName(info, 'pw')).toMatchObject({ value: '', stored: true, password: true });
+    expect(JSON.stringify(info)).not.toContain('secret');
+    const value = async (vals: Record<string, FormValue>) => (await PDFDocument.load((await fill(file, vals, info)).files[0].bytes)).getForm().getTextField('pw').getText();
+    expect(await value({ name: 'Ada' })).toBe('secret');
+    expect(await value({ name: 'Ada', pw: '' })).toBe('secret');
+    expect(await value({ pw: 'new' })).toBe('new');
   });
 });
 
@@ -828,6 +901,39 @@ describe('reading what a field shows', () => {
       expect(reader.of(f)).toEqual([{ text: 'abc', readable: true }]);
       expect(look.mock.calls.filter(([k]) => (k as PDFName) === PDFName.of('Filter')).length).toBeLessThanOrEqual(2);
     }
+  });
+});
+
+describe('the budget for reading drawings', () => {
+  it('is for the whole form; what comes after it cannot be read', async () => {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage();
+    const reader = new ShownReader(25);
+    const seen = ['a', 'b', 'c'].map((name) => {
+      const f = doc.getForm().createTextField(name);
+      f.addToPage(page);
+      f.acroField.getWidgets()[0].setNormalAppearance(doc.context.register(PDFRawStream.of(doc.context.obj({}) as PDFDict, latin1('(abcdefg) Tj'))));
+      return reader.of(f)[0].readable;
+    });
+    expect(seen).toEqual([true, true, false]);
+  });
+});
+
+describe('places without a drawing, when flattening', () => {
+  it('get one if they are on a page; what is on no page is left out, whatever its value', async () => {
+    const file = await build((d, p) => {
+      sampleForm(d, p);
+      const form = d.getForm();
+      const twice = form.createTextField('twice');
+      twice.setText('two');
+      twice.addToPage(p, { x: 200, y: 300, width: 100, height: 20 });
+      twice.addToPage(p, { x: 200, y: 260, width: 100, height: 20 });
+      twice.acroField.getWidgets()[1].dict.delete(PDFName.of('AP'));
+      form.acroForm.addField(d.context.register(d.context.obj({ Type: 'Annot', Subtype: 'Widget', FT: 'Tx', T: PDFString.of('ghost'), V: PDFHexString.fromText('שלום'), Rect: [0, 0, 10, 10] })));
+    }, 1, true);
+    const out = (await fill(file, { name: 'Ada' }, await read(file), true)).files[0].bytes;
+    expect((await printed(out)).filter((t) => t === 'two')).toHaveLength(2);
+    expect(await fieldNames(out)).toEqual([]);
   });
 });
 
