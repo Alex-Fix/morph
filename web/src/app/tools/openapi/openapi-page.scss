@@ -6,7 +6,7 @@ textarea.src { min-height: 140px; max-height: 40vh; }
 .key { font-weight: 600; color: var(--muted); margin-right: 6px; }
 .count { margin: 0; font-size: 13px; color: var(--text-2); }
 .bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
-.find { flex: 1 1 200px; min-width: 0; font-family: var(--font); font-size: 14px; }
+.find { flex: 1 1 200px; }
 .row-field { flex-direction: row; align-items: center; gap: 8px; }
 .group { gap: 8px; }
 .group h3 { margin: 12px 0 0; font-size: 16px; }
