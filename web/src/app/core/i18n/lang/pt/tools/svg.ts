@@ -24,5 +24,4 @@ export const dict: Dict = {
   'SVG files that define their own entities are not supported.': 'Arquivos SVG que definem suas próprias entidades não são compatíveis.',
   'This is not a valid SVG. Check that it starts with <svg> and every tag is closed.': 'Este não é um SVG válido. Verifique se ele começa com <svg> e se todas as tags estão fechadas.',
   'Could not optimize this SVG.': 'Não foi possível otimizar este SVG.',
-  'This file could not be read.': 'Não foi possível ler este arquivo.',
 };

@@ -12,8 +12,6 @@ export const open: Dict = {
   'Morph has no tool for this kind of file yet.': 'Morph aún no tiene una herramienta para este tipo de archivo.',
   'No tool takes this mix of files at once. Drop one kind of file, or one file.': 'Ninguna herramienta acepta esta mezcla de archivos a la vez. Suelta archivos de un solo tipo, o un solo archivo.',
   'Nothing to open. Drop a file on the home page, or choose a tool from the menu.': 'No hay nada que abrir. Suelta un archivo en la página de inicio o elige una herramienta en el menú.',
-  'This file is too large to open as text here.': 'Este archivo es demasiado grande para abrirlo aquí como texto.',
-  'This file could not be read.': 'No se pudo leer este archivo.',
   'Drop the file to see which tools can open it': 'Suelta el archivo para ver qué herramientas pueden abrirlo',
   'From the page you were on. Nothing was uploaded': 'De la página en la que estabas. No se subió nada',
   'Dismiss': 'Descartar',

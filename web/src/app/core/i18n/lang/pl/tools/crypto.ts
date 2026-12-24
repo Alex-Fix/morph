@@ -4,7 +4,6 @@ type Dict = Readonly<Record<string, string>>;
 export const dict: Dict = {
   'What to check': 'Co sprawdzić',
   'File or text': 'Plik lub tekst',
-  'Use text instead': 'Użyj tekstu',
   '{n} bytes': '{n} B',
   'Text to check': 'Tekst do sprawdzenia',
   'Or paste text here': 'Albo wklej tekst tutaj',

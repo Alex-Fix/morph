@@ -12,13 +12,12 @@
 @switch (mode()) {
   @case ('checksum') {
     <section [attr.aria-label]="i18n.t('What to check')">
-      <div class="pane-head"><span>{{ i18n.t('File or text') }}</span>
-        <span class="controls">
-          <label class="btn">{{ file() ? i18n.t('Choose another file') : i18n.t('Choose a file') }}<input type="file" (change)="pickFile($event)" /></label>
-          @if (file()) { <button type="button" class="btn" (click)="file.set(null)">{{ i18n.t('Use text instead') }}</button> }
-        </span></div>
-      @if (file(); as f) { <p class="hint num">{{ f.name }} · {{ i18n.t('{n} bytes', { n: f.size }) }}</p> }
-      @else { <textarea [attr.aria-label]="i18n.t('Text to check')" spellcheck="false" [attr.placeholder]="i18n.t('Or paste text here')" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea> }
+      <div class="pane-head file-head"><span>{{ i18n.t('File or text') }}</span>
+        <app-file-drop #drop compact [button]="i18n.t('Choose a file')" [again]="i18n.t('Choose another file')" [name]="file()?.name ?? null" [check]="pick.check" [error]="pick.rejected()" (chosen)="onFiles($event)" />
+        @if (file()) { <button type="button" class="btn" (click)="clearFile()">{{ i18n.t('Use text instead') }}</button> }
+      </div>
+      @if (file(); as f) { <p class="hint num file" [class.drop-over]="drop.dragging()">{{ f.name }} · {{ i18n.t('{n} bytes', { n: f.size }) }}</p> }
+      @else { <textarea [class.drop-over]="drop.dragging()" [attr.aria-label]="i18n.t('Text to check')" spellcheck="false" [attr.placeholder]="i18n.t('Or paste text here')" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea> }
     </section>
     <section [attr.aria-label]="i18n.t('Expected checksum')">
       <div class="pane-head"><span>{{ i18n.t('Checksum you expect (from the download page)') }}</span></div>

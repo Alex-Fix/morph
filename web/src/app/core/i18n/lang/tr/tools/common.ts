@@ -78,4 +78,9 @@ export const dict: Dict = {
   'Add more files': 'Daha fazla dosya ekle',
   'Choose or drop a CSV file': 'Bir CSV dosyası seçin veya bırakın',
   'Pasted text': 'Yapıştırılan metin',
+  'This file could not be read.': 'Bu dosya okunamadı.',
+  'That file does not look like text. Choose a UTF-8 text file instead.': 'Bu dosya metne benzemiyor. Bunun yerine UTF-8 metin dosyası seçin.',
+  'This file is too large (limit {n} MB).': 'Bu dosya çok büyük (sınır {n} MB).',
+  'You changed the text. Replace it with “{name}”?': 'Metni değiştirdiniz. “{name}” ile değiştirilsin mi?',
+  'Use text instead': 'Bunun yerine metin kullan',
 };

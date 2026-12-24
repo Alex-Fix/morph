@@ -96,7 +96,6 @@ export const dict: Dict = {
   'That pattern is not valid.': 'Bu desen geçerli değil.',
   'The file is empty.': 'Dosya boş.',
   'A quoted value is never closed.': 'Tırnak içindeki bir değer hiç kapatılmamış.',
-  'That file does not look like text. Choose a UTF-8 text file instead.': 'Bu dosya metne benzemiyor. Bunun yerine UTF-8 metin dosyası seçin.',
   'The tool stopped unexpectedly.': 'Araç beklenmedik şekilde durdu.',
   'New column': 'Yeni sütun',
 };

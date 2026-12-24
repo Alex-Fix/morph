@@ -1,15 +1,14 @@
 <header class="head">
   <h1>{{ i18n.t('OpenAPI viewer') }}</h1>
-  <label class="btn">{{ i18n.t('Open a file') }}<input type="file" accept=".json,.yaml,.yml,application/json,text/yaml,.txt" (change)="onPick($event)" /></label>
+  <app-file-drop #drop compact [button]="i18n.t('Open a file')" accept=".json,.yaml,.yml,application/json,text/yaml,.txt" [name]="pick.name()" [check]="pick.check" [error]="pick.rejected()" (chosen)="onFiles($event)" />
 </header>
 
 <section [attr.aria-label]="i18n.t('Input')">
   <div class="pane-head"><span>{{ i18n.t('OpenAPI or Swagger document (JSON or YAML)') }}</span><app-fullscreen /></div>
-  <textarea class="src" [attr.aria-label]="i18n.t('OpenAPI or Swagger document (JSON or YAML)')" spellcheck="false" autocapitalize="off" autocomplete="off" [ngModel]="input()" (ngModelChange)="input.set($event); fileError.set(null)"></textarea>
+  <textarea class="src" [class.drop-over]="drop.dragging()" [attr.aria-label]="i18n.t('OpenAPI or Swagger document (JSON or YAML)')" spellcheck="false" autocapitalize="off" autocomplete="off" [ngModel]="input()" (ngModelChange)="setInput($event)"></textarea>
 </section>
 
-@if (fileError(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
-@if (parsed().error && !fileError()) { <p class="err" role="alert">{{ errorText() }}</p> }
+@if (parsed().error) { <p class="err" role="alert">{{ errorText() }}</p> }
 
 <ng-template #line let-n>
   @if (n.name) { <code class="nm">{{ n.name }}</code> }

@@ -1,8 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
+import { FileDrop } from '../../shared/file-drop';
+import { FilePick } from '../../shared/file-pick';
+import { checkReadable } from '../../core/files/text-file';
 import { toHex } from '../hash/hash-format';
 import { CertError, CertInfo, fingerprint, parseCertificate } from './cert';
 import { ChecksumError, algorithmFor, cleanExpected, sameHex } from './checksum';
@@ -13,10 +16,11 @@ type Mode = 'checksum' | 'encrypt' | 'cert' | 'totp';
 
 @Component({
   selector: 'app-crypto-page',
-  imports: [FormsModule, TotpPanel],
+  imports: [FileDrop, FormsModule, TotpPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './crypto-page.html',
   styleUrl: '../../shared/tool-page.scss',
+  styles: '.file-head > span { margin-right: auto; } .file { overflow-wrap: anywhere; }',
 })
 export class CryptoPage {
   protected readonly i18n = inject(I18n);
@@ -35,6 +39,8 @@ export class CryptoPage {
 
   // checksum
   protected readonly file = signal<File | null>(null);
+  protected readonly pick = new FilePick();
+  private readonly drop = viewChild(FileDrop);
   protected readonly text = signal('');
   protected readonly expected = signal('');
   protected readonly check = signal<{ state: 'idle' | 'working' | 'match' | 'mismatch' | 'error'; message: string; actual?: string; algorithm?: string }>({ state: 'idle', message: '' });
@@ -100,13 +106,19 @@ export class CryptoPage {
   }
 
   protected setMode(m: Mode) {
+    this.pick.reset();
     this.mode.set(m);
     this.copied.set(false);
   }
 
-  protected pickFile(ev: Event) {
-    const f = (ev.target as HTMLInputElement).files?.[0];
-    if (f) this.file.set(f);
+  protected onFiles([first]: File[]) {
+    void this.pick.open(first, checkReadable, (f) => this.file.set(f));
+  }
+
+  protected clearFile() {
+    this.pick.reset();
+    this.file.set(null);
+    this.drop()?.focus(); // the button that was pressed is gone
   }
 
   protected setDirection(d: 'encrypt' | 'decrypt') {

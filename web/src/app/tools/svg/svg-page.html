@@ -17,9 +17,9 @@
 <div class="panes">
   <section [attr.aria-label]="i18n.t('Input')">
     <div class="pane-head"><span>{{ i18n.t('SVG code') }}</span><app-fullscreen />
-      <label class="link">{{ i18n.t('Choose a file') }}<input type="file" accept=".svg,image/svg+xml" (change)="openFile($event)" hidden /></label>
+      <app-file-drop #drop compact [button]="i18n.t('Choose a file')" accept=".svg,image/svg+xml" [name]="pick.name()" [check]="pick.check" [error]="pick.rejected()" (chosen)="onFiles($event)" />
     </div>
-    <textarea [attr.aria-label]="i18n.t('SVG code')" spellcheck="false" [ngModel]="input()" (ngModelChange)="setInput($event)"></textarea>
+    <textarea [attr.aria-label]="i18n.t('SVG code')" spellcheck="false" [class.drop-over]="drop.dragging()" [ngModel]="input()" (ngModelChange)="setInput($event)"></textarea>
   </section>
   <section [attr.aria-label]="i18n.t('Result')">
     <div class="pane-head"><span>{{ i18n.t('Optimized') }}</span><app-fullscreen />

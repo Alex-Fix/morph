@@ -4,7 +4,11 @@ import { FormsModule } from '@angular/forms';
 import { copyText } from '../../core/platform/clipboard';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { SvgToolService } from './svg-tool.service';
-import { DEFAULT_SVG_OPTIONS, optimizeSvg, percentSaved, SvgOptions, SvgResult } from './svg-optimize';
+import { DEFAULT_SVG_OPTIONS, MAX_SVG_BYTES, optimizeSvg, percentSaved, SvgOptions, SvgResult } from './svg-optimize';
+import { FileDrop } from '../../shared/file-drop';
+import { FilePick } from '../../shared/file-pick';
+import { firstFile } from '../../core/files/first-file';
+import { readTextFile } from '../../core/files/text-file';
 import { FileHandoff } from '../../core/files/file-handoff';
 import { I18n } from '../../core/i18n/i18n.service';
 
@@ -24,7 +28,7 @@ const dataUrl = (svg: string) => 'data:image/svg+xml;charset=utf-8,' + encodeURI
 
 @Component({
   selector: 'app-svg-page',
-  imports: [FullscreenToggle, FormsModule],
+  imports: [FileDrop, FullscreenToggle, FormsModule],
   providers: [SvgToolService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './svg-page.html',
@@ -37,7 +41,7 @@ export class SvgPage {
   protected readonly input = signal(SAMPLE);
   protected readonly options = signal<SvgOptions>({ ...DEFAULT_SVG_OPTIONS });
   protected readonly copied = signal(false);
-  protected readonly fileError = signal<string | null>(null);
+  protected readonly pick = new FilePick();
 
   protected readonly outcome = computed<{ result: SvgResult | null; error: string | null }>(() => {
     try {
@@ -47,7 +51,7 @@ export class SvgPage {
     }
   });
   protected readonly result = computed(() => this.outcome().result);
-  protected readonly error = computed(() => this.fileError() ?? this.outcome().error);
+  protected readonly error = computed(() => this.outcome().error);
   protected readonly saved = computed(() => { const r = this.result(); return r ? percentSaved(r) : 0; });
   protected readonly beforeUrl = computed(() => (this.result() ? dataUrl(this.input()) : null));
   protected readonly afterUrl = computed(() => { const r = this.result(); return r ? dataUrl(r.text) : null; });
@@ -58,7 +62,7 @@ export class SvgPage {
 
   constructor() {
     const held = inject(FileHandoff).take('svg');
-    if (held) void this.readFile(held[0]);
+    if (held) this.onFiles(held);
   }
 
   protected setPrecision(v: string) {
@@ -66,24 +70,12 @@ export class SvgPage {
   }
 
   protected setInput(v: string) {
-    this.fileError.set(null);
+    this.pick.rejected.set(null);
     this.input.set(v);
   }
 
-  protected async openFile(ev: Event) {
-    const el = ev.target as HTMLInputElement;
-    const file = el.files?.[0];
-    el.value = '';
-    if (file) await this.readFile(file);
-  }
-
-  private async readFile(file: File) {
-    if (file.size > 2 * 1024 * 1024) { this.fileError.set('This SVG is too large for this page (limit 2 MB).'); return; }
-    try {
-      this.setInput(await file.text());
-    } catch {
-      this.fileError.set('This file could not be read.');
-    }
+  protected onFiles(files: File[]) {
+    void this.pick.open(firstFile(files, (f) => /\.svg$/i.test(f.name))!, (f) => readTextFile(f, MAX_SVG_BYTES), (text) => this.setInput(text));
   }
 
   protected async copy() {

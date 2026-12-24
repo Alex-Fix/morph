@@ -6,7 +6,6 @@ export const dict: Dict = {
   'Encode': 'Kodla',
   'Decode': 'Kodu çöz',
   'File': 'Dosya',
-  'Use text instead': 'Bunun yerine metin kullan',
   '{n} bytes': '{n} bayt',
   'JWT input': 'JWT girişi',
   'Text input': 'Metin girişi',

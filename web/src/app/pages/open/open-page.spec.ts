@@ -181,6 +181,51 @@ describe('OpenPage with the browser extension', () => {
     expect(el.textContent).toContain('Pick a tool for it');
   });
 
+  it('sends the text of a file on, but refuses one that is not text and stays on the page', async () => {
+    const { el, fixture, navigate } = await render('', null);
+    const hold = async (f: File) => { TestBed.inject(FileHandoff).hold([f]); await fixture.whenStable(); };
+    const pick = () => Array.from(el.querySelectorAll<HTMLButtonElement>('button.tool')).find((b) => b.textContent?.includes('JSON formatter'))!.click();
+    await hold(new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0])], 'photo.json'));
+    pick();
+    await vi.waitFor(() => { fixture.detectChanges(); expect(el.querySelector('[role=alert]')?.textContent).toBe('“photo.json” was not opened. That file does not look like text. Choose a UTF-8 text file instead.'); });
+    expect(navigate).not.toHaveBeenCalled();
+    await hold(new File(['{"a":'], 'broken.json'));
+    expect(el.querySelector('[role=alert]')).toBeNull();
+    pick();
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(TestBed.inject(Handoff).take('json')?.text).toBe('{"a":');
+  });
+
+  it.each([
+    ['empty', new File([], 'e.json'), '“e.json” was not opened. That file is empty.'],
+    ['a PDF', new File(['%PDF-1.7\n'], 'p.json'), '“p.json” was not opened. That file does not look like text. Choose a UTF-8 text file instead.'],
+  ])('refuses a file that is %s and stays on the page', async (_n, file, message) => {
+    const { el, fixture, navigate } = await render('', null);
+    TestBed.inject(FileHandoff).hold([file]);
+    await fixture.whenStable();
+    Array.from(el.querySelectorAll<HTMLButtonElement>('button.tool')).find((b) => b.textContent?.includes('JSON formatter'))!.click();
+    await vi.waitFor(() => { fixture.detectChanges(); expect(el.querySelector('[role=alert]')?.textContent).toBe(message); });
+    expect(navigate).not.toHaveBeenCalled();
+    expect(TestBed.inject(Handoff).take('json')).toBeNull();
+  });
+
+  it('does not send a file on when a newer one arrived while it was being read', async () => {
+    const { el, fixture, navigate } = await render('', null);
+    let done!: () => void;
+    const wait = new Promise<void>((ok) => (done = ok));
+    const old = new File(['old'], 'old.json');
+    old.slice = () => Object.assign(new Blob(['old']), { text: async () => { await wait; return 'old'; } });
+    TestBed.inject(FileHandoff).hold([old]);
+    await fixture.whenStable();
+    Array.from(el.querySelectorAll<HTMLButtonElement>('button.tool')).find((b) => b.textContent?.includes('JSON formatter'))!.click();
+    TestBed.inject(FileHandoff).hold([new File(['new'], 'new.json')]);
+    await fixture.whenStable();
+    done();
+    await new Promise((r) => setTimeout(r));
+    expect(navigate).not.toHaveBeenCalled();
+    expect(TestBed.inject(Handoff).take('json')).toBeNull();
+  });
+
   it('keeps the list of tools when the banner is closed, and then shows the intro line', async () => {
     const { el, fixture } = await render(HASH, { ok: true, v: 1, kind: 'text', text: 'just some words' });
     expect(el.textContent).not.toContain('Pick a tool for it');

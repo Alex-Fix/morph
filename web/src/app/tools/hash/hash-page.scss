@@ -6,13 +6,13 @@ h1 { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 700; letter-spa
 .segmented button { height: 26px; padding: 0 16px; border: 0; border-radius: 7px; font: 600 13px var(--font); color: var(--text); background: transparent; cursor: pointer; }
 .segmented button[aria-pressed='true'] { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--control-border), 0 1px 3px rgba(0, 0, 0, 0.18); }
 section { display: flex; flex-direction: column; gap: 8px; }
-.pane-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; color: var(--muted); min-height: 30px; }
-.link { font: 400 13px var(--font); color: var(--link); cursor: pointer; background: none; border: 0; padding: 0; }
+.pane-head { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; color: var(--muted); min-height: 30px; }
+.pane-head > span:first-child { margin-right: auto; }
 .btn { height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--control-border); background: var(--surface); font: 13px var(--font); color: var(--text); cursor: pointer; flex: none; }
 textarea, pre, .filebox { margin: 0; box-sizing: border-box; padding: 16px; border-radius: 14px; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); background: var(--surface); }
 textarea { min-height: 180px; resize: vertical; border: 1px solid var(--control-border); }
 pre { min-height: 120px; overflow: auto; white-space: pre-wrap; word-break: break-all; box-shadow: inset 0 0 0 1px var(--hairline-2); }
-.filebox { box-shadow: inset 0 0 0 1px var(--hairline-2); }
+.filebox { overflow-wrap: anywhere; box-shadow: inset 0 0 0 1px var(--hairline-2); }
 .row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
 .alg { flex: 0 0 76px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .value { flex: 1; min-width: 0; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all; }
@@ -25,3 +25,4 @@ pre { min-height: 120px; overflow: auto; white-space: pre-wrap; word-break: brea
 .times dt { font-weight: 600; color: var(--muted); }
 .times dd { margin: 0; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+@media (pointer: coarse) { .pane-head .btn { min-height: 44px; } }

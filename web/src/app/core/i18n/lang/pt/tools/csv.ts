@@ -96,7 +96,6 @@ export const dict: Dict = {
   'That pattern is not valid.': 'Este padrão não é válido.',
   'The file is empty.': 'O arquivo está vazio.',
   'A quoted value is never closed.': 'Um valor entre aspas nunca é fechado.',
-  'That file does not look like text. Choose a UTF-8 text file instead.': 'Este arquivo não parece ser texto. Escolha um arquivo de texto UTF-8.',
   'The tool stopped unexpectedly.': 'A ferramenta parou inesperadamente.',
   'New column': 'Nova coluna',
 };

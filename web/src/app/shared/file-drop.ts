@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, booleanAttribute, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { FileCheck } from '../core/files/file-check';
 import { I18n } from '../core/i18n/i18n.service';
 import { scrollTo } from './result-view';
@@ -13,11 +14,16 @@ let count = 0;
  *
  * A drop counts anywhere on the page. A file is never left to the browser, which would open it and take the person out of the tool.
  * Content marked `leading` goes before the name, other content after the button.
+ *
+ * `compact` is for a tool whose main input is a text box: only a button for the head of that box, with the message on a line of its
+ * own below. The head has to be a wrapping flex row. The page highlights the box while `dragging()` is true (class `drop-over`).
  */
 @Component({
   selector: 'app-file-drop',
+  imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
+    '[class.compact]': 'compact()',
     '(dragover)': 'onOwnDrag($event)',
     '(drop)': 'onOwnDrop($event)',
     '(document:dragover)': 'onPageDrag($event)',
@@ -27,6 +33,12 @@ let count = 0;
     '(document:pointerdown)': 'setFromPage(false)',
   },
   template: `
+    <ng-template #choose>
+      <label class="btn" [class.primary]="!compact() && !open()" [class.off]="disabled()">{{ open() ? again() || button() : button() }}
+        <input #picker type="file" [attr.aria-describedby]="compact() ? null : textId" [accept]="accept()" [multiple]="multiple()" [disabled]="disabled()" (change)="onPick()" />
+      </label>
+    </ng-template>
+    @if (compact()) { <ng-container [ngTemplateOutlet]="choose" /> } @else {
     <div class="zone" role="group" [class.open]="open()" [class.over]="dragging()" [attr.aria-label]="heading()">
       <ng-content select="[leading]" />
       <div class="text" [id]="textId">
@@ -38,13 +50,12 @@ let count = 0;
         }
       </div>
       <div class="acts">
-        <label class="btn" [class.primary]="!open()" [class.off]="disabled()">{{ open() ? again() : button() }}
-          <input #picker type="file" [attr.aria-describedby]="textId" [accept]="accept()" [multiple]="multiple()" [disabled]="disabled()" (change)="onPick()" />
-        </label>
+        <ng-container [ngTemplateOutlet]="choose" />
         <ng-content />
       </div>
       @if (!open()) { <p class="note" [attr.aria-hidden]="checking() || null">{{ checking() ? i18n.t('Opening…') : hint() }}</p> }
     </div>
+    }
     <!-- Both status lines are always in the page, so a screen reader watches them before they say anything. -->
     <p class="sr-only" role="status">{{ checking() ? i18n.t('Opening…') : said() }}</p>
     @if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
@@ -53,12 +64,14 @@ let count = 0;
   styleUrl: './file-drop.scss',
 })
 export class FileDrop {
-  /** What to do, while nothing is open. Also the name of the zone. */
-  readonly heading = input.required<string>();
+  /** Only the button and the messages, without the zone. */
+  readonly compact = input(false, { transform: booleanAttribute });
+  /** What to do, while nothing is open. Also the name of the zone, so only `compact` goes without. */
+  readonly heading = input('');
   /** The button while nothing is open, for example "Choose an image". */
   readonly button = input.required<string>();
-  /** The button once something is open: "Choose another image", or "Add more images" for a list. */
-  readonly again = input.required<string>();
+  /** The button once something is open: "Choose another image", or "Add more images" for a list. Without it the button keeps its text. */
+  readonly again = input('');
   readonly hint = input('');
   readonly accept = input('');
   readonly multiple = input(false);
@@ -80,7 +93,7 @@ export class FileDrop {
 
   protected readonly i18n = inject(I18n);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly picker = viewChild.required<ElementRef<HTMLInputElement>>('picker');
+  private readonly picker = viewChild<ElementRef<HTMLInputElement>>('picker');
   protected readonly open = computed(() => this.name() !== null);
   /** True while a file that can be dropped is over the page. */
   readonly dragging = signal(false);
@@ -90,6 +103,7 @@ export class FileDrop {
   /** What a screen reader hears once a file has opened. */
   protected readonly said = signal('');
   private lastName: string | null = null;
+  private first = true;
   private runningRound: number | null = null;
   protected readonly checking = computed(() => this.check()?.running() ?? false);
   /** The round of the check whose load left files out. The message goes when a paste, Remove or another tab starts a new round. */
@@ -115,7 +129,8 @@ export class FileDrop {
     effect(() => {
       const disabled = this.disabled();
       if (!disabled && !this.hadFocus) return;
-      const el = this.picker().nativeElement;
+      const el = this.picker()?.nativeElement;
+      if (!el) return;
       this.hadFocus = disabled && el.ownerDocument.activeElement === el;
       if (disabled) return;
       afterNextRender(() => {
@@ -130,6 +145,9 @@ export class FileDrop {
 
   /** A new name means that a file opened, and so does a check that ended well, for a file with the same name. A cancelled one has a new round. */
   private sayOpened(running: boolean, round: number, name: string | null, error: string | null) {
+    // A compact button that comes back with its tab: the file on it is not new.
+    if (this.first && this.compact()) this.lastName = name;
+    this.first = false;
     if (running) {
       this.runningRound = round;
       this.said.set('');
@@ -143,11 +161,11 @@ export class FileDrop {
   }
 
   focus(): void {
-    this.picker().nativeElement.focus();
+    this.picker()?.nativeElement.focus();
   }
 
   protected onPick() {
-    const el = this.picker().nativeElement;
+    const el = this.picker()!.nativeElement;
     const list = Array.from(el.files ?? []);
     el.value = ''; // so the same file can be chosen again
     this.take(list);
@@ -201,6 +219,8 @@ export class FileDrop {
   }
 
   private takes(): boolean {
+    // Behind a pane in full screen a compact button could not show why it refused a file.
+    if (this.compact() && this.host.closest('[inert]')) return false;
     return !this.disabled() && !this.fromPage && !this.host.ownerDocument.querySelector('dialog[open]');
   }
 
