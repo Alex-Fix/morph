@@ -41,7 +41,7 @@ export const dict: Dict = {
   'Next': 'Weiter',
   'Finish': 'Fertig',
   'Search': 'Suche',
-  'Type a word such as "pdf", "json" or "color" to narrow the list. Press Tab to move on, or use the Next button.': 'Geben Sie ein Wort wie „pdf“, „json“ oder „color“ ein, um die Liste einzugrenzen. Mit Tab geht es weiter, oder nutzen Sie die Schaltfläche Weiter.',
+  'Type what you want to do, for example "sign a pdf" or "shrink photo". The list then shows only the tools for that job.': 'Geben Sie ein, was Sie tun möchten, zum Beispiel „pdf unterschreiben“ oder „foto verkleinern“. Die Liste zeigt dann nur die Werkzeuge für diese Aufgabe.',
   'Open any tool': 'Öffnen Sie ein beliebiges Werkzeug',
   'Each card is a tool. Select one, drop in a file or paste some text, and the result appears on this device. Nothing is uploaded.': 'Jede Karte ist ein Werkzeug. Wählen Sie eines, legen Sie eine Datei ab oder fügen Sie Text ein, und das Ergebnis erscheint auf diesem Gerät. Nichts wird hochgeladen.',
   'Pin favorites': 'Favoriten anheften',

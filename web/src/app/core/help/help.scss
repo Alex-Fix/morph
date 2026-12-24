@@ -20,4 +20,7 @@ ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 
 .more a { color: var(--link); display: inline-block; min-height: 32px; line-height: 32px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (hover: none) and (pointer: coarse) { .open { min-height: 44px; } }
+/* Phones (PHONE_QUERY in core/layout/phone-layout.ts): the button is only the word and takes no row of its own; it sits at the end of the title's first line.
+   The room for it is in styles.scss, because the title belongs to the tool page. */
+@media (max-width: 720px), (max-height: 480px) and (pointer: coarse) { .bar { height: 32px; margin: 0 0 -32px; align-items: center; } .open { position: relative; flex: none; padding: 0 12px; } .open .q { display: none; } }
 @media (forced-colors: active) { dialog { border-left: 1px solid CanvasText; } }

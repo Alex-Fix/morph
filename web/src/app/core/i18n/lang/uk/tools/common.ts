@@ -41,7 +41,7 @@ export const dict: Dict = {
   'Next': 'Далі',
   'Finish': 'Готово',
   'Search': 'Пошук',
-  'Type a word such as "pdf", "json" or "color" to narrow the list. Press Tab to move on, or use the Next button.': 'Введіть слово, наприклад «pdf», «json» або «color», щоб звузити список. Натисніть Tab, щоб перейти далі, або скористайтеся кнопкою «Далі».',
+  'Type what you want to do, for example "sign a pdf" or "shrink photo". The list then shows only the tools for that job.': 'Введіть, що ви хочете зробити, наприклад «підписати pdf» або «зменшити фото». Тоді в списку залишаться лише інструменти для цього завдання.',
   'Open any tool': 'Відкрийте будь-який інструмент',
   'Each card is a tool. Select one, drop in a file or paste some text, and the result appears on this device. Nothing is uploaded.': 'Кожна картка — це інструмент. Виберіть її, перетягніть файл або вставте текст, і результат з’явиться на цьому пристрої. Нічого не завантажується.',
   'Pin favorites': 'Закріплюйте обране',

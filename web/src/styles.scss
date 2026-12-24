@@ -293,6 +293,21 @@ select {
 }
 @media (forced-colors: active) { select { appearance: auto; background-image: none !important; padding-right: 10px !important; } }
 
+/*
+ * Phones (PHONE_QUERY in core/layout/phone-layout.ts): the Help button (core/help) sits at the end of the first line of the tool's title.
+ * The float keeps that corner free, so only the lines beside the button are shorter. 88px fits the button in every language.
+ */
+@media (max-width: 720px), (max-height: 480px) and (pointer: coarse) {
+  app-help-button:has(.bar) ~ * {
+    > h1, > .head > h1, > .head > div > h1 {
+      display: flow-root;
+      &::before { content: ''; float: right; width: 88px; height: 38px; }
+    }
+    /* Only in a wrapping .head row: a bare h1 sits in a column, where this basis would be a height. */
+    > .head > h1, > .head > div > h1 { flex: 1 0 100%; }
+  }
+}
+
 /* The text box or file that a dragged file would replace: see `compact` in shared/file-drop.ts. */
 :root .drop-over { outline: 2px dashed var(--link); outline-offset: -2px; background: var(--accent-bg); }
 
