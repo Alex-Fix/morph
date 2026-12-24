@@ -9,18 +9,22 @@ before=$1 after=$2 licences=$3 out=$4
 
 mkdir -p "$out"
 cp -R "$licences/texts" "$out/texts"
-# Where the source of the GPL, LGPL and MPL parts is. SOURCE_IMAGE is set by the image workflow for a release.
+# Where the source of the GPL, LGPL and MPL system packages is (not of the engines of the web app). SOURCE_IMAGE is set by the image workflow for a release.
 if [ -n "${SOURCE_IMAGE:-}" ]; then
   cat > "$out/SOURCE.txt" <<EOF
-The source code of the packages under the GPL, LGPL or MPL in this image is in the container image
+The source code of the system packages under the GPL, LGPL or MPL in this image is in the container image
     $SOURCE_IMAGE
 at the same registry as this image. To copy it into the folder morph-sources:
-    docker create --name morph-sources $SOURCE_IMAGE && docker cp morph-sources:/sources ./morph-sources && docker rm morph-sources
+    docker create --platform linux/amd64 --name morph-sources $SOURCE_IMAGE && docker cp morph-sources:/sources ./morph-sources && docker rm morph-sources
+It does not have the source of the engines of the web app, such as FFmpeg (@ffmpeg/core) and Pyodide. For those see
+/usr/share/nginx/html/licences/ffmpeg-source.txt and the NOTICE.txt files next to the engines.
 EOF
 else
   cat > "$out/SOURCE.txt" <<EOF
 This image was not built by a Morph release, so no source image belongs to it.
-PACKAGES.txt, next to this file, says where the source of each package is published.
+PACKAGES.txt, next to this file, says where the source of each system package is published.
+For the engines of the web app, such as FFmpeg (@ffmpeg/core) and Pyodide, see
+/usr/share/nginx/html/licences/ffmpeg-source.txt and the NOTICE.txt files next to the engines.
 EOF
 fi
 awk -v texts="$out/texts/" '
@@ -68,7 +72,7 @@ END {
   print "======================================"
   print ""
   print "Each package keeps its own licence. The texts are in the folder texts/ next to this file."
-  print "SOURCE.txt, next to this file, says where to get the source of the GPL, LGPL and MPL parts."
+  print "SOURCE.txt, next to this file, says where to get the source of the GPL, LGPL and MPL system packages."
   print "mit-general.txt is the general wording: Alpine Linux gives the licence MIT for that package or a part of it, without a text of its own."
   print "The licences of the web app itself and its engines are in /usr/share/nginx/html/licences/ and in the NOTICE.txt files next to the engines."
   print ""

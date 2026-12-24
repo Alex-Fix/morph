@@ -21,10 +21,10 @@ mkdir -p "$out/texts" "$common_out"
 # Where the source of the GPL, LGPL and MPL parts is. SOURCE_IMAGE is set by the image workflow for a release.
 if [ -n "${SOURCE_IMAGE:-}" ]; then
   cat > "$out/SOURCE.txt" <<EOF
-The source code of the packages under the GPL, LGPL or MPL in this image is in the container image
+The source code of the system packages under the GPL, LGPL or MPL in this image is in the container image
     $SOURCE_IMAGE
 at the same registry as this image. To copy it into the folder morph-sources:
-    docker create --name morph-sources $SOURCE_IMAGE && docker cp morph-sources:/sources ./morph-sources && docker rm morph-sources
+    docker create --platform linux/amd64 --name morph-sources $SOURCE_IMAGE && docker cp morph-sources:/sources ./morph-sources && docker rm morph-sources
 EOF
 else
   cat > "$out/SOURCE.txt" <<EOF

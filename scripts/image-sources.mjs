@@ -1,9 +1,9 @@
-// The source code of the GPL, LGPL and MPL packages in the container images, collected into a folder that becomes the image
+// The source code of the GPL, LGPL and MPL system packages in the container images (not of the web app engines), collected into a folder that becomes the image
 // morph-sources:<version> (scripts/image-sources.Dockerfile; how to: docs/docker-images.md). The image workflow runs it.
 //   node scripts/image-sources.mjs <output folder> <PACKAGES.txt of an image>...
 // What to fetch comes from the lists inside the built images, so it is what these images hold. Every file is checked against a
 // hash: Alpine's against the sha512sums of the package recipe at the commit that the package names, Ubuntu's against the
-// sha256 that Launchpad gives. Anything that cannot be fetched or checked stops the run.
+// sha256 that Launchpad gives and the list in the .dsc. Anything that cannot be fetched or checked stops the run.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,6 +16,8 @@ const NEEDS_SOURCE = /GPL|MPL/;
 const APORTS = 'https://github.com/alpinelinux/aports.git'; // Alpine's own GitLab refuses scripted downloads
 const DISTFILES = 'https://distfiles.alpinelinux.org/distfiles';
 const LAUNCHPAD = 'https://api.launchpad.net/1.0/ubuntu/+archive/primary';
+const ATTEMPTS = 4;
+const LIMIT = 300 * 1024 * 1024; // the largest download that is accepted; GCC's source is under 100 MB
 
 const hash = (algorithm, data) => createHash(algorithm).update(data).digest('hex');
 /** A name that comes from a package database, a recipe or Launchpad and becomes part of a path. */
@@ -54,8 +56,14 @@ export function wanted(lists) {
 
 /** The files and sha512 hashes that a recipe (APKBUILD) lists. The recipe is read as text, never run. */
 export function checksums(recipe) {
+  // A recipe that names sources must have one list of hashes that can be read, or nothing of it would be checked or fetched.
+  const hasSource = /^[ \t]*source\+?=(?!(?:""|'')?[ \t]*(?:#.*)?$|"\s*")/m.test(recipe);
+  const assigned = recipe.match(/^[ \t]*sha512sums\+?=/gm)?.length ?? 0;
   const block = recipe.match(/^sha512sums="([^"]*)"/m)?.[1];
   const lines = (block ?? '').split('\n').filter((line) => line.trim());
+  if (assigned > 1) throw new Error('The recipe sets sha512sums more than once');
+  if (assigned && block === undefined) throw new Error('Cannot read the sha512sums of the recipe: not one sha512sums="..." block');
+  if (hasSource && !lines.length) throw new Error('The recipe names sources but has no sha512sums for them');
   return lines.map((line) => {
     const match = line.trim().match(/^([0-9a-f]{128}) {2}(\S+)$/);
     if (!match) throw new Error(`Cannot read this checksum line: ${line}`);
@@ -63,37 +71,82 @@ export function checksums(recipe) {
   });
 }
 
-/** The body of an address, or null when there is nothing there (404). Other failures are tried again. */
-async function download(url, { fetch: get, wait }) {
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+/** Runs `action` again after a failure, waiting longer each time. */
+async function retry(action, wait) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return action();
+    } catch (error) {
+      if (attempt === ATTEMPTS) throw error;
+      await pause(wait * attempt);
+    }
+  }
+}
+
+/** The body of a response, or null when it is larger than `limit` bytes. */
+async function body(res, limit) {
+  if (Number(res.headers.get('content-length')) > limit) return null;
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of res.body ?? []) {
+    size += chunk.length;
+    if (size > limit) return null; // leaving the loop cancels the download
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
+/** The body of an address, or null when there is nothing there (404). Other failures are tried again; a too large file is not. */
+async function download(url, { fetch: get, wait, limit }) {
   let last;
-  for (let attempt = 0; attempt < 4; attempt++) {
-    if (attempt) await new Promise((done) => setTimeout(done, wait * attempt));
+  for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+    if (attempt) await pause(wait * attempt);
+    let data;
     try {
       const res = await get(url, { signal: AbortSignal.timeout(600_000) });
       if (res.status === 404) return null;
-      if (res.ok) return Buffer.from(await res.arrayBuffer());
-      last = `HTTP ${res.status}`;
+      if (!res.ok) {
+        last = `HTTP ${res.status}`;
+        continue;
+      }
+      data = await body(res, limit);
     } catch (error) {
       last = error.message;
+      continue;
     }
+    if (!data) throw new Error(`${url} is larger than ${limit} bytes`);
+    return data;
   }
   throw new Error(`Could not download ${url}: ${last}`);
 }
 
+/** Writes a downloaded file. It never replaces one that is there, such as the recipe archive. */
+function save(path, data) {
+  try {
+    writeFileSync(path, data, { flag: 'wx' });
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    throw new Error(`${path} exists already: a source file must not replace another file`);
+  }
+}
+
 async function alpineSources(items, out, net, aports) {
   const repo = mkdtempSync(join(tmpdir(), 'morph-aports-'));
-  const git = (...args) => execFileSync('git', ['-C', repo, ...args], { maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+  const git = (...args) => execFileSync('git', ['-C', repo, ...args], { maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], timeout: 600_000 });
   try {
     git('init', '-q');
     git('remote', 'add', 'origin', aports);
     for (const { origin, commit, branch } of items) {
-      git('fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', commit);
+      await retry(() => git('fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', commit), net.wait);
       const path = ['main', 'community'].map((part) => `${part}/${origin}`).find((p) => git('ls-tree', commit, '--', p).length);
       if (!path) throw new Error(`No recipe for ${origin} in aports at ${commit}`);
       const dir = join(out, 'alpine', `${origin}-${commit.slice(0, 12)}`);
       mkdirSync(dir, { recursive: true });
       // The whole recipe folder: APKBUILD, patches, install scripts and the other files of the package.
-      git('archive', '--format=tar.gz', `--output=${join(dir, 'recipe.tar.gz')}`, commit, '--', path);
+      // This is where git fetches the files of the folder, so it is tried again too.
+      await retry(() => git('archive', '--format=tar.gz', `--output=${join(dir, 'recipe.tar.gz')}`, commit, '--', path), net.wait);
       const local = new Set(git('ls-tree', '--name-only', commit, '--', `${path}/`).toString().split('\n').map((p) => basename(p)));
       for (const { name, sha512 } of checksums(git('cat-file', 'blob', `${commit}:${path}/APKBUILD`).toString())) {
         const inRecipe = local.has(name);
@@ -102,12 +155,22 @@ async function alpineSources(items, out, net, aports) {
           : await download(`${DISTFILES}/${branch}/${encodeURIComponent(name)}`, net);
         if (!data) throw new Error(`${name} of ${origin} is not on Alpine's file server (${DISTFILES}/${branch}/)`);
         if (hash('sha512', data) !== sha512) throw new Error(`${name} of ${origin} is not the file its recipe names (sha512 differs)`);
-        if (!inRecipe) writeFileSync(join(dir, name), data);
+        if (!inRecipe) save(join(dir, name), data);
       }
     }
   } finally {
     rmSync(repo, { recursive: true, force: true });
   }
+}
+
+/** The files and sha256 hashes that a .dsc lists under Checksums-Sha256. */
+function dscFiles(dsc) {
+  const block = dsc.match(/^Checksums-Sha256:[ \t]*\r?\n((?:[ \t].*(?:\r?\n|$))+)/m)?.[1] ?? '';
+  return block.split('\n').filter((line) => line.trim()).map((line) => {
+    const match = line.trim().match(/^([0-9a-f]{64}) +\d+ +(\S+)$/);
+    if (!match) throw new Error(`Cannot read this checksum line of a .dsc: ${line}`);
+    return { sha256: match[1], name: safe(match[2]) };
+  });
 }
 
 async function ubuntuSources(items, out, net) {
@@ -124,12 +187,22 @@ async function ubuntuSources(items, out, net) {
     if (!files.some((f) => f.url.endsWith('.dsc'))) throw new Error(`Launchpad has no source package of ${source} ${version}`);
     const dir = join(out, 'ubuntu', `${source}_${version.replace(':', '_')}`);
     mkdirSync(dir, { recursive: true });
+    const got = new Map();
+    let dsc;
     for (const { url, sha256 } of files) {
       if (!url.startsWith('https://launchpad.net/')) throw new Error(`Unexpected address for ${source}: ${url}`);
       const name = safe(decodeURIComponent(url.slice(url.lastIndexOf('/') + 1)));
       const data = await download(url, net);
       if (!data || hash('sha256', data) !== sha256) throw new Error(`${name} of ${source} ${version} is missing or has another sha256`);
-      writeFileSync(join(dir, name), data);
+      save(join(dir, name), data);
+      got.set(name, sha256);
+      if (name.endsWith('.dsc')) dsc = data.toString();
+    }
+    // Launchpad's answer has to hold the whole source package: every file that the .dsc names.
+    const listed = dscFiles(dsc ?? '');
+    if (!listed.length) throw new Error(`The .dsc of ${source} ${version} lists no files under Checksums-Sha256`);
+    for (const { name, sha256 } of listed) {
+      if (got.get(name) !== sha256) throw new Error(`${name}, listed in the .dsc of ${source} ${version}, is missing or has another sha256`);
     }
   }
 }
@@ -139,7 +212,9 @@ const filesIn = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true
 const README = (items) => `Source code for the Morph container images
 ==========================================
 
-The source of the packages under the GPL, LGPL or MPL in the images morph-web and morph-api of the same version.
+The source of the system packages under the GPL, LGPL or MPL in the images morph-web and morph-api of the same version.
+It does not have the source of the engines of the web app, such as FFmpeg (@ffmpeg/core) and Pyodide: for those see
+/usr/share/nginx/html/licences/ffmpeg-source.txt and the NOTICE.txt files next to the engines in morph-web.
 Each package keeps its own licence; the texts are in its source. The folder lists/ has the package lists of the images.
 
 alpine/<package>-<commit>/   recipe.tar.gz (APKBUILD, patches and scripts from Alpine Linux at that commit) and the source archives
@@ -152,12 +227,12 @@ Built from this source
 ${items.map(([folder, packages]) => `${folder}\n    ${[...packages].sort().join(', ')}\n`).join('')}`;
 
 /** Fills `out` (which must be empty or missing) with the sources that the lists ask for. */
-export async function collect({ lists, out, fetch: get = fetch, aports = APORTS, wait = 5000 }) {
+export async function collect({ lists, out, fetch: get = fetch, aports = APORTS, wait = 5000, limit = LIMIT }) {
   const { alpine, ubuntu } = wanted(lists.map((path) => readFileSync(path, 'utf8')));
   mkdirSync(join(out, 'lists'), { recursive: true });
   if (readdirSync(out).length > 1 || readdirSync(join(out, 'lists')).length) throw new Error(`${out} is not empty`);
   for (const path of lists) copyFileSync(path, join(out, 'lists', basename(path)));
-  const net = { fetch: get, wait };
+  const net = { fetch: get, wait, limit };
   if (alpine.length) await alpineSources(alpine, out, net, aports);
   await ubuntuSources(ubuntu, out, net);
   writeFileSync(join(out, 'README.txt'), README([

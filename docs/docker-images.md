@@ -41,7 +41,7 @@ The API must be told which proxies to trust to see real addresses: `ForwardedHea
 
 ## Publishing
 
-`.github/workflows/images.yml` builds all three images on every pull request that touches them (no push), and on a `v*` tag builds for `linux/amd64` (set the repository variable `IMAGE_PLATFORMS`, for example `linux/amd64,linux/arm64`, to add more; arm64 builds under emulation and the AOT step is slow) and pushes to `ghcr.io/alex-fix/` with the tags `<version>`, `<major>.<minor>` and `latest` (not for tags with a `-`, such as `v2.0.0-rc1`), using the repository's `GITHUB_TOKEN` (no other secret). `SITE_URL` for the published web image comes from the repository variable `SITE_URL`; a tag build fails when it is not set (pull requests use a placeholder). It is one job: both app images are built and checked, then `morph-sources:<version>` is pushed, then the two app images, so an app image is never published without its source.
+`.github/workflows/images.yml` builds all three images on every pull request that touches them (no push), and on a `v*` tag builds for `linux/amd64` (set the repository variable `IMAGE_PLATFORMS`, for example `linux/amd64,linux/arm64`, to add more; arm64 builds under emulation and the AOT step is slow) and pushes to `ghcr.io/alex-fix/` with the tags `<version>`, `<major>.<minor>` and `latest` (not for tags with a `-`, such as `v2.0.0-rc1`), using the repository's `GITHUB_TOKEN` (no other secret). `SITE_URL` for the published web image comes from the repository variable `SITE_URL`; a tag build fails when it is not set (pull requests use a placeholder). It is one job: both app images are built and checked, then `morph-sources:<version>` is pushed, then the two app images, so an app image is not published before its source image. The push steps build again from the build cache: this normally gives the images that were checked, but it is not guaranteed (after a cache miss `apk upgrade` or a moved base tag can bring other versions).
 
 The web image runs `apk upgrade` while it is built, so security fixes of the Alpine packages released after the base image are included (a Trivy scan of the 0.1.0 image found 71 HIGH/CRITICAL findings in Alpine packages, all with fixes available; after the upgrade: 0). Rebuild and republish the images (new tag) regularly, because the fixes only arrive when you build. The API image (chiseled Ubuntu) scanned clean.
 
@@ -49,13 +49,13 @@ nginx itself is not an Alpine package here (it comes from nginx.org), so `apk up
 
 ## Licences inside the images
 
-Design: `docs/design/2026-12-24-image-licences.md`. Both images have `/usr/share/licenses/morph/PACKAGES.txt`: every system package with its version, licence, licence texts and where its source is (nginx names no source commit, so its entry has the nginx.org source archive and packaging recipes). To read it:
+Design: `docs/design/2026-12-24-image-licences.md`. Both images have `/usr/share/licenses/morph/PACKAGES.txt`: the system packages of its final package database (for the web image also the versions that its `apk upgrade` replaced; see the known limit under [Source code of the images](#source-code-of-the-images)) with version, licence, licence texts and where its source is (nginx names no source commit, so its entry has the nginx.org source archive and packaging recipes). To read it:
 
 ```
-docker create --name m ghcr.io/alex-fix/morph-api && docker cp m:/usr/share/licenses/morph ./licences && docker rm m
+docker create --platform linux/amd64 --name m ghcr.io/alex-fix/morph-api && docker cp m:/usr/share/licenses/morph ./licences && docker rm m
 ```
 
-- **Web**: the list is made from the apk database before and after `apk upgrade` (the replaced versions are still in a lower layer). The texts are next to it in `texts/`. What the web app itself contains is in its own notices (`/usr/share/nginx/html/licences/`).
+- **Web**: the list is made from the apk database before and after `apk upgrade` (the replaced versions are still in a lower layer; see the known limit under [Source code of the images](#source-code-of-the-images)). The texts are next to it in `texts/`. What the web app itself contains is in its own notices (`/usr/share/nginx/html/licences/`).
 - **API**: the list is made from the dpkg status file of the base image and from the NuGet packages that were restored for the build. Each Ubuntu package keeps its copyright file in `/usr/share/doc/`; the common texts these files point to, which the base image leaves out, are added in `/usr/share/common-licenses/`. The notices of .NET come from its packages.
 
 `docker build` stops when a package is new, when its licence changed or when a text is missing, and names it. This can also happen without a change in this repository, after an update of a base image. Then:
@@ -71,19 +71,24 @@ Never type or edit a licence text. The texts were taken once and are not compare
 
 ## Source code of the images
 
-The GPL, LGPL and MPL ask for the matching source to be offered where the program is offered. `ghcr.io/alex-fix/morph-sources:<version>` holds it for `morph-web` and `morph-api` of the same version (about 140 MB, most of it GCC and glibc). Each app image names it in `/usr/share/licenses/morph/SOURCE.txt` and in the label `io.github.alex-fix.morph.sources`. Images built any other way than by a release name none, and releases up to 0.1.1 have none. To read it:
+The GPL, LGPL and MPL ask for the matching source to be offered where the program is offered. `ghcr.io/alex-fix/morph-sources:<version>` holds it for the **system packages** of `morph-web` and `morph-api` of the same version (about 140 MB, most of it GCC and glibc). Each app image names it in `/usr/share/licenses/morph/SOURCE.txt` and in the label `io.github.alex-fix.morph.sources`. Images built any other way than by a release name none, and releases up to 0.1.1 have none.
+
+It does not cover what the web app itself serves, such as FFmpeg (`@ffmpeg/core`) and Pyodide: for those see `/usr/share/nginx/html/licences/ffmpeg-source.txt` and the `NOTICE.txt` files next to the engines.
+
+To read it:
 
 ```
-docker create --name s ghcr.io/alex-fix/morph-sources:<version> && docker cp s:/sources ./morph-sources && docker rm s
+docker create --platform linux/amd64 --name s ghcr.io/alex-fix/morph-sources:<version> && docker cp s:/sources ./morph-sources && docker rm s
 ```
 
-`scripts/image-sources.mjs` fills it from the `PACKAGES.txt` of the two built images, so it follows what `apk upgrade` and the base images brought, including the replaced versions in lower layers. It takes every package whose licence names GPL or MPL (LGPL with them; a package under "BSD or GPL" too):
+`scripts/image-sources.mjs` fills it from the `PACKAGES.txt` of the two built images, so it follows what `apk upgrade` and the base images brought, including the versions that our own `apk upgrade` replaced. It takes every package whose licence names GPL or MPL (LGPL with them; a package under "BSD or GPL" too):
 
-- **Alpine**: the whole recipe folder of the package at the commit that the package names (from Alpine's mirror on GitHub), and the source archives from `distfiles.alpinelinux.org`, each checked against the `sha512sums` of the recipe.
-- **Ubuntu**: the source package from Launchpad, each file checked against the sha256 that Launchpad gives.
+- **Alpine**: the whole recipe folder of the package at the commit that the package names (from Alpine's mirror on GitHub), and the source archives from `distfiles.alpinelinux.org`, each checked against the `sha512sums` of the recipe (a recipe with sources and no readable list stops the run).
+- **Ubuntu**: the source package from Launchpad, each file checked against the sha256 that Launchpad gives, and every file that the `.dsc` lists has to be there with its hash.
 
 The step stops, and nothing is published, when a source cannot be fetched or its hash differs. It needs `git` and internet access (github.com, distfiles.alpinelinux.org, launchpad.net), and runs on pull requests too, so a broken address shows before a release. A server that is down only needs the job to be run again. To run it by hand: copy `/usr/share/licenses/morph/PACKAGES.txt` out of both images under two different names, then `node scripts/image-sources.mjs <new folder> web.txt api.txt`.
 
+- **Known limit:** only the final package database of each base image is read. A version that was replaced inside the layers of a base image itself (the nginx one) is still in those layers, but is not listed and its source is not collected.
 - **Keep** every `morph-sources` version as long as the app images of that version can be pulled. Delete them together or not at all.
 - **After the first release** make sure the `morph-sources` package is public, like the two app images: otherwise the source is not offered. Check by pulling it without signing in.
 - The lists are read from the amd64 images. Other platforms (`IMAGE_PLATFORMS`) are built from the same recipes and source packages, but nothing checks that their versions are the same.

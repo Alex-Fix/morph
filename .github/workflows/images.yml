@@ -12,11 +12,12 @@ concurrency:
   group: images-${{ github.ref }}
   cancel-in-progress: true
 
-# One job for both app images, because the source image holds the sources of what is in both of them, and it has to be
+# One job for both app images, because the source image holds the sources of the system packages of both, and it has to be
 # published before them (docs/design/2026-12-24-image-licences.md). Pull requests only prove that everything builds; only a v* tag pushes.
 jobs:
   images:
     runs-on: ubuntu-latest
+    timeout-minutes: 120 # arm64 under emulation is slow
     permissions:
       contents: read
       packages: write
@@ -36,12 +37,6 @@ jobs:
       - uses: docker/setup-buildx-action@v3
         with:
           driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
-      - uses: docker/login-action@v3
-        if: github.event_name == 'push'
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
       - id: api
         uses: docker/metadata-action@v5
         with:
@@ -115,6 +110,13 @@ jobs:
             docker rm "$id" >/dev/null
           done
           node scripts/image-sources.mjs "$RUNNER_TEMP/sources" "$RUNNER_TEMP"/lists/*.txt
+      # Signed in only now, so the steps before have no access to the registry.
+      - uses: docker/login-action@v3
+        if: github.event_name == 'push'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       # The first of the three pushes: an app image is never published without its source.
       - uses: docker/build-push-action@v6
         with:

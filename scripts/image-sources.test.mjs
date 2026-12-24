@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -62,11 +62,25 @@ describe('the checksums of a recipe', () => {
     assert.throws(() => checksums(`sha512sums="\n${hash}  ../x\n"\n`), /Not a usable file name/);
     assert.throws(() => checksums('sha512sums="\n$(id)  x\n"\n'), /Cannot read/);
   });
+
+  const line = `${'b'.repeat(128)}  a.tar.gz`;
+  const block = `sha512sums="\n${line}\n"\n`;
+  it('accepts a recipe without sources and without hashes', () => {
+    for (const recipe of ['pkgname=x\n', 'source=""\n', "source=''\n", 'source=\n', 'source="\n\t"\nsha512sums=""\n']) assert.deepEqual(checksums(recipe), [], recipe);
+  });
+  const stops = (what, recipe, expected) => it(`stops for ${what}`, () => assert.throws(() => checksums(recipe), expected));
+  stops('sources without sha512sums', 'source="a.tar.gz"\n', /no sha512sums/);
+  stops('sources on several lines without sha512sums', 'source="\n\ta.tar.gz\n\t"\n', /no sha512sums/);
+  stops('an unquoted source without sha512sums', 'source=$pkgname.tar.gz\n', /no sha512sums/);
+  stops('sources with an empty block', 'source="a.tar.gz"\nsha512sums="\n"\n', /no sha512sums/);
+  stops('a single-quoted block', `source="a.tar.gz"\nsha512sums='\n${line}\n'\n`, /not one sha512sums/);
+  stops('a block without its end', `source="a.tar.gz"\nsha512sums="\n${line}\n`, /not one sha512sums/);
+  stops('two blocks', `source="a.tar.gz"\n${block}${block}`, /more than once/);
 });
 
 describe('collecting', () => {
   /** An aports repository with one package, and the answers of the two file servers. `change` edits them before the run. */
-  const setup = (change = () => {}) => {
+  const setup = (change = () => {}, { sources = {}, options = {}, dsc } = {}) => {
     const repo = folder();
     mkdirSync(repo, { recursive: true });
     const git = (...args) => execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { encoding: 'utf8' });
@@ -76,25 +90,29 @@ describe('collecting', () => {
     const recipe = { patch: 'patch\n', archive: 'archive\n' };
     write(join(repo, 'main/busybox/fix.patch'), recipe.patch);
     symlinkSync('fix.patch', join(repo, 'main/busybox/busybox.post-upgrade'));
-    write(join(repo, 'main/busybox/APKBUILD'), `sha512sums="\n${sha('sha512', recipe.patch)}  fix.patch\n${sha('sha512', recipe.archive)}  busybox-1.tar.bz2\n"\n`);
+    const more = Object.entries(sources).map(([name, text]) => `${sha('sha512', text)}  ${name}\n`).join('');
+    write(join(repo, 'main/busybox/APKBUILD'), `source="busybox-1.tar.bz2 fix.patch"\nsha512sums="\n${sha('sha512', recipe.patch)}  fix.patch\n${sha('sha512', recipe.archive)}  busybox-1.tar.bz2\n${more}"\n`);
     git('add', '-A');
     git('commit', '-qm', 'recipe');
     const at = git('rev-parse', 'HEAD').trim();
     const api = 'https://api.launchpad.net/1.0/ubuntu/+archive/primary';
     const pub = `${api}/+sourcepub/1`;
     const files = 'https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/glibc/1:2';
+    const orig = 'glibc_2.orig.tar.xz';
+    const description = dsc ?? `Format: 3.0 (quilt)\nChecksums-Sha256:\n ${sha('sha256', orig)} ${orig.length} ${orig}\nFiles:\n x 1 ${orig}\n`;
+    const contents = { 'glibc_2.dsc': description, [orig]: orig };
     const answers = {
       'https://distfiles.alpinelinux.org/distfiles/v3.23/busybox-1.tar.bz2': recipe.archive,
       [`${api}?ws.op=getPublishedSources&source_name=glibc&version=1%3A2&exact_match=true`]: JSON.stringify({ entries: [{ self_link: pub }] }),
-      [`${pub}?ws.op=sourceFileUrls&include_meta=true`]: JSON.stringify(['glibc_2.dsc', 'glibc_2.orig.tar.xz'].map((n) => ({ url: `${files}/${n}`, sha256: sha('sha256', n) }))),
-      [`${files}/glibc_2.dsc`]: 'glibc_2.dsc',
-      [`${files}/glibc_2.orig.tar.xz`]: 'glibc_2.orig.tar.xz',
+      [`${pub}?ws.op=sourceFileUrls&include_meta=true`]: JSON.stringify(Object.entries(contents).map(([n, text]) => ({ url: `${files}/${n}`, sha256: sha('sha256', text) }))),
+      ...Object.fromEntries(Object.entries(contents).map(([n, text]) => [`${files}/${n}`, text])),
+      ...Object.fromEntries(Object.entries(sources).map(([n, text]) => [`https://distfiles.alpinelinux.org/distfiles/v3.23/${n}`, text])),
     };
     change(answers);
     const list = write(join(folder(), 'web.txt'), entry('alpine-release', '3.23.8-r0', 'MIT', apk('alpine-base', at)) + entry('busybox', '1-r0', 'GPL-2.0-only', apk('busybox', at)) + entry('libc6', '1:2', 'LGPL-2.1+', launchpad('glibc', '1:2')));
     const get = async (url) => (url in answers ? new Response(answers[url]) : new Response('', { status: 404 }));
     const out = folder();
-    return { out, at, run: () => collect({ lists: [list], out, fetch: get, aports: repo, wait: 0 }) };
+    return { out, at, run: () => collect({ lists: [list], out, fetch: get, aports: repo, wait: 0, ...options }) };
   };
 
   it('writes the recipe, the archives, the lists, a README and the hashes', async () => {
@@ -105,7 +123,7 @@ describe('collecting', () => {
     for (const name of ['APKBUILD', 'fix.patch', 'busybox.post-upgrade']) assert.ok(names.includes(`main/busybox/${name}\n`), name);
     assert.equal(readFileSync(join(dir, 'busybox-1.tar.bz2'), 'utf8'), 'archive\n');
     assert.ok(!existsSync(join(dir, 'fix.patch'))); // it is in the recipe archive
-    assert.equal(readFileSync(join(out, 'ubuntu/glibc_1_2/glibc_2.dsc'), 'utf8'), 'glibc_2.dsc');
+    assert.match(readFileSync(join(out, 'ubuntu/glibc_1_2/glibc_2.dsc'), 'utf8'), /^Format: 3\.0/);
     assert.match(readFileSync(join(out, 'README.txt'), 'utf8'), /ubuntu\/glibc_1_2\n {4}libc6 1:2\n/);
     const sums = readFileSync(join(out, 'SHA256SUMS'), 'utf8').trim().split('\n');
     assert.equal(sums.length, 6);
@@ -124,4 +142,44 @@ describe('collecting', () => {
   stops('a package that Launchpad does not list', (a) => each(a, 'getPublished', (key) => (a[key] = '{"entries":[]}')), /does not list glibc 1:2/);
   stops('an Ubuntu file with another hash', (a) => each(a, '.orig.tar.xz', (key) => (a[key] = 'other')), /another sha256/);
   stops('an address of Launchpad that answers nothing', (a) => each(a, 'getPublished', (key) => delete a[key]), /Launchpad has nothing/);
+  // What Launchpad lists is cut down to the .dsc, so the other file of the source package is missing.
+  stops('a file of the .dsc that Launchpad does not list', (a) => each(a, 'sourceFileUrls', (key) => (a[key] = JSON.stringify(JSON.parse(a[key]).slice(0, 1)))), /orig\.tar\.xz, listed in the \.dsc of glibc 1:2, is missing/);
+
+  const rejects = (what, extra, expected) => it(`stops for ${what}`, async () => assert.rejects(setup(undefined, extra).run(), expected));
+  rejects('a .dsc with another hash for a file', { dsc: `Checksums-Sha256:\n ${'0'.repeat(64)} 1 glibc_2.orig.tar.xz\n` }, /listed in the \.dsc of glibc 1:2, is missing or has another sha256/);
+  rejects('a .dsc without Checksums-Sha256', { dsc: 'Format: 3.0 (quilt)\n' }, /lists no files/);
+  rejects('a source file that would replace the recipe archive', { sources: { 'recipe.tar.gz': 'other\n' } }, /exists already/);
+  rejects('a download above the size limit', { options: { limit: 4 } }, /is larger than 4 bytes/);
+
+  it('stops for a download whose announced size is above the limit, without trying again', async () => {
+    let calls = 0;
+    const big = async () => (calls++, new Response('x', { headers: { 'content-length': String(301 * 1024 * 1024) } }));
+    await assert.rejects(setup(undefined, { options: { fetch: big } }).run(), /is larger than 314572800 bytes/);
+    assert.equal(calls, 1);
+  });
+
+  /** Runs `action` with a git in front of the real one whose first `failures` fetches fail. */
+  const flaky = async (failures, action) => {
+    const bin = folder();
+    const real = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+    const count = write(join(bin, 'count'), '');
+    write(join(bin, 'git'), `#!/bin/sh\nif [ "$3" = fetch ]; then echo x >> '${count}'; [ "$(wc -l < '${count}')" -gt ${failures} ] || exit 1; fi\nexec '${real}' "$@"\n`);
+    chmodSync(join(bin, 'git'), 0o755);
+    const path = process.env.PATH;
+    process.env.PATH = `${bin}:${path}`;
+    try {
+      await action();
+    } finally {
+      process.env.PATH = path;
+    }
+    return readFileSync(count, 'utf8').split('\n').length - 1;
+  };
+  it('tries git fetch again', async () => {
+    const { run } = setup();
+    assert.equal(await flaky(2, run), 3);
+  });
+  it('gives up after four failed fetches', async () => {
+    const { run } = setup();
+    assert.equal(await flaky(9, () => assert.rejects(run(), /fetch/)), 4);
+  });
 });
