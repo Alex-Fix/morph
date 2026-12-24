@@ -19,12 +19,10 @@
 @if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
 
 @if (mode() === 'merge') {
-  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose or drop PDFs to merge')">
-    <p class="big">{{ i18n.t('Choose or drop PDFs') }}</p>
-    <label class="btn">{{ i18n.t('Choose PDFs') }}
-      <input type="file" accept="application/pdf,.pdf" multiple (change)="onPick($event)" hidden />
-    </label>
-  </section>
+  <app-file-drop [heading]="i18n.t('Choose or drop PDFs')" [button]="i18n.t('Choose PDFs')" [again]="i18n.t('Add more files')"
+    [hint]="i18n.t('Choose two or more PDFs. They are joined on this device and nothing is uploaded.')" accept="application/pdf,.pdf" [multiple]="true"
+    [name]="entries().length ? filesLabel(entries().length) : null" [detail]="pagesLabel(totalPages()) + ' · ' + bytes(totalBytes())"
+    [check]="mergeCheck" [disabled]="busy()" [error]="mergeRejected()" (chosen)="addFiles($event)" />
 
   @if (entries().length) {
     <ol class="list" [attr.aria-label]="i18n.t('PDFs to merge, in order')">
@@ -40,23 +38,23 @@
       }
     </ol>
     <footer class="status">
-      <span class="num">{{ i18n.t('{files} · {pages} in total', { files: filesLabel(entries().length), pages: pagesLabel(totalPages()) }) }}</span>
       <button type="button" class="btn primary" [disabled]="!canMerge()" (click)="merge()">{{ busy() ? i18n.t('Working…') : i18n.t('Merge PDFs') }}</button>
     </footer>
   }
 } @else {
-  @if (splitSource(); as s) {
-    <section class="source">
-      <span class="name">{{ s.file.name }}</span>
-      <span class="meta num">{{ pagesLabel(s.pages) }} · {{ bytes(s.file.size) }}</span>
-      <button type="button" class="btn" [disabled]="busy()" (click)="clearSplit()">{{ i18n.t('Choose another') }}</button>
-    </section>
+  <app-file-drop [heading]="i18n.t('Choose or drop a PDF')" [button]="i18n.t('Choose a PDF')" [again]="i18n.t('Choose another file')"
+    [hint]="i18n.t('The PDF is opened on this device. Nothing is uploaded.')" accept="application/pdf,.pdf"
+    [name]="splitSource()?.file?.name ?? null" [detail]="pagesLabel(splitSource()?.pages ?? 0) + ' · ' + bytes(splitSource()?.file?.size ?? 0)"
+    [check]="openCheck" [disabled]="busy()" [error]="openRejected()" (chosen)="openFile($event)" />
+
+  <!-- Tracked by its key: another PDF gets new panels, without the signature, boxes or answers of the old one. -->
+  @for (s of opened(); track s.key) {
     @if (mode() === 'redact') {
-      <app-redact-panel [file]="s.file" [pageCount]="s.pages" [busy]="busy()" (apply)="redact($event)" />
+      <app-redact-panel [file]="s.file" [pageCount]="s.pages" [busy]="locked()" (apply)="redact($event)" />
     } @else if (mode() === 'fill') {
-      <app-form-panel [file]="s.file" [busy]="busy()" (apply)="fill($event)" (edited)="clearDownloads()" (cancel)="cancel()" />
+      <app-form-panel [file]="s.file" [busy]="busy()" [blocked]="locked()" (apply)="fill($event)" (edited)="clearDownloads()" (cancel)="cancel()" />
     } @else if (mode() === 'sign') {
-      <app-sign-panel [file]="s.file" [pageCount]="s.pages" [busy]="busy()" (apply)="sign($event)" />
+      <app-sign-panel [file]="s.file" [pageCount]="s.pages" [busy]="locked()" (apply)="sign($event)" />
     } @else if (mode() === 'compress') {
       <section class="controls" [attr.aria-label]="i18n.t('Compression settings')">
         <span class="hint">{{ i18n.t('How much to shrink the pictures:') }}</span>
@@ -70,7 +68,7 @@
       </section>
       <footer class="status">
         <span class="num">{{ pagesLabel(s.pages) }} · {{ bytes(s.file.size) }}</span>
-        <button type="button" class="btn primary" [disabled]="busy()" (click)="compress()">{{ busy() ? i18n.t('Working…') : i18n.t('Compress PDF') }}</button>
+        <button type="button" class="btn primary" [disabled]="locked()" (click)="compress()">{{ busy() ? i18n.t('Working…') : i18n.t('Compress PDF') }}</button>
       </footer>
       <p class="hint num" role="status">@if (compressInfo(); as c) { {{ c.recoded === 0 ? i18n.t('No picture could be made smaller, so the file is about the same size.') : i18n.t('{recoded} of {images} pictures made smaller. {before} to {after} ({percent}% saved).', { recoded: c.recoded, images: c.images, before: bytes(c.before), after: bytes(c.after), percent: saved() }) }} }</p>
     } @else if (mode() === 'arrange') {
@@ -174,13 +172,6 @@
       }
     </footer>
     }
-  } @else {
-    <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose or drop a PDF')">
-      <p class="big">{{ i18n.t('Choose or drop a PDF') }}</p>
-      <label class="btn">{{ i18n.t('Choose a PDF') }}
-        <input type="file" accept="application/pdf,.pdf" (change)="onPick($event)" hidden />
-      </label>
-    </section>
   }
 }
 

@@ -74,4 +74,8 @@ export const dict: Dict = {
   'Add more images': 'Adicionar mais imagens',
   'Choose or drop an image': 'Escolha ou solte uma imagem',
   'Only one file can be open here. The others were left out.': 'Só é possível abrir um arquivo aqui. Os outros foram ignorados.',
+  'Choose another file': 'Escolher outro arquivo',
+  'Add more files': 'Adicionar mais arquivos',
+  'Choose or drop a CSV file': 'Escolha ou solte um arquivo CSV',
+  'Pasted text': 'Texto colado',
 };

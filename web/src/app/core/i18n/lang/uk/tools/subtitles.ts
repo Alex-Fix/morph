@@ -52,7 +52,7 @@ export const dict: Dict = {
   '{n} subtitles would start before 0:00 and were set to 0:00.': 'Субтитрів, що почалися б до 0:00 і встановлені на 0:00: {n}.',
   '{n} subtitles have no text.': 'Субтитрів без тексту: {n}.',
   '{n} subtitles overlap the one before them.': 'Субтитрів, що накладаються на попередній: {n}.',
-  'Choose or drop an SRT, WebVTT or ASS file, or paste the text.': 'Виберіть або перетягніть файл SRT, WebVTT чи ASS, або вставте текст.',
+  'Choose an SRT, WebVTT or ASS file, drop it anywhere on the page or paste the text.': 'Виберіть файл SRT, WebVTT чи ASS, перетягніть його будь-куди на сторінку або вставте текст.',
   'Pick the new format and fix the timing: shift, frame rate or two-point sync.': 'Виберіть новий формат і виправте час: зсув, частота кадрів або синхронізація за двома точками.',
   'Check the preview, then copy or download the file.': 'Перевірте перегляд, потім скопіюйте або завантажте файл.',
   'Could not read these subtitles.': 'Не вдалося прочитати ці субтитри.',

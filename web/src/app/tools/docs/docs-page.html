@@ -11,22 +11,17 @@
 
 @if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 
-@if (pdfOpened()) { <app-word-pdf-panel [(file)]="wordFile" [hidden]="mode() !== 'wordpdf'" /> }
+@if (isWord()) {
+  <app-file-drop [heading]="i18n.t('Choose or drop a .docx file')" [button]="i18n.t('Choose a file')" [again]="i18n.t('Choose another file')"
+    [hint]="mode() === 'docx' ? i18n.t('Headings, lists, tables, links and basic formatting are kept. Images and page layout are left out. Nothing is uploaded.') : i18n.t('The text, tables and pictures are kept. The pages will not look exactly like in Word. The PDF is made on this device and nothing is uploaded.')"
+    [accept]="accept" [name]="wordFile()?.name ?? null" [detail]="bytes(wordFile()?.size ?? 0)" [check]="check" [disabled]="mode() === 'wordpdf' && pdfBusy()" [error]="rejected()" (chosen)="onFiles($event)" />
+}
+
+@if (pdfOpened()) { <app-word-pdf-panel [file]="wordFile()" [hidden]="mode() !== 'wordpdf'" (busyChange)="pdfBusy.set($event)" /> }
 
 @switch (mode()) {
   @case ('docx') {
-    <section class="drop" [class.chosen]="wordFile()" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose a Word file')">
-      @if (wordFile(); as f) {
-        <p class="name">{{ f.name }} <span class="num">· {{ bytes(f.size) }}</span></p>
-      } @else {
-        <p class="big">{{ i18n.t('Choose or drop a .docx file') }}</p>
-      }
-      <label class="btn" [class.primary]="!wordFile()">{{ wordFile() ? i18n.t('Choose another file') : i18n.t('Choose a file') }}
-        <input type="file" [accept]="accept" (change)="onPick($event)" />
-      </label>
-    </section>
-    <p class="hint">{{ i18n.t('Headings, lists, tables, links and basic formatting are kept. Images and page layout are left out. Nothing is uploaded.') }}</p>
-    @if (busy()) { <p class="hint" role="status">{{ i18n.t('Reading the document…') }}</p> }
+    @if (wordFile()) { <p class="hint">{{ i18n.t('Headings, lists, tables, links and basic formatting are kept. Images and page layout are left out. Nothing is uploaded.') }}</p> }
     @if (docx(); as d) {
       <section appResultArea class="converted" [attr.aria-describedby]="d.warnings ? 'docx-warnings' : null" [attr.aria-label]="i18n.t('Result')">
         <div class="controls">

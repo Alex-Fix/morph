@@ -13,6 +13,7 @@ p { margin: 0; }
 .big { font-size: 20px; font-weight: 600; }
 .name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .note, .extra { font-size: 13px; color: var(--text-2); }
+.note strong { color: var(--text); }
 .extra { scroll-margin: calc(var(--topbar-h, 0px) + env(safe-area-inset-top) + 16px) 0 calc(env(safe-area-inset-bottom) + 16px); }
 .num { font-variant-numeric: tabular-nums; }
 .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; min-width: 44px; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--control-border); background: var(--surface); font: 14px var(--font); color: var(--text); cursor: pointer; }

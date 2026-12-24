@@ -1,6 +1,5 @@
 @use '../../shared/tool-page.scss';
-.page-drop { display: flex; flex-direction: column; gap: 20px; }
-.summary { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+app-file-drop .btn { min-height: 44px; border-radius: 10px; font-size: 14px; }
 .grid { max-height: 420px; overflow: auto; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
 .grid:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 table { border-collapse: separate; border-spacing: 0; font-size: 13px; min-width: 100%; }

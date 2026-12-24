@@ -1,26 +1,18 @@
 <header class="head">
-  <div>
-    <h1>{{ i18n.t('Edit a CSV file') }}</h1>
-    @if (data(); as d) {
-      <p class="sub num">{{ fileLabel() === 'Pasted text' ? i18n.t('Pasted text') : fileLabel() }} · {{ i18n.t('{n} rows', { n: d.rows.length }) }} · {{ i18n.t('{n} columns', { n: d.headers.length }) }}@if (dirty()) { · <strong>{{ i18n.t('unsaved changes') }}</strong> }</p>
-    }
-  </div>
-  <div class="tools">
-    @if (data()) {
+  <h1>{{ i18n.t('Edit a CSV file') }}</h1>
+  @if (data()) {
+    <div class="tools">
       <label class="search"><span class="sr">{{ i18n.t('Find in table') }}</span>
         <input type="search" [attr.placeholder]="i18n.t('Find in table')" [value]="query()" (input)="setQuery($any($event.target).value)" />
       </label>
-    }
-    @if (data()) {
       <button type="button" class="btn" [attr.aria-pressed]="editing()" [disabled]="!canEdit()" (click)="toggleEdit()">{{ i18n.t('Edit table') }}</button>
-    }
-    <label class="btn">{{ data() ? i18n.t('Choose another file') : i18n.t('Choose a file') }}
-      <input type="file" accept=".csv,.tsv,.txt,text/csv" (change)="onPick($event)" />
-    </label>
-  </div>
+    </div>
+  }
 </header>
 
-@if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
+<app-file-drop [heading]="i18n.t('Choose or drop a CSV file')" [button]="i18n.t('Choose a file')" [again]="i18n.t('Choose another file')"
+  [hint]="i18n.t('or paste CSV text (Ctrl+V on a computer). Everything is read on this device and never uploaded.')"
+  accept=".csv,.tsv,.txt,text/csv" [name]="name()" [detail]="detail()" [flag]="dirty() ? i18n.t('unsaved changes') : ''" [check]="check" [error]="rejected()" (chosen)="onFiles($event)" />
 
 @if (data() && !canEdit()) { <p class="hint">{{ i18n.t('This table is too large to edit here (over {n} cells). You can still view, search and sort it.', { n: maxCells.toLocaleString() }) }}</p> }
 
@@ -146,14 +138,10 @@
     </span>
   </footer>
 } @else {
-  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose or drop a file')">
-    @if (busy()) { <p>{{ i18n.t('Opening…') }}</p> } @else {
-      <p class="big">{{ i18n.t('Choose or drop a CSV file') }}</p>
-      <p class="hint">{{ i18n.t('or paste CSV text (Ctrl+V on a computer). Everything is read on this device and never uploaded.') }}</p>
-      <label class="paste"><span class="sr">{{ i18n.t('Paste CSV text') }}</span>
-        <textarea #box rows="4" [attr.placeholder]="i18n.t('Paste CSV text here')"></textarea>
-      </label>
-      <button type="button" class="btn" (click)="viewText(box.value)">{{ i18n.t('View pasted text') }}</button>
-    }
+  <section class="paste">
+    <label><span class="sr">{{ i18n.t('Paste CSV text') }}</span>
+      <textarea #box rows="4" [attr.placeholder]="i18n.t('Paste CSV text here')"></textarea>
+    </label>
+    <button type="button" class="btn" (click)="viewText(box.value)">{{ i18n.t('View pasted text') }}</button>
   </section>
 }

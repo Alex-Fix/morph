@@ -2,8 +2,6 @@
 section { gap: 12px; }
 .btn { justify-content: center; min-height: 44px; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-label.btn:has(input:disabled) { opacity: 0.5; }
-label.btn input:disabled { cursor: not-allowed; }
 .controls { gap: 12px 24px; align-items: flex-end; }
 /* As high as the lists next to it, so the three stand on one line. */
 .check { min-height: 36px; }

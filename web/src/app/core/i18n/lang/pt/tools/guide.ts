@@ -62,7 +62,7 @@ export const dict: Dict = {
   'Choose the photo and pick the Remove metadata tool.': 'Escolha a foto e selecione a ferramenta Remover metadados.',
   'Read what the photo hides, such as where and with what it was taken.': 'Veja o que a foto esconde, como onde e com o que ela foi tirada.',
   'Select Remove metadata, then download the clean copy and share that one instead.': 'Selecione “Remover metadados”, baixe a cópia limpa e compartilhe essa no lugar da original.',
-  'Pick Merge and choose the PDF files.': 'Selecione Unir e escolha os arquivos PDF.',
+  'Pick Merge and choose the PDF files, or drop them anywhere on the page.': 'Selecione Unir e escolha os arquivos PDF, ou solte-os em qualquer lugar da página.',
   'Move the files up or down until they are in the order you want.': 'Suba ou desça os arquivos até ficarem na ordem que você quer.',
   'Select Merge PDFs and download the result.': 'Selecione Unir PDFs e baixe o resultado.',
   'Choose the GIF in “Convert a video”.': 'Escolha o GIF em “Converter um vídeo”.',

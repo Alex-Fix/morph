@@ -1,6 +1,0 @@
-/* The place to drop a Word file, the same in both Word tabs. With a file chosen it is one line with the name. */
-.drop { padding: 36px 20px; gap: 8px; }
-.drop.chosen { flex-direction: row; flex-wrap: wrap; justify-content: space-between; min-height: 0; padding: 12px 16px; gap: 8px 16px; text-align: start; }
-.drop .name { margin: 0; flex: 1 1 200px; min-width: 0; font-size: 14px; color: var(--text); overflow-wrap: anywhere; }
-.drop .name .num { color: var(--text-2); white-space: nowrap; }
-.drop .btn { justify-content: center; min-height: 44px; }

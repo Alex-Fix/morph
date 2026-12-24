@@ -32,7 +32,7 @@ let count = 0;
       <div class="text" [id]="textId">
         @if (open()) {
           <p class="name">{{ name() }}</p>
-          <p class="note num" [attr.aria-hidden]="checking() || null">{{ checking() ? i18n.t('Opening…') : detail() }}</p>
+          <p class="note num" [attr.aria-hidden]="checking() || null">@if (checking()) { {{ i18n.t('Opening…') }} } @else { {{ detail() }}@if (flag(); as f) { · <strong>{{ f }}</strong> } }</p>
         } @else {
           <p class="big">{{ heading() }}</p>
         }
@@ -66,6 +66,8 @@ export class FileDrop {
   readonly name = input<string | null>(null);
   /** Next to the name: size, format. */
   readonly detail = input('');
+  /** After the detail, in bold: something to know before another file is chosen, such as "unsaved changes". */
+  readonly flag = input('');
   /** The check that new files go through: shows "Opening…" while it runs. */
   readonly check = input<FileCheck | null>(null);
   /** The tool is busy: the button is off and a dropped file is ignored. */

@@ -7,7 +7,6 @@ export const dict: Dict = {
   'unsaved changes': 'незбережені зміни',
   'Find in table': 'Шукати в таблиці',
   'Edit table': 'Редагувати таблицю',
-  'Choose another file': 'Оберіть інший файл',
   'This table is too large to edit here (over {n} cells). You can still view, search and sort it.': 'Ця таблиця завелика для редагування тут (понад {n} клітинок). Її все ще можна переглядати, шукати в ній і сортувати.',
   'Editing tools': 'Інструменти редагування',
   'History and rows': 'Історія та рядки',
@@ -61,8 +60,6 @@ export const dict: Dict = {
   'Previous': 'Назад',
   'Page {n} of {total}': 'Сторінка {n} з {total}',
   'Next': 'Далі',
-  'Choose or drop a file': 'Виберіть або перетягніть файл',
-  'Choose or drop a CSV file': 'Виберіть або перетягніть файл CSV',
   'or paste CSV text (Ctrl+V on a computer). Everything is read on this device and never uploaded.': 'або вставте текст CSV (Ctrl+V на комп’ютері). Усе читається на цьому пристрої й ніколи не завантажується.',
   'Paste CSV text': 'Вставити текст CSV',
   'Paste CSV text here': 'Вставте текст CSV сюди',
@@ -101,6 +98,5 @@ export const dict: Dict = {
   'A quoted value is never closed.': 'Значення в лапках не закрито.',
   'That file does not look like text. Choose a UTF-8 text file instead.': 'Цей файл не схожий на текст. Виберіть натомість текстовий файл UTF-8.',
   'The tool stopped unexpectedly.': 'Інструмент несподівано зупинився.',
-  'Pasted text': 'Вставлений текст',
   'New column': 'Новий стовпець',
 };

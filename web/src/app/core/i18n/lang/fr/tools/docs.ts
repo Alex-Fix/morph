@@ -5,9 +5,7 @@ export const dict: Dict = {
   'Converter': 'Convertisseur',
   'Word to HTML': 'Word en HTML',
   'Markdown to HTML': 'Markdown en HTML',
-  'Choose a Word file': 'Choisissez un fichier Word',
   'Choose or drop a .docx file': 'Choisissez ou déposez un fichier .docx',
-  'Choose another file': 'Choisir un autre fichier',
   'Headings, lists, tables, links and basic formatting are kept. Images and page layout are left out. Nothing is uploaded.': 'Les titres, listes, tableaux, liens et la mise en forme de base sont conservés. Les images et la mise en page sont ignorées. Rien n’est envoyé.',
   'Reading the document…': 'Lecture du document…',
   'View': 'Affichage',
@@ -58,6 +56,4 @@ export const dict: Dict = {
   'This document is too long for one PDF.': 'Ce document est trop long pour un seul PDF.',
   'There is no text or picture in this document.': 'Il n’y a ni texte ni image dans ce document.',
   'The fonts for the PDF could not be loaded. Connect to the internet once; they are saved for next time.': 'Les polices du PDF n’ont pas pu être chargées. Connectez-vous une fois à Internet ; elles seront enregistrées pour la suite.',
-  '{name} was not opened.': '{name} n’a pas été ouvert.',
-  '{name} is still selected.': '{name} reste sélectionné.',
 };

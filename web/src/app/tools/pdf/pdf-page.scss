@@ -12,14 +12,10 @@ h2 { margin: 0 0 8px; font-size: 17px; }
 .seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; padding: 2px; border-radius: 10px; background: var(--fill); align-self: flex-start; }
 .seg button { min-height: 44px; min-width: 0; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; font: 14px var(--font); color: var(--text); cursor: pointer; }
 .seg button.on { background: var(--surface); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--control-border), 0 1px 3px rgba(0, 0, 0, 0.15); }
-.drop { min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; border: 2px dashed var(--control-border); border-radius: 18px; background: var(--surface); text-align: center; padding: 16px; }
-.drop.over { border-color: var(--link); background: var(--accent-bg); }
-.drop p { margin: 0; }
-.big { font-size: 20px; font-weight: 600; }
 .hint { margin: 0; font-size: 14px; color: var(--muted); }
 .hint.bad { color: var(--bad-text); }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.list li, .source, .results li { display: flex; align-items: center; gap: 12px; padding: 8px 12px; min-height: 44px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06); }
+.list li, .results li { display: flex; align-items: center; gap: 12px; padding: 8px 12px; min-height: 44px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06); }
 .idx { width: 24px; color: var(--muted); font-size: 13px; }
 .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 .meta { font-size: 13px; color: var(--text-2); }
@@ -37,7 +33,7 @@ h2 { margin: 0 0 8px; font-size: 17px; }
 @media (max-width: 560px) { .list li { flex-wrap: wrap; } }
 
 /* Narrow screens: let long file names wrap instead of shrinking to nothing next to the buttons. */
-@media (max-width: 480px) { .source { flex-wrap: wrap; } .source .name { flex-basis: 100%; } .name { white-space: normal; overflow-wrap: anywhere; } .list li .name { flex-basis: calc(100% - 60px); } }
+@media (max-width: 480px) { .name { white-space: normal; overflow-wrap: anywhere; } .list li .name { flex-basis: calc(100% - 60px); } }
 .field.check { flex-direction: row; align-items: center; gap: 8px; min-height: 44px; }
 .opts { display: flex; flex-wrap: wrap; gap: 12px; }
 .acts { display: flex; flex-wrap: wrap; gap: 8px; }

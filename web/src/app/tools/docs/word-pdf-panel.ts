@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, model, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { I18n } from '../../core/i18n/i18n.service';
 import { formatBytes } from '../../core/offline/offline';
@@ -9,7 +9,6 @@ import type { Note } from './docx-blocks';
 import { fontsUrl } from '../../shared/pdf/pdf-fonts';
 import { saveFonts } from '../../shared/pdf/save-fonts';
 import type { WordFamily, WordPdfResult } from './docx-pdf';
-import { WORD_ACCEPT, refusal } from './word-file';
 import { WORD_PDF_RUNNER } from './word-pdf-runner';
 import { ResultArea, resultView } from '../../shared/result-view';
 
@@ -28,19 +27,20 @@ export const NOTE_TEXTS: Readonly<Record<Note, string>> = {
   rtl: 'Text that runs from right to left, such as Hebrew, is not in the right order.',
 };
 
-/** The Word to PDF tab: choose a file, a few options, and the PDF. */
+/** The Word to PDF tab: a few options and the PDF. The page owns the file. */
 @Component({
   selector: 'app-word-pdf-panel',
   imports: [FormsModule, ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './word-pdf-panel.html',
-  styleUrls: ['../../shared/tool-page.scss', './word-drop.scss', './word-pdf-panel.scss'],
+  styleUrls: ['../../shared/tool-page.scss', './word-pdf-panel.scss'],
 })
 export class WordPdfPanel {
   private readonly resultArea = viewChild(ResultArea);
   private readonly view = resultView(this.resultArea);
   /** The Word file. Both Word tabs use the same one, whichever it was chosen in. */
-  readonly file = model<File | null>(null);
+  readonly file = input<File | null>(null);
+  readonly busyChange = output<boolean>();
 
   protected readonly i18n = inject(I18n);
   private readonly runner = inject(WORD_PDF_RUNNER);
@@ -54,11 +54,9 @@ export class WordPdfPanel {
   private abort?: AbortController;
 
   protected readonly bytes = formatBytes;
-  protected readonly accept = WORD_ACCEPT;
   protected readonly page = signal<'a4' | 'letter'>('a4');
   protected readonly family = signal<WordFamily>('sans');
   protected readonly pageNumbers = signal(true);
-  protected readonly dragging = signal(false);
   protected readonly busy = signal(false);
   private readonly progress = signal(0);
   protected readonly pct = computed(() => Math.round(this.progress() * 100));
@@ -88,36 +86,11 @@ export class WordPdfPanel {
         this.clearOutput();
       });
     });
+    effect(() => this.busyChange.emit(this.busy()));
     this.destroyRef.onDestroy(() => {
       this.abort?.abort();
       this.clearOutput();
     });
-  }
-
-  protected onPick(ev: Event) {
-    const field = ev.target as HTMLInputElement;
-    const file = field.files?.[0];
-    field.value = '';
-    if (file) this.load(file);
-  }
-
-  protected onDrop(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(false);
-    const file = ev.dataTransfer?.files?.[0];
-    if (file) this.load(file);
-  }
-
-  protected onDragOver(ev: DragEvent) {
-    ev.preventDefault();
-    if (!this.busy()) this.dragging.set(true);
-  }
-
-  private load(file: File) {
-    if (this.busy()) return;
-    const no = refusal(this.i18n, file, this.file());
-    this.error.set(no);
-    if (!no) this.file.set(file);
   }
 
   /** Any change makes the finished PDF out of date. */

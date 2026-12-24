@@ -98,7 +98,7 @@ try {
   const file = await report();
   const makePdf = async (when) => {
     await page.goto(`${base}/docs?do=wordpdf`);
-    await page.setInputFiles('app-word-pdf-panel input[type=file]', { name: 'report.docx', mimeType, buffer: file });
+    await page.setInputFiles('app-file-drop input[type=file]', { name: 'report.docx', mimeType, buffer: file });
     await page.getByRole('button', { name: 'Make PDF' }).click();
     const link = page.locator('app-word-pdf-panel a[download="report.pdf"]');
     try { await link.waitFor({ timeout: 30000 }); } catch { await say(`Word to PDF gave no PDF ${when}.`); return; }

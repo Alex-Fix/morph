@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { FileCheck, OVERTAKEN } from '../../core/files/file-check';
 import { FileHandoff } from '../../core/files/file-handoff';
+import { firstFile } from '../../core/files/first-file';
 import { rejectedFileText } from '../../core/files/rejected-file';
 import { I18n } from '../../core/i18n/i18n.service';
 import { StatsService, extensionOf } from '../../core/stats/stats.service';
@@ -11,6 +13,7 @@ import { downloadName } from './archive-names';
 import { ARCHIVE_RUNNER } from './archive-runner';
 import { followTab } from '../../core/search/follow-tab';
 import { Tab } from '../../core/search/tabs';
+import { FileDrop } from '../../shared/file-drop';
 import { ResultArea, resultView } from '../../shared/result-view';
 
 type Mode = Tab<'archive'>;
@@ -24,7 +27,7 @@ const KIND_LABEL = { zip: 'ZIP', tar: 'TAR', tgz: 'TAR.GZ', gz: 'GZ' } as const;
  */
 @Component({
   selector: 'app-archive-page',
-  imports: [ResultArea],
+  imports: [FileDrop, ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './archive-page.html',
   styleUrl: './archive-page.scss',
@@ -35,6 +38,9 @@ export class ArchivePage {
   protected readonly i18n = inject(I18n);
   private readonly stats = inject(StatsService);
   private readonly runner = inject(ARCHIVE_RUNNER);
+  private readonly doc = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+  private readonly fileDrop = viewChild(FileDrop);
   private abort: AbortController | null = null;
   private resultUrl: string | null = null;
 
@@ -42,21 +48,30 @@ export class ArchivePage {
   protected readonly typeLabel = (t: EntryType) => TYPE_LABEL[t];
   protected readonly kindLabel = (k: Listing['kind']) => KIND_LABEL[k];
   protected readonly mode = signal<Mode>('open');
-  protected readonly dragging = signal(false);
   protected readonly busy = signal<'list' | 'extract' | 'all' | 'create' | null>(null);
+  /** Any job except opening an archive, where a newer choice takes over. */
+  protected readonly working = computed(() => this.busy() !== null && this.busy() !== 'list');
   protected readonly error = signal<string | null>(null);
+  protected readonly check = new FileCheck();
+  /** Why the last chosen archive was not opened. */
+  protected readonly rejected = signal<string | null>(null);
   protected readonly note = signal<string | null>(null);
 
   // Open
   protected readonly source = signal<{ file: File; name: string } | null>(null);
   protected readonly listing = signal<Listing | null>(null);
   protected readonly fileCount = computed(() => this.listing()?.entries.filter((e) => e.type === 'file').length ?? 0);
+  protected readonly detail = computed(() => {
+    const l = this.listing();
+    return l ? `${this.kindLabel(l.kind)} · ${this.i18n.t(l.entries.length === 1 ? '{n} entry' : '{n} entries', { n: l.entries.length })} · ${formatBytes(l.totalSize)}` : '';
+  });
   protected readonly cleanedCount = computed(() => this.listing()?.entries.filter((e) => e.cleaned).length ?? 0);
 
   // Create
   protected readonly files = signal<File[]>([]);
   protected readonly format = signal<Format>('zip');
   protected readonly formats: readonly { id: Format; label: string }[] = [{ id: 'zip', label: 'ZIP' }, { id: 'tgz', label: 'TAR.GZ' }];
+  protected readonly filesName = computed(() => { const n = this.files().length; return n ? this.i18n.t(n === 1 ? '{n} file' : '{n} files', { n }) : null; });
   protected readonly createTotal = computed(() => this.files().reduce((n, f) => n + f.size, 0));
 
   /** A finished archive waiting to be downloaded (from "Extract all" or "Create"). */
@@ -81,6 +96,7 @@ export class ArchivePage {
     if (m !== 'open') this.release();
     this.mode.set(m);
     this.error.set(null);
+    this.rejected.set(null);
     this.note.set(null);
     this.dropResult();
   }
@@ -90,58 +106,55 @@ export class ArchivePage {
     this.dropResult();
   }
 
-  // ---- picking and dropping
-
-  protected onPick(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    const list = Array.from(input.files ?? []);
-    input.value = '';
-    this.take(list);
-  }
-
-  protected onDrop(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(false);
-    this.take(Array.from(ev.dataTransfer?.files ?? []));
-  }
-
-  protected onDragOver(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(true);
-  }
-
-  private take(list: File[]) {
-    if (this.busy() || list.length === 0) return;
-    if (this.mode() === 'open') void this.open(list[0]);
-    else this.addFiles(list);
-  }
-
   // ---- open
 
-  /** Opens a file. The archive on screen stays until the new one is there, so a wrong file or Cancel loses nothing. */
+  protected onArchive(files: File[]) {
+    void this.open(firstFile(files, (f) => /\.(zip|tar|tgz|gz)$/i.test(f.name))!);
+  }
+
+  /** Opens a file. The archive on screen stays until the new one is there, so a wrong file or Cancel loses nothing. A newer file takes over. */
   private async open(file: File) {
+    if (this.working()) return;
+    this.stopOpening();
+    this.view.start();
     this.mode.set('open');
     this.error.set(null);
+    this.rejected.set(null);
     this.note.set(null);
-    if (file.size > DEFAULT_LIMITS.maxInput) {
-      this.error.set(this.rejected(file, this.i18n.t('This archive is larger than 256 MB, which is the most this page opens.')));
+    const problem = file.size === 0 ? 'That file is empty.' : file.size > DEFAULT_LIMITS.maxInput ? 'This archive is larger than 256 MB, which is the most this page opens.' : null;
+    if (problem) {
+      this.check.cancel();
+      this.refuse(file, this.i18n.t(problem));
       return;
     }
     this.holding = true; // from here on the worker may keep the new file, also when this fails half way
-    const r = await this.run({ op: 'list', file, name: file.name }, 'list', file);
+    const r = await this.check.check(() => this.run({ op: 'list', file, name: file.name }, 'list', file));
+    if (r === OVERTAKEN) return;
+    if (r) this.view.cancel(); // the file is only open; a button makes the result
     if (r?.op === 'list') {
       this.dropResult();
       this.source.set({ file, name: file.name });
       this.listing.set(r.listing);
-    } else {
-      this.release(); // whatever the worker kept is not the archive on screen; the next job reads that file again
-      const reason = this.error();
-      if (reason) this.error.set(this.rejected(file, reason));
+      return;
     }
+    this.release(); // whatever the worker kept is not the archive on screen; the next job reads that file again
+    const reason = this.error();
+    this.error.set(null);
+    if (reason) this.refuse(file, reason);
+    else this.check.cancel(); // stopped: nothing opened, so nothing is announced
   }
 
-  private rejected(file: File, reason: string): string {
-    return rejectedFileText(this.i18n, file.name, reason, this.listing() ? this.source()?.name : undefined);
+  /** Forgets the file that is still opening. The run that was reading it sees that it is no longer the current one and says nothing. */
+  private stopOpening() {
+    const old = this.abort;
+    this.abort = null;
+    this.busy.set(null);
+    old?.abort();
+  }
+
+  private refuse(file: File, reason: string) {
+    this.rejected.set(rejectedFileText(this.i18n, file.name, reason, this.source()?.name));
+    this.view.error();
   }
 
   /** True while the worker keeps an opened archive for single-file downloads. */
@@ -181,7 +194,8 @@ export class ArchivePage {
 
   // ---- create
 
-  private addFiles(list: File[]) {
+  protected addFiles(list: File[]) {
+    if (this.busy()) return;
     const room = DEFAULT_LIMITS.maxEntries - this.files().length;
     if (room <= 0) return;
     this.dropResult();
@@ -194,6 +208,7 @@ export class ArchivePage {
     if (this.busy()) return;
     this.dropResult();
     this.files.update((f) => f.filter((_, k) => k !== i));
+    this.keepFocus();
   }
 
   protected clear() {
@@ -202,6 +217,14 @@ export class ArchivePage {
     this.files.set([]);
     this.note.set(null);
     this.error.set(null);
+    this.keepFocus();
+  }
+
+  /** The pressed button is gone now, and the focus with it. */
+  private keepFocus() {
+    afterNextRender(() => {
+      if (!this.doc.activeElement || this.doc.activeElement === this.doc.body) this.fileDrop()?.focus();
+    }, { injector: this.injector });
   }
 
   protected async create() {
@@ -220,6 +243,12 @@ export class ArchivePage {
     this.abort?.abort();
   }
 
+  /** Cancel stands next to the file button and goes away when it is pressed. */
+  protected cancelOpening() {
+    this.cancel();
+    this.keepFocus();
+  }
+
   private async run(job: ArchiveJob, converter: string, source?: File, size = source?.size ?? 0): Promise<ArchiveResult | null> {
     this.view.start();
     this.error.set(null);
@@ -231,6 +260,7 @@ export class ArchivePage {
       void this.stats.record(report);
       return out;
     } catch (e) {
+      if (this.abort !== abort) return null; // a newer file took over
       if (e instanceof ToolAbortedError) {
         this.note.set(this.i18n.t('Cancelled.'));
       } else {
@@ -240,8 +270,10 @@ export class ArchivePage {
       }
       return null;
     } finally {
-      if (this.abort === abort) this.abort = null;
-      this.busy.set(null);
+      if (this.abort === abort) {
+        this.abort = null;
+        this.busy.set(null);
+      }
     }
   }
 

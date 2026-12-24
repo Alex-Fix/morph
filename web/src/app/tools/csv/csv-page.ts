@@ -4,9 +4,15 @@ import { FormsModule } from '@angular/forms';
 import { CsvToolService } from './csv-tool.service';
 import { CsvResult } from './csv-parse';
 import * as E from './csv-edit';
+import { FileCheck, OVERTAKEN } from '../../core/files/file-check';
 import { FileHandoff } from '../../core/files/file-handoff';
+import { firstFile } from '../../core/files/first-file';
+import { rejectedFileText } from '../../core/files/rejected-file';
 import { I18n } from '../../core/i18n/i18n.service';
+import { formatBytes } from '../../core/offline/offline';
 import { Shortcuts } from '../../core/shortcuts/shortcuts.service';
+import { FileDrop } from '../../shared/file-drop';
+import { resultView } from '../../shared/result-view';
 
 const PAGE_SIZE = 100;
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
@@ -15,7 +21,7 @@ interface ViewRow { r: string[]; i: number }
 
 @Component({
   selector: 'app-csv-page',
-  imports: [FormsModule],
+  imports: [FormsModule, FileDrop],
   providers: [CsvToolService],
   host: { '(document:paste)': 'onPaste($event)', '(document:keydown)': 'onKey($event)', '(window:beforeunload)': 'onUnload($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,11 +34,19 @@ export class CsvPage {
   protected readonly i18n = inject(I18n);
   private readonly keys = inject(Shortcuts);
 
+  private readonly errors = resultView();
+
   protected readonly data = signal<CsvResult | null>(null);
   protected readonly fileLabel = signal('');
-  protected readonly error = signal<string | null>(null);
-  protected readonly busy = signal(false);
-  protected readonly dragging = signal(false);
+  protected readonly check = new FileCheck();
+  /** Why the last chosen file or pasted text was not opened. */
+  protected readonly rejected = signal<string | null>(null);
+  protected readonly name = computed(() => (this.data() ? this.shownName(this.fileLabel()) : null));
+  protected readonly detail = computed(() => {
+    const d = this.data();
+    if (!d) return '';
+    return [formatBytes(d.inputBytes), this.i18n.t('{n} rows', { n: d.rows.length }), this.i18n.t('{n} columns', { n: d.headers.length })].join(' · ');
+  });
   protected readonly query = signal('');
   protected readonly sort = signal<{ col: number; dir: 1 | -1 } | null>(null);
   protected readonly page = signal(0);
@@ -85,11 +99,12 @@ export class CsvPage {
     if (held) void this.load(held[0]);
   }
 
-  protected async onPick(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (file) await this.load(file);
+  protected onFiles(files: File[]) {
+    void this.load(firstFile(files, (f) => /\.(csv|tsv|txt)$/i.test(f.name) || f.type === 'text/csv')!);
+  }
+
+  private shownName(label: string): string {
+    return label === 'Pasted text' ? this.i18n.t('Pasted text') : label;
   }
 
   /** Ctrl/Cmd+V anywhere on the page (outside text fields) opens the pasted text. */
@@ -107,52 +122,61 @@ export class CsvPage {
     if (text.trim()) await this.loadText(text);
   }
 
-  protected async onDrop(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(false);
-    const file = ev.dataTransfer?.files?.[0];
-    if (file) await this.load(file);
-  }
-
-  protected onDragOver(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(true);
-  }
-
   private load(file: File) {
-    return this.show(() => this.tool.open(file), file.name); // name shown to the user only, never sent
+    return this.show(async () => {
+      if (file.size === 0) throw new Error('That file is empty.');
+      return this.tool.open(file);
+    }, file.name); // name shown to the user only, never sent
   }
 
   private loadText(text: string) {
     return this.show(() => this.tool.openText(text), 'Pasted text');
   }
 
+  /** The table on screen stays until the new one is there. Only then comes the question about unsaved changes, so a bad file never asks it. */
   private async show(open: () => Promise<CsvResult>, label: string) {
-    if (this.dirty() && !this.doc.defaultView?.confirm(this.i18n.t('You have unsaved changes. Open another file and discard them?'))) return;
-    this.busy.set(true);
-    this.error.set(null);
+    this.errors.start();
+    this.rejected.set(null);
+    let d: CsvResult | typeof OVERTAKEN;
     try {
-      const d = await open();
-      const t = E.normalize(d);
-      this.data.set({ ...d, headers: t.headers, rows: t.rows });
-      this.fileLabel.set(label);
-      this.query.set('');
-      this.sort.set(null);
-      this.page.set(0);
-      this.editing.set(false);
-      this.dirty.set(false);
-      this.col.set(0);
-      this.note.set({ k: '' });
-      this.history.clear();
-      this.history.setLimit(Math.max(5, Math.min(100, Math.floor(5_000_000 / Math.max(1, t.rows.length * t.headers.length)))));
-      this.historyTick.update((n) => n + 1);
-      this.exportDelimiter.set(d.delimiter === ';' ? ';' : d.delimiter === '|' ? '|' : ',');
-      this.exportFormat.set(d.delimiter === '\t' ? 'tsv' : 'csv');
+      d = await this.check.check(open);
     } catch (e) {
-      this.error.set(e instanceof Error ? e.message : 'Could not open this file.');
-    } finally {
-      this.busy.set(false);
+      const reason = this.i18n.t(e instanceof Error ? e.message : 'Could not open this file.');
+      this.rejected.set(rejectedFileText(this.i18n, this.shownName(label), reason, this.name() ?? undefined));
+      this.errors.error();
+      return;
     }
+    if (d === OVERTAKEN) return;
+    this.errors.cancel();
+    const cell = this.keepTyped();
+    if (this.dirty() && !this.doc.defaultView?.confirm(this.i18n.t('You have unsaved changes. Open another file and discard them?'))) {
+      this.check.cancel(); // nothing opened, so nothing is announced
+      cell?.focus();
+      return;
+    }
+    const t = E.normalize(d);
+    this.data.set({ ...d, headers: t.headers, rows: t.rows });
+    this.fileLabel.set(label);
+    this.query.set('');
+    this.sort.set(null);
+    this.page.set(0);
+    this.editing.set(false);
+    this.dirty.set(false);
+    this.col.set(0);
+    this.note.set({ k: '' });
+    this.history.clear();
+    this.history.setLimit(Math.max(5, Math.min(100, Math.floor(5_000_000 / Math.max(1, t.rows.length * t.headers.length)))));
+    this.historyTick.update((n) => n + 1);
+    this.exportDelimiter.set(d.delimiter === ';' ? ';' : d.delimiter === '|' ? '|' : ',');
+    this.exportFormat.set(d.delimiter === '\t' ? 'tsv' : 'csv');
+  }
+
+  /** Text in a cell is kept when the cell loses the focus. Without this it would be lost, or be written into the next table. */
+  private keepTyped(): HTMLElement | null {
+    const el = this.doc.activeElement as HTMLElement | null;
+    if (!el?.matches('.cell')) return null;
+    el.blur();
+    return el;
   }
 
   protected setQuery(v: string) { this.query.set(v); this.page.set(0); }
