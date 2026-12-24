@@ -15,7 +15,6 @@ import {
   PDFString,
   PDFWidgetAnnotation,
   StandardFonts,
-  decodePDFRawStream,
   drawObject,
   popGraphicsState,
   pushGraphicsState,
@@ -23,7 +22,6 @@ import {
   PDFOptionList,
   PDFRef,
   PDFRadioGroup,
-  PDFRawStream,
   PDFSignature,
   PDFTextField,
 } from 'pdf-lib';
@@ -31,7 +29,11 @@ import { ToolError } from '../../core/tool-runner/tool-runner';
 import { embedLiberation, useFontkit } from '../../shared/pdf/pdf-fonts';
 import { Pen, drawField, fieldText, isTextual, penOf } from './form-draw';
 import { canFill, needsLiberation } from './form-chars';
+import { ShownReader } from './form-shown';
+import { allowLongTexts } from './long-text';
 import { FormFieldInfo, FormInfo, FormValue, MAX_FORM_FIELDS, checkValue, isFillable, sameValue } from './pdf-form-model';
+
+allowLongTexts();
 
 const ACRO_FORM = PDFName.of('AcroForm');
 const XFA = PDFName.of('XFA');
@@ -137,12 +139,12 @@ function tooltipOf(field: PDFField): string | undefined {
 }
 
 const TF = /\/([^\s/\[\]()<>]+)\s+[\d.]+\s+Tf/g;
-const STANDARD_FONT_FOR: Record<string, StandardFonts> = {
-  Helvetica: StandardFonts.Helvetica,
-  Helv: StandardFonts.Helvetica,
-  ZapfDingbats: StandardFonts.ZapfDingbats,
-  ZaDb: StandardFonts.ZapfDingbats,
-};
+const STANDARD_FONT_FOR = new Map([
+  ['Helvetica', StandardFonts.Helvetica],
+  ['Helv', StandardFonts.Helvetica],
+  ['ZapfDingbats', StandardFonts.ZapfDingbats],
+  ['ZaDb', StandardFonts.ZapfDingbats],
+]);
 
 /**
  * A viewer that redraws fields (NeedAppearances) looks the /DA font up in the form's /DR. pdf-lib's own forms and some other
@@ -199,15 +201,17 @@ function ensureDefaultFonts(doc: PDFDocument, acro: PDFDict, fieldDas: string[])
   const das = [...fieldDas];
   const own = acro.lookup(PDFName.of('DA'));
   if (own instanceof PDFString || own instanceof PDFHexString) das.push(own.decodeText());
-  const wanted = new Set<string>();
-  for (const da of das) for (const m of da.matchAll(TF)) if (STANDARD_FONT_FOR[m[1]]) wanted.add(m[1]);
+  const wanted = new Map<string, StandardFonts>();
+  for (const da of das) for (const [, name] of da.matchAll(TF)) {
+    const std = STANDARD_FONT_FOR.get(name);
+    if (std) wanted.set(name, std);
+  }
   if (wanted.size === 0) return;
   const fonts = formFonts(doc, acro);
   const embedded = new Map<StandardFonts, PDFRef>();
-  for (const name of wanted) {
+  for (const [name, std] of wanted) {
     const key = PDFName.of(name);
     if (fonts.lookup(key) instanceof PDFDict) continue;
-    const std = STANDARD_FONT_FOR[name];
     let ref = embedded.get(std);
     if (!ref) {
       ref = doc.embedStandardFont(std).ref;
@@ -217,44 +221,48 @@ function ensureDefaultFonts(doc: PDFDocument, acro: PDFDict, fieldDas: string[])
   }
 }
 
-const STRINGS = /\((?:\\[\s\S]|[^\\()])*\)|<([\da-fA-F\s]*)>/g;
-
-/** The text drawn in each place of a field, as far as it can be read: only fonts with the usual one-byte letters. Null for a place without a drawing. */
-function drawnNow(field: PDFField): (string | null)[] {
-  return field.acroField.getWidgets().map((w) => {
-    try {
-      const drawing = w.getAppearances()?.normal;
-      if (!(drawing instanceof PDFRawStream) || drawing.contents.length > 100_000) return null;
-      const content = new TextDecoder('latin1').decode(decodePDFRawStream(drawing).decode());
-      return [...content.matchAll(STRINGS)].map(([all, hex]) => (hex === undefined
-        ? all.slice(1, -1).replace(/\\([0-7]{1,3})/g, (_, n) => String.fromCharCode(parseInt(n, 8))).replace(/\\([\s\S])/g, '$1')
-        : new TextDecoder('latin1').decode(Uint8Array.from(hex.replace(/\s/g, '').match(/..?/g) ?? [], (x) => parseInt(x.padEnd(2, '0'), 16))))).join('');
-    } catch {
-      return null;
-    }
-  });
-}
-
 /** A script of the PDF writes the value in another way (an amount, a date), so the drawing differs from the value on purpose. */
 const hasFormat = (field: PDFField) => [field.acroField.dict, ...field.acroField.getWidgets().map((w) => w.dict)].some((d) => { const aa = dictIn(d, 'AA'); return !!aa && aa.has(PDFName.of('F')); });
+
+/** Whether every place of a tick box or button has a look of its own. One without a look for "off" shows nothing then, on purpose. */
+function hasLook(field: PDFField): boolean {
+  try {
+    const looks = field.acroField.getWidgets().map((w) => w.getAppearances()?.normal);
+    if (!looks.every((look) => (look instanceof PDFDict ? look.keys().length > 0 : !!look))) return false;
+    if (!(field instanceof PDFCheckBox || field instanceof PDFRadioGroup)) return true;
+    const value = field.acroField.getValue();
+    return value === PDFName.of('Off') || looks.some((look) => look instanceof PDFDict && look.has(value));
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Whether a field shows something else than its value, or nothing. Programs that set /NeedAppearances may leave old drawings, because
  * viewers then draw all fields themselves.
  */
-function isStale(form: PDFForm, field: PDFField): boolean {
+function isStale(field: PDFField, reader: ShownReader): boolean {
   if (field instanceof PDFSignature) return false;
-  if (!isTextual(field)) return !hasAppearance(form, field);
-  let drawn: (string | null)[];
-  let text: string;
+  if (!isTextual(field)) return !hasLook(field);
   try {
-    drawn = drawnNow(field);
-    text = fieldText(field, false).replace(/\s/g, '');
+    const shown = reader.of(field);
+    const text = fieldText(field, false).replace(/\s/g, '');
+    if (shown.every((s) => s.text === text)) return false;
+    return !(shown.every((s) => s.text) && hasFormat(field));
   } catch {
-    return false; // a field that cannot be read is left alone
+    return true; // drawing it fails too, and then the viewer goes on drawing the fields
   }
-  if (drawn.every((d) => d?.replace(/\s/g, '') === text)) return false;
-  return !(drawn.every(Boolean) && hasFormat(field));
+}
+
+const isPassword = (field: PDFField) => field instanceof PDFTextField && field.isPassword();
+
+/** Whether every place of a field has a drawing whose text we cannot tell. */
+function mayBeRight(field: PDFField, reader: ShownReader): boolean {
+  try {
+    return reader.of(field).every((s) => s.text && !s.readable);
+  } catch {
+    return false;
+  }
 }
 
 function describe(field: PDFField, id: number, pages: Map<PDFDict, number>): FormFieldInfo {
@@ -350,7 +358,9 @@ function apply(field: PDFField, info: FormFieldInfo, value: FormValue) {
  *
  * Letters outside WinAnsi are drawn with Liberation Sans (`loadSans`, asked only when needed). A form that stays editable gets the whole
  * font. Viewers that draw the fields again (/NeedAppearances) may lose letters of such a font, so that setting is then taken away, after
- * drawing the fields that relied on it.
+ * drawing the fields that relied on it. It stays when one of them cannot be drawn and shows nothing or an old value.
+ *
+ * A password is printed on the page only when it was typed now: one that was in the file is drawn as stars, also when flattening.
  */
 export async function fillForm(doc: PDFDocument, values: ReadonlyMap<number, FormValue>, flatten: boolean, loadSans: () => Promise<Uint8Array>): Promise<{ changed: number }> {
   const info = readForm(doc);
@@ -380,20 +390,26 @@ export async function fillForm(doc: PDFDocument, values: ReadonlyMap<number, For
   // The viewer's own XFA copy would hide what was filled in the normal fields, so it is left out of the result.
   if (info.xfa) acro.delete(XFA);
 
+  const touched = new Set(changedFields);
+  const inClear = (field: PDFField) => flatten && touched.has(field);
   const needsSans = (field: PDFField) => {
     try {
-      return isTextual(field) && needsLiberation(fieldText(field, flatten));
+      return isTextual(field) && needsLiberation(fieldText(field, inClear(field)));
     } catch {
       return false; // drawing it fails too, and says so
     }
   };
-  const touched = new Set(changedFields);
   const plain = fields.filter((f) => !(f instanceof PDFSignature) && !(f instanceof PDFButton));
   // Whether the saved form has fields drawn with our font, from now or from an earlier save.
   const ours = !flatten && (savedOurFont(acro) || changedFields.some(needsSans));
   const viewerDrew = acro.lookup(NEED_APPEARANCES) === PDFBool.True;
+  const reader = new ShownReader();
   // Fields the user did not change, but that need a drawing because no viewer will draw them any more.
-  const others = (flatten ? plain : fields).filter((f) => !touched.has(f) && ((flatten && !hasAppearance(form, f)) || ((flatten || ours) && viewerDrew && isStale(form, f))));
+  const others = (flatten ? plain : fields).filter((f) => {
+    if (touched.has(f)) return false;
+    if (flatten && (isPassword(f) || (isTextual(f) ? !hasAppearance(form, f) : !hasLook(f)))) return true;
+    return (flatten || ours) && viewerDrew && isStale(f, reader);
+  });
 
   let sans: Pen | undefined;
   if ([...changedFields, ...others].some(needsSans)) {
@@ -415,9 +431,9 @@ export async function fillForm(doc: PDFDocument, values: ReadonlyMap<number, For
   const refresh = (field: PDFField) => {
     try {
       if (isTextual(field)) {
-        const text = fieldText(field, flatten);
+        const text = fieldText(field, inClear(field));
         if ([...text].some((ch) => ch !== '\n' && !canFill(ch.codePointAt(0)!))) throw new Error('A character has no glyph.');
-        drawField(field, needsLiberation(text) ? sans! : plainPen(), flatten);
+        drawField(field, needsLiberation(text) ? sans! : plainPen(), inClear(field));
       } else if (field instanceof PDFCheckBox || field instanceof PDFRadioGroup) field.updateAppearances();
       else if (field instanceof PDFButton) field.updateAppearances((sans ?? plainPen()).font);
     } catch {
@@ -433,9 +449,10 @@ export async function fillForm(doc: PDFDocument, values: ReadonlyMap<number, For
     try {
       refresh(f);
     } catch (e) {
-      if (flatten && !hasAppearance(form, f)) throw e;
-      // A value we cannot draw (Hebrew, say). If the field shows nothing now, the viewer must go on drawing the fields.
-      if (!drawnNow(f).some(Boolean)) viewerDraws = true;
+      if (flatten && (isPassword(f) || !hasAppearance(form, f))) throw e;
+      // A value we cannot draw (Hebrew, say). The viewer must go on drawing the fields, unless this one has a drawing that we cannot read
+      // and that may well be right.
+      if (!mayBeRight(f, reader)) viewerDraws = true;
     }
   }
 
@@ -443,25 +460,33 @@ export async function fillForm(doc: PDFDocument, values: ReadonlyMap<number, For
     const widgets = widgetsOf(doc, plain);
     const x = internals(form);
     for (const field of plain) {
-      if (!hasAppearance(form, field)) {
-        // Nothing visible to keep (no appearance, or no page): take the field out instead of failing.
+      try {
+        for (const w of field.acroField.getWidgets()) {
+          let page: PDFPage;
+          let drawing: PDFRef;
+          try {
+            page = x.findWidgetPage(w);
+            drawing = x.findWidgetAppearanceRef(field, w);
+          } catch {
+            continue; // nothing to see in this place (no drawing, or no page), so nothing to keep
+          }
+          const key = page.node.newXObject('FlatWidget', drawing);
+          const r = w.getRectangle();
+          page.pushOperators(pushGraphicsState(), translate(r.x, r.y), drawObject(key), popGraphicsState());
+        }
+      } catch {
+        throw fieldFailed(field);
+      }
+      try {
+        form.removeField(field);
+      } catch {
+        // pdf-lib only removes fields with a drawing and a page in every place
         try {
           form.acroForm.removeField(field.acroField);
         } catch {
           // already detached
         }
-        continue;
-      }
-      try {
-        for (const w of field.acroField.getWidgets()) {
-          const page = x.findWidgetPage(w);
-          const key = page.node.newXObject('FlatWidget', x.findWidgetAppearanceRef(field, w));
-          const r = w.getRectangle();
-          page.pushOperators(pushGraphicsState(), translate(r.x, r.y), drawObject(key), popGraphicsState());
-        }
-        form.removeField(field);
-      } catch {
-        throw fieldFailed(field);
+        doc.context.delete(field.ref);
       }
     }
     dropAnnots(doc, widgets);

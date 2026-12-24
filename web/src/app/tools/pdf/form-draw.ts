@@ -29,8 +29,7 @@ import { drawnText } from './form-chars';
 
 /**
  * Draws the text of form fields. It looks like pdf-lib's own drawing, with these differences: lines are broken in one pass (pdf-lib
- * measures the whole rest of the text again for every word), accents sit on their letters, a password that stays editable is drawn as
- * stars, and an automatic font size stays automatic in the file.
+ * measures the whole rest of the text again for every word), accents sit on their letters, a password can be drawn as stars, and an automatic font size stays automatic in the file.
  */
 
 export type TextualField = PDFTextField | PDFDropdown | PDFOptionList;
@@ -44,14 +43,16 @@ export const penOf = (font: PDFFont): Pen => ({ font, measure: measurer(() => fo
 const ASCENT = 0.718;
 const HEIGHT = 0.925;
 const LINE = HEIGHT * 1.2;
+/** A size in the file below this cannot be read, and would put a whole book on one line. */
+const MIN_GIVEN_SIZE = 1;
 const MIN_SIZE = 4;
 const MAX_SIZE = 500;
 
-/** What to draw for the file's value of a field; for a list all its options. A password shows only in a flattened form, where it cannot be read any other way. */
-export function fieldText(field: TextualField, flatten: boolean): string {
+/** What to draw for the file's value of a field; for a list all its options. A password is stars, unless `inClear`. */
+export function fieldText(field: TextualField, inClear: boolean): string {
   if (field instanceof PDFTextField) {
     const text = drawnText(field.getText() ?? '');
-    if (field.isPassword() && !flatten) return '*'.repeat([...text].length);
+    if (field.isPassword() && !inClear) return '*'.repeat([...text].length);
     return field.isMultiline() ? text : text.replaceAll('\n', ' ');
   }
   if (field instanceof PDFDropdown) return drawnText(shownOption(field, field.getSelected()[0] ?? '')).replaceAll('\n', ' ');
@@ -96,8 +97,8 @@ function breakLines(source: readonly string[], size: number, width: number, meas
 }
 
 /** Draws a field for all the places it has, in the font of `pen`, which must have all the letters of `fieldText`. */
-export function drawField(field: TextualField, pen: Pen, flatten: boolean): void {
-  const text = fieldText(field, flatten);
+export function drawField(field: TextualField, pen: Pen, inClear: boolean): void {
+  const text = fieldText(field, inClear);
   (field as { updateAppearances(font: PDFFont, provider: (f: unknown, widget: PDFWidgetAnnotation) => PDFOperator[]): void })
     .updateAppearances(pen.font, (_, widget) => operators(field, widget, text, pen));
 }
@@ -108,7 +109,8 @@ function operators(field: TextualField, widget: PDFWidgetAnnotation, text: strin
   const ownColor = colorOf(own);
   const ownSize = sizeOf(own);
   const color = ownColor ?? colorOf(shared) ?? rgb(0, 0, 0);
-  const wanted = ownSize ?? sizeOf(shared) ?? 0; // 0 is automatic
+  const given = ownSize ?? sizeOf(shared) ?? 0;
+  const wanted = given && Math.max(given, MIN_GIVEN_SIZE); // 0 is automatic
 
   const rectangle = widget.getRectangle();
   const look = widget.getAppearanceCharacteristics();

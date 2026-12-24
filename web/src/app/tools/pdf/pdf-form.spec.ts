@@ -4,6 +4,8 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { inBlocks } from '../../shared/pdf/pdf-fonts';
 import { FormFieldInfo, FormInfo, FormValue, addsFont, checkValue } from './pdf-form-model';
+import { ShownReader, stringBytes, unpack } from './form-shown';
+import { decodeLong } from './long-text';
 import { canFill, describeChars, isWinAnsi, unencodableChars } from './form-chars';
 import { dropAnnots } from './pdf-form';
 import { runPdf } from './pdf-ops';
@@ -695,4 +697,187 @@ describe('drawing', () => {
     await fill(file, Object.fromEntries(info.fields.map((f) => [f.name, 'Їжак'])), info);
     expect(performance.now() - t0).toBeLessThan(20_000);
   }, 60_000);
+});
+
+const latin1 = (text: string) => Uint8Array.from(text, (c) => c.charCodeAt(0));
+/** The text drawn on the first page of a flattened form with Helvetica. */
+async function printed(bytes: Uint8Array) {
+  const doc = await PDFDocument.load(bytes);
+  const objects = doc.getPage(0).node.Resources()!.lookupMaybe(PDFName.of('XObject'), PDFDict);
+  return (objects?.keys() ?? []).map((k) => new TextDecoder('windows-1252').decode(stringBytes(unpack(objects!.lookup(k) as PDFRawStream))));
+}
+
+describe('old values that cannot be drawn', () => {
+  /** A form that wants the viewer to draw, with a Hebrew value and one or two places; each place shows a text in Helvetica, or nothing. */
+  const hebrew = (shows: (string | null)[], font: 'Helvetica' | 'own' = 'Helvetica') => build((d, p) => {
+    sampleForm(d, p);
+    const form = d.getForm();
+    const old = form.createTextField('old');
+    shows.forEach((_, i) => old.addToPage(p, { x: 200, y: 300 - i * 30, width: 100, height: 20 }));
+    old.acroField.getWidgets().forEach((w, i) => {
+      const text = shows[i];
+      if (text === null) { w.dict.delete(PDFName.of('AP')); return; }
+      const resources = font === 'own' ? { Font: { F: { Type: 'Font', Subtype: 'Type0', BaseFont: 'X' } } } : { Font: { F: d.embedStandardFont(StandardFonts.Helvetica).ref } };
+      w.setNormalAppearance(d.context.register(d.context.stream(`BT /F 9 Tf (${text}) Tj ET`, { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 100, 20], Resources: resources })));
+    });
+    old.acroField.dict.set(PDFName.of('V'), PDFHexString.fromText('שלום'));
+    form.acroForm.dict.set(NEED, PDFBool.True);
+  }, 1, true);
+
+  it.each<[string, (string | null)[], 'Helvetica' | 'own', boolean]>([
+    ['an old text', ['John'], 'Helvetica', true],
+    ['nothing in one of two places', ['ab', null], 'own', true],
+    ['nothing', [null], 'Helvetica', true],
+    ['an empty drawing', [''], 'own', true],
+    ['letters we cannot read, which may be right', ['ab', 'ab'], 'own', false],
+  ])('with %s: the viewer draws or not', async (_name, shows, font, stays) => {
+    const file = await hebrew(shows, font);
+    const out = (await fill(file, { name: 'Ж' }, await read(file))).files[0].bytes;
+    expect((await PDFDocument.load(out)).getForm().acroForm.dict.has(NEED)).toBe(stays);
+  });
+});
+
+describe('passwords in a flattened form', () => {
+  const withPassword = (setup: (t: ReturnType<ReturnType<PDFDocument['getForm']>['createTextField']>, d: PDFDocument) => void) => build((d, p) => {
+    d.getForm().createTextField('name').addToPage(p, { x: 10, y: 50, width: 100, height: 20 });
+    const t = d.getForm().createTextField('pw');
+    t.enablePassword();
+    t.setText('secret');
+    t.addToPage(p, { x: 10, y: 10, width: 100, height: 20 }); // pdf-lib draws it in clear
+    setup(t, d);
+  }, 1, true);
+
+  it.each<[string, Parameters<typeof withPassword>[0]]>([
+    ['drawn in clear', () => undefined],
+    ['without a drawing', (t) => t.acroField.getWidgets()[0].dict.delete(PDFName.of('AP'))],
+    ['with an old drawing, for the viewer to draw', (t, d) => { t.acroField.dict.set(PDFName.of('V'), PDFString.of('secret2')); d.getForm().acroForm.dict.set(NEED, PDFBool.True); }],
+    ['that is read-only', (t) => t.enableReadOnly()],
+  ])('are never printed when they were in the file (%s)', async (_name, setup) => {
+    const file = await withPassword(setup);
+    const text = (await printed((await fill(file, { name: 'Ada' }, await read(file), true)).files[0].bytes)).join('|');
+    expect(text).toContain('Ada');
+    expect(text).toMatch(/\*{6}/);
+    expect(text).not.toContain('secret');
+  });
+  it('are printed when typed now', async () => {
+    const file = await withPassword(() => undefined);
+    expect(await printed((await fill(file, { pw: 'typed' }, await read(file), true)).files[0].bytes)).toContain('typed');
+  });
+});
+
+describe('long values', () => {
+  it('are read in parts, in both ways of writing them', () => {
+    const text = 'Їжак 😀 '.repeat(50_000);
+    const utf16 = PDFHexString.fromText(text);
+    expect(utf16.decodeText() === text).toBe(true);
+    expect(decodeLong(PDFHexString.fromText('a😀Ж').asBytes())).toBe('a😀Ж');
+    expect(decodeLong(Uint8Array.of(0xff, 0xfe, 0x16, 0x04))).toBe('Ж');
+    expect(decodeLong(Uint8Array.of(0x41, 0xa0))).toBe('A€');
+    expect(PDFString.of('x'.repeat(400_000)).decodeText().length).toBe(400_000);
+  });
+  it('of a file can be read and filled, also in a dropdown that takes text', async () => {
+    const long = 'слово '.repeat(60_000).trim();
+    const file = await build((d, p) => {
+      sampleForm(d, p);
+      d.getForm().getTextField('note').acroField.dict.set(PDFName.of('V'), PDFHexString.fromText(long));
+      d.getForm().getDropdown('country').enableEditing();
+    }, 1, true);
+    const info = await read(file);
+    expect((byName(info, 'note').value as string).length).toBe(long.length);
+    const typed = 'слово '.repeat(16_000).trim();
+    const out = await fill(file, { country: [typed] }, info);
+    expect((byName(await read(blobOf(out)), 'country').value as string[])[0] === typed).toBe(true);
+  });
+});
+
+describe('reading what a field shows', () => {
+  const texts = (content: string) => new TextDecoder('windows-1252').decode(stringBytes(latin1(content)));
+  it('finds the strings, with escapes, brackets and hexadecimal', () => {
+    expect(texts('(a\\(b\\)(c)) Tj <41 4> Tj [(x) -20 (y)] TJ')).toBe('a(b)(c)A@xy');
+    expect(texts('/Span << /ActualText (no) >> BDC (yes) Tj')).toBe('yes');
+    expect(texts('(one\\\ntwo)')).toBe('onetwo');
+  });
+  it('reads octal codes as the letters of Windows', () => {
+    expect(texts('(\\200 \\2223 \\101)')).toBe('€ ’3 A');
+  });
+  it('goes through broken content once', () => {
+    const t0 = performance.now();
+    stringBytes(latin1('('.repeat(500_000)));
+    stringBytes(latin1('<'.repeat(500_001)));
+    stringBytes(latin1('(\\'.repeat(250_000)));
+    expect(performance.now() - t0).toBeLessThan(1000);
+  });
+  it('gives up on a drawing that gets too big, and reads a shared one once', async () => {
+    const doc = await PDFDocument.create();
+    const bomb = doc.context.flateStream(new Uint8Array(20_000_000));
+    expect(bomb.getContentsSize()).toBeLessThan(100_000);
+    const raw = PDFRawStream.of(bomb.dict, bomb.getContents());
+    expect(() => unpack(raw)).toThrow('Too much');
+    const twice = PDFRawStream.of(doc.context.obj({ Filter: ['FlateDecode', 'FlateDecode'] }) as PDFDict, bomb.getContents());
+    expect(() => unpack(twice)).toThrow('Too much');
+
+    const page = doc.addPage();
+    const drawing = PDFRawStream.of(doc.context.obj({}) as PDFDict, latin1('(ab c) Tj'));
+    const look = vi.spyOn(drawing.dict, 'lookup');
+    const ref = doc.context.register(drawing);
+    const reader = new ShownReader();
+    for (const name of ['a', 'b', 'c']) {
+      const f = doc.getForm().createTextField(name);
+      f.addToPage(page);
+      f.acroField.getWidgets()[0].setNormalAppearance(ref);
+      expect(reader.of(f)).toEqual([{ text: 'abc', readable: true }]);
+      expect(look.mock.calls.filter(([k]) => (k as PDFName) === PDFName.of('Filter')).length).toBeLessThanOrEqual(2);
+    }
+  });
+});
+
+describe('tick boxes without a look for "off"', () => {
+  const boxes = (value: string) => build((d, p) => {
+    sampleForm(d, p);
+    const form = d.getForm();
+    const own = (n: string) => d.context.register(d.context.stream(`% ${n}`, { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 16, 16] }));
+    form.getCheckBox('agree').acroField.getWidgets()[0].dict.set(PDFName.of('AP'), d.context.obj({ N: { Yes: own('own tick') } }));
+    form.getRadioGroup('size').acroField.getWidgets().forEach((w) => {
+      const on = w.getOnValue()!;
+      w.dict.set(PDFName.of('AP'), d.context.obj({ N: { [on.decodeText()]: own(`own dot ${on.decodeText()}`) } }));
+    });
+    if (value) form.getRadioGroup('size').acroField.dict.set(PDFName.of('V'), form.getRadioGroup('size').acroField.getWidgets()[1].getOnValue()!);
+    form.acroForm.dict.set(NEED, PDFBool.True);
+  }, 1, true);
+  it('keep their own look', async () => {
+    const file = await boxes('');
+    const doc = await PDFDocument.load((await fill(file, { name: 'Ж' }, await read(file))).files[0].bytes);
+    const normal = doc.getForm().getCheckBox('agree').acroField.getWidgets()[0].getAppearances()!.normal as PDFDict;
+    expect(normal.keys().map(String)).toEqual(['/Yes']);
+  });
+  it('stay empty when flattened, and the chosen one of a group is kept', async () => {
+    const file = await boxes('large');
+    const doc = await PDFDocument.load((await fill(file, { name: 'Ada' }, await read(file), true)).files[0].bytes);
+    const objects = doc.getPage(0).node.Resources()!.lookup(PDFName.of('XObject'), PDFDict);
+    const drawn = objects.keys().map((k) => new TextDecoder('latin1').decode(unpack(objects.lookup(k) as PDFRawStream)));
+    expect(drawn.filter((c) => c.includes('own'))).toHaveLength(1);
+    expect(drawn.some((c) => c.includes('own dot'))).toBe(true);
+    expect(doc.getForm().getFields()).toHaveLength(0);
+  });
+});
+
+describe('odd default appearances', () => {
+  it('do not take a word like "constructor" for a font', async () => {
+    const file = await build((d, p) => {
+      sampleForm(d, p);
+      d.getForm().getCheckBox('agree').acroField.setDefaultAppearance('/constructor 0 Tf /__proto__ 0 Tf 0 g');
+    }, 1, true);
+    const out = await fill(file, { agree: true }, await read(file));
+    expect(byName(await read(blobOf(out)), 'agree').value).toBe(true);
+  });
+  it('with a tiny font size are drawn quickly and in a size that can be seen', async () => {
+    const file = await build((d, p) => {
+      sampleForm(d, p);
+      d.getForm().getTextField('note').acroField.getWidgets()[0].setDefaultAppearance('/Helv 0.0001 Tf 0 g');
+    }, 1, true);
+    const t0 = performance.now();
+    const out = await fill(file, { note: 'ab '.repeat(33_000).trim() }, await read(file));
+    expect(performance.now() - t0).toBeLessThan(10_000);
+    expect((await shown(out.files[0].bytes, 'note')).content).toMatch(/ 1 Tf/);
+  });
 });

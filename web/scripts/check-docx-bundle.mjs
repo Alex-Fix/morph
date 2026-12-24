@@ -129,6 +129,9 @@ try {
   };
   const form = await PDFDocument.create();
   form.getForm().createTextField('name').addToPage(form.addPage([300, 100]), { x: 20, y: 40, width: 260, height: 24 });
+  const notes = form.getForm().createTextField('notes');
+  notes.enableMultiline();
+  notes.addToPage(form.getPage(0), { x: 20, y: 5, width: 260, height: 30 });
   const formFile = { name: 'form.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await form.save()) };
   /** Fills in a PDF form. Gives back the text of the PDF, or the error the page shows. */
   const fillForm = async (page, text) => {
@@ -149,11 +152,31 @@ try {
     const got = await fillForm(page, WORDS.uk);
     if (got !== `${WORDS.uk} with font`) problems.push(`Fill form ${when} did not fill in Ukrainian: ${got}`);
   };
+  /** The longest value: a worker of Chrome has less room for it than the unit tests. */
+  const checkLongForm = async () => {
+    const long = 'довге слово '.repeat(8400).slice(0, 99999).trim();
+    await page.goto(`${base}/pdf?do=fill`);
+    await page.locator('button[aria-pressed=true]', { hasText: 'Fill form' }).waitFor();
+    await page.setInputFiles('app-pdf-page input[type=file]', formFile);
+    await page.locator('app-form-panel textarea').fill(long);
+    await page.getByRole('button', { name: 'Fill and save PDF' }).click();
+    const link = page.locator('app-pdf-page a[download="filled.pdf"]');
+    const alert = page.locator('app-pdf-page [role=alert]');
+    await link.or(alert).first().waitFor({ timeout: 60000 });
+    if (await alert.count()) { problems.push(`Fill form failed with ${long.length} letters: ${await alert.first().textContent()}`); return; }
+    const buffer = Buffer.from(await link.evaluate(async (a) => Array.from(new Uint8Array(await (await fetch(a.href)).arrayBuffer()))));
+    await page.getByRole('button', { name: 'Choose another' }).click();
+    await page.setInputFiles('app-pdf-page input[type=file]', { name: 'long.pdf', mimeType: 'application/pdf', buffer });
+    const box = page.locator('app-form-panel textarea');
+    await box.waitFor({ timeout: 30000 });
+    if ((await box.inputValue()) !== long) problems.push(`Fill form did not read back a value of ${long.length} letters.`);
+  };
   const checkText = async (when) => {
     const text = await textPdf(page, `${Object.values(WORDS).join('\n\n')}\n\n\`\`\`\n${Object.values(WORDS).join('\n')}\n\`\`\`\n`);
     for (const want of Object.values(WORDS)) if (text.split(want).length !== 3) problems.push(`Text to PDF ${when} lacks "${want}" in the text or in the code. Text: ${JSON.stringify(text)}`);
   };
   await checkForm('online');
+  await checkLongForm();
   await makePdf('online');
   await checkText('online');
   // The fonts are cached when the service worker, once in charge, sees them requested.
