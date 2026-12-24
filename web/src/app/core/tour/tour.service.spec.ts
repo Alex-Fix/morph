@@ -6,6 +6,9 @@ import { EMPTY } from 'rxjs';
 import { App } from '../../app';
 import { HomePage } from '../../pages/home/home-page';
 import { CHROME_RUNTIME } from '../extension/extension-bridge';
+import type { Lang } from '../i18n/i18n';
+import { DICTS } from '../i18n/test-dicts';
+import { buildIndex, find } from '../search/search';
 import { TOOLS } from '../tools/tool-registry';
 import { TourOverlay } from './tour';
 import { BANNER_KEY, TOUR_KEY, TOUR_STEPS, TourService } from './tour.service';
@@ -121,5 +124,20 @@ describe('tour targets', () => {
     const card = TOUR_STEPS.find((s) => s.title === 'Open any tool')!.targets[0];
     expect(el.querySelector(card)!.getAttribute('href')).toBe(`/${TOOLS[0].id}`);
     localStorage.clear();
+  });
+});
+
+describe('search step', () => {
+  it('gives examples that find the job, in every language', () => {
+    const text = TOUR_STEPS[0].text;
+    for (const lang of ['en', ...Object.keys(DICTS)] as Lang[]) {
+      const say = (s: string) => DICTS[lang]?.[s] ?? s;
+      const examples = [...say(text).matchAll(/["“„«]\s?(.+?)\s?["”“»]/g)].map((m) => m[1]);
+      const index = buildIndex(say);
+      expect(examples.map((q) => find(index, q, { recent: [], favorites: [] }).jobs[0]?.id), lang).toEqual(['pdf-sign', 'photo-resize']);
+    }
+  });
+  it('does not ask for a key that a phone does not have', () => {
+    expect(TOUR_STEPS.filter((s) => /\b(Tab|Esc|Enter|Ctrl)\b/.test(s.text))).toEqual([]);
   });
 });

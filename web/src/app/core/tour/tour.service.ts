@@ -15,7 +15,7 @@ export interface TourStep {
 }
 
 export const TOUR_STEPS: readonly TourStep[] = [
-  { route: '/', targets: ['input.search'], title: 'Search', text: 'Type a word such as "pdf", "json" or "color" to narrow the list. Press Tab to move on, or use the Next button.' },
+  { route: '/', targets: ['input.search'], title: 'Search', text: 'Type what you want to do, for example "sign a pdf" or "shrink photo". The list then shows only the tools for that job.' },
   { route: '/', targets: ['.tools a.card'], title: 'Open any tool', text: 'Each card is a tool. Select one, drop in a file or paste some text, and the result appears on this device. Nothing is uploaded.' },
   { route: '/', targets: ['#tools-nav .star', '#tools-nav .glabel', '.topbar .menu'], title: 'Pin favorites', text: 'The star next to a tool keeps it at the top of this list. On a phone, the Menu button opens this list.' },
   { route: '/', targets: ['#tools-nav app-theme-switch', '.topbar .menu'], title: 'Make it yours', text: 'Pick Light, Dark or another look here (on a phone, open the Menu first). It is remembered on this device only.' },
