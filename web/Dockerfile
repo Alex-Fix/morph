@@ -51,6 +51,8 @@ RUN apk upgrade --no-cache
 # The list of Alpine packages in the image, with their licence texts. Stops for a package or licence that is not in
 # web/docker/licences/ (docs/docker-images.md, "Licences inside the images").
 FROM system AS licences
+# The source image of this release (ghcr.io/.../morph-sources:<version>), written into SOURCE.txt. Set by the image workflow only.
+ARG SOURCE_IMAGE=
 COPY --from=base /lib/apk/db/installed /base-installed
 COPY web/docker/licences/ /in/
 COPY web/docker/packages.sh /in/
@@ -58,10 +60,12 @@ RUN sh /in/packages.sh /base-installed /lib/apk/db/installed /in /out
 
 FROM system AS final
 ARG VERSION=dev
+ARG SOURCE_IMAGE=
 LABEL org.opencontainers.image.title="morph-web" \
       org.opencontainers.image.description="Morph web app behind nginx" \
       org.opencontainers.image.source="https://github.com/Alex-Fix/morph" \
-      org.opencontainers.image.version="$VERSION"
+      org.opencontainers.image.version="$VERSION" \
+      io.github.alex-fix.morph.sources="$SOURCE_IMAGE"
 RUN rm -f /etc/nginx/conf.d/default.conf /usr/share/nginx/html/* \
  && mkdir -p /etc/nginx/morph \
  && chown -R 101:0 /etc/nginx/morph

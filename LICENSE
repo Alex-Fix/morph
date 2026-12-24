@@ -19,4 +19,6 @@ server/Directory.Packages.props.
 The container images also contain system packages of Alpine Linux and Ubuntu under
 their own licenses, among them the GNU GPL and LGPL. Each image lists them, with
 the license texts, in /usr/share/licenses/morph/. In this repository the texts are
-in web/docker/licences/ and server/licences/.
+in web/docker/licences/ and server/licences/. The source code of their GPL, LGPL
+and MPL packages is published with each release as the container image
+ghcr.io/alex-fix/morph-sources, at the same version.

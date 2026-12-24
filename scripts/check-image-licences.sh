@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Checks the licence list inside a built image (web or API): every package has an entry, every text and every common licence is there.
-#   scripts/check-image-licences.sh <image>
+#   scripts/check-image-licences.sh <image> [the source image that SOURCE.txt and the label have to name]
 # Reads the files out of the image, so it also works for the API image, which has no shell.
 set -euo pipefail
-image=$1
+image=$1 sources=${2:-}
 dir=$(mktemp -d)
 id=$(docker create "$image")
 trap 'docker rm "$id" >/dev/null; rm -rf "$dir"' EXIT
@@ -14,6 +14,12 @@ docker cp -q "$id:/usr/share/licenses" "$dir/usr/share/licenses" || fail "no /us
 own=/usr/share/licenses/morph
 list=$dir$own/PACKAGES.txt
 [ -s "$list" ] || fail "no $own/PACKAGES.txt"
+[ -s "$dir$own/SOURCE.txt" ] || fail "no $own/SOURCE.txt"
+if [ -n "$sources" ]; then
+  grep -qxF -- "    $sources" "$dir$own/SOURCE.txt" || fail "SOURCE.txt does not name $sources"
+  label=$(docker inspect --format '{{index .Config.Labels "io.github.alex-fix.morph.sources"}}' "$id")
+  [ "$label" = "$sources" ] || fail "the sources label is '$label', not $sources"
+fi
 
 if docker cp -q "$id:/lib/apk/db/installed" "$dir/packages" 2>/dev/null; then
   packages=$(awk '/^P:/ { p = substr($0, 3) } /^V:/ { print p, substr($0, 3) }' "$dir/packages" | sort -u)

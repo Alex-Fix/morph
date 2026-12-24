@@ -12,33 +12,24 @@ concurrency:
   group: images-${{ github.ref }}
   cancel-in-progress: true
 
+# One job for both app images, because the source image holds the sources of what is in both of them, and it has to be
+# published before them (docs/design/2026-12-24-image-licences.md). Pull requests only prove that everything builds; only a v* tag pushes.
 jobs:
-  image:
+  images:
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: morph-api
-            context: server
-            file: server/Dockerfile
-          - name: morph-web
-            context: .  # repository root: the web image copies deploy/ scripts
-            file: web/Dockerfile
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Require SITE_URL for a release
-        if: github.event_name == 'push' && matrix.name == 'morph-web'
+        if: github.event_name == 'push'
         env:
           SITE_URL: ${{ vars.SITE_URL }}
         run: |
           test -n "$SITE_URL" || { echo "Set the repository variable SITE_URL (the public address) before tagging a release."; exit 1; }
-      # Pull requests only prove that the image builds; only a v* tag pushes.
       - uses: docker/setup-qemu-action@v3
         if: ${{ vars.IMAGE_PLATFORMS != '' }}
       # BuildKit comes from Google's mirror: Docker Hub rate-limits shared runners (429).
@@ -51,41 +42,114 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - id: meta
+      - id: api
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}
+          images: ghcr.io/${{ github.repository_owner }}/morph-api
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
-      # The licence lists have to be in the image (docs/design/2026-12-24-image-licences.md) and the notices of the web app have to be served
-      # (docs/design/2026-12-23-third-party-licences.md). Checked before anything is published; the build below then comes from the cache.
+      - id: web
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/morph-web
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
+      - id: sources
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/morph-sources
+          flavor: latest=false
+          tags: type=semver,pattern={{version}}
+      # The address that SOURCE.txt and the label of the app images name. Not set for a pull request: nothing is published then.
+      - name: Name the source image of the release
+        if: github.event_name == 'push'
+        env:
+          TAGS: ${{ steps.sources.outputs.tags }}
+        run: |
+          test -n "$TAGS" || { echo "The tag is not a version (v1.2.3): no source image can be named."; exit 1; }
+          echo "SOURCE_IMAGE=$(head -n 1 <<<"$TAGS")" >> "$GITHUB_ENV"
+
+      # The licence lists have to be in the images and the notices of the web app have to be served
+      # (docs/design/2026-12-23-third-party-licences.md). Checked before anything is published; the builds that push come from the cache.
       - uses: docker/build-push-action@v6
         with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.file }}
+          context: server
+          file: server/Dockerfile
           platforms: linux/amd64
           load: true
-          tags: ${{ matrix.name }}:check
+          tags: morph-api:check
+          build-args: |
+            VERSION=${{ github.ref_name }}
+            SOURCE_IMAGE=${{ env.SOURCE_IMAGE }}
+          cache-from: type=gha,scope=morph-api
+      - run: scripts/check-image-licences.sh morph-api:check "$SOURCE_IMAGE"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .  # repository root: the web image copies deploy/ scripts
+          file: web/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: morph-web:check
           build-args: |
             SITE_URL=${{ github.event_name == 'push' && vars.SITE_URL || 'https://morph.example' }}
             VERSION=${{ github.ref_name }}
-          cache-from: type=gha,scope=${{ matrix.name }}
-      - run: scripts/check-image-licences.sh ${{ matrix.name }}:check
-      - if: matrix.name == 'morph-web'
-        run: web/docker/check-notices.sh morph-web:check
+            SOURCE_IMAGE=${{ env.SOURCE_IMAGE }}
+          cache-from: type=gha,scope=morph-web
+      - run: scripts/check-image-licences.sh morph-web:check "$SOURCE_IMAGE"
+      - run: web/docker/check-notices.sh morph-web:check
+
+      # The sources of what these two images hold, read from their package lists.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Collect the sources
+        run: |
+          mkdir "$RUNNER_TEMP/lists"
+          for name in api web; do
+            id=$(docker create "morph-$name:check")
+            docker cp -q "$id:/usr/share/licenses/morph/PACKAGES.txt" "$RUNNER_TEMP/lists/$name.txt"
+            docker rm "$id" >/dev/null
+          done
+          node scripts/image-sources.mjs "$RUNNER_TEMP/sources" "$RUNNER_TEMP"/lists/*.txt
+      # The first of the three pushes: an app image is never published without its source.
       - uses: docker/build-push-action@v6
         with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.file }}
+          context: ${{ runner.temp }}/sources
+          file: scripts/image-sources.Dockerfile
           # amd64 unless the repository variable IMAGE_PLATFORMS says otherwise (for example linux/amd64,linux/arm64).
           platforms: ${{ vars.IMAGE_PLATFORMS || 'linux/amd64' }}
           push: ${{ github.event_name == 'push' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          tags: ${{ steps.sources.outputs.tags }}
+          build-args: |
+            VERSION=${{ github.ref_name }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: server
+          file: server/Dockerfile
+          platforms: ${{ vars.IMAGE_PLATFORMS || 'linux/amd64' }}
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.api.outputs.tags }}
+          labels: ${{ steps.api.outputs.labels }}
+          build-args: |
+            VERSION=${{ github.ref_name }}
+            SOURCE_IMAGE=${{ env.SOURCE_IMAGE }}
+          cache-from: type=gha,scope=morph-api
+          cache-to: type=gha,mode=max,scope=morph-api
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: web/Dockerfile
+          platforms: ${{ vars.IMAGE_PLATFORMS || 'linux/amd64' }}
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.web.outputs.tags }}
+          labels: ${{ steps.web.outputs.labels }}
           build-args: |
             SITE_URL=${{ github.event_name == 'push' && vars.SITE_URL || 'https://morph.example' }}
             VERSION=${{ github.ref_name }}
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+            SOURCE_IMAGE=${{ env.SOURCE_IMAGE }}
+          cache-from: type=gha,scope=morph-web
+          cache-to: type=gha,mode=max,scope=morph-web

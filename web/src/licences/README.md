@@ -2,7 +2,7 @@
 
 The notices Morph serves and how to keep them right. Design: `docs/design/2026-12-23-third-party-licences.md`. This is an engineering note, not legal advice.
 
-These are the parts of the web app. The system packages inside the container images have their own lists (`web/docker/licences/`, `server/licences/`), see `docs/docker-images.md`, "Licences inside the images".
+These are the parts of the web app. The system packages inside the container images have their own lists (`web/docker/licences/`, `server/licences/`), see `docs/docker-images.md`, "Licences inside the images". Their source is published with each release, see "Source code of the images" there.
 
 | File | What it is |
 | --- | --- |
