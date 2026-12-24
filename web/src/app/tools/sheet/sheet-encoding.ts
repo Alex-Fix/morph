@@ -43,3 +43,8 @@ export function decodeCsv(b: Uint8Array, forced?: CsvEncoding): DecodedCsv {
   const text = new TextDecoder(encoding).decode(body);
   return { text, encoding, guessed, lossy: text.includes('\ufffd') };
 }
+
+/** A ZIP (such as .xlsx), PDF, PNG or JPEG by its first bytes. Not a test for control characters: UTF-16 text without a byte order mark has them too. */
+export function isKnownBinary(b: Uint8Array): boolean {
+  return ['504b0304', '25504446', '89504e47', 'ffd8ff'].some((magic) => magic.match(/../g)!.every((hex, i) => b[i] === parseInt(hex, 16)));
+}

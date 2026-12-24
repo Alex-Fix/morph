@@ -1,14 +1,4 @@
-<header class="head">
-  <div>
-    <h1>{{ i18n.t('Convert a video') }}</h1>
-    @if (file(); as f) {
-      <p class="sub num">{{ f.name }} · {{ inputExt() }} · {{ bytes(f.size) }}</p>
-    }
-  </div>
-  <label class="btn">{{ i18n.t(file() ? 'Choose another video' : 'Choose a video') }}
-    <input type="file" accept="video/*,.mkv,.mov,.avi,.gif" [disabled]="locked()" (change)="onPick($event)" />
-  </label>
-</header>
+<h1>{{ i18n.t('Convert a video') }}</h1>
 
 @if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 
@@ -17,6 +7,10 @@
     <button type="button" [attr.aria-pressed]="mode() === m.id" [class.on]="mode() === m.id" [disabled]="locked()" (click)="setMode(m.id)">{{ i18n.t(m.label) }}</button>
   }
 </div>
+
+<app-file-drop [heading]="i18n.t('Choose or drop a video')" [button]="i18n.t('Choose a video')" [again]="i18n.t('Choose another video')"
+  [hint]="mode() === 'trim' ? i18n.t('Keep one part of a video and save it with its sound. It is made on this device and never uploaded.') : i18n.t('Converted to MP4, WebM or GIF on this device, never uploaded. Large files can take a while.')"
+  accept="video/*,.mkv,.mov,.avi,.gif" [name]="file()?.name ?? null" [detail]="detail()" [disabled]="locked()" [error]="rejected()" (chosen)="onFiles($event)" />
 
 @if (file(); as f) {
   @if (trimOpened()) {
@@ -56,16 +50,8 @@
     </section>
   }
   }
-} @else {
-  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose or drop a video')">
-    <p class="big">{{ i18n.t('Choose or drop a video') }}</p>
-    @if (tool.engineMissing()) { <p class="err" role="status">@for (p of i18n.rich('You are offline and the conversion engine is not saved on this device yet. Connect once and use [Offline use] to save it.'); track $index) { @if (p.link) {<a routerLink="/offline">{{ p.text }}</a>} @else {<ng-container>{{ p.text }}</ng-container>} }</p> }
-    @if (mode() === 'trim') {
-      <p class="hint">{{ i18n.t('Keep one part of a video and save it with its sound. It is made on this device and never uploaded.') }}</p>
-    } @else {
-    <p class="hint">{{ i18n.t('Converted to MP4, WebM or GIF on this device, never uploaded. Large files can take a while.') }}</p>
-    }
-  </section>
+} @else if (tool.engineMissing()) {
+  <p class="err" role="status">@for (p of i18n.rich('You are offline and the conversion engine is not saved on this device yet. Connect once and use [Offline use] to save it.'); track $index) { @if (p.link) {<a routerLink="/offline">{{ p.text }}</a>} @else {<ng-container>{{ p.text }}</ng-container>} }</p>
 }
 
 <p class="engine">{{ i18n.t('Conversion runs with FFmpeg, a separate program under the GNU GPL. The files come from this site.') }} <a [href]="noticeUrl" target="_blank" rel="noopener">{{ i18n.t('Licences and source') }}</a></p>

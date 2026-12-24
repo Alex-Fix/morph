@@ -135,7 +135,7 @@ describe('video before a file is chosen', () => {
     await a.at('/video');
     expect(Array.from(a.el.querySelectorAll('main .modes button'), (b) => b.textContent!.trim())).toEqual(['Convert', 'Trim']);
     expect(a.pressed()).toContain('Trim');
-    expect(a.el.querySelector('main .drop .hint')!.textContent).toContain('Keep one part');
+    expect(a.el.querySelector('main app-file-drop .zone > .note')!.textContent).toContain('Keep one part');
     await a.via['Ctrl+K']('mov to mp4');
     await vi.waitFor(() => expect(a.pressed()).toContain('Convert'));
   });
@@ -152,11 +152,11 @@ describe('audio before a file is chosen', () => {
   it('says first what the open tab does', async () => {
     const a = await open('/audio?do=transcribe');
     await a.at('/audio');
-    const first = () => a.el.querySelector('main .drop .hint')!.textContent!;
+    const first = () => a.el.querySelector('main app-file-drop .zone > .note')!.textContent!;
     expect(first()).toContain('turn speech into text');
     await a.via['Ctrl+K']('wav to mp3');
     await vi.waitFor(() => expect(first()).toContain('Convert to MP3'));
-    expect(a.el.querySelectorAll('main .drop .hint').length).toBe(2);
+    expect(a.el.querySelectorAll('main app-file-drop .zone > .note').length).toBe(1);
   });
 });
 

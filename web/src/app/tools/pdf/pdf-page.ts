@@ -10,15 +10,21 @@ import { FormPanel, FormRequest } from './form-panel';
 import { SignPanel, SignRequest } from './sign-panel';
 import { PageItem, initialPlan, isChanged, keptPages, moveItem, rotateItem, toggleRemoved } from './page-plan';
 import { I18n } from '../../core/i18n/i18n.service';
+import { FileCheck, OVERTAKEN } from '../../core/files/file-check';
 import { FileHandoff } from '../../core/files/file-handoff';
+import { firstFile } from '../../core/files/first-file';
+import { RejectedFile, rejectedFileText, rejectedFilesText } from '../../core/files/rejected-file';
 import { OCR_LANGUAGES, ocrLanguage } from '../../core/ocr/ocr-assets';
 import { buildZip, ZipError } from '../../core/files/zip';
 import { ImageFormat, MAX_PAGES_PER_RUN, PageText, TEXT_FILE_NAME, ZIP_FILE_NAME, formatDocumentText, hasAnyText, imageName } from './pdf-text';
 import { followTab } from '../../core/search/follow-tab';
 import { Tab } from '../../core/search/tabs';
+import { FileDrop } from '../../shared/file-drop';
 import { ResultArea, resultView } from '../../shared/result-view';
 
 type Mode = Tab<'pdf'>;
+
+const isPdf = (f: File) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
 
 interface Entry {
   key: number;
@@ -43,7 +49,7 @@ interface PageImageView {
 @Component({
   selector: 'app-pdf-page',
   providers: [PdfToolService],
-  imports: [SignPanel, RedactPanel, FormPanel, ResultArea],
+  imports: [SignPanel, RedactPanel, FormPanel, FileDrop, ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pdf-page.html',
   styleUrl: './pdf-page.scss',
@@ -59,6 +65,17 @@ export class PdfPage {
   protected readonly mode = signal<Mode>('merge');
   protected readonly entries = signal<Entry[]>([]);
   protected readonly splitSource = signal<Entry | null>(null);
+  protected readonly opened = computed(() => { const s = this.splitSource(); return s ? [s] : []; });
+  private readonly fileDrop = viewChild.required(FileDrop);
+  /** Merge has a list and the other tabs have one PDF, so each has its own check and message. */
+  protected readonly mergeCheck = new FileCheck();
+  protected readonly openCheck = new FileCheck();
+  protected readonly mergeRejected = signal<string | null>(null);
+  protected readonly openRejected = signal<string | null>(null);
+  /** No job starts while a file is tried out: both use the same worker, and Cancel ends it for both. */
+  protected readonly locked = computed(() => this.busy() || this.mergeCheck.running() || this.openCheck.running());
+  /** The files for the merge list that are being tried out. */
+  private pending: File[] = [];
   protected readonly rangeText = signal('');
   protected readonly rotation = signal<Rotation>(0);
   protected readonly reverse = signal(false);
@@ -72,7 +89,6 @@ export class PdfPage {
   protected readonly downloads = signal<Download[]>([]);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
-  protected readonly dragging = signal(false);
   protected readonly bytes = formatBytes;
 
   protected readonly format = signal<ImageFormat>('png');
@@ -99,7 +115,7 @@ export class PdfPage {
   protected readonly textHref = signal<string | null>(null);
   protected readonly textFileName = TEXT_FILE_NAME;
   protected readonly searchableName = 'searchable.pdf';
-  protected readonly canRead = computed(() => !!this.splitSource() && !this.busy() && (this.rangeText().trim() === '' || this.parsed()?.ok === true));
+  protected readonly canRead = computed(() => !!this.splitSource() && !this.locked() && (this.rangeText().trim() === '' || this.parsed()?.ok === true));
 
   protected pagesLabel(n: number): string {
     return this.i18n.t(n === 1 ? '{n} page' : '{n} pages', { n });
@@ -110,6 +126,7 @@ export class PdfPage {
   }
 
   protected readonly totalPages = computed(() => this.entries().reduce((n, e) => n + e.pages, 0));
+  protected readonly totalBytes = computed(() => this.entries().reduce((n, e) => n + e.file.size, 0));
   protected readonly parsed = computed(() => {
     const src = this.splitSource();
     const text = this.rangeText();
@@ -120,11 +137,11 @@ export class PdfPage {
     const p = this.parsed();
     return p && !p.ok ? p.error : null;
   });
-  protected readonly canMerge = computed(() => this.entries().length >= 2 && !this.busy());
+  protected readonly canMerge = computed(() => this.entries().length >= 2 && !this.locked());
   protected readonly canOrganize = computed(
-    () => !!this.splitSource() && !this.busy() && (this.rangeText().trim() === '' || this.parsed()?.ok === true) && (this.rangeText().trim() !== '' || this.rotation() !== 0 || this.reverse()),
+    () => !!this.splitSource() && !this.locked() && (this.rangeText().trim() === '' || this.parsed()?.ok === true) && (this.rangeText().trim() !== '' || this.rotation() !== 0 || this.reverse()),
   );
-  protected readonly canSplit = computed(() => this.parsed()?.ok === true && !this.busy());
+  protected readonly canSplit = computed(() => this.parsed()?.ok === true && !this.locked());
 
   private abort?: AbortController;
 
@@ -150,7 +167,7 @@ export class PdfPage {
   private readonly injector = inject(Injector);
   private thumbAbort?: AbortController;
   protected readonly kept = computed(() => keptPages(this.plan()).length);
-  protected readonly canArrange = computed(() => this.plan().length > 0 && this.kept() > 0 && isChanged(this.plan()) && !this.busy());
+  protected readonly canArrange = computed(() => this.plan().length > 0 && this.kept() > 0 && isChanged(this.plan()) && !this.locked());
 
   constructor() {
     const held = inject(FileHandoff).take('pdf');
@@ -167,6 +184,8 @@ export class PdfPage {
     if (this.mode() === m) return;
     this.abort?.abort();
     this.busy.set(false);
+    // The message was on screen. One about files refused while another tab was shown is still to be read.
+    (this.mode() === 'merge' ? this.mergeRejected : this.openRejected).set(null);
     const wasArrange = this.mode() === 'arrange';
     this.mode.set(m);
     this.error.set(null);
@@ -174,24 +193,6 @@ export class PdfPage {
     if (wasArrange) this.stopArrange();
     const src = this.splitSource();
     if (m === 'arrange' && src) void this.startArrange(src);
-  }
-
-  protected onPick(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    const files = Array.from(input.files ?? []);
-    input.value = '';
-    void this.addFiles(files);
-  }
-
-  protected onDrop(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(false);
-    void this.addFiles(Array.from(ev.dataTransfer?.files ?? []));
-  }
-
-  protected onDragOver(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(true);
   }
 
   protected move(index: number, delta: number) {
@@ -206,16 +207,10 @@ export class PdfPage {
   protected remove(index: number) {
     this.entries.update((l) => l.filter((_, i) => i !== index));
     this.clearDownloads();
-  }
-
-  protected clearSplit() {
-    this.stopArrange();
-    this.splitSource.set(null);
-    this.rangeText.set('');
-    this.rotation.set(0);
-    this.reverse.set(false);
-    this.error.set(null);
-    this.clearDownloads();
+    // The pressed button is gone now, and the focus with it.
+    afterNextRender(() => {
+      if (!this.doc.activeElement || this.doc.activeElement === this.doc.body) this.fileDrop().focus();
+    }, { injector: this.injector });
   }
 
   protected setRanges(v: string) {
@@ -228,58 +223,80 @@ export class PdfPage {
     this.clearDownloads();
   }
 
-  private async addFiles(files: File[]) {
-    if (files.length === 0) return;
-    const pdfs = files.filter((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
-    if (pdfs.length === 0) {
-      this.error.set(this.i18n.t('Only PDF files are supported.'));
+  /** The good PDFs join the list, in the order they were chosen. A second choice while the first is tried out adds to it. */
+  protected async addFiles(files: File[]) {
+    if (files.length === 0 || this.busy()) return;
+    this.view.start();
+    this.mergeRejected.set(null);
+    const all = (this.pending = [...this.pending, ...files]);
+    const tried = await this.mergeCheck.check(async () => {
+      const good: Entry[] = [];
+      const bad: RejectedFile[] = [];
+      for (const file of all) {
+        if (this.pending !== all) break; // a newer choice starts again with these
+        const r = await this.inspect(file);
+        if (typeof r === 'string') bad.push({ name: file.name, reason: r });
+        else good.push(r);
+      }
+      return { good, bad };
+    });
+    if (tried === OVERTAKEN) return;
+    this.pending = [];
+    this.mergeRejected.set(rejectedFilesText(this.i18n, tried.bad));
+    if (tried.bad.length) this.view.error();
+    else this.view.cancel(); // the PDFs are only listed; Merge makes the result
+    if (tried.good.length === 0) return;
+    this.error.set(null);
+    if (this.mode() === 'merge') this.clearDownloads();
+    this.entries.update((l) => [...l, ...tried.good]);
+  }
+
+  /** The PDF of every tab but Merge. The open one, its settings and its result stay until the new one is fine. */
+  protected async openFile(files: File[]) {
+    if (files.length === 0 || this.busy()) return;
+    const file = firstFile(files, isPdf)!;
+    this.view.start();
+    this.openRejected.set(null);
+    const tried = await this.openCheck.check(() => this.inspect(file));
+    if (tried === OVERTAKEN) return;
+    const problem = typeof tried === 'string' ? tried : this.mode() === 'arrange' && tried.pages > MAX_PAGES_PER_RUN ? this.tooLongToArrange() : null;
+    if (problem || typeof tried === 'string') {
+      this.openRejected.set(rejectedFileText(this.i18n, file.name, problem ?? '', this.splitSource()?.file.name));
+      this.view.error();
       return;
     }
-    const split = this.mode() !== 'merge';
-    const chosen = split ? pdfs.slice(0, 1) : pdfs;
-    this.error.set(null);
-    this.clearDownloads();
-    this.busy.set(true);
-    const problems: string[] = [];
+    this.view.cancel();
+    if (this.mode() !== 'merge') {
+      this.error.set(null);
+      this.clearDownloads();
+    }
+    this.stopArrange();
+    this.splitSource.set(tried);
+    this.rangeText.set('');
+    this.rotation.set(0);
+    this.reverse.set(false);
+    if (this.mode() === 'arrange') void this.startArrange(tried);
+  }
+
+  /** The PDF with its number of pages, or why it cannot be used (translated). */
+  private async inspect(file: File): Promise<Entry | string> {
+    if (!isPdf(file)) return this.i18n.t('Only PDF files are supported.');
+    if (file.size === 0) return this.i18n.t('That file is empty.');
     try {
-      for (const file of chosen) {
-        try {
-          const pages = await this.tool.pageCount(file);
-          const entry = { key: this.nextKey++, file, pages };
-          if (split) {
-            if (this.mode() === 'arrange' && pages > MAX_PAGES_PER_RUN) {
-              problems.push(this.i18n.t('Arrange works with PDFs of up to {n} pages. Use Pages with ranges for a longer one.', { n: MAX_PAGES_PER_RUN }));
-              continue;
-            }
-            this.stopArrange();
-            this.splitSource.set(entry);
-            this.rangeText.set('');
-            this.rotation.set(0);
-            this.reverse.set(false);
-            if (this.mode() === 'arrange') void this.startArrange(entry);
-          } else {
-            this.entries.update((l) => [...l, entry]);
-          }
-        } catch (e) {
-          // The message never contains the file name; the position tells which one failed.
-          problems.push(this.i18n.t(e instanceof Error ? e.message : 'Could not read this PDF.'));
-        }
-      }
-    } finally {
-      this.busy.set(false);
+      return { key: this.nextKey++, file, pages: await this.tool.pageCount(file) };
+    } catch (e) {
+      return this.i18n.t(e instanceof Error ? e.message : 'Could not read this PDF.');
     }
-    if (problems.length) {
-      const skipped = chosen.length > 1 ? this.i18n.t('{n} of {total} files skipped.', { n: problems.length, total: chosen.length }) + ' ' : '';
-      this.error.set(skipped + problems[0]);
-    } else if (split && pdfs.length < files.length) {
-      this.error.set(this.i18n.t('Only PDF files are supported.'));
-    }
+  }
+
+  private tooLongToArrange(): string {
+    return this.i18n.t('Arrange works with PDFs of up to {n} pages. Use Pages with ranges for a longer one.', { n: MAX_PAGES_PER_RUN });
   }
 
   private async startArrange(src: Entry) {
     this.stopArrange();
     if (src.pages > MAX_PAGES_PER_RUN) {
-      this.error.set(this.i18n.t('Arrange works with PDFs of up to {n} pages. Use Pages with ranges for a longer one.', { n: MAX_PAGES_PER_RUN }));
+      this.error.set(this.tooLongToArrange());
       return;
     }
     this.plan.set(initialPlan(src.pages));
@@ -347,10 +364,11 @@ export class PdfPage {
   }
 
   protected onCardDrop(to: number, ev: DragEvent) {
-    ev.preventDefault();
     const from = this.dragFrom();
+    if (from === null) return; // a file from outside, which the page opens
+    ev.preventDefault();
     this.dragFrom.set(null);
-    if (from !== null) this.movePage(from, to);
+    this.movePage(from, to);
   }
 
   protected pageLabel(item: PageItem): string {
@@ -373,7 +391,7 @@ export class PdfPage {
 
   protected async compress() {
     const src = this.splitSource();
-    if (!src || this.busy()) return;
+    if (!src || this.locked()) return;
     await this.run(async (signal) => {
       const out = await this.tool.compress(src.file, this.level(), { signal });
       const info = out.compress;
@@ -384,7 +402,7 @@ export class PdfPage {
 
   protected async sign(req: SignRequest) {
     const src = this.splitSource();
-    if (!src || this.busy()) return;
+    if (!src || this.locked()) return;
     await this.run(async (signal) => {
       const out = await this.tool.sign(src.file, req.png, req.placements, { signal });
       return out.files.map((f, i, a) => ({ f, name: outputName('sign', i, a.length) }));
@@ -393,7 +411,7 @@ export class PdfPage {
 
   protected async redact(req: RedactRequest) {
     const src = this.splitSource();
-    if (!src || this.busy()) return;
+    if (!src || this.locked()) return;
     await this.run(async (signal) => {
       const out = await this.tool.redact(src.file, req.boxes, { signal });
       return out.files.map((f, i, a) => ({ f, name: outputName('redact', i, a.length) }));
@@ -402,7 +420,7 @@ export class PdfPage {
 
   protected async fill(req: FormRequest) {
     const src = this.splitSource();
-    if (!src || this.busy()) return;
+    if (!src || this.locked()) return;
     await this.run(async (signal) => {
       const out = await this.tool.fillForm(src.file, req.values, req.flatten, { signal });
       return out.files.map((f, i, a) => ({ f, name: outputName('fill', i, a.length) }));
@@ -420,7 +438,7 @@ export class PdfPage {
   protected async split() {
     const p = this.parsed();
     const src = this.splitSource();
-    if (!src || !p || !p.ok || this.busy()) return;
+    if (!src || !p || !p.ok || this.locked()) return;
     await this.run(async (signal) => {
       const out = await this.tool.split(src.file, p.ranges, this.splitMode(), { signal });
       return out.files.map((f, i, a) => ({ f, name: outputName('split', i, a.length) }));

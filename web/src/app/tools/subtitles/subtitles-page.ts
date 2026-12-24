@@ -1,13 +1,18 @@
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { FileCheck, OVERTAKEN } from '../../core/files/file-check';
 import { FileHandoff } from '../../core/files/file-handoff';
+import { firstFile } from '../../core/files/first-file';
+import { rejectedFileText } from '../../core/files/rejected-file';
 import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
+import { FileDrop } from '../../shared/file-drop';
 import { FullscreenToggle } from '../../shared/fullscreen';
+import { resultView } from '../../shared/result-view';
 import { FALLBACK_ENCODINGS, decodeSubtitleBytes } from './subtitle-encoding';
 import { parseSubtitles } from './subtitle-parse';
-import { editAreaId, editButtonId, firstTime, leftArea, lossNotice, parseNumber, statsInputExt } from './subtitle-page-logic';
+import { editAreaId, editButtonId, firstTime, lossNotice, parseNumber, statsInputExt } from './subtitle-page-logic';
 import { Adjust, MAX_FACTOR, MIN_FACTOR, Stretch, adjustCues, checkCues, fpsFactor } from './subtitle-timing';
 import { Cue, FORMATS, MAX_INPUT, Notice, SubFormat, SubtitleDoc, SubtitleError, formatFor, parseClock, stripTags } from './subtitle-types';
 import { outputName, writeSubtitles } from './subtitle-write';
@@ -25,7 +30,7 @@ const num = parseNumber;
 /** Subtitles: open or paste SRT, WebVTT or ASS, fix the timing, convert, copy or download. Everything stays on this device. */
 @Component({
   selector: 'app-subtitles-page',
-  imports: [FormsModule, FullscreenToggle],
+  imports: [FormsModule, FileDrop, FullscreenToggle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './subtitles-page.html',
   styleUrl: './subtitles-page.scss',
@@ -51,8 +56,10 @@ export class SubtitlesPage {
   protected readonly bytes = signal<Uint8Array | null>(null);
   protected readonly typed = signal('');
   protected readonly encoding = signal('auto');
-  protected readonly loadError = signal<string | null>(null);
-  protected readonly dragging = signal(false);
+  protected readonly check = new FileCheck();
+  private readonly view = resultView();
+  /** Why the last chosen file was not opened. */
+  protected readonly rejected = signal<string | null>(null);
   protected readonly copied = signal(false);
 
   // Output and timing
@@ -139,38 +146,19 @@ export class SubtitlesPage {
   /** Subtitles were pasted (not typed). */
   private readonly pasted = signal(false);
   /** A file is open or subtitles were pasted, so the drop zone gives way to one line. Not while typing: the text box would jump under the caret. */
-  protected readonly compact = computed(() => this.bytes() !== null || this.pasted());
+  protected readonly name = computed(() => this.fileName() ?? (this.pasted() ? this.i18n.t('Pasted text') : null));
+  protected readonly detail = computed(() => { const b = this.bytes(); return b ? this.size(b.length) : ''; });
   protected readonly hasSource = computed(() => this.bytes() !== null || this.typed().trim() !== '');
 
-  private readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
+  private readonly fileDrop = viewChild.required(FileDrop);
 
   constructor() {
     const held = inject(FileHandoff).take('subtitles');
     if (held) void this.load(held[0]);
   }
 
-  protected onPick(ev: Event) {
-    const el = ev.target as HTMLInputElement;
-    const f = el.files?.[0];
-    el.value = '';
-    if (f) void this.load(f);
-  }
-
-  protected onDrop(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(false);
-    const f = ev.dataTransfer?.files?.[0];
-    if (f) void this.load(f);
-  }
-
-  protected onDragLeave(ev: DragEvent) {
-    // Moving onto a child element fires dragleave on the page; only really leaving it clears the highlight.
-    if (leftArea(ev.currentTarget as HTMLElement, ev.relatedTarget)) this.dragging.set(false);
-  }
-
-  protected onDragOver(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(true);
+  protected onFiles(files: File[]) {
+    void this.load(firstFile(files, (f) => /\.(srt|vtt|ass|ssa|txt)$/i.test(f.name))!);
   }
 
   /** Pasting a file anywhere on the page (not into a text box) loads it. */
@@ -180,30 +168,46 @@ export class SubtitlesPage {
     if (f) { ev.preventDefault(); void this.load(f); }
   }
 
+  /** The new file has to hold subtitles before it takes the place of the open one. */
   private async load(f: File) {
-    this.loadError.set(null);
-    if (f.size === 0) { this.refuse('This file is empty.'); return; }
-    if (f.size > MAX_INPUT) { this.refuse('This file is too large for this page (limit 5 MB).'); return; }
+    this.view.start();
+    this.rejected.set(null);
+    const tried = await this.check.check(() => this.read(f));
+    if (tried === OVERTAKEN) return;
+    if (typeof tried === 'string') {
+      this.rejected.set(rejectedFileText(this.i18n, f.name, this.i18n.t(tried), this.name() ?? undefined));
+      this.view.error();
+      return;
+    }
+    this.view.cancel();
+    this.reset();
+    this.fileName.set(f.name);
+    this.typed.set('');
+    this.pasted.set(false);
+    this.bytes.set(tried);
+  }
+
+  /** The bytes of a file with subtitles, or what is wrong with it. */
+  private async read(f: File): Promise<Uint8Array | string> {
+    if (f.size === 0) return 'That file is empty.';
+    if (f.size > MAX_INPUT) return 'This file is too large for this page (limit 5 MB).';
+    let b: Uint8Array;
     try {
-      const b = new Uint8Array(await f.arrayBuffer());
-      this.reset();
-      this.fileName.set(f.name);
-      this.typed.set('');
-      this.pasted.set(false);
-      this.bytes.set(b);
+      b = new Uint8Array(await f.arrayBuffer());
     } catch {
-      this.refuse('This file could not be read.');
+      return 'This file could not be read.';
+    }
+    try {
+      parseSubtitles(decodeSubtitleBytes(b, 'auto').text);
+      return b;
+    } catch (e) {
+      return e instanceof SubtitleError ? e.message : 'Could not read these subtitles.';
     }
   }
 
-  /** Says why a file was not opened. Good subtitles that are already open stay; an earlier unreadable file goes, so its error does not mix with this one. */
-  private refuse(message: string) {
-    if (this.bytes() && !this.parsed().doc) this.clear();
-    this.loadError.set(message);
-  }
-
   protected setTyped(v: string) {
-    this.loadError.set(null);
+    this.check.cancel();
+    this.rejected.set(null);
     const pasting = this.pasting;
     this.reset();
     this.fileName.set(null);
@@ -216,11 +220,12 @@ export class SubtitlesPage {
   protected startOver() {
     this.clear();
     // The button is gone now, so the focus goes to the first thing to do.
-    this.fileInput()?.nativeElement.focus();
+    this.fileDrop().focus();
   }
 
   private clear() {
-    this.loadError.set(null);
+    this.check.cancel();
+    this.rejected.set(null);
     this.fileName.set(null);
     this.bytes.set(null);
     this.typed.set('');
@@ -238,7 +243,7 @@ export class SubtitlesPage {
 
   /** A new encoding can change the text and the cue order, so edits (kept by cue number) no longer fit. */
   protected setEncoding(v: string) {
-    this.loadError.set(null);
+    this.rejected.set(null);
     this.encoding.set(v);
     this.edits.set(new Map());
     this.editing.set(null);

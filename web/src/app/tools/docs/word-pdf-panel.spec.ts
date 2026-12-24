@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DICTS } from '../../core/i18n/test-dicts';
 import { StatsService } from '../../core/stats/stats.service';
 import { RunOptions, ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
+import { dropFiles, pickFiles, zoneError, zoneName } from '../../shared/file-drop.testing';
 import type { WordPdfJob, WordPdfResult } from './docx-pdf';
 import { DocsPage } from './docs-page';
 import { NOTE_TEXTS, WordPdfPanel } from './word-pdf-panel';
@@ -30,12 +31,7 @@ async function open() {
   const f = TestBed.createComponent(WordPdfPanel);
   await f.whenStable();
   const el = f.nativeElement as HTMLElement;
-  const pick = async (file: File) => {
-    const input = el.querySelector<HTMLInputElement>('input[type=file]')!;
-    Object.defineProperty(input, 'files', { value: [file], configurable: true });
-    input.dispatchEvent(new Event('change'));
-    await f.whenStable();
-  };
+  const pick = async (file: File) => { f.componentRef.setInput('file', file); await f.whenStable(); };
   const click = async (text: string) => { Array.from(el.querySelectorAll('button')).find((b) => b.textContent!.trim() === text)!.click(); await f.whenStable(); };
   return { f, el, pick, click, text: () => el.textContent!.replace(/\s+/g, ' ') };
 }
@@ -101,17 +97,10 @@ describe('Word to PDF tab', () => {
     await p.click('Make PDF');
     expect(p.text()).toContain('1 page ·');
   });
-  it('explains errors in plain words and refuses other files', async () => {
+  it('explains errors in plain words', async () => {
     const p = await open();
     const alert = () => p.el.querySelector('[role=alert]')!.textContent;
-    await p.pick(docxFile('old.doc'));
-    expect(alert()).toMatch(/^old\.doc was not opened\. .*Older \.doc files are not supported/);
-    expect(alert()).not.toContain('still selected');
     await p.pick(docxFile());
-    expect(p.el.querySelector('[role=alert]')).toBeNull();
-    await p.pick(docxFile('old.doc'));
-    expect(alert()).toMatch(/^old\.doc was not opened\. .* My letter\.docx is still selected\.$/);
-    expect(p.el.querySelector('.name')!.textContent).toContain('My letter.docx');
     run.mockRejectedValueOnce(new ToolError('This document is too long for one PDF.', 'too_large'));
     await p.click('Make PDF');
     expect(alert()).toBe('This document is too long for one PDF.');
@@ -133,61 +122,69 @@ describe('Word to PDF tab', () => {
 });
 
 describe('Word page', () => {
-  it('keeps the PDF while another tab is shown, and starts with the file of the first tab', async () => {
-    run.mockResolvedValue(result());
+  const word = (name: string) => new File(['PK\x03\x04'], name);
+  async function openPage() {
     const f = TestBed.createComponent(DocsPage);
     const el = f.nativeElement as HTMLElement;
-    const tab = async (i: number) => { el.querySelectorAll<HTMLButtonElement>('.head button')[i].click(); await f.whenStable(); };
-    await f.whenStable();
-    const input = el.querySelector<HTMLInputElement>('input[type=file]')!;
-    Object.defineProperty(input, 'files', { value: [docxFile('shared.docx')], configurable: true });
-    input.dispatchEvent(new Event('change'));
-    await f.whenStable();
-    expect(el.querySelector('app-word-pdf-panel')).toBeNull();
-    await tab(1);
-    const panel = el.querySelector<HTMLElement>('app-word-pdf-panel')!;
-    expect(panel.textContent).toContain('shared.docx');
-    Array.from(panel.querySelectorAll('button')).find((b) => b.textContent!.trim() === 'Make PDF')!.click();
-    await f.whenStable();
-    expect(panel.querySelector('a[download]')).not.toBeNull();
-    await tab(2);
-    expect(panel.hidden).toBe(true);
-    await tab(1);
-    expect(panel.hidden).toBe(false);
-    expect(panel.querySelector('a[download]')).not.toBeNull();
-  });
-  it('uses the same file in both Word tabs, every time, and drops the PDF of the old one', async () => {
-    run.mockResolvedValue(result());
-    const f = TestBed.createComponent(DocsPage);
-    const el = f.nativeElement as HTMLElement;
-    const tab = async (i: number) => { el.querySelectorAll<HTMLButtonElement>('.head button')[i].click(); await f.whenStable(); };
-    const pick = async (root: ParentNode, name: string) => {
-      const input = root.querySelector<HTMLInputElement>('.drop input[type=file]')!;
-      Object.defineProperty(input, 'files', { value: [docxFile(name)], configurable: true });
-      input.dispatchEvent(new Event('change'));
-      await f.whenStable();
+    const settle = async () => { await new Promise((r) => setTimeout(r, 10)); await f.whenStable(); };
+    await settle();
+    return {
+      f, el, settle,
+      tab: async (i: number) => { el.querySelectorAll<HTMLButtonElement>('.head button')[i].click(); await settle(); },
+      pick: async (file: File) => { pickFiles(el, file); await settle(); },
+      panel: () => el.querySelector<HTMLElement>('app-word-pdf-panel')!,
+      make: async () => { Array.from(el.querySelectorAll('button')).find((b) => b.textContent!.trim() === 'Make PDF')!.click(); await settle(); },
     };
-    const name = (root: ParentNode) => root.querySelector('.drop .name')?.textContent;
-    await f.whenStable();
-    await pick(el, 'one.docx');
-    await tab(1);
-    const panel = el.querySelector<HTMLElement>('app-word-pdf-panel')!;
-    expect(name(panel)).toContain('one.docx');
-    Array.from(panel.querySelectorAll('button')).find((b) => b.textContent!.trim() === 'Make PDF')!.click();
-    await f.whenStable();
-    expect(panel.querySelector('a[download]')).not.toBeNull();
-    await tab(0);
-    const drop = () => el.querySelector<HTMLElement>(':scope > .drop')!;
-    const second = drop().querySelector<HTMLInputElement>('input')!;
-    Object.defineProperty(second, 'files', { value: [docxFile('two.docx')], configurable: true });
-    second.dispatchEvent(new Event('change'));
-    await f.whenStable();
-    await tab(1);
-    expect(name(panel)).toContain('two.docx');
-    expect(panel.querySelector('a[download]')).toBeNull();
-    await pick(panel, 'three.docx');
-    await tab(0);
-    expect(drop().querySelector('.name')!.textContent).toContain('three.docx');
-    expect(drop().querySelector('input')!.hidden).toBe(false);
+  }
+
+  it('keeps the PDF while another tab is shown, and drops it when another file opens', async () => {
+    run.mockResolvedValue(result());
+    const p = await openPage();
+    await p.tab(1);
+    await p.pick(word('one.docx'));
+    expect([zoneName(p.el), zoneError(p.el)]).toEqual(['one.docx', undefined]);
+    await p.make();
+    expect(p.panel().querySelector('a[download]')).not.toBeNull();
+    await p.tab(2);
+    expect(p.panel().hidden).toBe(true);
+    expect(p.el.querySelector('app-file-drop')).toBeNull();
+    await p.tab(1);
+    expect(p.panel().hidden).toBe(false);
+    expect(p.panel().querySelector('a[download]')).not.toBeNull();
+    await p.pick(word('two.docx'));
+    expect(zoneName(p.el)).toBe('two.docx');
+    expect(p.panel().querySelector('a[download]')).toBeNull();
+  });
+
+  it('keeps the file and its PDF when another one is refused, and says why', async () => {
+    run.mockResolvedValue(result());
+    const p = await openPage();
+    await p.tab(1);
+    await p.pick(word('one.docx'));
+    await p.make();
+    const reasons: [File, string][] = [
+      [word('old.doc'), 'Choose a .docx file. Older .doc files are not supported; save it as .docx first.'],
+      [new File([], 'empty.docx'), 'That file is empty.'],
+      [new File(['text'], 'renamed.docx'), 'This is not a readable .docx file. Older .doc files are not supported; save it as .docx first.'],
+    ];
+    for (const [file, reason] of reasons) {
+      expect(dropFiles(document.body, file)).toBe(true);
+      await p.settle();
+      expect(zoneError(p.el)).toBe(`“${file.name}” was not opened. ${reason} “one.docx” is still open.`);
+      expect(zoneName(p.el)).toBe('one.docx');
+      expect(p.panel().querySelector('a[download]')).not.toBeNull();
+    }
+  });
+
+  it('ignores a dropped file while the PDF is made', async () => {
+    run.mockImplementationOnce((_, o) => new Promise((_ok, no) => o!.signal!.addEventListener('abort', () => no(new ToolAbortedError()))));
+    const p = await openPage();
+    await p.tab(1);
+    await p.pick(word('one.docx'));
+    await p.make();
+    expect(dropFiles(document.body, word('two.docx'))).toBe(true);
+    await p.settle();
+    expect(zoneName(p.el)).toBe('one.docx');
+    expect(p.panel().querySelector('progress')).not.toBeNull();
   });
 });

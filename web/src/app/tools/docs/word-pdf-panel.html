@@ -1,13 +1,3 @@
-<section class="drop" [class.chosen]="file()" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose a Word file')">
-  @if (file(); as f) {
-    <p class="name">{{ f.name }} <span class="num">· {{ bytes(f.size) }}</span></p>
-  } @else {
-    <p class="big">{{ i18n.t('Choose or drop a .docx file') }}</p>
-  }
-  <label class="btn" [class.primary]="!file()">{{ file() ? i18n.t('Choose another file') : i18n.t('Choose a file') }}
-    <input type="file" [accept]="accept" [disabled]="busy()" (change)="onPick($event)" />
-  </label>
-</section>
 <p class="hint">{{ i18n.t('The text, tables and pictures are kept. The pages will not look exactly like in Word. The PDF is made on this device and nothing is uploaded.') }}</p>
 
 @if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }

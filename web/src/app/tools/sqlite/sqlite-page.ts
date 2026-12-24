@@ -2,20 +2,24 @@ import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, ElementRef, I
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CodeEditor } from '../../core/code-editor/code-editor';
+import { FileCheck, OVERTAKEN } from '../../core/files/file-check';
 import { FileHandoff } from '../../core/files/file-handoff';
+import { firstFile } from '../../core/files/first-file';
+import { rejectedFileText } from '../../core/files/rejected-file';
 import { looksBinary } from '../../core/files/text-guard';
 import { I18n } from '../../core/i18n/i18n.service';
 import { StatsService, extensionOf } from '../../core/stats/stats.service';
 import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
 import { BrowseResult, RunResult } from './sqlite-engine';
 import { tableNameFromFile } from './sqlite-csv';
-import { downloadDbName } from './sqlite-file';
-import { Cell, ERR, LIMITS, Schema, SchemaObject } from './sqlite-model';
+import { DB_EXTENSIONS, downloadDbName, validateDbFile } from './sqlite-file';
+import { Cell, ERR, LIMITS, Schema, SchemaObject, SqliteError } from './sqlite-model';
 import { GridSort, SqliteGrid } from './sqlite-grid';
 import { SqliteJob, SqliteResult } from './sqlite-job';
 import { clampPage, pageCount, rangeOf } from './sqlite-pager';
 import { SQLITE_RUNNER } from './sqlite-runner';
 import { coerceEdit, editText as cellEditText } from './sqlite-values';
+import { FileDrop } from '../../shared/file-drop';
 import { ResultArea, resultView } from '../../shared/result-view';
 
 type Tab = 'browse' | 'sql';
@@ -23,6 +27,8 @@ type Fmt = 'csv' | 'json';
 
 /** "Working" and Stop appear only for jobs that take longer than this, so quick ones do not move the page. */
 const SLOW_MS = 250;
+
+const isDbName = (f: File) => DB_EXTENSIONS.some((ext) => f.name.toLowerCase().endsWith(ext));
 
 const SAMPLE_SQL = 'SELECT name, type FROM sqlite_schema ORDER BY name;';
 
@@ -39,7 +45,7 @@ function formatBytes(n: number): string {
  */
 @Component({
   selector: 'app-sqlite-page',
-  imports: [FormsModule, NgTemplateOutlet, SqliteGrid, CodeEditor, ResultArea],
+  imports: [FormsModule, NgTemplateOutlet, SqliteGrid, CodeEditor, FileDrop, ResultArea],
   host: { '(window:beforeunload)': 'onUnload($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sqlite-page.html',
@@ -59,13 +65,16 @@ export class SqlitePage {
 
   protected readonly bytes = formatBytes;
   protected readonly limits = LIMITS;
-  protected readonly dragging = signal(false);
+  protected readonly check = new FileCheck();
+  /** Why the last chosen database was not opened. */
+  protected readonly rejected = signal<string | null>(null);
   protected readonly busy = signal<string | null>(null);
   /** The running job has lasted long enough to show Stop. */
   protected readonly slow = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly note = signal<string | null>(null);
 
+  private readonly fileDrop = viewChild.required(FileDrop);
   private readonly noteLine = viewChild<ElementRef<HTMLElement>>('noteLine');
   private readonly slowLine = viewChild<ElementRef<HTMLElement>>('slowLine');
 
@@ -135,7 +144,7 @@ export class SqlitePage {
     });
     // An error, or Working and Stop, can appear outside the visible part of a phone screen.
     effect(() => {
-      if (this.error()) this.view.error();
+      if (this.error() || this.rejected()) this.view.error();
     });
     effect(() => {
       if (this.slow()) this.slowLine()?.nativeElement.scrollIntoView?.({ block: 'nearest' });
@@ -159,45 +168,86 @@ export class SqlitePage {
 
   // ---- open and create
 
-  protected onPick(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    const f = input.files?.[0];
-    input.value = '';
-    if (f) void this.openFile(f);
+  protected onFiles(files: File[]) {
+    void this.openFile(firstFile(files, isDbName)!);
   }
 
-  protected onDrop(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(false);
-    const f = ev.dataTransfer?.files?.[0];
-    if (f) void this.openFile(f);
-  }
-
-  protected onDragOver(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(true);
-  }
-
+  /**
+   * Looks at the start of the file, asks about unsaved changes and opens it. The engine keeps the open database, with its changes,
+   * when the new file cannot be read.
+   */
   protected async openFile(file: File) {
     if (this.busy()) return;
-    if (this.dirty() && !this.confirmDiscard()) return;
-    this.error.set(null);
-    this.note.set(null);
-    if (file.size > LIMITS.maxFile) {
-      this.error.set(this.i18n.t(ERR.tooBig));
+    this.rejected.set(null);
+    const problem = await this.check.check(async () => {
+      const found = await this.problemOf(file);
+      if (!found) await this.idle(); // a query may have started meanwhile; the file waits for it
+      return found;
+    });
+    if (problem === OVERTAKEN) return;
+    if (problem) {
+      void this.stats.record({ tool: 'sqlite', converter: 'open', inputExt: extensionOf(file.name), sizeBytes: file.size, error: Object.assign(new Error(problem.kind), { kind: problem.kind }) });
+      return this.refuse(file, this.i18n.t(problem.text));
+    }
+    if (this.dirty() && !this.confirmDiscard()) {
+      this.check.cancel(); // nothing opened, so nothing is announced
       return;
     }
-    const r = await this.call({ op: 'open', file }, 'open', extensionOf(file.name), file.size);
-    if (r?.op === 'opened') this.adopt(file.name, r, file);
+    this.error.set(null);
+    this.note.set(null);
+    const r = await this.check.check(() => this.call({ op: 'open', file }, 'open', extensionOf(file.name), file.size));
+    if (r === OVERTAKEN) return;
+    if (r?.op === 'opened') return this.adopt(file.name, r, file);
+    const reason = this.error();
+    this.error.set(null);
+    if (reason) this.refuse(file, reason);
+    else this.check.cancel(); // stopped, which the note says
+  }
+
+  private idle(): Promise<void> {
+    if (!this.busy()) return Promise.resolve();
+    return new Promise((done) => {
+      const watch = effect(() => {
+        if (this.busy()) return;
+        watch.destroy();
+        done();
+      }, { injector: this.injector });
+    });
+  }
+
+  /** What the size and the first bytes say: an English text and a kind for statistics, or null. */
+  private async problemOf(file: File): Promise<{ text: string; kind: string } | null> {
+    try {
+      validateDbFile(new Uint8Array(await file.slice(0, 18).arrayBuffer()), file.size);
+      return null;
+    } catch (e) {
+      if (!(e instanceof SqliteError)) return { text: 'This file could not be read.', kind: 'unreadable' };
+      // The button that the longer text names is only there while nothing is open.
+      return { text: e.kind === 'empty' && this.open() ? 'That file is empty.' : e.message, kind: e.kind };
+    }
+  }
+
+  private refuse(file: File, reason: string) {
+    this.rejected.set(rejectedFileText(this.i18n, file.name, reason, this.open() ? this.name() : undefined));
   }
 
   protected async newDatabase() {
     if (this.busy()) return;
     if (this.dirty() && !this.confirmDiscard()) return;
+    this.check.cancel();
+    this.rejected.set(null);
     this.error.set(null);
     this.note.set(null);
     const r = await this.call({ op: 'new' }, 'new', 'none', 0);
     if (r?.op === 'opened') this.adopt('database.db', r, null);
+    this.keepFocus();
+  }
+
+  /** The pressed button is gone now, and the focus with it. */
+  private keepFocus() {
+    this.afterRender(() => {
+      if (!this.doc.activeElement || this.doc.activeElement === this.doc.body) this.fileDrop().focus();
+    });
   }
 
   private adopt(name: string, r: Extract<SqliteResult, { op: 'opened' }>, baseline: Blob | null) {
@@ -222,6 +272,8 @@ export class SqlitePage {
   protected async closeDb() {
     if (this.busy()) return;
     if (this.dirty() && !this.confirmDiscard()) return;
+    this.check.cancel();
+    this.rejected.set(null);
     await this.call({ op: 'close' }, 'close', 'none', 0, false);
     this.open.set(false);
     this.dirty.set(false);
@@ -233,6 +285,7 @@ export class SqlitePage {
     this.importing.set(null);
     this.error.set(null);
     this.note.set(null);
+    this.keepFocus();
   }
 
   // ---- shared plumbing
@@ -624,16 +677,20 @@ export class SqlitePage {
     this.error.set(null);
     this.note.set(null);
     if (f.size > LIMITS.maxCsvBytes) {
-      this.error.set(this.i18n.t(ERR.csvTooBig));
+      this.refuseCsv(f, ERR.csvTooBig);
       return;
     }
     const text = await f.text();
     if (looksBinary(text)) {
-      this.error.set(this.i18n.t(ERR.csvBinary));
+      this.refuseCsv(f, ERR.csvBinary);
       return;
     }
     this.importName = tableNameFromFile(f.name);
     this.importing.set({ text, fileName: f.name });
+  }
+
+  private refuseCsv(file: File, reason: string) {
+    this.error.set(rejectedFileText(this.i18n, file.name, this.i18n.t(reason), this.importing()?.fileName));
   }
 
   protected cancelImport() {

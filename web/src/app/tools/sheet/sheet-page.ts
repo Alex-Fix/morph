@@ -1,5 +1,8 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { FileCheck, OVERTAKEN } from '../../core/files/file-check';
 import { FileHandoff } from '../../core/files/file-handoff';
+import { firstFile } from '../../core/files/first-file';
+import { NOT_TEXT } from '../../core/files/text-guard';
 import { rejectedFileText } from '../../core/files/rejected-file';
 import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
@@ -7,7 +10,7 @@ import { StatsService, extensionOf } from '../../core/stats/stats.service';
 import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
 import { formatBytes } from '../photo/photo';
 import { Delimiter } from './sheet-csv';
-import { CSV_ENCODINGS, CsvEncoding, decodeCsv } from './sheet-encoding';
+import { CSV_ENCODINGS, CsvEncoding, decodeCsv, isKnownBinary } from './sheet-encoding';
 import { CsvOptions, DEFAULT_CSV, DEFAULT_JSON, JsonOptions, Preview } from './sheet-export';
 import { SheetJob, SheetResult, SheetView } from './sheet-job';
 import { DEFAULT_LIMITS, SheetMeta, Truncation } from './sheet-model';
@@ -16,6 +19,7 @@ import { SHEET_RUNNER } from './sheet-runner';
 import { WorkbookKind } from './sheet-read';
 import { followTab } from '../../core/search/follow-tab';
 import { Tab } from '../../core/search/tabs';
+import { FileDrop } from '../../shared/file-drop';
 import { ResultArea, resultView } from '../../shared/result-view';
 
 type Mode = Tab<'sheet'>;
@@ -37,7 +41,7 @@ const TRUNCATED: Record<Truncation, string> = {
  */
 @Component({
   selector: 'app-sheet-page',
-  imports: [ResultArea],
+  imports: [FileDrop, ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sheet-page.html',
   styleUrl: './sheet-page.scss',
@@ -48,6 +52,9 @@ export class SheetPage {
   protected readonly i18n = inject(I18n);
   private readonly stats = inject(StatsService);
   private readonly runner = inject(SHEET_RUNNER);
+  private readonly doc = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+  private readonly fileDrop = viewChild(FileDrop);
   private abort: AbortController | null = null;
   private resultUrl: string | null = null;
   private createdUrl: string | null = null;
@@ -56,12 +63,20 @@ export class SheetPage {
 
   protected readonly bytes = formatBytes;
   protected readonly mode = signal<Mode>('open');
-  protected readonly dragging = signal(false);
   protected readonly busy = signal<Busy | null>(null);
+  /** Any job except opening a spreadsheet, where a newer choice takes over. */
+  protected readonly working = computed(() => this.busy() !== null && this.busy() !== 'open');
   protected readonly error = signal<string | null>(null);
   protected readonly note = signal<string | null>(null);
 
   // Open
+  protected readonly check = new FileCheck();
+  /** Why the last chosen spreadsheet was not opened. */
+  protected readonly rejected = signal<string | null>(null);
+  protected readonly detail = computed(() => {
+    const s = this.source();
+    return s ? `${this.kind() === 'ods' ? 'ODS' : 'XLSX'} · ${this.i18n.t(this.sheets().length === 1 ? '{n} sheet' : '{n} sheets', { n: this.sheets().length })} · ${formatBytes(s.file.size)}` : '';
+  });
   protected readonly source = signal<{ file: File; name: string } | null>(null);
   protected readonly kind = signal<WorkbookKind>('xlsx');
   protected readonly sheets = signal<SheetMeta[]>([]);
@@ -80,6 +95,9 @@ export class SheetPage {
   protected readonly createDelimiters: readonly { id: Delimiter | 'auto'; label: string }[] = [{ id: 'auto', label: 'Detect' }, ...this.delimiters];
 
   // Create
+  protected readonly csvCheck = new FileCheck();
+  /** Why the last chosen CSV file was not opened. */
+  protected readonly csvRejected = signal<string | null>(null);
   protected readonly csvText = signal('');
   protected readonly csvFile = signal<{ name: string; text: string; size: number; bytes: Uint8Array; encoding: CsvEncoding; guessed: boolean; lossy: boolean } | null>(null);
   protected readonly encodings = CSV_ENCODINGS;
@@ -108,6 +126,8 @@ export class SheetPage {
   protected setMode(m: Mode) {
     if (this.busy()) return;
     if (m !== 'open') this.release();
+    // The message was on screen. One about a CSV that was still being read in the other tab is still to be read.
+    (this.mode() === 'open' ? this.rejected : this.csvRejected).set(null);
     this.mode.set(m);
     this.error.set(null);
     this.note.set(null);
@@ -122,45 +142,31 @@ export class SheetPage {
   protected readonly val = (ev: Event) => (ev.target as HTMLInputElement | HTMLSelectElement).value;
   protected readonly on = (ev: Event) => (ev.target as HTMLInputElement).checked;
 
-  // ---- picking and dropping
-
-  protected onPick(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    const list = Array.from(input.files ?? []);
-    input.value = '';
-    this.take(list);
-  }
-
-  protected onDrop(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(false);
-    this.take(Array.from(ev.dataTransfer?.files ?? []));
-  }
-
-  protected onDragOver(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(true);
-  }
-
-  private take(list: File[]) {
-    if (this.busy() || list.length === 0) return;
-    if (this.mode() === 'open') void this.open(list[0]);
-    else void this.loadCsv(list[0]);
-  }
-
   // ---- open
 
-  /** Opens a file. The sheet on screen stays until the new one is there, so a wrong file or Cancel loses nothing. */
+  protected onSheet(files: File[]) {
+    void this.open(firstFile(files, (f) => /\.(xlsx|xlsm|ods)$/i.test(f.name))!);
+  }
+
+  /** Opens a file. The sheet on screen stays until the new one is there, so a wrong file or Cancel loses nothing. A newer file takes over. */
   private async open(file: File) {
+    if (this.working()) return;
+    this.stopOpening();
+    this.view.start();
     this.mode.set('open');
     this.error.set(null);
+    this.rejected.set(null);
     this.note.set(null);
-    if (file.size > DEFAULT_LIMITS.maxInput) {
-      this.error.set(this.rejected(file, this.i18n.t('This file is larger than 100 MB, which is the most this page opens.')));
+    const problem = file.size === 0 ? 'That file is empty.' : file.size > DEFAULT_LIMITS.maxInput ? 'This file is larger than 100 MB, which is the most this page opens.' : null;
+    if (problem) {
+      this.check.cancel();
+      this.refuse(file, this.i18n.t(problem));
       return;
     }
     this.holding = true; // from here on the worker may keep the new file, also when this fails half way
-    const r = await this.run({ op: 'open', file, name: file.name }, 'open', file);
+    const r = await this.check.check(() => this.run({ op: 'open', file, name: file.name }, 'open', file));
+    if (r === OVERTAKEN) return;
+    if (r) this.view.cancel(); // the file is only open; a button makes the result
     if (r?.op === 'opened') {
       this.dropExport();
       this.source.set({ file, name: file.name });
@@ -168,15 +174,26 @@ export class SheetPage {
       this.sheets.set(r.sheets);
       this.active.set(r.active);
       this.show(r);
-    } else {
-      this.release(); // whatever the worker kept is not the sheet on screen; the next job reads that file again
-      const reason = this.error();
-      if (reason) this.error.set(this.rejected(file, reason));
+      return;
     }
+    this.release(); // whatever the worker kept is not the sheet on screen; the next job reads that file again
+    const reason = this.error();
+    this.error.set(null);
+    if (reason) this.refuse(file, reason);
+    else this.check.cancel(); // stopped: nothing opened, so nothing is announced
   }
 
-  private rejected(file: File, reason: string): string {
-    return rejectedFileText(this.i18n, file.name, reason, this.preview() ? this.source()?.name : undefined);
+  /** Forgets the file that is still opening. The run that was reading it sees that it is no longer the current one and says nothing. */
+  private stopOpening() {
+    const old = this.abort;
+    this.abort = null;
+    this.busy.set(null);
+    old?.abort();
+  }
+
+  private refuse(file: File, reason: string) {
+    this.rejected.set(rejectedFileText(this.i18n, file.name, reason, this.source()?.name));
+    this.view.error();
   }
 
   private show(v: SheetView) {
@@ -255,19 +272,39 @@ export class SheetPage {
 
   // ---- create
 
+  protected onCsv(files: File[]) {
+    void this.loadCsv(firstFile(files, (f) => /\.(csv|tsv|txt)$/i.test(f.name) || f.type.startsWith('text/'))!);
+  }
+
   private async loadCsv(file: File) {
-    this.dropCreated();
-    this.error.set(null);
-    this.note.set(null);
-    if (file.size > DEFAULT_LIMITS.maxCsvChars) {
-      this.error.set(this.i18n.t('This CSV is too large (limit 64 MB, 100,000 rows and 1,000 columns).'));
+    if (this.busy()) return;
+    this.view.start();
+    this.csvRejected.set(null);
+    const tried = await this.csvCheck.check(() => this.readCsv(file));
+    if (tried === OVERTAKEN) return;
+    if (typeof tried === 'string') {
+      this.csvRejected.set(rejectedFileText(this.i18n, file.name, this.i18n.t(tried), this.csvFile()?.name));
+      this.view.error();
       return;
     }
+    this.view.cancel();
+    this.dropCreated();
+    if (this.mode() === 'create') {
+      this.error.set(null);
+      this.note.set(null);
+    }
+    this.csvFile.set({ name: file.name, size: file.size, bytes: tried, ...decodeCsv(tried) });
+  }
+
+  /** The bytes of a CSV file, or what is wrong with it. Text in another encoding is fine: that is chosen on the page. */
+  private async readCsv(file: File): Promise<Uint8Array | string> {
+    if (file.size === 0) return 'That file is empty.';
+    if (file.size > DEFAULT_LIMITS.maxCsvChars) return 'This CSV is too large (limit 64 MB, 100,000 rows and 1,000 columns).';
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
-      this.csvFile.set({ name: file.name, size: file.size, bytes, ...decodeCsv(bytes) });
+      return isKnownBinary(bytes) ? NOT_TEXT : bytes;
     } catch {
-      this.error.set(this.i18n.t('This file could not be read.'));
+      return 'This file could not be read.';
     }
   }
 
@@ -280,8 +317,18 @@ export class SheetPage {
 
   protected removeCsvFile() {
     if (this.busy()) return;
+    this.csvCheck.cancel();
+    this.csvRejected.set(null); // it may say that the removed file is still open
     this.csvFile.set(null);
     this.dropCreated();
+    this.keepFocus();
+  }
+
+  /** The pressed button is gone now, and the focus with it. */
+  private keepFocus() {
+    afterNextRender(() => {
+      if (!this.doc.activeElement || this.doc.activeElement === this.doc.body) this.fileDrop()?.focus();
+    }, { injector: this.injector });
   }
 
   protected setCsvText(ev: Event) {
@@ -294,7 +341,7 @@ export class SheetPage {
   }
 
   protected async create() {
-    if (this.busy() || !this.canCreate()) return;
+    if (this.busy() || this.csvCheck.running() || !this.canCreate()) return;
     this.dropCreated();
     this.note.set(null);
     const file = this.csvFile();
@@ -314,6 +361,12 @@ export class SheetPage {
     this.abort?.abort();
   }
 
+  /** Cancel stands next to the file button and goes away when it is pressed. */
+  protected cancelOpening() {
+    this.cancel();
+    this.keepFocus();
+  }
+
   private async run(job: SheetJob, converter: string, source?: File, size = source?.size ?? 0, inputExt = source ? extensionOf(source.name) : 'none'): Promise<SheetResult | null> {
     this.view.start();
     this.error.set(null);
@@ -325,6 +378,7 @@ export class SheetPage {
       void this.stats.record(report);
       return out;
     } catch (e) {
+      if (this.abort !== abort) return null; // a newer file took over
       if (e instanceof ToolAbortedError) {
         this.note.set(this.i18n.t('Cancelled.'));
         this.holding = false;
@@ -335,8 +389,10 @@ export class SheetPage {
       }
       return null;
     } finally {
-      if (this.abort === abort) this.abort = null;
-      this.busy.set(null);
+      if (this.abort === abort) {
+        this.abort = null;
+        this.busy.set(null);
+      }
     }
   }
 

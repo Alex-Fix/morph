@@ -2,8 +2,11 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
+import { StatsService } from '../../core/stats/stats.service';
+import { dropFiles, zoneError, zoneName, zoneSaid } from '../../shared/file-drop.testing';
 import { FFMPEG_NOTICE_URL } from '../../shared/ffmpeg/ffmpeg-assets';
 import { VideoPage } from './video-page';
+import { VIDEO_RUNNER } from './video-runner';
 import { VideoToolService } from './video-tool.service';
 
 describe('Video page tabs', () => {
@@ -86,5 +89,45 @@ describe('Video page licence line', () => {
     expect(link.textContent).toBe('Licences and source');
     expect(link.rel).toContain('noopener');
     expect(link.closest('p')!.textContent).toContain('FFmpeg, a separate program under the GNU GPL');
+  });
+});
+
+describe('Video page files', () => {
+  it('takes drops anywhere, keeps the video and its result after a bad one, and ignores drops while it converts', async () => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x/1');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const record = vi.fn(async (_: object) => undefined);
+    let finish!: (r: unknown) => void;
+    const run = vi.fn(() => new Promise((r) => { finish = r; }));
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: VIDEO_RUNNER, useValue: { run } }, { provide: StatsService, useValue: { record } }] });
+    const f = TestBed.createComponent(VideoPage);
+    const el = f.nativeElement as HTMLElement;
+    document.body.append(el);
+    await f.whenStable();
+    const mp4 = (name: string) => new File(['x'], name, { type: 'video/mp4' });
+    // Of a mixed drop, the first video opens.
+    dropFiles(document.body, new File(['x'], 'a.txt', { type: 'text/plain' }), mp4('secret-one.mp4'));
+    await f.whenStable();
+    expect([zoneName(el), zoneSaid(el)]).toEqual(['secret-one.mp4', '“secret-one.mp4” opened.']);
+    expect(el.textContent).toContain('Only one file can be open here.');
+    const convert = [...el.querySelectorAll<HTMLButtonElement>('button.primary')].find((b) => b.textContent === 'Convert')!;
+    convert.click();
+    await vi.waitFor(() => expect(run).toHaveBeenCalled());
+    await f.whenStable();
+    expect(dropFiles(document.body, mp4('secret-two.mp4'))).toBe(true);
+    finish({ blob: new Blob(['abc'], { type: 'video/mp4' }) });
+    await vi.waitFor(async () => { await f.whenStable(); expect(el.querySelector('a[download]')).not.toBeNull(); });
+    expect(zoneName(el)).toBe('secret-one.mp4');
+    dropFiles(document.body, new File([], 'secret-empty.mp4', { type: 'video/mp4' }));
+    await f.whenStable();
+    expect(zoneError(el)).toBe('“secret-empty.mp4” was not opened. That file is empty. “secret-one.mp4” is still open.');
+    expect(el.querySelector('a[download]')).not.toBeNull();
+    dropFiles(document.body, mp4('secret-two.mp4'));
+    await f.whenStable();
+    expect([zoneName(el), zoneError(el), el.querySelector('a[download]')]).toEqual(['secret-two.mp4', undefined, null]);
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(record.mock.calls)).not.toContain('secret');
+    el.remove();
+    vi.restoreAllMocks();
   });
 });

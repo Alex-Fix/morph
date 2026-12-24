@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { DestroyRef, Directive, ElementRef, Injector, Signal, afterNextRender, inject } from '@angular/core';
+import { DestroyRef, Directive, ElementRef, Injector, Signal, afterNextRender, inject, signal } from '@angular/core';
 
 /** How long the page keeps the result in view while a preview (a video, a picture) finds its size. */
 const SETTLE_MS = 2000;
@@ -39,9 +39,9 @@ export interface ResultView {
 
 /**
  * Shows the outcome of an explicit main action (Merge, Resize, Convert). Call it in a field initializer, with the page's
- * `viewChild(ResultArea)`, call `start()` when the action starts and `show()` or `error()` when it is done. Never call it for a result that follows typing or a setting.
+ * `viewChild(ResultArea)` (nothing for a page that only shows errors this way), call `start()` when the action starts and `show()` or `error()` when it is done. Never call it for a result that follows typing or a setting.
  */
-export function resultView(area: Signal<ResultArea | undefined>): ResultView {
+export function resultView(area: Signal<ResultArea | undefined> = signal(undefined)): ResultView {
   const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   const doc = inject(DOCUMENT);
   const injector = inject(Injector);

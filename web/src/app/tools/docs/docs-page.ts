@@ -4,14 +4,18 @@ import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { csvToJson, DocsError, jsonToCsv } from './csv-json';
-import { docxToHtml, markdownToHtml } from './convert';
+import { DocxResult, docxToHtml, markdownToHtml } from './convert';
 import { I18n } from '../../core/i18n/i18n.service';
+import { FileCheck, OVERTAKEN } from '../../core/files/file-check';
 import { FileHandoff } from '../../core/files/file-handoff';
+import { firstFile } from '../../core/files/first-file';
+import { rejectedFileText } from '../../core/files/rejected-file';
 import { followTab } from '../../core/search/follow-tab';
 import { Tab, tabList } from '../../core/search/tabs';
 import { formatBytes } from '../../core/offline/offline';
-import { WORD_ACCEPT, refusal } from './word-file';
+import { WORD_ACCEPT, isWordFile, wordFileProblem } from './word-file';
 import { WordPdfPanel } from './word-pdf-panel';
+import { FileDrop } from '../../shared/file-drop';
 import { ResultArea, resultView } from '../../shared/result-view';
 
 type Mode = Tab<'docs'>;
@@ -21,10 +25,10 @@ const SAMPLE_MD = '# Hello\n\nWrite **Markdown** here.\n\n- one\n- two\n';
 
 @Component({
   selector: 'app-docs-page',
-  imports: [FormsModule, WordPdfPanel, ResultArea],
+  imports: [FormsModule, FileDrop, WordPdfPanel, ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './docs-page.html',
-  styleUrls: ['./docs-page.scss', './word-drop.scss'],
+  styleUrl: './docs-page.scss',
 })
 export class DocsPage {
   private readonly resultArea = viewChild(ResultArea);
@@ -36,9 +40,7 @@ export class DocsPage {
   protected readonly modes = tabList('docs');
   protected readonly mode = signal<Mode>('docx');
   protected readonly error = signal<string | null>(null);
-  protected readonly busy = signal(false);
   protected readonly copied = signal(false);
-  protected readonly dragging = signal(false);
 
   /** The Word to PDF tab is made when it is first opened and then kept, so a look at another tab does not throw the PDF away. */
   protected readonly pdfOpened = signal(false);
@@ -47,8 +49,17 @@ export class DocsPage {
   /** The Word file, shared by both Word tabs. */
   protected readonly wordFile = signal<File | null>(null);
 
-  /** The file that Word to HTML has read, or is reading. */
+  protected readonly isWord = computed(() => this.mode() === 'docx' || this.mode() === 'wordpdf');
+  protected readonly check = new FileCheck();
+  /** Why the last chosen file was not opened. */
+  protected readonly rejected = signal<string | null>(null);
+  /** True while the Word to PDF tab makes a PDF; the file is locked there. */
+  protected readonly pdfBusy = signal(false);
+
+  /** The file that Word to HTML has read, or tried to. */
   private readFile: File | null = null;
+  /** Why `readFile` could not be read. It is shown again whenever Word to HTML is opened. */
+  private readError: string | null = null;
 
   // docx
   protected readonly docx = signal<{ html: string; text: string; warnings: number; name: string } | null>(null);
@@ -76,7 +87,7 @@ export class DocsPage {
 
   constructor() {
     const held = inject(FileHandoff).take('docs');
-    if (held) this.openWord(held[0], false);
+    if (held) void this.openWord(held[0], false);
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.mdTimer);
       this.revoke();
@@ -86,13 +97,13 @@ export class DocsPage {
   }
 
   protected setMode(m: Mode) {
+    if (this.isWord()) this.rejected.set(null); // it was on screen; a file refused while another tab was shown is still to be explained
     this.mode.set(m);
     if (m === 'wordpdf') this.pdfOpened.set(true);
-    this.error.set(null);
+    this.error.set(m === 'docx' && this.wordFile() === this.readFile ? this.readError : null);
     this.copied.set(false);
     this.clearDownload();
-    const file = this.wordFile();
-    if (m === 'docx' && file && file !== this.readFile) void this.loadDocx(file, false); // chosen in the other Word tab
+    void this.readOpenFile();
   }
 
   protected setDocxView(v: 'preview' | 'html' | 'text') {
@@ -118,58 +129,71 @@ export class DocsPage {
     this.urls = [];
   }
 
-  protected onPick(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (file) this.openWord(file);
+  protected onFiles(files: File[]) {
+    // With several files the page stays at the line that says the others were left out; the result is only announced.
+    void this.openWord(firstFile(files, isWordFile)!, files.length === 1);
   }
 
-  protected onDrop(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(false);
-    const file = ev.dataTransfer?.files?.[0];
-    if (file) this.openWord(file);
-  }
-
-  protected onDragOver(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(true);
-  }
-
-  /** `reveal` is false for a file that came with the page: nothing was pressed here, so the focus stays. */
-  private openWord(file: File, reveal = true) {
+  /**
+   * Tries out a file. The open one stays until this one is fine. Word to HTML reads all of it; Word to PDF does that when the PDF is made.
+   * `reveal` is false for a file that came with the page: nothing was pressed here, so the focus stays.
+   */
+  private async openWord(file: File, reveal = true) {
     this.view.start();
-    const no = refusal(this.i18n, file, this.wordFile());
-    if (no) { this.error.set(no); this.view.error(); return; }
-    this.wordFile.set(file);
-    void this.loadDocx(file, reveal);
+    this.rejected.set(null);
+    const html = this.mode() === 'docx';
+    try {
+      const doc = await this.check.check(async () => {
+        const problem = await wordFileProblem(file);
+        if (problem) throw new ToolError(problem);
+        return html ? docxToHtml(file) : null;
+      });
+      if (doc === OVERTAKEN) return;
+      this.view.cancel();
+      this.wordFile.set(file);
+      if (doc) this.showDocx(file, doc, reveal);
+      else this.dropDocx();
+    } catch (e) {
+      const reason = this.i18n.t(e instanceof ToolError ? e.message : 'Something went wrong.');
+      this.rejected.set(rejectedFileText(this.i18n, file.name, reason, this.wordFile()?.name));
+      this.view.error();
+    }
+    void this.readOpenFile();
   }
 
-  private async loadDocx(file: File, reveal: boolean) {
+  /** Word to HTML reads the open file when it was chosen in the other Word tab. */
+  private async readOpenFile() {
+    const file = this.wordFile();
+    if (this.mode() !== 'docx' || !file || file === this.readFile || this.check.running()) return;
     this.view.start();
-    this.readFile = file;
-    this.busy.set(true);
-    this.error.set(null);
+    this.dropDocx();
+    try {
+      const doc = await this.check.check(() => docxToHtml(file));
+      if (doc !== OVERTAKEN) this.showDocx(file, doc, false); // else a newer file is being tried out; when it is refused, this one is read again
+    } catch (e) {
+      if (this.mode() !== 'docx') return; // read again, and explained, when this tab is opened
+      this.readFile = file;
+      this.readError = e instanceof ToolError ? e.message : 'Something went wrong.';
+      this.error.set(this.readError);
+      this.view.error();
+    }
+  }
+
+  /** What is on screen is not about the open file any more. */
+  private dropDocx() {
     this.docx.set(null);
     this.clearDownload();
-    try {
-      const r = await docxToHtml(file);
-      if (this.readFile !== file) return;
-      this.docx.set({ ...r, name: file.name });
-      if (reveal) this.view.show();
-      else this.view.announce();
-      void this.stats.record({ tool: 'docs', converter: 'docx-to-html', inputExt: 'docx', outputExt: 'html', sizeBytes: file.size });
-    } catch (e) {
-      if (this.readFile !== file) return;
-      if (this.mode() !== 'docx') this.readFile = null; // read again, and explained, when this tab is opened
-      else {
-        this.error.set(e instanceof ToolError ? e.message : 'Something went wrong.');
-        this.view.error();
-      }
-    } finally {
-      if (this.readFile === file || this.readFile === null) this.busy.set(false);
-    }
+  }
+
+  private showDocx(file: File, doc: DocxResult, reveal: boolean) {
+    this.readFile = file;
+    this.readError = null;
+    this.error.set(null);
+    this.clearDownload();
+    this.docx.set({ ...doc, name: file.name });
+    if (reveal) this.view.show();
+    else this.view.announce();
+    void this.stats.record({ tool: 'docs', converter: 'docx-to-html', inputExt: 'docx', outputExt: 'html', sizeBytes: file.size });
   }
 
   protected setMd(v: string) {

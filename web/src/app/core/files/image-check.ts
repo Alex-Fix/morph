@@ -1,4 +1,5 @@
 import { I18n } from '../i18n/i18n.service';
+import { firstFile } from './first-file';
 
 export type ImageProblem = 'type' | 'empty' | 'too-big' | 'damaged' | 'unreadable';
 
@@ -50,9 +51,9 @@ export async function checkImage(file: File, rule: ImageRule): Promise<ImageProb
   }
 }
 
-/** The file to open where only one fits: the first one the tool takes, else the first, whose message then says what is wrong. */
+/** `firstFile` for a tool that takes images. */
 export function firstImage(files: readonly File[], rule: ImageRule): File | undefined {
-  return files.find((f) => rule.accepts(f)) ?? files[0];
+  return firstFile(files, (f) => rule.accepts(f));
 }
 
 export function imageProblemText(i18n: I18n, problem: ImageProblem, rule: ImageRule): string {

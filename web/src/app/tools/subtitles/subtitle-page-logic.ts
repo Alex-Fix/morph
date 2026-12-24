@@ -51,10 +51,5 @@ export function lossNotice(doc: SubtitleDoc | null, out: SubFormat): Notice[] {
   return doc && doc.lossy && doc.format === out ? [LOSS_NOTICE] : [];
 }
 
-/** Leaving the drop area only counts when the pointer did not just move into a child of it. */
-export function leftArea(area: { contains(n: unknown): boolean }, related: unknown): boolean {
-  return !(related && area.contains(related));
-}
-
 export const editAreaId = (id: number) => `sub-edit-${id}`;
 export const editButtonId = (id: number) => `sub-edit-btn-${id}`;

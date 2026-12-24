@@ -7,7 +7,6 @@ export const dict: Dict = {
   'unsaved changes': 'kaydedilmemiş değişiklikler',
   'Find in table': 'Tabloda ara',
   'Edit table': 'Tabloyu düzenle',
-  'Choose another file': 'Başka bir dosya seçin',
   'This table is too large to edit here (over {n} cells). You can still view, search and sort it.': 'Bu tablo burada düzenlemek için çok büyük ({n} hücreden fazla). Yine de görüntüleyebilir, içinde arama yapabilir ve sıralayabilirsiniz.',
   'Editing tools': 'Düzenleme araçları',
   'History and rows': 'Geçmiş ve satırlar',
@@ -61,8 +60,6 @@ export const dict: Dict = {
   'Previous': 'Önceki',
   'Page {n} of {total}': 'Sayfa {n} / {total}',
   'Next': 'İleri',
-  'Choose or drop a file': 'Bir dosya seçin veya bırakın',
-  'Choose or drop a CSV file': 'Bir CSV dosyası seçin veya bırakın',
   'or paste CSV text (Ctrl+V on a computer). Everything is read on this device and never uploaded.': 'veya CSV metnini yapıştırın (bilgisayarda Ctrl+V). Her şey bu cihazda okunur ve asla yüklenmez.',
   'Paste CSV text': 'CSV metnini yapıştır',
   'Paste CSV text here': 'CSV metnini buraya yapıştırın',
@@ -101,6 +98,5 @@ export const dict: Dict = {
   'A quoted value is never closed.': 'Tırnak içindeki bir değer hiç kapatılmamış.',
   'That file does not look like text. Choose a UTF-8 text file instead.': 'Bu dosya metne benzemiyor. Bunun yerine UTF-8 metin dosyası seçin.',
   'The tool stopped unexpectedly.': 'Araç beklenmedik şekilde durdu.',
-  'Pasted text': 'Yapıştırılan metin',
   'New column': 'Yeni sütun',
 };

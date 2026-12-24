@@ -1,20 +1,11 @@
-<div class="page-drop" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)">
 <header class="head">
   <h1>{{ i18n.t('Fix or convert subtitles') }}</h1>
   @if (hasSource()) { <button type="button" class="btn" (click)="startOver()">{{ i18n.t('Start over') }}</button> }
 </header>
 
-@if (loadError(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
-
-<!-- One element for both looks, so the file picker keeps its focus: a drop zone at first, one line once there is something to work on. -->
-<section [class.drop]="!compact()" [class.source]="compact()" [class.card]="compact() && fileName()" [class.over]="dragging()" [attr.aria-label]="i18n.t('Choose or drop a subtitle file')">
-  @if (!compact()) { <p class="big">{{ i18n.t('Choose or drop a subtitle file') }}</p> }
-  @if (fileName(); as n) { <p class="file num">{{ n }}@if (bytes(); as b) { ({{ size(b.length) }}) }</p> }
-  <label class="btn" [class.primary]="!compact()">{{ bytes() ? i18n.t('Choose another file') : i18n.t('Choose a file') }}
-    <input #fileInput type="file" accept=".srt,.vtt,.ass,.ssa,.txt,text/vtt,text/plain" (change)="onPick($event)" />
-  </label>
-  @if (!compact()) { <p class="hint">{{ i18n.t('SRT, WebVTT and ASS or SSA files up to 5 MB. You can also paste the text below. Nothing is uploaded.') }}</p> }
-</section>
+<app-file-drop [heading]="i18n.t('Choose or drop a subtitle file')" [button]="i18n.t('Choose a file')" [again]="i18n.t('Choose another file')"
+  [hint]="i18n.t('SRT, WebVTT and ASS or SSA files up to 5 MB. You can also paste the text below. Nothing is uploaded.')"
+  accept=".srt,.vtt,.ass,.ssa,.txt,text/vtt,text/plain" [name]="name()" [detail]="detail()" [check]="check" [error]="rejected()" (chosen)="onFiles($event)" />
 
 @if (bytes() === null) {
 <section [attr.aria-label]="i18n.t('Subtitle text')">
@@ -24,7 +15,7 @@
 </section>
 }
 
-@if (parsed().error; as e) { @if (!loadError()) { <p class="err" role="alert">{{ i18n.t(e) }}</p> } }
+@if (parsed().error; as e) { @if (!rejected()) { <p class="err" role="alert">{{ i18n.t(e) }}</p> } }
 
 @if (parsed().doc; as doc) {
   <section [attr.aria-label]="i18n.t('File')">
@@ -160,4 +151,3 @@
   </section>
 }
 <p class="hint">{{ i18n.t('Everything happens on this device. The file is saved as UTF-8; ASS output uses a plain default style.') }}</p>
-</div>

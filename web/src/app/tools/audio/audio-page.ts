@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -13,16 +12,21 @@ import { TranscribePanel } from './transcribe-panel';
 import { Peaks, formatClock, minGap, usesFineSteps } from '../../shared/media/waveform';
 import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
+import { firstFile } from '../../core/files/first-file';
+import { rejectedFileText } from '../../core/files/rejected-file';
 import { followTab } from '../../core/search/follow-tab';
 import { Tab } from '../../core/search/tabs';
+import { FileDrop } from '../../shared/file-drop';
 import { ResultArea, resultView } from '../../shared/result-view';
+
+const isMedia = (f: File) => isMediaFile(f.type, f.name);
 
 interface Output { blob: Blob; url: string; name: string; label: string }
 interface Wave { peaks: Peaks; duration: number }
 
 @Component({
   selector: 'app-audio-page',
-  imports: [FormsModule, NgTemplateOutlet, RouterLink, WaveformTrim, TranscribePanel, ResultArea],
+  imports: [FormsModule, RouterLink, WaveformTrim, TranscribePanel, FileDrop, ResultArea],
   providers: [AudioToolService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './audio-page.html',
@@ -51,12 +55,13 @@ export class AudioPage {
   protected readonly startText = signal('');
   protected readonly endText = signal('');
   protected readonly error = signal<string | null>(null);
+  /** Why the last chosen file was not opened. */
+  protected readonly rejected = signal<string | null>(null);
   protected readonly busy = signal(false);
   /** True while the transcriber works; the file, the selection and the mode are locked then. */
   protected readonly sttBusy = signal(false);
   protected readonly locked = computed(() => this.busy() || this.sttBusy());
   protected readonly progress = signal(0);
-  protected readonly dragging = signal(false);
   protected readonly copy = signal(false);
   protected readonly wave = signal<Wave | null>(null);
   protected readonly fineSteps = computed(() => usesFineSteps(this.wave()?.duration ?? 0));
@@ -101,7 +106,15 @@ export class AudioPage {
   /** The chosen part as numbers for the transcriber; a field that cannot be read counts as not set (and trimError blocks the start). */
   protected readonly rangeStart = computed(() => { try { return parseTime(this.startText()); } catch { return null; } });
   protected readonly rangeEnd = computed(() => { try { return parseTime(this.endText()); } catch { return null; } });
-  protected readonly ext = computed(() => (this.file() ? inputExtOf(this.file()!.name).toUpperCase() : ''));
+  protected readonly detail = computed(() => {
+    const f = this.file();
+    return f ? `${inputExtOf(f.name).toUpperCase()} · ${formatBytes(f.size)}` : '';
+  });
+  /** What the tool does, with the open tab first. */
+  protected readonly hint = computed(() => {
+    const parts = [this.i18n.t('Convert to MP3, M4A, OGG, FLAC or WAV, trim it, or pull the sound out of a video. It all happens on this device and nothing is uploaded.'), this.i18n.t('You can also turn speech into text, with subtitles. A small model runs on this device and nothing is uploaded.')];
+    return (this.mode() === 'transcribe' ? parts.reverse() : parts).join(' ');
+  });
 
   constructor() {
     effect(() => { try { this.validStart.set(parseTime(this.startText()) ?? 0); } catch { /* keep the last valid time */ } });
@@ -117,29 +130,18 @@ export class AudioPage {
     followTab('audio', (tab) => this.setMode(tab));
   }
 
-  protected onPick(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    const f = input.files?.[0];
-    input.value = '';
-    if (f) this.load(f);
+  protected onFiles(files: File[]) {
+    this.load(firstFile(files, isMedia)!);
   }
 
-  protected onDrop(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(false);
-    const f = ev.dataTransfer?.files?.[0];
-    if (f) this.load(f);
-  }
-
-  protected onDragOver(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(true);
-  }
-
+  /** Only the type and an empty file are checked: FFmpeg opens files that the browser cannot, so damage shows when it converts. */
   private load(f: File) {
     if (this.locked()) return;
-    if (!isMediaFile(f.type, f.name)) {
-      this.error.set('Please choose an audio or video file.');
+    this.view.cancel();
+    const problem = !isMedia(f) ? this.i18n.t('Please choose an audio or video file.') : f.size === 0 ? this.i18n.t('That file is empty.') : null;
+    this.rejected.set(problem && rejectedFileText(this.i18n, f.name, problem, this.file()?.name));
+    if (problem) {
+      this.view.error();
       return;
     }
     this.error.set(null);
@@ -236,6 +238,7 @@ export class AudioPage {
     this.busy.set(true);
     this.progress.set(0);
     this.error.set(null);
+    this.rejected.set(null);
     this.clearOutput();
     const copy = this.useCopy();
     try {

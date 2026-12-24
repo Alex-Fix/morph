@@ -5,9 +5,7 @@ export const dict: Dict = {
   'Converter': 'Dönüştürücü',
   'Word to HTML': 'Word’den HTML’ye',
   'Markdown to HTML': 'Markdown’dan HTML’ye',
-  'Choose a Word file': 'Bir Word dosyası seçin',
   'Choose or drop a .docx file': 'Bir .docx dosyası seçin veya bırakın',
-  'Choose another file': 'Başka bir dosya seçin',
   'Headings, lists, tables, links and basic formatting are kept. Images and page layout are left out. Nothing is uploaded.': 'Başlıklar, listeler, tablolar, bağlantılar ve temel biçimlendirme korunur. Görseller ve sayfa düzeni dışarıda bırakılır. Hiçbir şey yüklenmez.',
   'Reading the document…': 'Belge okunuyor…',
   'View': 'Görünüm',
@@ -58,6 +56,4 @@ export const dict: Dict = {
   'This document is too long for one PDF.': 'Bu belge tek bir PDF için çok uzun.',
   'There is no text or picture in this document.': 'Bu belgede metin veya resim yok.',
   'The fonts for the PDF could not be loaded. Connect to the internet once; they are saved for next time.': 'PDF yazı tipleri yüklenemedi. Bir kez internete bağlanın; sonraki kullanım için kaydedilirler.',
-  '{name} was not opened.': '{name} açılmadı.',
-  '{name} is still selected.': '{name} hâlâ seçili.',
 };

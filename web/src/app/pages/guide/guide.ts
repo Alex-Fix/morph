@@ -37,7 +37,7 @@ export interface Recipe {
 export const RECIPES: readonly Recipe[] = [
   { id: 'shrink-photo', title: 'Shrink a photo for e-mail', steps: ['Choose the photo and open the Resize & compress tab.', 'Set the width to about 1600 and leave the height empty. Pick JPEG and a quality around 75%.', 'Check the new size, then download the photo.'], link: { to: '/photo', label: 'Open “Resize a photo”' } },
   { id: 'remove-location', title: 'Remove the location from a photo', steps: ['Choose the photo and pick the Remove metadata tool.', 'Read what the photo hides, such as where and with what it was taken.', 'Select Remove metadata, then download the clean copy and share that one instead.'], link: { to: '/photo', label: 'Open “Resize a photo”' } },
-  { id: 'merge-pdfs', title: 'Merge PDFs into one', steps: ['Pick Merge and choose the PDF files.', 'Move the files up or down until they are in the order you want.', 'Select Merge PDFs and download the result.'], link: { to: '/pdf', label: 'Open PDF tools' } },
+  { id: 'merge-pdfs', title: 'Merge PDFs into one', steps: ['Pick Merge and choose the PDF files, or drop them anywhere on the page.', 'Move the files up or down until they are in the order you want.', 'Select Merge PDFs and download the result.'], link: { to: '/pdf', label: 'Open PDF tools' } },
   { id: 'small-gif', title: 'Make a GIF much smaller', steps: ['Choose the GIF in “Convert a video”.', 'Pick MP4 or WebM. A short video is often many times smaller than the same GIF.', 'Convert it, watch the preview and download it.'], link: { to: '/video', label: 'Open “Convert a video”' } },
 ];
 

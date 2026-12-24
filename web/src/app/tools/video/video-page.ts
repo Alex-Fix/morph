@@ -6,10 +6,15 @@ import { VideoToolService } from './video-tool.service';
 import { VIDEO_FORMATS, VideoFormat, formatBytes, inputExtOf, isVideoFile, labelOf, outputName } from './video-format';
 import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
+import { firstFile } from '../../core/files/first-file';
+import { rejectedFileText } from '../../core/files/rejected-file';
 import { followTab } from '../../core/search/follow-tab';
 import { Tab, tabList } from '../../core/search/tabs';
 import { VideoTrimPanel } from './video-trim-panel';
+import { FileDrop } from '../../shared/file-drop';
 import { ResultArea, resultView } from '../../shared/result-view';
+
+const isVideo = (f: File) => isVideoFile(f.type, f.name);
 
 interface Output {
   blob: Blob;
@@ -19,7 +24,7 @@ interface Output {
 
 @Component({
   selector: 'app-video-page',
-  imports: [RouterLink, VideoTrimPanel, ResultArea],
+  imports: [RouterLink, VideoTrimPanel, FileDrop, ResultArea],
   providers: [VideoToolService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './video-page.html',
@@ -38,6 +43,8 @@ export class VideoPage {
   protected readonly output = signal<Output | null>(null);
   protected readonly target = signal<VideoFormat>('mp4');
   protected readonly error = signal<string | null>(null);
+  /** Why the last chosen file was not opened. */
+  protected readonly rejected = signal<string | null>(null);
   protected readonly busy = signal(false);
   /** The Trim tab is made when it is first opened and then kept, so a look at Convert does not throw the work away. */
   protected readonly trimOpened = signal(false);
@@ -45,15 +52,14 @@ export class VideoPage {
   protected readonly trimBusy = signal(false);
   protected readonly locked = computed(() => this.busy() || this.trimBusy());
   protected readonly progress = signal(0);
-  protected readonly dragging = signal(false);
 
   protected readonly formats = VIDEO_FORMATS;
   protected readonly label = labelOf;
   protected readonly bytes = formatBytes;
   protected readonly pct = computed(() => Math.round(this.progress() * 100));
-  protected readonly inputExt = computed(() => {
+  protected readonly detail = computed(() => {
     const f = this.file();
-    return f ? inputExtOf(f.name).toUpperCase() : '';
+    return f ? `${inputExtOf(f.name).toUpperCase()} · ${formatBytes(f.size)}` : '';
   });
 
   private abort?: AbortController;
@@ -74,23 +80,8 @@ export class VideoPage {
     if (m === 'trim') this.trimOpened.set(true);
   }
 
-  protected onPick(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (file) this.load(file);
-  }
-
-  protected onDrop(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(false);
-    const file = ev.dataTransfer?.files?.[0];
-    if (file) this.load(file);
-  }
-
-  protected onDragOver(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(true);
+  protected onFiles(files: File[]) {
+    this.load(firstFile(files, isVideo)!);
   }
 
   protected setTarget(f: VideoFormat) {
@@ -104,11 +95,13 @@ export class VideoPage {
     this.abort?.abort();
   }
 
+  /** Only the type and an empty file are checked: FFmpeg opens videos that the browser cannot, so damage shows when it converts. */
   private load(file: File) {
     if (this.locked()) return;
     this.view.cancel();
-    if (!isVideoFile(file.type, file.name)) {
-      this.error.set('Please choose a video file.');
+    const problem = !isVideo(file) ? this.i18n.t('Please choose a video file.') : file.size === 0 ? this.i18n.t('That file is empty.') : null;
+    this.rejected.set(problem && rejectedFileText(this.i18n, file.name, problem, this.file()?.name));
+    if (problem) {
       this.view.error();
       return;
     }
@@ -127,6 +120,7 @@ export class VideoPage {
     this.busy.set(true);
     this.progress.set(0);
     this.error.set(null);
+    this.rejected.set(null);
     this.revokeOutput();
     this.output.set(null);
     try {

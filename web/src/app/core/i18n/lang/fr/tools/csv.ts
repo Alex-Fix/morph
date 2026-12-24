@@ -7,7 +7,6 @@ export const dict: Dict = {
   'unsaved changes': 'modifications non enregistrées',
   'Find in table': 'Rechercher dans le tableau',
   'Edit table': 'Modifier le tableau',
-  'Choose another file': 'Choisir un autre fichier',
   'This table is too large to edit here (over {n} cells). You can still view, search and sort it.': 'Ce tableau est trop grand pour être modifié ici (plus de {n} cellules). Vous pouvez toujours l’afficher, y chercher et le trier.',
   'Editing tools': 'Outils de modification',
   'History and rows': 'Historique et lignes',
@@ -61,8 +60,6 @@ export const dict: Dict = {
   'Previous': 'Précédent',
   'Page {n} of {total}': 'Page {n} sur {total}',
   'Next': 'Suivant',
-  'Choose or drop a file': 'Choisissez ou déposez un fichier',
-  'Choose or drop a CSV file': 'Choisissez ou déposez un fichier CSV',
   'or paste CSV text (Ctrl+V on a computer). Everything is read on this device and never uploaded.': 'ou collez du texte CSV (Ctrl+V sur un ordinateur). Tout est lu sur cet appareil et n’est jamais envoyé.',
   'Paste CSV text': 'Coller du texte CSV',
   'Paste CSV text here': 'Collez le texte CSV ici',
@@ -101,6 +98,5 @@ export const dict: Dict = {
   'A quoted value is never closed.': 'Une valeur entre guillemets n’est jamais refermée.',
   'That file does not look like text. Choose a UTF-8 text file instead.': 'Ce fichier ne ressemble pas à du texte. Choisissez plutôt un fichier texte UTF-8.',
   'The tool stopped unexpectedly.': 'L’outil s’est arrêté de façon inattendue.',
-  'Pasted text': 'Texte collé',
   'New column': 'Nouvelle colonne',
 };

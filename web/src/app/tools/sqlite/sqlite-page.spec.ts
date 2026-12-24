@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatsService } from '../../core/stats/stats.service';
 import { RunOptions, ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
+import { dropFiles, zoneError, zoneName, zoneSaid } from '../../shared/file-drop.testing';
 import { SqliteJob, SqliteResult } from './sqlite-job';
 import { ColumnInfo, SchemaObject } from './sqlite-model';
 import { SqlitePage } from './sqlite-page';
@@ -21,6 +22,7 @@ describe('SqlitePage', () => {
   let dirty: boolean;
   let runAnswer: Record<string, unknown>;
   let jobs: SqliteJob[];
+  const record = vi.fn(async (_: object) => undefined);
   const SAVED = new Blob(['saved']);
   const answer = (job: SqliteJob): unknown => {
     switch (job.op) {
@@ -47,11 +49,12 @@ describe('SqlitePage', () => {
 
   beforeEach(() => {
     jobs = [];
+    record.mockClear();
     hangs = () => false;
     crashes = () => false;
     dirty = false;
     runAnswer = {};
-    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: StatsService, useValue: { record: () => Promise.resolve() } }, { provide: SQLITE_RUNNER, useValue: runner }] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: StatsService, useValue: { record } }, { provide: SQLITE_RUNNER, useValue: runner }] });
   });
 
   afterEach(() => {
@@ -366,5 +369,92 @@ describe('SqlitePage', () => {
       expect(p.text()).not.toContain('This column is calculated');
       p.fixture.destroy();
     }
+  });
+
+  /** A file with the start of a SQLite database (page size 4096). */
+  const db = (name: string) => new File([new Uint8Array([...new TextEncoder().encode('SQLite format 3\0'), 0x10, 0])], name);
+  const ready = (p: Awaited<ReturnType<typeof page>>, name: string) => p.until(name, () => zoneName(p.el) === name && !p.button('Download database')!.disabled);
+
+  it('keeps the open database after a bad file, without a question about unsaved changes', async () => {
+    const confirm = vi.spyOn(document.defaultView!, 'confirm').mockReturnValue(false);
+    const p = await page();
+    dropFiles(document.body, db('one.db'));
+    await ready(p, 'one.db');
+    expect(zoneSaid(p.el)).toBe('“one.db” opened.');
+    dirty = true;
+    await p.table(0);
+    const before = jobs.length;
+    const bad: [File, string][] = [
+      [new File(['not a database at all'], 'notes.txt'), 'This file is not a SQLite database (it does not start with "SQLite format 3").'],
+      [new File([], 'empty.db'), 'That file is empty.'],
+    ];
+    for (const [file, reason] of bad) {
+      expect(dropFiles(document.body, file)).toBe(true);
+      await p.until('the error', () => !!zoneError(p.el)?.includes(file.name));
+      expect(zoneError(p.el)).toBe(`“${file.name}” was not opened. ${reason} “one.db” is still open.`);
+    }
+    expect(confirm).not.toHaveBeenCalled();
+    expect(jobs.length).toBe(before);
+    expect(p.el.querySelector('app-sqlite-grid')).not.toBeNull();
+
+    // Slow enough for "Opening…" to be on screen, so a wrong "opened" afterwards would show.
+    const slow = db('two.db');
+    const head = await slow.slice(0, 18).arrayBuffer();
+    vi.spyOn(slow, 'slice').mockReturnValue({ arrayBuffer: () => new Promise((r) => setTimeout(() => r(head), 60)) } as unknown as Blob);
+    dropFiles(document.body, slow);
+    await p.until('the check', () => zoneSaid(p.el) === 'Opening…');
+    await p.until('the question', () => confirm.mock.calls.length === 1);
+    await p.settle();
+    expect([zoneName(p.el), zoneSaid(p.el), jobs.length]).toEqual(['one.db', '', before]);
+    expect(p.text()).toContain('Unsaved changes');
+    confirm.mockReturnValue(true);
+    dirty = false;
+    dropFiles(document.body, db('two.db'));
+    await ready(p, 'two.db');
+    expect(p.text()).not.toContain('Unsaved changes');
+  });
+
+  it('shows the reason of the engine once, next to the file button', async () => {
+    const p = await page();
+    const real = runner.run;
+    vi.spyOn(runner, 'run').mockImplementation((job, o) => (job.op === 'open' ? Promise.reject(new ToolError('This database could not be read. It may be damaged, encrypted or cut short.', 'damaged')) : real(job, o)));
+    dropFiles(document.body, db('secret-bad.db'));
+    await p.until('the error', () => !!zoneError(p.el));
+    expect(zoneError(p.el)).toBe('“secret-bad.db” was not opened. This database could not be read. It may be damaged, encrypted or cut short. “database.db” is still open.');
+    expect(p.el.querySelectorAll('[role=alert]')).toHaveLength(1);
+    expect(p.el.querySelector('app-sqlite-grid')).not.toBeNull();
+    expect(record).toHaveBeenCalled();
+    expect(JSON.stringify(record.mock.calls)).not.toContain('secret');
+  });
+
+  it('opens a file after the job that was started while it was checked', async () => {
+    const p = await page();
+    let finish!: () => void;
+    const real = runner.run;
+    vi.spyOn(runner, 'run').mockImplementation((job, o) => (job.op === 'browse' ? new Promise<SqliteResult>((ok) => { finish = () => ok(answer(job) as SqliteResult); }) : real(job, o)));
+    const slow = db('next.db');
+    const head = await slow.slice(0, 18).arrayBuffer();
+    let read!: () => void;
+    vi.spyOn(slow, 'slice').mockReturnValue({ arrayBuffer: () => new Promise((r) => { read = () => r(head); }) } as unknown as Blob);
+    dropFiles(document.body, slow);
+    await p.settle();
+    await p.table(0);
+    read();
+    await p.settle(30);
+    expect([zoneName(p.el), zoneSaid(p.el)]).toEqual(['database.db', 'Opening…']);
+    const done = finish;
+    finish = () => undefined;
+    done();
+    await p.until('the file', () => zoneName(p.el) === 'next.db');
+    finish();
+  });
+
+  it('moves the focus to the file button when the database is closed', async () => {
+    const p = await page();
+    p.button('Close')!.focus();
+    await p.click('Close');
+    await p.until('the closed page', () => !!p.button('Create an empty database'));
+    await p.settle();
+    expect(document.activeElement).toBe(p.el.querySelector('app-file-drop input'));
   });
 });

@@ -5,7 +5,7 @@ import { assTextToPlain, detectFormat, parseSubtitles } from './subtitle-parse';
 import { NO_ADJUST, adjustCues, checkCues, fpsFactor, syncFactor } from './subtitle-timing';
 import { MAX_CUES, SubFormat, SubtitleError, formatAssClock, formatClock, parseClock, parseTimestamp, stripTags } from './subtitle-types';
 import { outputName, vttText, writeSubtitles } from './subtitle-write';
-import { firstTime, leftArea, lossNotice, parseNumber, statsInputExt } from './subtitle-page-logic';
+import { firstTime, lossNotice, parseNumber, statsInputExt } from './subtitle-page-logic';
 
 const SRT = '1\n00:00:01,000 --> 00:00:02,500\nHello\n\n2\n00:00:03,000 --> 00:00:04,000\n<i>World</i>\nsecond line\n';
 const VTT = 'WEBVTT\n\nNOTE a comment\nstill note\n\nSTYLE\n::cue { color: red }\n\nintro\n00:01.000 --> 00:02.500 align:start\nHello\n\n00:03.000 --> 00:04.000\n<i>World</i>\nsecond line\n';
@@ -323,14 +323,6 @@ describe('review fixes', () => {
     expect(firstTime(seen, 'copy:srt')).toBe(true);
     expect(firstTime(seen, 'copy:srt')).toBe(false);
     expect(firstTime(seen, 'download:srt')).toBe(true);
-  });
-
-  it('leftArea ignores moves into a child', () => {
-    const inside = {};
-    const area = { contains: (n: unknown) => n === inside };
-    expect(leftArea(area, inside)).toBe(false);
-    expect(leftArea(area, null)).toBe(true);
-    expect(leftArea(area, {})).toBe(true);
   });
 
   it('adjustCues never outputs NaN or Infinity', () => {

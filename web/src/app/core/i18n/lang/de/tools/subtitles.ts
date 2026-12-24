@@ -52,7 +52,7 @@ export const dict: Dict = {
   '{n} subtitles would start before 0:00 and were set to 0:00.': '{n} Untertitel würden vor 0:00 beginnen und wurden auf 0:00 gesetzt.',
   '{n} subtitles have no text.': '{n} Untertitel haben keinen Text.',
   '{n} subtitles overlap the one before them.': '{n} Untertitel überschneiden sich mit dem vorherigen.',
-  'Choose or drop an SRT, WebVTT or ASS file, or paste the text.': 'Wählen Sie eine SRT-, WebVTT- oder ASS-Datei oder legen Sie sie ab, oder fügen Sie den Text ein.',
+  'Choose an SRT, WebVTT or ASS file, drop it anywhere on the page or paste the text.': 'Wählen Sie eine SRT-, WebVTT- oder ASS-Datei, ziehen Sie sie irgendwo auf die Seite oder fügen Sie den Text ein.',
   'Pick the new format and fix the timing: shift, frame rate or two-point sync.': 'Wählen Sie das neue Format und korrigieren Sie die Zeiten: Verschiebung, Bildrate oder Zwei-Punkt-Anpassung.',
   'Check the preview, then copy or download the file.': 'Prüfen Sie die Vorschau, dann kopieren Sie die Datei oder laden Sie sie herunter.',
   'Could not read these subtitles.': 'Diese Untertitel konnten nicht gelesen werden.',

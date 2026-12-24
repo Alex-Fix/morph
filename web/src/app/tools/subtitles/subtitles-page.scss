@@ -1,13 +1,6 @@
 @use '../../shared/tool-page.scss';
 
-.page-drop { display: flex; flex-direction: column; gap: 20px; }
-.source { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 8px 16px; border-radius: 12px; }
-.source.card { padding: 10px 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
-.source.over { box-shadow: 0 0 0 2px var(--link); }
-.file { margin: 0; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
-
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.drop { min-height: 140px; }
 .paste { min-height: 120px; }
 dl { margin: 0; display: grid; gap: 4px; font-size: 14px; }
 dl div { display: flex; gap: 8px; flex-wrap: wrap; }
