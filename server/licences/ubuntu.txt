@@ -1,0 +1,14 @@
+# Every Ubuntu package that may be in the API image: name | licence in short | sha256 of its copyright file.
+# server/licences/packages.sh stops the image build for a package that is not here or whose copyright file changed.
+# How to add or update one: docs/docker-images.md, "Licences inside the images".
+base-files              | GPL-2+                                                    | 576859a65409c99cb1632c8b3de4b3deb26910800832beda76aca33d00720134
+ca-certificates         | MPL-2.0 and GPL-2+                                        | e85e1bcad3a915dc7e6f41412bc5bdeba275cadd817896ea0451f2140a93967c
+gcc-16-base             | GPL-3+ with GCC Runtime Library Exception, and others     | d7815dd2364180835891947d96d808878204dea45b8597602a7952332195fbea
+libc6                   | LGPL-2.1+, and others                                     | c31d10900fdb95d1889005145a2205bb75e3bc018d3ec8265b81364901748e09
+libgcc-s1               | GPL-3+ with GCC Runtime Library Exception, and others     | d7815dd2364180835891947d96d808878204dea45b8597602a7952332195fbea
+libssl3t64              | Apache-2.0, and others                                    | 6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35
+libstdc++6              | GPL-3+ with GCC Runtime Library Exception, and others     | d7815dd2364180835891947d96d808878204dea45b8597602a7952332195fbea
+libzstd1                | BSD-3-clause or GPL-2, and others                         | 2efe51c80ddc473bc2c91faec49dae645bf7f5a04824528fec816320432da2ae
+openssl                 | Apache-2.0, and others                                    | 6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35
+openssl-provider-legacy | Apache-2.0, and others                                    | 6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35
+zlib1g                  | Zlib                                                      | 9e5b96d63773a5d177ba264254390f792be07e41748ebd94730981c6cac31cc6

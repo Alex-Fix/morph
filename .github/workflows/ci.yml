@@ -44,6 +44,16 @@ jobs:
       - run: npm run check:docx
       - run: npx ng test --no-watch
 
+  # The licence lists inside the container images: the scripts, the tables and the hashes of the texts. The images themselves are built in images.yml.
+  image-licences:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test scripts/image-licences.test.mjs
+
   server:
     runs-on: ubuntu-latest
     steps:

@@ -250,6 +250,7 @@ Read feedback in the Grafana dashboard's last panel, or `SELECT * FROM feedback 
 - Every folder with an engine, model or font has a `NOTICE.txt` (or `LICENSE.txt`) next to the files. They are made by `npm run licences` from licence texts of the installed packages and from official files at fixed commits (`web/src/licences/texts/`, with address and hash in `sources.json`), and are committed. `/licences/third-party.txt` (the libraries bundled into Morph's scripts) is written by `npm run build`.
 - `npm run check:assets` fails when a notice is out of date or an engine was upgraded without its notice. `npm run build` fails when a served engine or font folder has no notice, a bundled package has no licence text, or a Liberation 1.x font (GPL) is in the output.
 - The source of the GPL engine: `/licences/ffmpeg-source.txt` lists the fixed commits; `npm run source:ffmpeg` collects them into one archive (40 MB). Upgrading `@ffmpeg/core` needs a new list and archive. Steps, including how to publish: `web/src/licences/README.md`. Design: `docs/design/2026-12-23-third-party-licences.md`.
+- The container images list their system packages (and, for the API, the .NET packages) with licences and texts in `/usr/share/licenses/morph/`. An image build stops on a package or licence that is not in `web/docker/licences/` or `server/licences/`. How to update them: `docs/docker-images.md`, "Licences inside the images". Tests: `node --test scripts/image-licences.test.mjs`.
 
 ## License
 

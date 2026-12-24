@@ -1,0 +1,24 @@
+# Every Alpine package that may be in the web image: name | licence, exactly as the package says | files in texts/.
+# web/docker/packages.sh stops the image build for a package that is not here or has another licence.
+# How to add one: docs/docker-images.md, "Licences inside the images".
+alpine-baselayout       | GPL-2.0-only                                    | gpl-2.0.txt
+alpine-baselayout-data  | GPL-2.0-only                                    | gpl-2.0.txt
+alpine-keys             | MIT                                             | mit-general.txt
+alpine-release          | MIT                                             | mit-general.txt
+apk-tools               | GPL-2.0-only                                    | apk-tools-LICENSE.txt
+busybox                 | GPL-2.0-only                                    | busybox-LICENSE.txt
+busybox-binsh           | GPL-2.0-only                                    | busybox-LICENSE.txt
+ca-certificates-bundle  | MPL-2.0 AND MIT                                 | mpl-2.0.txt mit-general.txt
+gettext-envsubst        | GPL-3.0-or-later AND LGPL-2.1-or-later AND MIT  | gettext-COPYING.txt gettext-COPYING.LIB.txt mit-general.txt
+libapk                  | GPL-2.0-only                                    | apk-tools-LICENSE.txt
+libcrypto3              | Apache-2.0                                      | openssl-LICENSE.txt
+libintl                 | LGPL-2.1-or-later                               | gettext-COPYING.LIB.txt
+libssl3                 | Apache-2.0                                      | openssl-LICENSE.txt
+musl                    | MIT                                             | musl-COPYRIGHT.txt
+musl-utils              | MIT AND BSD-2-Clause AND GPL-2.0-or-later       | musl-COPYRIGHT.txt musl-utils-getconf.c.txt musl-utils-getent.c.txt musl-utils-iconv.c.txt gpl-2.0.txt
+nginx                   | 2-clause BSD-like license                       | nginx-LICENSE.txt
+pcre2                   | BSD-3-Clause                                    | pcre2-LICENCE.md sljit-LICENSE.txt
+scanelf                 | GPL-2.0-only                                    | gpl-2.0.txt
+ssl_client              | GPL-2.0-only                                    | busybox-LICENSE.txt
+tzdata                  | Public-Domain                                   | tzdata-LICENSE.txt
+zlib                    | Zlib                                            | zlib-LICENSE.txt

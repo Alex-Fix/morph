@@ -1,7 +1,7 @@
 name: Images
 on:
   pull_request:
-    paths: ['server/**', 'web/**', 'deploy/**', '.github/workflows/images.yml']
+    paths: ['server/**', 'web/**', 'deploy/**', 'scripts/**', '.github/workflows/images.yml']
   push:
     tags: ['v*']
 
@@ -30,6 +30,8 @@ jobs:
             file: web/Dockerfile
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Require SITE_URL for a release
         if: github.event_name == 'push' && matrix.name == 'morph-web'
         env:
@@ -57,20 +59,20 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
-      # The licence notices have to be served (docs/design/2026-12-23-third-party-licences.md). Checked before anything is published;
-      # the build below then comes from the cache.
-      - if: matrix.name == 'morph-web'
-        uses: docker/build-push-action@v6
+      # The licence lists have to be in the image (docs/design/2026-12-24-image-licences.md) and the notices of the web app have to be served
+      # (docs/design/2026-12-23-third-party-licences.md). Checked before anything is published; the build below then comes from the cache.
+      - uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
           platforms: linux/amd64
           load: true
-          tags: morph-web:check
+          tags: ${{ matrix.name }}:check
           build-args: |
             SITE_URL=${{ github.event_name == 'push' && vars.SITE_URL || 'https://morph.example' }}
             VERSION=${{ github.ref_name }}
           cache-from: type=gha,scope=${{ matrix.name }}
+      - run: scripts/check-image-licences.sh ${{ matrix.name }}:check
       - if: matrix.name == 'morph-web'
         run: web/docker/check-notices.sh morph-web:check
       - uses: docker/build-push-action@v6

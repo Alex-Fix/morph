@@ -15,3 +15,8 @@ their source code at /licences. In this repository the same texts are in
 web/src/licences/, web/src/pyodide/NOTICE.txt, web/src/quickjs/NOTICE.txt and
 web/csharp/NOTICE.txt. The packages are listed in web/package-lock.json and
 server/Directory.Packages.props.
+
+The container images also contain system packages of Alpine Linux and Ubuntu under
+their own licenses, among them the GNU GPL and LGPL. Each image lists them, with
+the license texts, in /usr/share/licenses/morph/. In this repository the texts are
+in web/docker/licences/ and server/licences/.
