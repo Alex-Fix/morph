@@ -9,6 +9,8 @@ import { buildIndex, find, jobUrl } from './search';
 import { TABS, TabTool, tabLabels, tabList } from './tabs';
 
 const CODES = (Object.keys(DICTS) as Lang[]).filter((l) => l !== 'en');
+/** Tools that need translated search words of their own (`search:tool:<tool id>`): those without a job, and the video tool, because no job makes a video smaller. */
+const WORD_TOOLS = TOOLS.filter((t) => t.id === 'video' || !JOBS.some((j) => j.tool === t.id)).map((t) => t.id);
 const NONE = { recent: [], favorites: [] };
 
 describe('job list', () => {
@@ -46,11 +48,18 @@ describe('job list', () => {
         if (own.length) expect(j.must, j.id).toBeDefined();
       }
       for (const id of ['photo-resize', 'audio-extract', 'audio-speech', 'video-trim']) expect(split(d[`search:${id}:must`] ?? '').length, `${code}: ${id}`).toBeGreaterThan(2);
-      const known = new Set(['search:filler', ...JOBS.flatMap((j) => [`search:${j.id}`, `search:${j.id}:must`])]);
+      const known = new Set(['search:filler', ...WORD_TOOLS.map((id) => `search:tool:${id}`), ...JOBS.flatMap((j) => [`search:${j.id}`, `search:${j.id}:must`])]);
       expect(Object.keys(d).filter((k) => k.startsWith('search:') && !known.has(k)), code).toEqual([]);
     }
   });
-  it('does not claim the image converter takes HEIC', () => expect(ALIASES['image']).not.toContain('heic'));
+  it('has search words in every language for every tool without a job, and for the video tool', () => {
+    expect(WORD_TOOLS).toEqual(expect.arrayContaining(['bgremove', 'image', 'qr', 'video']));
+    for (const code of CODES) for (const id of WORD_TOOLS) expect(split(DICTS[code]![`search:tool:${id}`] ?? '').length, `${code}: ${id}`).toBeGreaterThan(4);
+  });
+  it('does not claim the image converter takes HEIC', () => {
+    expect(ALIASES['image']).not.toContain('heic');
+    for (const code of CODES) expect(DICTS[code]!['search:tool:image'], code).not.toContain('heic');
+  });
   it('addresses the reader as "Sie" in German', () => {
     for (const j of JOBS) expect(DICTS.de![j.label]).not.toMatch(/\b(du|dein\w*|dir|dich)\b/i);
   });

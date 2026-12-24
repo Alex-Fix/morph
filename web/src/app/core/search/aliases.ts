@@ -1,4 +1,4 @@
-/** English words people type that a tool's name and description do not contain, also those of its earlier names ("toolkit", "archives"). They count in every language. */
+/** English words people type that a tool's name and description do not contain, also those of its earlier names ("toolkit", "archives"). They count in every language; each language adds its own under the key `search:tool:<tool id>`. */
 export const ALIASES: Readonly<Record<string, string>> = {
   text: 'regex regexp glob diff compare unicode slug lorem ipsum test data word count readability tools globs slugs tables invisible characters inspect',
   json: 'prettify minify validate format',

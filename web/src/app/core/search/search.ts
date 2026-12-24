@@ -39,7 +39,7 @@ export function buildIndex(t: Translate = (x) => x): SearchIndex {
     filler: new Set([...split(FILLER), ...split(hidden(t, 'search:filler'))]),
     tools: TOOLS.map((tool) => ({
       tool,
-      places: [names.get(tool.id)!, [], [split(ALIASES[tool.id] ?? ''), ...wordsOf(t, ...tabLabels(tool.id))], wordsOf(t, tool.description, tool.group)],
+      places: [names.get(tool.id)!, [], [split(ALIASES[tool.id] ?? ''), split(hidden(t, `search:tool:${tool.id}`)), ...wordsOf(t, ...tabLabels(tool.id))], wordsOf(t, tool.description, tool.group)],
     })),
     jobs: JOBS.map((job) => ({
       job,
