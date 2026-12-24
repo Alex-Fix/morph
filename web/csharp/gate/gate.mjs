@@ -5,6 +5,7 @@
 // and with 2 when .NET cannot start in this browser, so that only the plain JavaScript attacker ran.
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -34,9 +35,16 @@ const SHAPES = 9; // in Attack.Internal
 const served = {};
 const { log, close } = await startServer(port, served);
 const engine = process.env.BROWSER ?? 'chromium'; // or firefox, webkit (installed with playwright-core)
-const browser = await playwright[engine].launch({ headless: true, ...(engine === 'chromium' && { executablePath: process.env.CHROME ?? '/usr/bin/google-chrome' }) });
-console.log(`${engine} ${browser.version()}`);
-const context = await browser.newContext();
+// WebKit has no private file system (which the storage check reads) in Playwright's usual, private contexts, so it gets a profile folder.
+const profile = engine === 'webkit' ? fs.mkdtempSync(path.join(os.tmpdir(), 'morph-gate-')) : null;
+const browser = profile ? null : await playwright[engine].launch({ headless: true, ...(engine === 'chromium' && { executablePath: process.env.CHROME ?? '/usr/bin/google-chrome' }) });
+const context = profile ? await playwright.webkit.launchPersistentContext(profile, { headless: true }) : await browser.newContext();
+console.log(`${engine} ${(browser ?? context.browser())?.version() ?? ''}`);
+const closeBrowser = async () => {
+  await context.close();
+  await browser?.close();
+  if (profile) fs.rmSync(profile, { recursive: true, force: true });
+};
 if (engine !== 'webkit') await context.grantPermissions(['notifications'], { origin: site });
 const page = await context.newPage();
 let failures = 0;
@@ -73,8 +81,8 @@ for (const [name, folder, scope] of [['no policy at all', 'nocsp', false], ['sit
 const compilerReady = await page.evaluate(() => gate.startCompiler(true));
 if (compilerReady.error?.includes('no_simd')) {
   // Not a pass: only the plain JavaScript attacker ran.
-  console.log(`\nINCOMPLETE: .NET does not start here (no WebAssembly SIMD), so no C# attack ran${failures ? `; ${failures} FAILED` : ''}`);
-  await browser.close();
+  console.log(`\nINCOMPLETE: .NET does not start here (no WebAssembly SIMD or exception handling), so no C# attack ran${failures ? `; ${failures} FAILED` : ''}`);
+  await closeBrowser();
   close();
   process.exit(failures ? 1 : 2);
 }
@@ -224,6 +232,6 @@ check(requests(shipped.script).length === 0, 'ordinary programs cause no request
 }
 
 console.log(`\n${failures ? `${failures} FAILED` : 'PASSED'}`);
-await browser.close();
+await closeBrowser();
 close();
 process.exit(failures ? 1 : 0);

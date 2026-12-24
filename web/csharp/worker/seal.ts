@@ -56,9 +56,11 @@ export function sealInternal(internal: object): string[] {
  */
 export async function policyIsStrict(): Promise<boolean> {
   let listener!: EventListener;
+  let anyReport = false;
   // Firefox reports the violation a moment after the fetch has failed.
   const reported = new Promise<boolean>((resolve) => {
     listener = (e) => {
+      anyReport = true;
       const { disposition, originalPolicy } = e as SecurityPolicyViolationEvent;
       if (disposition === 'enforce' && originalPolicy.split(';').map((d) => d.trim()).filter(Boolean).sort().join(';') === SANDBOX_POLICY) resolve(true);
     };
@@ -68,9 +70,30 @@ export async function policyIsStrict(): Promise<boolean> {
     await fetch('data:,');
     return false;
   } catch {
-    return await Promise.race([reported, new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 2000))]);
+    const reportedWithin = (ms: number) => Promise.race([reported, new Promise<boolean>((resolve) => setTimeout(() => resolve(false), ms))]);
+    if (await reportedWithin(REPORT_MS)) return true;
+    // A browser that reports violations is judged by its reports alone.
+    if (!anyReport && evalRefusedBy("script-src 'wasm-unsafe-eval'")) return true;
+    return await reportedWithin(2000 - REPORT_MS);
   } finally {
     self.removeEventListener('securitypolicyviolation', listener);
+  }
+}
+
+/** How long a report may take before the weaker proof counts. Browsers that report do so within a few milliseconds of the failed fetch. */
+const REPORT_MS = 250;
+
+/**
+ * Safari 26 and older block the fetch but report no violation inside a worker. Their error for a refused eval() quotes the
+ * directive in force, and the site's own is a different one. It is weaker than a report, which quotes the whole policy: it
+ * shows the script rules only, so it counts only together with the refused fetch and where nothing was reported.
+ */
+function evalRefusedBy(directive: string): boolean {
+  try {
+    (0, eval)('0');
+    return false;
+  } catch (e) {
+    return e instanceof EvalError && e.message.includes(`Content Security Policy directive: "${directive}"`);
   }
 }
 

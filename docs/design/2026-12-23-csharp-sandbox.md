@@ -34,6 +34,8 @@ The route was real: with only the globals removed, `INTERNAL.dynamicImport`, `JS
 
 The page fetches the engine files and hands them over; results come back on a private `MessagePort`. The worker refuses to start without the strict policy, so a server that forgets the header breaks the tool instead of opening it. `ng serve` sends no such header: the build step must add it there.
 
+**How the worker proves the policy (#276).** It fetches `data:,`, which the site's own policy allows. If that works, the strict policy is missing. If it is refused, the browser's violation report must quote exactly the strict policy. Safari 26.6 and older report nothing inside a worker, so the tool did not start there. When no report of any kind came within 250 ms, a weaker proof counts: the error of a refused `eval()` must quote exactly `script-src 'wasm-unsafe-eval'`. This shows the script rules and one blocked request, not the whole policy text. A browser that does report is judged by its reports alone.
+
 Attacks, layers and how to run the test: `web/csharp/README.md`.
 
 ### Also measured
@@ -43,7 +45,7 @@ Attacks, layers and how to run the test: `web/csharp/README.md`.
 
 ### For the build
 - nginx, `_headers`, `ng serve`: send the strict policy with the two worker scripts.
-- .NET needs WebAssembly SIMD. Without it the start would hang forever; the worker now answers `no_simd`, and the page must turn that into a "browser not supported" message.
+- .NET needs WebAssembly SIMD and exception handling in its final form (`exnref`, Safari 18.4 and later). Without either the start would hang forever; `hasWasmSimd` tests both with the modules .NET itself uses, the worker answers `no_simd`, and the page shows a "browser not supported" message.
 - Text from the worker (errors, output) is user content: never into stats.
 
 ## Implementation notes (#205)

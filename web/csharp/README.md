@@ -16,7 +16,7 @@ node csharp/gate/gate.mjs [port]         # about 10 minutes; uses port and port 
 BROWSER=firefox node csharp/gate/gate.mjs   # or webkit, when installed with playwright-core
 ```
 
-Exit code 0: passed. 1: failed. 2: incomplete, .NET could not start in this browser and only the plain JavaScript attacker ran. WebKit gives 2 on a processor without AVX, because it then has no WebAssembly SIMD.
+Exit code 0: passed. 1: failed. 2: incomplete, .NET could not start in this browser and only the plain JavaScript attacker ran. WebKit gives 2 on a processor without AVX, because it then has no WebAssembly SIMD, and in versions before 18.4, which lack the exception handling .NET needs.
 
 It needs about 2 GB of free memory. If the browser is killed ("Target crashed"), free some or set `JOBS=2` (attacks at the same time, normally 4).
 

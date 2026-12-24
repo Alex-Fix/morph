@@ -14,7 +14,7 @@ export const dict: Dict = {
   'The code did not compile.': 'O código não compilou.',
   'The code used more memory than the sandbox allows (512 MB).': 'O código usou mais memória do que o sandbox permite (512 MB).',
   'C# runs with .NET and Roslyn (both MIT). The files come from this site.': 'C# roda com .NET e Roslyn (ambos MIT). Os arquivos vêm deste site.',
-  'This browser cannot run the C# sandbox: .NET needs WebAssembly with SIMD, which is missing or switched off here. Try a current version of Chrome, Edge, Firefox or Safari.': 'Este navegador não consegue executar a sandbox de C#: o .NET precisa de WebAssembly com SIMD, que falta ou está desativado aqui. Tente uma versão atual do Chrome, Edge, Firefox ou Safari.',
+  'This browser cannot run the C# sandbox: .NET needs newer WebAssembly features (SIMD and exception handling), which are missing or switched off here. Try a current version of Chrome, Edge, Firefox or Safari.': 'Este navegador não consegue executar a sandbox de C#: o .NET precisa de recursos mais novos do WebAssembly (SIMD e tratamento de exceções), que faltam ou estão desativados aqui. Tente uma versão atual do Chrome, Edge, Firefox ou Safari.',
   'The C# engine stopped. The next run starts a fresh one.': 'O motor de C# parou. A próxima execução usa um novo.',
   'A whole program with Main': 'Um programa completo com Main',
   'LINQ queries': 'Consultas LINQ',
