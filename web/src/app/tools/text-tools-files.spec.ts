@@ -171,3 +171,125 @@ describe('Hash and Checksum take any file', () => {
     expect(p.el.querySelector('textarea')).not.toBeNull();
   });
 });
+
+const sized = (bytes: number, name: string) => new File([new Uint8Array(bytes).fill(97)], name);
+const TOO_LARGE = (name: string, mb: number) => `“${name}” was not opened. This file is too large (limit ${mb} MB).`;
+
+describe('size limits', () => {
+  it.each([
+    ['SVG', SvgPage, 2 * 1024 * 1024, 2],
+    ['OpenAPI', OpenapiPage, 5_000_000, 5],
+    ['Markdown', MarkdownPage, 1_000_000, 1],
+    ['Text to PDF', ToPdfPage, 2 * 1024 * 1024, 2],
+  ] as [string, Type<unknown>, number, number][])('%s: one byte over the limit is refused and the text stays', async (_n, page, limit, mb) => {
+    const p = await open(page);
+    const before = p.value();
+    pickFiles(p.el, sized(limit + 1, 'big.txt'));
+    await vi.waitFor(() => expect(zoneError(p.el)).toBe(TOO_LARGE('big.txt', mb)));
+    expect(p.value()).toBe(before);
+  });
+
+  it('HTML to Markdown has the same 1 MB limit', async () => {
+    const p = await open(MarkdownPage);
+    await p.click('HTML to Markdown');
+    pickFiles(p.el, sized(1_000_001, 'big.html'));
+    await vi.waitFor(() => expect(zoneError(p.el)).toBe(TOO_LARGE('big.html', 1)));
+    expect(p.value()).toBe('');
+  });
+
+  it('JSON has no limit', async () => {
+    const p = await open(JsonPage);
+    const text = '"' + 'a'.repeat(5_100_000) + '"';
+    pickFiles(p.el, new File([text], 'big.json'));
+    await vi.waitFor(() => expect(p.value().length).toBe(text.length));
+    expect(zoneError(p.el)).toBeUndefined();
+  });
+});
+
+describe('several files at once', () => {
+  it.each([
+    ['JSON', JsonPage, 'b.json'],
+    ['SVG', SvgPage, 'b.svg'],
+    ['OpenAPI', OpenapiPage, 'b.yaml'],
+    ['Markdown', MarkdownPage, 'b.md'],
+    ['Text to PDF', ToPdfPage, 'b.md'],
+  ] as [string, Type<unknown>, string][])('%s opens the one it takes and says the others were left out', async (_n, page, name) => {
+    const p = await open(page);
+    dropFiles(document.body, photo(), new File(['wanted'], name));
+    await vi.waitFor(() => expect(p.value()).toBe('wanted'));
+    expect(zoneError(p.el)).toBeUndefined();
+    expect(p.el.textContent).toContain('Only one file can be open here. The others were left out.');
+  });
+});
+
+describe('leaving the page or the mode while a file is read', () => {
+  it.each([['Markdown', MarkdownPage], ['Text to PDF', ToPdfPage]] as [string, Type<unknown>][])('%s asks nothing after the page is gone', async (_n, page) => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const p = await open(page);
+    await p.type('mine');
+    const late = slow('late', 'late.md');
+    pickFiles(p.el, late.f);
+    p.f.destroy();
+    made.splice(made.indexOf(p.f as never), 1);
+    late.done();
+    await new Promise((r) => setTimeout(r));
+    expect(confirm).not.toHaveBeenCalled();
+    p.el.remove();
+  });
+
+  it('Markdown asks about text typed while the file was still being read', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const p = await open(MarkdownPage);
+    const late = slow('late', 'late.md');
+    pickFiles(p.el, late.f);
+    await p.type('typed meanwhile');
+    late.done();
+    await vi.waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    await p.f.whenStable();
+    expect(p.value()).toBe('typed meanwhile');
+  });
+
+  it('a newer file that is refused also ends the older one', async () => {
+    const p = await open(JsonPage);
+    const before = p.value();
+    const late = slow('late', 'late.json');
+    pickFiles(p.el, late.f);
+    pickFiles(p.el, photo());
+    await vi.waitFor(() => expect(zoneError(p.el)).toContain('secret.png'));
+    late.done();
+    await new Promise((r) => setTimeout(r));
+    expect(p.value()).toBe(before);
+  });
+
+  it.each([
+    ['Hash', HashPage, 'Base64', 'Hash'],
+    ['Checksum', CryptoPage, 'Encrypt', 'Checksum'],
+  ] as [string, Type<unknown>, string, string][])('%s drops a slow file when the mode changes', async (_n, page, away, back) => {
+    const p = await open(page);
+    let done!: () => void;
+    const wait = new Promise<void>((ok) => (done = ok));
+    const f = new File(['x'], 'late.bin');
+    f.slice = () => Object.assign(new Blob(), { arrayBuffer: async () => { await wait; return new ArrayBuffer(1); } });
+    pickFiles(p.el, f);
+    const mode = (name: string) => Array.from(p.el.querySelectorAll('button')).find((b) => b.textContent!.trim().startsWith(name))!.click();
+    mode(away);
+    await p.f.whenStable();
+    done();
+    await new Promise((r) => setTimeout(r));
+    mode(back);
+    await p.f.whenStable();
+    expect(p.el.textContent).not.toContain('late.bin');
+  });
+});
+
+it('opening and refusing files stores nothing about them', async () => {
+  localStorage.clear();
+  sessionStorage.clear();
+  const p = await open(JsonPage);
+  pickFiles(p.el, new File(['{"password":"hunter2"}'], 'private-name.json'));
+  await vi.waitFor(() => expect(p.value()).toContain('hunter2'));
+  pickFiles(p.el, photo());
+  await vi.waitFor(() => expect(zoneError(p.el)).toBeTruthy());
+  const stored = JSON.stringify([{ ...localStorage }, { ...sessionStorage }, record.mock.calls]);
+  expect(stored).not.toMatch(/hunter2|private-name|secret/);
+});
