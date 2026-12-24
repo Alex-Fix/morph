@@ -30,6 +30,7 @@ Build "Morph", a browser toolbox (image convert, PDF split/merge, video convert,
 **Stats event schema (the allowlist; nothing else is sent)**
 `eventId, installId, occurredAt, tool, converter, inputExt, outputExt, sizeBytes, status (ok|error), errorType, errorMessage (sanitized, truncated), appVersion, timeZone (IANA, e.g. Europe/Warsaw), locale (e.g. pl-PL)`
 - `inputExt` is a known extension from a fixed list (`web/src/app/core/stats/known-ext.ts`) or a fixed word such as `other`, `none` or `img`: what follows the last dot can be part of a file name. Audio and video repeat it in `converter` (`mov-to-mp4`). `StatsService` checks both again when an event is queued and when it is sent (#264).
+- Older app versions can still send a piece of a file name there, so the server applies the same rules before it stores an event (`Features/Stats/Ingest/KnownExtensions.cs`, #267): an unknown `inputExt` or `outputExt` becomes `other`, and `smith-to-mp4` of audio or video becomes `unknown-to-mp4`. It maps instead of rejecting, because a rejected event is lost. The two lists must be the same: add an extension to both files, a server test compares them.
 - The server adds `receivedAt`. The IP is never stored. It is used in memory only for rate limiting.
 - Location is coarse and browser-derived: `timeZone` and `locale` from `Intl`. Grafana maps timeZone to a country with a lookup table. Users can spoof it, which is acceptable for stats.
 - Error messages are sanitized client-side, with no file names or paths. The server validates length and shape.

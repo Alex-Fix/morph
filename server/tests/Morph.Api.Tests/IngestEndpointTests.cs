@@ -16,13 +16,16 @@ public class IngestEndpointTests
     {
         private readonly HashSet<Guid> _seen = [];
         public int Calls;
+        public readonly List<StatsEvent> Stored = [];
         public bool Healthy = true;
         public Task<bool> PingAsync(CancellationToken ct) => Task.FromResult(Healthy);
         public Task<int> DeleteReceivedBeforeAsync(DateTimeOffset cutoff, CancellationToken ct) => Task.FromResult(0);
         public Task<int> InsertAsync(IReadOnlyList<StatsEvent> events, CancellationToken ct)
         {
             Calls++;
-            return Task.FromResult(events.Count(e => _seen.Add(e.EventId)));
+            var added = events.Where(e => _seen.Add(e.EventId)).ToList();
+            Stored.AddRange(added);
+            return Task.FromResult(added.Count);
         }
     }
 
@@ -120,6 +123,16 @@ public class IngestEndpointTests
         var r = await c.PostAsJsonAsync("/api/stats", Batch(bad), AppJsonContext.Default.StatsBatch);
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Equal(0, repo.Calls);
+    }
+
+    [Fact] public async Task Name_fragments_from_old_app_versions_are_stored_as_fixed_words()
+    {
+        var (c, repo) = Create();
+        var old = StatsValidatorTests.Valid() with { Tool = "video", Converter = "smith-to-mp4", InputExt = "smith", OutputExt = "kowalski" };
+        var r = await c.PostAsJsonAsync("/api/stats", Batch(old, StatsValidatorTests.Valid()), AppJsonContext.Default.StatsBatch);
+        Assert.Equal(HttpStatusCode.Accepted, r.StatusCode);
+        Assert.Equal(2, repo.Stored.Count);
+        Assert.Equal(old with { Converter = "unknown-to-mp4", InputExt = "other", OutputExt = "other" }, repo.Stored[0]);
     }
 
     [Fact] public async Task Duplicate_event_id_is_stored_once()
