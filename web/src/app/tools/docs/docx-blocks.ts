@@ -1,4 +1,5 @@
 /** Turns the document model of `mammoth` into the blocks of the page layout. Pure. */
+import { RIGHT_TO_LEFT } from '../../shared/pdf/clean-text';
 import { Block, Cell, FontKey, Marks, Run } from '../../shared/pdf/layout';
 import { DocxLists, DocxStyles, readAlign } from './docx-styles';
 
@@ -71,7 +72,7 @@ export function buildBlocks(doc: DocxRoot, styles: DocxStyles, lists: DocxLists,
   function pieces(children: readonly DocxNode[] | undefined, look: Look, out: Piece[]): void {
     const text = (s: string, extra: Marks = {}) => {
       spend(s.length);
-      if (/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(s)) notes.add('rtl');
+      if (RIGHT_TO_LEFT.test(s)) notes.add('rtl');
       const { bold: _b, italic: _i, caps, ...marks } = look;
       const run: Run = { text: caps ? s.toUpperCase() : s, font: fontFor(look), ...marks, ...extra };
       // Word cuts text into many runs; joined again, a line never breaks inside a word.

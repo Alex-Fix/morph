@@ -5,7 +5,7 @@ import { Fixture, docx, level, listed, para, picture, text, wrapXml } from './do
 import { safeLink } from './docx-blocks';
 import { WordPdfHost, WordPdfOptions, docxToPdf } from './docx-pdf';
 import { MAX_XML_CHARS, pictureIndex, prepareDocx } from './docx-prepare';
-import { fontFile } from './pdf-fonts';
+import { fontFile } from '../../shared/pdf/pdf-fonts';
 
 // The tests run from web/. node:fs is loaded dynamically so the browser tsconfig needs no node types.
 type Fs = { readFileSync(p: string): Uint8Array };

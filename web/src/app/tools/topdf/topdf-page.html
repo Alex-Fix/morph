@@ -25,18 +25,20 @@
 </div>
 
 <div class="controls">
-  <button type="button" class="btn primary" [disabled]="busy()" (click)="make()">{{ i18n.t(busy() ? 'Making PDF…' : 'Make PDF') }}</button>
+  <button #makeButton type="button" class="btn primary" [attr.aria-disabled]="busy() || null" (click)="make()">{{ i18n.t(busy() ? 'Making PDF…' : 'Make PDF') }}</button>
+  @if (busy()) { <button type="button" class="btn" (click)="cancel()">{{ i18n.t('Cancel') }}</button> }
 </div>
 
 @if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 <div class="sr-only" role="status">{{ busy() ? i18n.t('Making the PDF') : '' }}</div>
 @if (result(); as r) {
-  <div appResultArea role="group" [attr.aria-describedby]="r.replaced ? 'topdf-result topdf-replaced' : 'topdf-result'" [attr.aria-label]="i18n.t('Result')" class="row">
+  <div appResultArea role="group" [attr.aria-describedby]="'topdf-result' + (r.replaced ? ' topdf-replaced' : '') + (r.rtl ? ' topdf-rtl' : '')" [attr.aria-label]="i18n.t('Result')" class="row">
     <span id="topdf-result" class="value num">{{ r.pages === 1 ? i18n.t('{n} page', { n: r.pages }) : i18n.t('{n} pages', { n: r.pages }) }} · {{ bytes(r.size) }}</span>
     <a class="btn primary" [href]="r.url" download="document.pdf">{{ i18n.t('Download PDF') }}</a>
   </div>
   @if (r.replaced > 0) {
-    <p id="topdf-replaced" class="hint">{{ r.replaced === 1 ? i18n.t('{n} character ({examples}) cannot be drawn with the built-in PDF fonts and was shown as "?". Letters from Latin languages work; Cyrillic, Greek, Asian scripts and emoji do not.', { n: r.replaced, examples: r.examples.join(' ') }) : i18n.t('{n} characters ({examples}) cannot be drawn with the built-in PDF fonts and were shown as "?". Letters from Latin languages work; Cyrillic, Greek, Asian scripts and emoji do not.', { n: r.replaced, examples: r.examples.join(' ') }) }}</p>
+    <p id="topdf-replaced" class="warn">{{ r.replaced === 1 ? i18n.t('{n} character ({examples}) is not in the font and is shown as "?".', { n: r.replaced, examples: r.examples.join(' ') }) : i18n.t('{n} characters ({examples}) are not in the font and are shown as "?".', { n: r.replaced, examples: r.examples.join(' ') }) }}</p>
   }
+  @if (r.rtl) { <p id="topdf-rtl" class="warn">{{ i18n.t('Text that runs from right to left, such as Hebrew, is not in the right order.') }}</p> }
 }
 <p class="hint">{{ i18n.t('Made on this device. Markdown supports headings, bold, italics, lists, quotes, code blocks and tables. Images are not included; links show their address after the text.') }}</p>
