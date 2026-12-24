@@ -100,7 +100,7 @@ try {
   const file = await report();
   const makePdf = async (when) => {
     await page.goto(`${base}/docs?do=wordpdf`);
-    await page.setInputFiles('app-word-pdf-panel input[type=file]', { name: 'report.docx', mimeType, buffer: file });
+    await page.setInputFiles('app-file-drop input[type=file]', { name: 'report.docx', mimeType, buffer: file });
     await page.getByRole('button', { name: 'Make PDF' }).click();
     const link = page.locator('app-word-pdf-panel a[download="report.pdf"]');
     try { await link.waitFor({ timeout: 30000 }); } catch { await say(`Word to PDF gave no PDF ${when}.`); return; }
@@ -165,9 +165,9 @@ try {
     await link.or(alert).first().waitFor({ timeout: 60000 });
     if (await alert.count()) { problems.push(`Fill form failed with ${long.length} letters: ${await alert.first().textContent()}`); return; }
     const buffer = Buffer.from(await link.evaluate(async (a) => Array.from(new Uint8Array(await (await fetch(a.href)).arrayBuffer()))));
-    await page.getByRole('button', { name: 'Choose another' }).click();
     await page.setInputFiles('app-pdf-page input[type=file]', { name: 'long.pdf', mimeType: 'application/pdf', buffer });
     const box = page.locator('app-form-panel textarea');
+    await link.waitFor({ state: 'detached' }); // the new file took the place of the old one, and its result
     await box.waitFor({ timeout: 30000 });
     if ((await box.inputValue()) !== long) problems.push(`Fill form did not read back a value of ${long.length} letters.`);
   };

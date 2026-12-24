@@ -1,13 +1,9 @@
-<div class="page-drop" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)">
 <header class="head">
   <h1>{{ i18n.t('SQLite database viewer') }}</h1>
   @if (open()) {
     <div class="controls">
       @if (dirty()) { <span class="badge warn" role="status">{{ i18n.t('Unsaved changes') }}</span> }
       <button type="button" class="btn primary" [disabled]="busy() !== null" (click)="downloadDb()">{{ i18n.t('Download database') }}</button>
-      <label class="btn">{{ i18n.t('Open another file') }}
-        <input type="file" accept=".db,.sqlite,.sqlite3,.db3,application/vnd.sqlite3,application/x-sqlite3" [disabled]="busy() !== null" (change)="onPick($event)" />
-      </label>
       <button type="button" class="btn" [disabled]="busy() !== null" (click)="closeDb()">{{ i18n.t('Close') }}</button>
     </div>
   }
@@ -26,23 +22,16 @@
   }
 </ng-template>
 
+<app-file-drop [heading]="i18n.t('Choose or drop a database')" [button]="i18n.t('Choose a database')" [again]="i18n.t('Open another file')"
+  [hint]="i18n.t('Open a .db, .sqlite or .sqlite3 file up to 256 MB, or start an empty database. It is opened in memory on this device; nothing is uploaded or stored.')"
+  accept=".db,.sqlite,.sqlite3,.db3,application/vnd.sqlite3,application/x-sqlite3" [name]="open() ? name() : null" [detail]="size() > 0 ? bytes(size()) : ''"
+  [check]="check" [disabled]="busy() !== null" [error]="rejected()" (chosen)="onFiles($event)">
+  @if (!open()) { <button type="button" class="btn" [disabled]="busy() !== null" (click)="newDatabase()">{{ i18n.t('Create an empty database') }}</button> }
+</app-file-drop>
+
 @if (!open()) {
   <ng-container [ngTemplateOutlet]="feedback" />
-  @if (busy() === null) {
-    <section class="drop" [class.over]="dragging()" [attr.aria-label]="i18n.t('Choose or drop a database')">
-      <p class="big">{{ i18n.t('Choose or drop a database') }}</p>
-      <p class="hint">{{ i18n.t('Open a .db, .sqlite or .sqlite3 file up to 256 MB, or start an empty database. It is opened in memory on this device; nothing is uploaded or stored.') }}</p>
-      <div class="controls center">
-        <label class="btn primary">{{ i18n.t('Choose a database') }}
-          <input type="file" accept=".db,.sqlite,.sqlite3,.db3,application/vnd.sqlite3,application/x-sqlite3" (change)="onPick($event)" />
-        </label>
-        <button type="button" class="btn" (click)="newDatabase()">{{ i18n.t('Create an empty database') }}</button>
-      </div>
-    </section>
-  }
 } @else {
-  <p class="hint num">{{ name() }}@if (size() > 0) { · {{ bytes(size()) }} }</p>
-
   <div class="layout">
     <aside class="schema" [attr.aria-label]="i18n.t('Schema')">
       <h2>{{ i18n.t('Schema') }}</h2>
@@ -218,4 +207,3 @@
     </div>
   </div>
 }
-</div>

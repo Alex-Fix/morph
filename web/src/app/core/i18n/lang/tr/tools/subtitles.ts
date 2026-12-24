@@ -52,7 +52,7 @@ export const dict: Dict = {
   '{n} subtitles would start before 0:00 and were set to 0:00.': '{n} altyazı 0:00’dan önce başlayacaktı ve 0:00’a ayarlandı.',
   '{n} subtitles have no text.': '{n} altyazının metni yok.',
   '{n} subtitles overlap the one before them.': '{n} altyazı bir öncekiyle çakışıyor.',
-  'Choose or drop an SRT, WebVTT or ASS file, or paste the text.': 'Bir SRT, WebVTT veya ASS dosyası seçin ya da bırakın, veya metni yapıştırın.',
+  'Choose an SRT, WebVTT or ASS file, drop it anywhere on the page or paste the text.': 'Bir SRT, WebVTT veya ASS dosyası seçin, sayfanın herhangi bir yerine bırakın veya metni yapıştırın.',
   'Pick the new format and fix the timing: shift, frame rate or two-point sync.': 'Yeni biçimi seçin ve zamanlamayı düzeltin: kaydırma, kare hızı veya iki noktalı eşitleme.',
   'Check the preview, then copy or download the file.': 'Önizlemeyi kontrol edin, sonra dosyayı kopyalayın veya indirin.',
   'Could not read these subtitles.': 'Bu altyazılar okunamadı.',

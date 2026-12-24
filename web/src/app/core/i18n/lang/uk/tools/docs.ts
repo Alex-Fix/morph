@@ -5,9 +5,7 @@ export const dict: Dict = {
   'Converter': 'Конвертер',
   'Word to HTML': 'Word у HTML',
   'Markdown to HTML': 'Markdown у HTML',
-  'Choose a Word file': 'Виберіть файл Word',
   'Choose or drop a .docx file': 'Виберіть або перетягніть файл .docx',
-  'Choose another file': 'Оберіть інший файл',
   'Headings, lists, tables, links and basic formatting are kept. Images and page layout are left out. Nothing is uploaded.': 'Заголовки, списки, таблиці, посилання та базове форматування зберігаються. Зображення й макет сторінки пропускаються. Нічого не надсилається.',
   'Reading the document…': 'Читання документа…',
   'View': 'Вигляд',
@@ -58,6 +56,4 @@ export const dict: Dict = {
   'This document is too long for one PDF.': 'Цей документ задовгий для одного PDF.',
   'There is no text or picture in this document.': 'У цьому документі немає ні тексту, ні зображень.',
   'The fonts for the PDF could not be loaded. Connect to the internet once; they are saved for next time.': 'Не вдалося завантажити шрифти для PDF. Підключіться один раз до інтернету; їх буде збережено на майбутнє.',
-  '{name} was not opened.': 'Файл {name} не відкрито.',
-  '{name} is still selected.': 'Вибраним залишається файл {name}.',
 };

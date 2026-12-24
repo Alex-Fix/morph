@@ -7,7 +7,6 @@ export const dict: Dict = {
   'unsaved changes': 'modifiche non salvate',
   'Find in table': 'Cerca nella tabella',
   'Edit table': 'Modifica tabella',
-  'Choose another file': 'Scegli un altro file',
   'This table is too large to edit here (over {n} cells). You can still view, search and sort it.': 'Questa tabella è troppo grande per essere modificata qui (oltre {n} celle). Puoi comunque vederla, cercare al suo interno e ordinarla.',
   'Editing tools': 'Strumenti di modifica',
   'History and rows': 'Cronologia e righe',
@@ -61,8 +60,6 @@ export const dict: Dict = {
   'Previous': 'Precedente',
   'Page {n} of {total}': 'Pagina {n} di {total}',
   'Next': 'Avanti',
-  'Choose or drop a file': 'Scegli o rilascia un file',
-  'Choose or drop a CSV file': 'Scegli o rilascia un file CSV',
   'or paste CSV text (Ctrl+V on a computer). Everything is read on this device and never uploaded.': 'oppure incolla testo CSV (Ctrl+V sul computer). Tutto viene letto su questo dispositivo e non viene mai caricato.',
   'Paste CSV text': 'Incolla testo CSV',
   'Paste CSV text here': 'Incolla qui il testo CSV',
@@ -101,6 +98,5 @@ export const dict: Dict = {
   'A quoted value is never closed.': 'Un valore tra virgolette non viene mai chiuso.',
   'That file does not look like text. Choose a UTF-8 text file instead.': 'Questo file non sembra testo. Scegli invece un file di testo UTF-8.',
   'The tool stopped unexpectedly.': 'Lo strumento si è fermato in modo imprevisto.',
-  'Pasted text': 'Testo incollato',
   'New column': 'Nuova colonna',
 };

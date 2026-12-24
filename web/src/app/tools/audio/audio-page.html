@@ -1,12 +1,4 @@
-<header class="head">
-  <div>
-    <h1>{{ i18n.t('Convert audio') }}</h1>
-    @if (file(); as f) { <p class="hint num">{{ f.name }} · {{ ext() }} · {{ bytes(f.size) }}</p> }
-  </div>
-  <label class="btn">{{ file() ? i18n.t('Choose another file') : i18n.t('Choose an audio or video file') }}
-    <input type="file" accept="audio/*,video/*,.mkv,.flac,.opus,.m4a" [disabled]="locked()" (change)="onPick($event)" />
-  </label>
-</header>
+<h1>{{ i18n.t('Convert audio') }}</h1>
 
 @if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 
@@ -17,13 +9,14 @@
   </div>
 </div>
 
-<ng-template #engineNotice>
-  @if (engineMissing() && mode() === 'convert') { <p class="err" role="status">@for (p of i18n.rich('You are offline and the conversion engine is not saved on this device yet. Connect once and use [Offline use] to save it.'); track $index) { @if (p.link) {<a routerLink="/offline">{{ p.text }}</a>} @else {<ng-container>{{ p.text }}</ng-container>} }</p> }
-</ng-template>
+<app-file-drop [heading]="i18n.t('Choose or drop an audio or video file')" [button]="i18n.t('Choose an audio or video file')" [again]="i18n.t('Choose another file')"
+  [hint]="hint()" accept="audio/*,video/*,.mkv,.flac,.opus,.m4a" [name]="file()?.name ?? null" [detail]="detail()"
+  [disabled]="locked()" [error]="rejected()" (chosen)="onFiles($event)" />
+
+@if (engineMissing() && mode() === 'convert') { <p class="err" role="status">@for (p of i18n.rich('You are offline and the conversion engine is not saved on this device yet. Connect once and use [Offline use] to save it.'); track $index) { @if (p.link) {<a routerLink="/offline">{{ p.text }}</a>} @else {<ng-container>{{ p.text }}</ng-container>} }</p> }
 
 @if (file()) {
   <section [attr.aria-label]="i18n.t('Output settings')">
-    <ng-container [ngTemplateOutlet]="engineNotice" />
     @if (waveLoading()) { <p class="hint" role="status">{{ i18n.t('Loading the waveform…') }}</p> }
     @if (wave(); as w) {
       @if (selection(); as sel) {
@@ -96,18 +89,6 @@
     </section>
    }
   }
-} @else {
-  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose or drop an audio or video file')">
-    <p class="big">{{ i18n.t('Choose or drop an audio or video file') }}</p>
-    <ng-container [ngTemplateOutlet]="engineNotice" />
-    @if (mode() === 'transcribe') {
-      <p class="hint">{{ i18n.t('You can also turn speech into text, with subtitles. A small model runs on this device and nothing is uploaded.') }}</p>
-      <p class="hint">{{ i18n.t('Convert to MP3, M4A, OGG, FLAC or WAV, trim it, or pull the sound out of a video. It all happens on this device and nothing is uploaded.') }}</p>
-    } @else {
-      <p class="hint">{{ i18n.t('Convert to MP3, M4A, OGG, FLAC or WAV, trim it, or pull the sound out of a video. It all happens on this device and nothing is uploaded.') }}</p>
-      <p class="hint">{{ i18n.t('You can also turn speech into text, with subtitles. A small model runs on this device and nothing is uploaded.') }}</p>
-    }
-  </section>
 }
 
 <p class="engine">{{ i18n.t('Conversion runs with FFmpeg, a separate program under the GNU GPL. The files come from this site.') }} <a [href]="noticeUrl" target="_blank" rel="noopener">{{ i18n.t('Licences and source') }}</a></p>

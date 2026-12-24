@@ -1,13 +1,18 @@
-import type { I18n } from '../../core/i18n/i18n.service';
+import { MAX_DOCX_BYTES, unreadableDocx } from './docx-file';
 
 export const WORD_ACCEPT = '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-/** Why a file was not taken, and which one is still there: the one chosen before does not go away. Null for a .docx. */
-export function refusal(i18n: I18n, file: File, kept: File | null): string | null {
-  if (/\.docx$/i.test(file.name)) return null;
-  return [
-    i18n.t('{name} was not opened.', { name: file.name }),
-    i18n.t('Choose a .docx file. Older .doc files are not supported; save it as .docx first.'),
-    ...(kept ? [i18n.t('{name} is still selected.', { name: kept.name })] : []),
-  ].join(' ');
+export const isWordFile = (file: { name: string }) => /\.docx$/i.test(file.name);
+
+/** What can be said without unpacking the file: the kind, the size and that it is a ZIP file, as every .docx is. An English text, or null. */
+export async function wordFileProblem(file: File): Promise<string | null> {
+  if (!isWordFile(file)) return 'Choose a .docx file. Older .doc files are not supported; save it as .docx first.';
+  if (file.size === 0) return 'That file is empty.';
+  if (file.size > MAX_DOCX_BYTES) return 'This file is too large (limit 25 MB).';
+  try {
+    const [p, k, three, four] = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+    return p === 0x50 && k === 0x4b && three === 3 && four === 4 ? null : unreadableDocx().message;
+  } catch {
+    return 'This file could not be read.';
+  }
 }

@@ -2,7 +2,6 @@ type Dict = Readonly<Record<string, string>>;
 
 /** audio page texts: English text -> translation. */
 export const dict: Dict = {
-  'Choose another file': 'Choisir un autre fichier',
   'Choose an audio or video file': 'Choisissez un fichier audio ou vidéo',
   'Start (optional)': 'Début (facultatif)',
   'End (optional)': 'Fin (facultatif)',

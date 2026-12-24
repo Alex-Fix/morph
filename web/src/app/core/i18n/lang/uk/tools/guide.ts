@@ -62,7 +62,7 @@ export const dict: Dict = {
   'Choose the photo and pick the Remove metadata tool.': 'Виберіть фото та оберіть інструмент «Вилучити метадані».',
   'Read what the photo hides, such as where and with what it was taken.': 'Подивіться, що приховує фото, наприклад де і чим його зроблено.',
   'Select Remove metadata, then download the clean copy and share that one instead.': 'Натисніть «Вилучити метадані», завантажте чисту копію й діліться саме нею.',
-  'Pick Merge and choose the PDF files.': 'Оберіть «Об’єднати» і виберіть файли PDF.',
+  'Pick Merge and choose the PDF files, or drop them anywhere on the page.': 'Оберіть «Об’єднати» і виберіть файли PDF або перетягніть їх будь-куди на сторінку.',
   'Move the files up or down until they are in the order you want.': 'Переміщуйте файли вгору або вниз, доки вони не стануть у потрібному порядку.',
   'Select Merge PDFs and download the result.': 'Натисніть «Об’єднати PDF» і завантажте результат.',
   'Choose the GIF in “Convert a video”.': 'Виберіть GIF в інструменті «Перетворити відео».',

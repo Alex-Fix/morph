@@ -25,6 +25,8 @@ export class FormPanel {
 
   readonly file = input.required<Blob>();
   readonly busy = input(false);
+  /** Another PDF is being tried out: the fields stay usable, but nothing is saved now. */
+  readonly blocked = input(false);
   readonly apply = output<FormRequest>();
   readonly cancel = output<void>();
   /** Something changed since the last save, so an earlier result is out of date. */
@@ -66,14 +68,18 @@ export class FormPanel {
   protected readonly passwordLost = computed(() => this.flatten() && ((this.info()?.fields ?? []).some((f) => f.stored) || this.changed().some((f) => f.password)));
   /** The saved form stays editable and gets the font for letters beyond Western European. */
   protected readonly fontAdded = computed(() => !this.flatten() && this.changed().some((f) => !this.problems().has(f.id) && addsFont(f, this.vals[f.id])));
-  protected readonly canApply = computed(() => !this.busy() && !this.loading() && this.info() !== null && this.problems().size === 0 && (this.changed().length > 0 || this.flatten()));
+  protected readonly canApply = computed(() => !this.busy() && !this.blocked() && !this.loading() && this.info() !== null && this.problems().size === 0 && (this.changed().length > 0 || this.flatten()));
 
   private seq = 0;
   private ctrl: AbortController | null = null;
 
   constructor() {
     effect(() => void this.load(this.file()));
-    inject(DestroyRef).onDestroy(() => this.ctrl?.abort());
+    inject(DestroyRef).onDestroy(() => {
+      this.seq++;
+      // Stopping ends the worker, and with it the check of another PDF that waits there. Then this reading just runs out.
+      if (!this.blocked()) this.ctrl?.abort();
+    });
   }
 
   private async load(file: Blob) {
