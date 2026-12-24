@@ -15,8 +15,6 @@ export const dict: Dict = {
   'Decoded image': 'Декодоване зображення',
   'The text says a different type than the picture really is. The real type is shown.': 'У тексті вказано інший тип, ніж насправді має зображення. Показано справжній тип.',
   'Everything happens on this device. Images are limited to 5 MB.': 'Усе відбувається на цьому пристрої. Зображення обмежені 5 МБ.',
-  'This image is too large for this page (limit 5 MB).': 'Це зображення завелике для цієї сторінки (ліміт 5 МБ).',
-  'This does not look like an image that browsers can show.': 'Це не схоже на зображення, яке можуть показати браузери.',
   'Could not read that.': 'Не вдалося прочитати це.',
   'Data URI': 'Data URI',
   'HTML <img>': 'HTML <img>',
@@ -26,7 +24,7 @@ export const dict: Dict = {
   'This is not a valid data URI.': 'Це недійсний data URI.',
   'The data is empty.': 'Дані порожні.',
   'This is not an image.': 'Це не зображення.',
-  'Choose or drop an image to get its data URI, or switch to Data URI to image.': 'Виберіть або перетягніть зображення, щоб отримати його data URI, або перемкніться на Data URI в зображення.',
+  'Choose an image or drop it anywhere on the page to get its data URI, or switch to Data URI to image.': 'Виберіть зображення або перетягніть його будь-куди на сторінку, щоб отримати його data URI, або перемкніться на Data URI в зображення.',
   'Pick how to write it: data URI, HTML, CSS or Base64 only.': 'Виберіть спосіб запису: data URI, HTML, CSS або лише Base64.',
   'Copy the text, or in the other mode save the picture.': 'Скопіюйте текст або в іншому режимі збережіть зображення.',
 };

@@ -14,7 +14,13 @@ import {
 } from './image-format';
 import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
+import { FileCheck, OVERTAKEN } from '../../core/files/file-check';
+import { ImageRule, ONLY_WEB_IMAGES, checkImage, firstImage, imageProblemText } from '../../core/files/image-check';
+import { rejectedFileText } from '../../core/files/rejected-file';
+import { FileDrop } from '../../shared/file-drop';
 import { ResultArea, resultView } from '../../shared/result-view';
+
+const RULE: ImageRule = { accepts: (f) => detectFormat(f.type, f.name) !== null, typeText: ONLY_WEB_IMAGES };
 
 interface Source {
   file: File;
@@ -30,7 +36,7 @@ interface Output {
 
 @Component({
   selector: 'app-image-page',
-  imports: [ResultArea],
+  imports: [FileDrop, ResultArea],
   providers: [ImageToolService],
   host: { '(document:paste)': 'onPaste($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,10 +55,14 @@ export class ImagePage {
   protected readonly quality = signal(DEFAULT_QUALITY);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
-  protected readonly dragging = signal(false);
+  /** Why the last chosen file was not opened. */
+  protected readonly rejected = signal<string | null>(null);
+  protected readonly check = new FileCheck();
 
   protected readonly label = labelOf;
   protected readonly bytes = formatBytes;
+  protected readonly name = computed(() => { const s = this.source(); return s && (s.file.name || this.i18n.t('Pasted image')); });
+  protected readonly detail = computed(() => { const s = this.source(); return s ? `${labelOf(s.format)} · ${formatBytes(s.file.size)}` : ''; });
   protected readonly targets = computed(() => FORMATS.filter((f) => f !== this.source()?.format));
   protected readonly showQuality = computed(() => supportsQuality(this.target()));
   protected readonly qualityPct = computed(() => Math.round(this.quality() * 100));
@@ -68,23 +78,8 @@ export class ImagePage {
     });
   }
 
-  protected onPick(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (file) void this.load(file);
-  }
-
-  protected onDrop(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(false);
-    const file = ev.dataTransfer?.files?.[0];
-    if (file) void this.load(file);
-  }
-
-  protected onDragOver(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(true);
+  protected onFiles(files: File[]) {
+    void this.load(firstImage(files, RULE)!);
   }
 
   /** Ctrl/Cmd+V anywhere on the page opens an image from the clipboard. */
@@ -111,14 +106,17 @@ export class ImagePage {
 
   private async load(file: File, reveal = true) {
     this.view.start();
-    const format = detectFormat(file.type, file.name); // name used locally only, never sent
-    if (!format) {
-      this.error.set('Only PNG, JPEG and WebP images are supported.');
+    this.rejected.set(null);
+    const problem = await this.check.check(() => checkImage(file, RULE));
+    if (problem === OVERTAKEN) return;
+    if (problem) {
+      this.rejected.set(rejectedFileText(this.i18n, file.name, imageProblemText(this.i18n, problem, RULE), this.source()?.file.name));
       this.view.error();
       return;
     }
-    this.error.set(null);
+    const format = detectFormat(file.type, file.name)!; // name used locally only, never sent
     this.revoke();
+    this.output.set(null);
     this.source.set({ file, format, url: URL.createObjectURL(file) });
     if (this.target() === format) this.target.set(FORMATS.find((f) => f !== format)!);
     // Choosing the image is the main action here. A new format or quality leaves the focus on its control.

@@ -2,8 +2,6 @@ type Dict = Readonly<Record<string, string>>;
 
 /** batch page texts: English text -> translation. */
 export const dict: Dict = {
-  'Add more images': 'Daha fazla görsel ekleyin',
-  'Choose images': 'Görselleri seçin',
   'Choose or drop images': 'Görselleri seçin veya bırakın',
   'Convert and shrink up to 200 images at once, then download them in one ZIP. Everything happens on this device.': 'Tek seferde en fazla 200 görseli dönüştürüp küçültün, ardından tek bir ZIP olarak indirin. Her şey bu cihazda gerçekleşir.',
   'Settings': 'Ayarlar',
@@ -13,8 +11,6 @@ export const dict: Dict = {
   'Convert {n} images': '{n} görseli dönüştür',
   'Clear list': 'Listeyi temizle',
   '{done} of {total} done': '{done} / {total} tamamlandı',
-  '{n} image': '{n} görsel',
-  '{n} images': '{n} görsel',
   '{n} failed': '{n} başarısız',
   'Download ZIP': 'ZIP indir',
   'Images': 'Görseller',
@@ -23,17 +19,12 @@ export const dict: Dict = {
   'Done': 'Tamam',
   'Failed': 'Başarısız',
   'Remove {name}': '{name} öğesini kaldır',
-  '{n} not an image': '{n} görsel değil',
-  '{n} over 100 MB': '{n} dosya 100 MB üzerinde',
-  'only {n} files are allowed': 'yalnızca {n} dosyaya izin verilir',
-  'Skipped: {list}.': 'Atlananlar: {list}.',
   'Cancelled. Finished images were not zipped; press Convert to start again.': 'İptal edildi. Tamamlanan görseller ZIP’lenmedi; yeniden başlamak için Dönüştür’e basın.',
   'None of the images could be converted.': 'Görsellerin hiçbiri dönüştürülemedi.',
   'Something went wrong.': 'Bir şeyler ters gitti.',
   'There is nothing to put in the ZIP.': 'ZIP’e konacak bir şey yok.',
   'The files are too large for one ZIP. Try fewer files.': 'Dosyalar tek bir ZIP için çok büyük. Daha az dosya deneyin.',
   'Could not convert this image.': 'Bu görsel dönüştürülemedi.',
-  'This browser cannot read that image. Try a PNG, JPEG or WebP file.': 'Bu tarayıcı o görseli okuyamıyor. PNG, JPEG veya WebP dosyası deneyin.',
   'Canvas is not available in this browser.': 'Canvas bu tarayıcıda kullanılamıyor.',
   'This image is too large for this browser to process. Try a smaller size.': 'Bu görsel bu tarayıcının işleyemeyeceği kadar büyük. Daha küçük bir boyut deneyin.',
 };

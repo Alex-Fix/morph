@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatsService } from '../../core/stats/stats.service';
 import { BgRemovePage } from './bgremove-page';
 import { BGREMOVE_RUNNER } from './bgremove-runner';
@@ -128,7 +128,7 @@ describe('BgRemovePage brush', () => {
     await stable();
     button('Cancel').focus();
     await click('Cancel');
-    expect(document.activeElement).toBe(el.querySelector('header input[type=file]'));
+    expect(document.activeElement).toBe(el.querySelector('app-file-drop input'));
   });
 
   it('moves the focus along with the model button', async () => {
@@ -142,22 +142,65 @@ describe('BgRemovePage brush', () => {
     expect(document.activeElement).toBe(inModel());
     await to('downloading');
     await to('ready');
-    expect(document.activeElement).toBe(el.querySelector('header input[type=file]'));
+    expect(document.activeElement).toBe(el.querySelector('app-file-drop input'));
   });
 
-  it('offers another image in the error only when a picture is open', async () => {
-    page.failure.set('type');
-    await stable();
-    expect(el.querySelector('.err button')?.textContent).toBe('Choose another image');
-    page.picture.set(null);
-    await stable();
-    expect(el.querySelector('.err button')).toBeNull();
+  describe('another image', () => {
+    const name = () => el.querySelector('.zone .name')?.textContent;
+    const alert = () => el.querySelector('app-file-drop [role=alert]')?.textContent;
+    const png = (n: string) => new File(['x'], n, { type: 'image/png' });
+    const next = (n: string) => ({ ...page.picture(), name: n, decoded: { width: W, height: H, bitmap: { close: vi.fn() } } });
+
+    it('keeps the picture, its cut-out and the brush strokes when the new file is refused', async () => {
+      await key(' ', ' ');
+      const mask = page.mask();
+      await page.load(new File(['x'], 'a.txt', { type: 'text/plain' }));
+      await stable();
+      expect(alert()).toBe('“a.txt” was not opened. Only PNG, JPEG and WebP images are supported. “a.png” is still open.');
+      vi.stubGlobal('createImageBitmap', async () => { throw new Error('bad'); });
+      await page.load(png('fake.png'));
+      vi.unstubAllGlobals();
+      await stable();
+      expect(alert()).toContain('“fake.png” was not opened. This image is damaged');
+      expect([name(), page.mask() === mask, page.strokes(), page.ready()]).toEqual(['a.png', true, 1, true]);
+    });
+
+    it('lets a run on the open picture go on until the new one is fine', async () => {
+      let abort!: AbortSignal;
+      page.model.bytes = async () => new ArrayBuffer(1);
+      page.runner = { run: (_: unknown, o: { signal: AbortSignal }) => { abort = o.signal; return new Promise(() => undefined); }, dispose: () => undefined };
+      void page.segment(page.picture());
+      await stable();
+      const first = abort;
+      await page.load(new File([], 'empty.png', { type: 'image/png' }));
+      expect([first.aborted, page.busy()]).toEqual([false, true]);
+      page.read = async () => next('b.png');
+      void page.load(png('b.png'));
+      await stable();
+      expect([first.aborted, name(), alert()]).toEqual([true, 'b.png', undefined]);
+    });
+
+    it('opens only the last of two quick choices, closes the other, and saves nothing meanwhile', async () => {
+      const slow = next('slow.png');
+      let answer!: (v: unknown) => void;
+      page.read = () => new Promise((r) => { answer = r; });
+      const one = page.load(png('slow.png'));
+      await stable();
+      expect(off('Download PNG')).toBe(true);
+      page.read = async () => next('last.png');
+      void page.load(png('last.png'));
+      answer(slow);
+      await one;
+      await stable();
+      expect(name()).toBe('last.png');
+      expect(slow.decoded.bitmap.close).toHaveBeenCalled();
+    });
   });
 
   it('moves the focus to the preview when the background is gone, unless a setting is in use', async () => {
     page.model.bytes = async () => new ArrayBuffer(1);
     page.runner = { run: async () => ({ mask: new Uint8Array(4), size: 2 }), dispose: () => undefined };
-    el.querySelector<HTMLElement>('header input[type=file]')!.focus();
+    el.querySelector<HTMLElement>('app-file-drop input')!.focus();
     await page.segment(page.picture());
     await stable();
     expect(document.activeElement).toBe(el.querySelector('section.stage'));

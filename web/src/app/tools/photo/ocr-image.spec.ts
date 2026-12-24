@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_OCR_BYTES, checkOcrImage, cleanOcrText, defaultOcrLanguage, ocrImageType, ocrTextName, textRows } from './ocr-image';
+import { checkImageFile } from '../../core/files/image-check';
+import { MAX_OCR_BYTES, OCR_IMAGE, cleanOcrText, defaultOcrLanguage, ocrImageType, ocrTextName, textRows } from './ocr-image';
 import { OCR_LANGUAGES } from '../../core/ocr/ocr-assets';
 
 const file = (name: string, type: string, size = 1000) => ({ name, type, size });
@@ -21,13 +22,13 @@ describe('ocrImageType', () => {
   });
 });
 
-describe('checkOcrImage', () => {
-  it('passes a normal image', () => expect(checkOcrImage(file('a.png', 'image/png'))).toBeNull());
+describe('OCR_IMAGE', () => {
+  it('passes a normal image', () => expect(checkImageFile(file('a.png', 'image/png'), OCR_IMAGE)).toBeNull());
   it('reports unsupported, empty and too big', () => {
-    expect(checkOcrImage(file('a.bmp', 'image/bmp'))).toBe('unsupported');
-    expect(checkOcrImage(file('a.png', 'image/png', 0))).toBe('empty');
-    expect(checkOcrImage(file('a.png', 'image/png', MAX_OCR_BYTES + 1))).toBe('too_big');
-    expect(checkOcrImage(file('a.png', 'image/png', MAX_OCR_BYTES))).toBeNull();
+    expect(checkImageFile(file('a.bmp', 'image/bmp'), OCR_IMAGE)).toBe('type');
+    expect(checkImageFile(file('a.png', 'image/png', 0), OCR_IMAGE)).toBe('empty');
+    expect(checkImageFile(file('a.png', 'image/png', MAX_OCR_BYTES + 1), OCR_IMAGE)).toBe('too-big');
+    expect(checkImageFile(file('a.png', 'image/png', MAX_OCR_BYTES), OCR_IMAGE)).toBeNull();
   });
 });
 

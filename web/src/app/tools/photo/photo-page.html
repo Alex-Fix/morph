@@ -12,38 +12,32 @@
 @if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 @if (note(); as n) { <p class="hint" role="status">{{ n }}</p> }
 
-<section class="drop" [class.compact]="files().length > 0" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose images')">
-  @if (!files().length) {
-  <p class="big">{{ mode() === 'ocr' ? i18n.t('Choose, drop or paste an image with text') : multiple() ? i18n.t('Choose or drop images, in the order you want the pages') : i18n.t('Choose or drop an image') }}</p>
+<app-file-drop [heading]="mode() === 'ocr' ? i18n.t('Choose, drop or paste an image with text') : multiple() ? i18n.t('Choose or drop images, in the order you want the pages') : i18n.t('Choose or drop an image')"
+  [button]="multiple() ? i18n.t('Choose images') : i18n.t('Choose an image')" [again]="multiple() ? i18n.t('Add more images') : i18n.t('Choose another image')"
+  [hint]="mode() === 'ocr' ? i18n.t('PNG, JPEG or WebP, up to {max}. You can also paste an image with Ctrl+V or Cmd+V. Nothing is uploaded; it all happens on this device.', { max: ocrMax }) : i18n.t('PNG, JPEG, WebP and other formats your browser can open (on iPhone that includes HEIC). Nothing is uploaded; it all happens on this device.')"
+  [accept]="mode() === 'ocr' ? 'image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp' : 'image/*'" [multiple]="multiple()"
+  [name]="name()" [detail]="bytes(total())" [checking]="check.running()" [disabled]="busy()" [error]="rejected()" (chosen)="add($event)">
+  @if (thumb(); as t) { <img leading class="thumb" [src]="t" alt="" (error)="thumb.set(null)" /> }
+  @if (files().length && !multiple()) {
+    <button type="button" class="btn" [disabled]="busy()" [attr.aria-label]="i18n.t('Remove {name}', { name: name()! })" (click)="remove(0)">{{ i18n.t('Remove') }}</button>
   }
-  <label class="btn" [class.primary]="!files().length">{{ files().length ? (multiple() ? i18n.t('Add more images') : i18n.t('Choose another image')) : (multiple() ? i18n.t('Choose images') : i18n.t('Choose an image')) }}
-    <input type="file" [accept]="mode() === 'ocr' ? 'image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp' : 'image/*'" [disabled]="busy()" [multiple]="multiple()" (change)="onPick($event)" hidden />
-  </label>
-  @if (files().length) {
-    <span class="hint">{{ i18n.t('or drop it here') }}</span>
-  } @else if (mode() === 'ocr') {
-    <p class="hint">{{ i18n.t('PNG, JPEG or WebP, up to {max}. You can also paste an image with Ctrl+V or Cmd+V. Nothing is uploaded; it all happens on this device.', { max: ocrMax }) }}</p>
-  } @else {
-  <p class="hint">{{ i18n.t('PNG, JPEG, WebP and other formats your browser can open (on iPhone that includes HEIC). Nothing is uploaded; it all happens on this device.') }}</p>
-  }
-</section>
+</app-file-drop>
 
 @if (files().length) {
+  @if (multiple()) {
   <ul class="files" [attr.aria-label]="i18n.t('Selected images')">
     @for (f of files(); track $index) {
       <li>
-        @if (thumb(); as t) { <img class="thumb" [src]="t" alt="" (error)="thumb.set(null)" /> }
         <span class="name">{{ f.name || i18n.t('Pasted image') }}</span><span class="size num">{{ bytes(f.size) }}</span>
         <span class="acts">
-        @if (multiple()) {
           <button type="button" class="btn" [disabled]="$index === 0" [attr.aria-label]="i18n.t('Move {name} up', { name: f.name })" (click)="move($index, -1)">{{ i18n.t('Up') }}</button>
           <button type="button" class="btn" [disabled]="$index === files().length - 1" [attr.aria-label]="i18n.t('Move {name} down', { name: f.name })" (click)="move($index, 1)">{{ i18n.t('Down') }}</button>
-        }
-        <button type="button" class="btn" [disabled]="busy()" [attr.aria-label]="i18n.t('Remove {name}', { name: f.name })" (click)="remove($index)">{{ i18n.t('Remove') }}</button>
+          <button type="button" class="btn" [disabled]="busy()" [attr.aria-label]="i18n.t('Remove {name}', { name: f.name })" (click)="remove($index)">{{ i18n.t('Remove') }}</button>
         </span>
       </li>
     }
   </ul>
+  }
 
   @switch (mode()) {
     @case ('resize') {
@@ -120,10 +114,10 @@
         <button type="button" class="btn" (click)="cancelOcr()">{{ i18n.t('Cancel') }}</button>
         <span class="hint" role="status">{{ i18n.t('Reading the text…') }}</span>
       } @else {
-        <button type="button" class="btn primary" [disabled]="checking()" (click)="readText()">{{ i18n.t('Read text') }}</button>
+        <button type="button" class="btn primary" [disabled]="check.running()" (click)="readText()">{{ i18n.t('Read text') }}</button>
       }
     } @else {
-    <button type="button" class="btn primary" [disabled]="busy()" (click)="run()">{{ busy() ? i18n.t('Working…') + (progress() ? ' ' + progress() : '') : mode() === 'pdf' ? i18n.t('Create PDF') : mode() === 'strip' ? i18n.t('Remove metadata') : i18n.t('Resize') }}</button>
+    <button type="button" class="btn primary" [disabled]="busy() || check.running()" (click)="run()">{{ busy() ? i18n.t('Working…') + (progress() ? ' ' + progress() : '') : mode() === 'pdf' ? i18n.t('Create PDF') : mode() === 'strip' ? i18n.t('Remove metadata') : i18n.t('Resize') }}</button>
     }
   </div>
 }

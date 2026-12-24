@@ -5,16 +5,20 @@ import { StatsService } from '../../core/stats/stats.service';
 import { EXT, OutFormat, baseName, formatBytes, limitPixels } from '../photo/photo';
 import { decode, reencode } from '../photo/canvas';
 import { buildZip, uniqueNames, ZipError } from '../../core/files/zip';
+import { ANY_IMAGE, ImageRule, checkImageFile, imageProblemText } from '../../core/files/image-check';
+import { RejectedFile, rejectedFilesText } from '../../core/files/rejected-file';
+import { FileDrop } from '../../shared/file-drop';
 import { ResultArea, resultView } from '../../shared/result-view';
 
 interface Entry { file: File; status: 'waiting' | 'working' | 'done' | 'failed'; outSize?: number; error?: string }
 
 const MAX_FILES = 200;
-const MAX_FILE_BYTES = 100 * 1024 * 1024;
+/** A damaged image shows when it is converted: opening 200 images first would take too long. */
+const RULE: ImageRule = { ...ANY_IMAGE, maxBytes: 100 * 1024 * 1024 };
 
 @Component({
   selector: 'app-batch-page',
-  imports: [FormsModule, ResultArea],
+  imports: [FormsModule, FileDrop, ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './batch-page.html',
   styleUrl: '../../shared/tool-page.scss',
@@ -41,7 +45,10 @@ export class BatchPage {
   protected readonly note = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly zip = signal<{ url: string; name: string; size: number; count: number } | null>(null);
-  protected readonly dragging = signal(false);
+  /** Which of the last chosen files were not added, and why. */
+  protected readonly rejected = signal<string | null>(null);
+  protected readonly name = computed(() => { const n = this.entries().length; return n ? this.i18n.t(n === 1 ? '{n} image' : '{n} images', { n }) : null; });
+  protected readonly total = computed(() => this.entries().reduce((sum, e) => sum + e.file.size, 0));
   protected readonly done = computed(() => this.entries().filter((e) => e.status === 'done').length);
   protected readonly failed = computed(() => this.entries().filter((e) => e.status === 'failed').length);
   protected readonly lossy = computed(() => this.format() !== 'png');
@@ -59,37 +66,24 @@ export class BatchPage {
     this.zip.set(null);
   }
 
-  protected onPick(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    const list = Array.from(input.files ?? []);
-    input.value = '';
-    this.add(list);
-  }
-
-  protected onDrop(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(false);
-    this.add(Array.from(ev.dataTransfer?.files ?? []));
-  }
-
-  protected onDragOver(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(true);
-  }
-
-  private add(list: File[]) {
+  protected add(list: File[]) {
     if (this.busy()) return;
-    const images = list.filter((f) => f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif|heic|heif)$/i.test(f.name));
-    const ok = images.filter((f) => f.size <= MAX_FILE_BYTES);
-    const notes: string[] = [];
-    if (images.length < list.length) notes.push(this.i18n.t('{n} not an image', { n: list.length - images.length }));
-    if (ok.length < images.length) notes.push(this.i18n.t('{n} over 100 MB', { n: images.length - ok.length }));
+    this.view.start();
+    const good: File[] = [];
+    const bad: RejectedFile[] = [];
+    for (const file of list) {
+      const problem = checkImageFile(file, RULE);
+      if (problem) bad.push({ name: file.name, reason: imageProblemText(this.i18n, problem, RULE) });
+      else good.push(file);
+    }
     const room = MAX_FILES - this.entries().length;
-    if (ok.length > Math.max(0, room)) notes.push(this.i18n.t('only {n} files are allowed', { n: MAX_FILES }));
-    this.note.set(notes.length ? this.i18n.t('Skipped: {list}.', { list: notes.join(', ') }) : null);
-    if (ok.length === 0 || room <= 0) return;
+    this.note.set(good.length > room ? this.i18n.t('Only the first {max} images are used.', { max: MAX_FILES }) : null);
+    this.rejected.set(rejectedFilesText(this.i18n, bad));
+    if (bad.length) this.view.error();
+    else this.view.cancel(); // the images are only listed; Convert makes the result
+    if (good.length === 0 || room <= 0) return;
     this.reset();
-    this.entries.update((e) => [...e, ...ok.slice(0, Math.max(0, room)).map((file) => ({ file, status: 'waiting' as const }))]);
+    this.entries.update((e) => [...e, ...good.slice(0, room).map((file) => ({ file, status: 'waiting' as const }))]);
   }
 
   protected remove(i: number) {
@@ -103,6 +97,7 @@ export class BatchPage {
     this.reset();
     this.entries.set([]);
     this.note.set(null);
+    this.rejected.set(null);
   }
 
   private reset() {
@@ -141,6 +136,7 @@ export class BatchPage {
     const id = ++this.runId;
     this.reset();
     this.note.set(null);
+    this.rejected.set(null);
     this.busy.set(true);
     const format = this.format();
     const q = this.quality() / 100;

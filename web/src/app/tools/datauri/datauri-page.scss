@@ -1,8 +1,6 @@
 @use '../../shared/tool-page.scss';
 
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.drop { min-height: 160px; }
-.drop:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .info { flex-direction: row; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
 .thumb { max-width: 160px; max-height: 160px; border-radius: 10px; background: repeating-conic-gradient(var(--fill) 0 25%, var(--surface) 0 50%) 0 0 / 16px 16px; box-shadow: 0 0 0 1px var(--hairline); }
 dl { margin: 0; display: grid; gap: 4px; font-size: 14px; }

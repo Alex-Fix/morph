@@ -1,14 +1,9 @@
-<header class="head">
-  <div>
-    <h1>{{ i18n.t('Convert an image') }}</h1>
-    @if (source(); as s) {
-      <p class="sub num">{{ s.file.name || i18n.t('Pasted image') }} · {{ label(s.format) }} · {{ bytes(s.file.size) }}</p>
-    }
-  </div>
-  <label class="btn">{{ i18n.t(source() ? 'Choose another image' : 'Choose an image') }}
-    <input type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" (change)="onPick($event)" hidden />
-  </label>
-</header>
+<h1>{{ i18n.t('Convert an image') }}</h1>
+
+<app-file-drop [heading]="i18n.t('Choose or drop a PNG, JPEG or WebP image')" [button]="i18n.t('Choose an image')" [again]="i18n.t('Choose another image')"
+  [hint]="i18n.t('or paste an image (Ctrl+V on a computer). Everything is converted on this device and never uploaded.')"
+  accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" [name]="name()" [detail]="detail()"
+  [checking]="check.running()" [error]="rejected()" (chosen)="onFiles($event)" />
 
 @if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 
@@ -46,9 +41,4 @@
       <a class="btn primary" [href]="o.url" [download]="o.name">{{ i18n.t('Download') }}</a>
     </footer>
   }
-} @else {
-  <section class="drop" [class.over]="dragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" [attr.aria-label]="i18n.t('Choose or drop an image')">
-    <p class="big">{{ i18n.t('Choose or drop a PNG, JPEG or WebP image') }}</p>
-    <p class="hint">{{ i18n.t('or paste an image (Ctrl+V on a computer). Everything is converted on this device and never uploaded.') }}</p>
-  </section>
 }

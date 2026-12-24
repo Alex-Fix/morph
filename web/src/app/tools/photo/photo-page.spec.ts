@@ -11,7 +11,7 @@ describe('PhotoPage, text from an image', () => {
   const bitmap = { width: 10, height: 10, close: vi.fn() };
   const png = (name: string) => new File(['x'], name, { type: 'image/png' });
   const read = () => [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Read text');
-  const choose = async (f: File) => { await page.addForOcr([f]); await stable(); };
+  const choose = async (f: File) => { await page.add([f]); await stable(); };
 
   beforeEach(async () => {
     let n = 0;
@@ -29,10 +29,10 @@ describe('PhotoPage, text from an image', () => {
   afterEach(() => { TestBed.resetTestingModule(); vi.unstubAllGlobals(); });
 
   it('shrinks the drop zone and shows a small picture once an image is chosen', async () => {
-    expect(el.querySelector('.drop.compact')).toBeNull();
+    expect(el.querySelector('.zone.open')).toBeNull();
     await choose(png('a.png'));
-    expect(el.querySelector('.drop.compact')).not.toBeNull();
-    expect(el.querySelector('.drop .big')).toBeNull();
+    expect(el.querySelector('.zone.open')).not.toBeNull();
+    expect(el.querySelector('.zone .big')).toBeNull();
     expect(el.querySelector('img.thumb')?.getAttribute('src')).toBe('blob:1');
     expect(read()?.disabled).toBe(false);
     await choose(png('b.png'));
@@ -40,7 +40,7 @@ describe('PhotoPage, text from an image', () => {
     page.remove(0);
     await stable();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:2');
-    expect(el.querySelector('.drop.compact')).toBeNull();
+    expect(el.querySelector('.zone.open')).toBeNull();
   });
 
   it('refuses a damaged image and keeps the good one', async () => {
@@ -54,30 +54,30 @@ describe('PhotoPage, text from an image', () => {
     (createImageBitmap as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('bad'));
     await choose(png('fake.png'));
     expect(el.querySelector('[role=alert]')?.textContent).toContain('“good.png” is still open.');
-    expect(el.querySelector('.files .name')?.textContent).toBe('good.png');
+    expect(el.querySelector('.zone .name')?.textContent).toBe('good.png');
     expect(read()?.disabled).toBe(false);
   });
 
   it('uses the image chosen last when two are tried out at once', async () => {
     let first!: (v: unknown) => void;
     (createImageBitmap as unknown as ReturnType<typeof vi.fn>).mockReturnValueOnce(new Promise((r) => { first = r; }));
-    const slow = page.addForOcr([png('slow.png')]);
-    await page.addForOcr([png('last.png')]);
+    const slow = page.add([png('slow.png')]);
+    await page.add([png('last.png')]);
     first(bitmap);
     await slow;
     await stable();
-    expect(el.querySelector('.files .name')?.textContent).toBe('last.png');
-    expect(page.checking()).toBe(false);
+    expect(el.querySelector('.zone .name')?.textContent).toBe('last.png');
+    expect(page.check.running()).toBe(false);
   });
 
   describe('while an image is still being tried out', () => {
     let answer!: { ok: (v: unknown) => void; fail: (e: unknown) => void };
     let check: Promise<void>;
-    const name = () => el.querySelector('.files .name')?.textContent;
+    const name = () => el.querySelector('.zone .name')?.textContent;
     beforeEach(async () => {
       await choose(png('old.png'));
       (createImageBitmap as unknown as ReturnType<typeof vi.fn>).mockReturnValueOnce(new Promise((ok, fail) => { answer = { ok, fail }; }));
-      check = page.addForOcr([png('new.png')]);
+      check = page.add([png('new.png')]);
       await stable();
       expect(read()?.disabled).toBe(true);
     });
@@ -91,7 +91,7 @@ describe('PhotoPage, text from an image', () => {
       await check;
       await stable();
       expect(name()).toBe('newest.png');
-      expect(page.checking()).toBe(false);
+      expect(page.check.running()).toBe(false);
     });
 
     it('a late failure after a tab switch shows no error on the other tab', async () => {
@@ -108,17 +108,18 @@ describe('PhotoPage, text from an image', () => {
       await check;
       await stable();
       expect(page.files()).toEqual([]);
-      expect(page.checking()).toBe(false);
+      expect(page.check.running()).toBe(false);
     });
 
-    it('a file of the wrong type does not cancel it', async () => {
-      await page.addForOcr([new File(['x'], 'a.txt', { type: 'text/plain' })]);
+    it('a newer choice cancels it, also when that one is refused', async () => {
+      await page.add([new File(['x'], 'a.txt', { type: 'text/plain' })]);
       await stable();
-      expect(el.querySelector('[role=alert]')?.textContent).toContain('“a.txt” was not opened. Only PNG');
       answer.ok(bitmap);
       await check;
       await stable();
-      expect(name()).toBe('new.png');
+      expect(el.querySelector('[role=alert]')?.textContent).toBe('“a.txt” was not opened. Only PNG, JPEG and WebP images are supported. “old.png” is still open.');
+      expect(name()).toBe('old.png');
+      expect(read()?.disabled).toBe(false);
     });
   });
 
@@ -127,7 +128,7 @@ describe('PhotoPage, text from an image', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ fillRect: () => undefined, drawImage: () => undefined } as any);
     vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done, type) => done(new Blob(['y'], { type })));
     page.setMode('resize');
-    page.add([png('a.png')]);
+    await page.add([png('a.png')]);
     await stable();
     const area = () => el.querySelector<HTMLElement>('[data-result-area]')!;
     await page.run();
@@ -163,5 +164,39 @@ describe('PhotoPage, text from an image', () => {
     await stable();
     expect(el.querySelector('textarea')?.rows).toBe(4);
     expect(el.textContent).toContain('Wrong letters? Check the language above');
+  });
+
+  it('refuses a damaged image in every tab, not only when the main button is pressed', async () => {
+    const decode = createImageBitmap as unknown as ReturnType<typeof vi.fn>;
+    for (const mode of ['resize', 'strip', 'pdf']) {
+      page.setMode(mode);
+      decode.mockRejectedValueOnce(new Error('bad'));
+      await choose(png('fake.png'));
+      expect(el.querySelector('[role=alert]')?.textContent, mode).toContain('“fake.png” was not opened. This image is damaged');
+      expect(page.files(), mode).toEqual([]);
+    }
+  });
+
+  it('adds the good images to a PDF and lists the others, three at most', async () => {
+    page.setMode('pdf');
+    const bad = (n: number) => new File(['x'], `${n}.txt`, { type: 'text/plain' });
+    await page.add([png('a.png'), bad(1), bad(2), png('b.png'), bad(3), bad(4), bad(5)]);
+    await stable();
+    expect([...el.querySelectorAll('.files .name')].map((n) => n.textContent)).toEqual(['a.png', 'b.png']);
+    const lines = el.querySelector('[role=alert]')!.textContent!.split('\n');
+    expect(lines).toHaveLength(4);
+    expect(lines[0]).toBe('“1.txt” was not opened. Choose an image file.');
+    expect(lines[3]).toBe('and 2 more');
+  });
+
+  it('keeps both batches when more images are chosen for a PDF while the first are tried out', async () => {
+    page.setMode('pdf');
+    let first!: (v: unknown) => void;
+    (createImageBitmap as unknown as ReturnType<typeof vi.fn>).mockReturnValueOnce(new Promise((r) => { first = r; }));
+    const slow = page.add([png('a.png'), png('b.png')]);
+    await page.add([png('c.png')]);
+    first(bitmap);
+    await slow;
+    expect(page.files().map((f: File) => f.name)).toEqual(['a.png', 'b.png', 'c.png']);
   });
 });

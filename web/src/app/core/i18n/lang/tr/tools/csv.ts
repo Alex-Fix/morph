@@ -62,7 +62,6 @@ export const dict: Dict = {
   'Page {n} of {total}': 'Sayfa {n} / {total}',
   'Next': 'İleri',
   'Choose or drop a file': 'Bir dosya seçin veya bırakın',
-  'Opening…': 'Açılıyor…',
   'Choose or drop a CSV file': 'Bir CSV dosyası seçin veya bırakın',
   'or paste CSV text (Ctrl+V on a computer). Everything is read on this device and never uploaded.': 'veya CSV metnini yapıştırın (bilgisayarda Ctrl+V). Her şey bu cihazda okunur ve asla yüklenmez.',
   'Paste CSV text': 'CSV metnini yapıştır',

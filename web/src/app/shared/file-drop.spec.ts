@@ -1,0 +1,155 @@
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FileDrop } from './file-drop';
+
+@Component({
+  selector: 'app-host',
+  imports: [FileDrop],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (two()) {
+      <app-file-drop id="a" [ownDropsOnly]="true" heading="A" button="Choose" again="Another" (chosen)="got.push(['a', $event])" />
+      <app-file-drop id="b" [ownDropsOnly]="true" heading="B" button="Choose" again="Another" (chosen)="got.push(['b', $event])" />
+    } @else {
+      <app-file-drop heading="Drop it" button="Choose" again="Another" hint="Any file" [multiple]="multiple()" [name]="name()" detail="3 KB"
+        [checking]="checking()" [disabled]="disabled()" [error]="error()" (chosen)="got.push(['one', $event])" />
+    }
+    <p id="else">Elsewhere</p>`,
+})
+class Host {
+  readonly two = signal(false);
+  readonly multiple = signal(false);
+  readonly name = signal<string | null>(null);
+  readonly checking = signal(false);
+  readonly disabled = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly got: [string, File[]][] = [];
+}
+
+describe('FileDrop', () => {
+  let f: ReturnType<typeof TestBed.createComponent<Host>>;
+  let el: HTMLElement;
+  let page: Host;
+  const file = (name: string) => new File(['x'], name);
+  const names = () => page.got.map(([zone, files]) => [zone, ...files.map((x) => x.name)]);
+  const drag = (type: string, target: EventTarget, files: File[] = [file('a.png')], types = ['Files']) => {
+    const ev = Object.assign(new Event(type, { bubbles: true, cancelable: true }), { dataTransfer: { types, files, dropEffect: 'copy' } });
+    target.dispatchEvent(ev);
+    return ev;
+  };
+  const elsewhere = () => el.querySelector('#else')!;
+  const over = (at = el) => at.querySelector('.zone')!.classList.contains('over');
+
+  beforeEach(async () => {
+    f = TestBed.createComponent(Host);
+    el = f.nativeElement;
+    page = f.componentInstance;
+    document.body.append(el);
+    await f.whenStable();
+  });
+  afterEach(() => { el.remove(); vi.useRealTimers(); });
+
+  it('takes a drop anywhere on the page, also with a file open, and keeps the browser from opening it', async () => {
+    expect(drag('dragover', elsewhere()).defaultPrevented).toBe(true);
+    expect(drag('drop', elsewhere()).defaultPrevented).toBe(true);
+    page.name.set('a.png');
+    await f.whenStable();
+    drag('drop', document.body, [file('b.png')]);
+    expect(names()).toEqual([['one', 'a.png'], ['one', 'b.png']]);
+  });
+
+  it('shows the zone while empty, and one row with the name and size afterwards', async () => {
+    const text = () => [...el.querySelectorAll('.zone :is(p, label)')].map((p) => p.textContent!.trim());
+    expect(text()).toEqual(['Drop it', 'Choose', 'Any file']);
+    const input = el.querySelector('input')!;
+    input.focus();
+    page.name.set('a.png');
+    await f.whenStable();
+    expect(text()).toEqual(['a.png', '3 KB', 'Another']);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('says that it is opening a file and keeps the old name', async () => {
+    page.name.set('a.png');
+    page.checking.set(true);
+    await f.whenStable();
+    expect(el.querySelector('.name')!.textContent).toBe('a.png');
+    expect(el.querySelector('[role=status]')!.textContent).toBe('Opening…');
+  });
+
+  it('ignores a dropped file while busy or with a dialog open, but does not leave it to the browser', async () => {
+    const refused = () => {
+      const ev = drag('dragover', elsewhere());
+      expect([ev.defaultPrevented, ev.dataTransfer.dropEffect, drag('drop', elsewhere()).defaultPrevented]).toEqual([true, 'none', true]);
+    };
+    page.disabled.set(true);
+    await f.whenStable();
+    refused();
+    expect(el.querySelector('input')!.disabled).toBe(true);
+    page.disabled.set(false);
+    await f.whenStable();
+    const dialog = document.createElement('dialog');
+    dialog.setAttribute('open', '');
+    document.body.append(dialog);
+    refused();
+    dialog.remove();
+    expect(page.got).toEqual([]);
+  });
+
+  it('leaves drags without files and drops that something else took alone', () => {
+    expect(drag('dragover', elsewhere(), [], ['text/plain']).defaultPrevented).toBe(false);
+    expect(drag('drop', elsewhere(), [], ['text/plain']).defaultPrevented).toBe(false);
+    elsewhere().addEventListener('drop', (e) => e.preventDefault());
+    drag('drop', elsewhere());
+    expect(page.got).toEqual([]);
+  });
+
+  it('does not open a picture of the page itself that is dragged and let go', () => {
+    elsewhere().dispatchEvent(new Event('dragstart', { bubbles: true }));
+    drag('dragover', elsewhere());
+    drag('drop', elsewhere());
+    expect(page.got).toEqual([]);
+    drag('drop', elsewhere());
+    expect(names()).toEqual([['one', 'a.png']]);
+  });
+
+  it('ends the highlight on a drop, and when the file leaves the page', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    drag('dragover', elsewhere());
+    f.detectChanges();
+    expect(over()).toBe(true);
+    vi.advanceTimersByTime(1000);
+    f.detectChanges();
+    expect(over()).toBe(false);
+    drag('dragover', elsewhere());
+    drag('drop', elsewhere());
+    f.detectChanges();
+    expect(over()).toBe(false);
+  });
+
+  it('says that only one file fits when several are dropped', async () => {
+    drag('drop', elsewhere(), [file('a'), file('b')]);
+    await f.whenStable();
+    expect(el.textContent).toContain('Only one file can be open here.');
+    page.multiple.set(true);
+    await f.whenStable();
+    drag('drop', elsewhere(), [file('a'), file('b')]);
+    await f.whenStable();
+    expect(el.textContent).not.toContain('Only one file');
+    expect(names().at(-1)).toEqual(['one', 'a', 'b']);
+  });
+
+  it('with two zones, each takes only its own drops, and a drop between them opens nothing', async () => {
+    page.two.set(true);
+    await f.whenStable();
+    const zone = (id: string) => el.querySelector<HTMLElement>(`#${id}`)!;
+    drag('dragover', zone('b').querySelector('.zone')!);
+    f.detectChanges();
+    expect([over(zone('a')), over(zone('b'))]).toEqual([false, true]);
+    drag('drop', zone('b').querySelector('.zone')!);
+    const miss = drag('dragover', elsewhere());
+    expect([miss.defaultPrevented, miss.dataTransfer.dropEffect, drag('drop', elsewhere()).defaultPrevented]).toEqual([true, 'none', true]);
+    expect(names()).toEqual([['b', 'a.png']]);
+  });
+});

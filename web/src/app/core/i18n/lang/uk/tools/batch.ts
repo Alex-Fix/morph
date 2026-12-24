@@ -2,8 +2,6 @@ type Dict = Readonly<Record<string, string>>;
 
 /** batch page texts: English text -> translation. */
 export const dict: Dict = {
-  'Add more images': 'Додати ще зображення',
-  'Choose images': 'Виберіть зображення',
   'Choose or drop images': 'Виберіть або перетягніть зображення',
   'Convert and shrink up to 200 images at once, then download them in one ZIP. Everything happens on this device.': 'Конвертуйте й зменшуйте до 200 зображень одразу, а потім завантажте їх одним ZIP-файлом. Усе відбувається на цьому пристрої.',
   'Settings': 'Налаштування',
@@ -13,8 +11,6 @@ export const dict: Dict = {
   'Convert {n} images': 'Конвертувати зображень: {n}',
   'Clear list': 'Очистити список',
   '{done} of {total} done': '{done} з {total} готово',
-  '{n} image': '{n} зображення',
-  '{n} images': 'Зображень: {n}',
   '{n} failed': 'Помилок: {n}',
   'Download ZIP': 'Завантажити ZIP',
   'Images': 'Зображення',
@@ -23,17 +19,12 @@ export const dict: Dict = {
   'Done': 'Готово',
   'Failed': 'Не вдалося',
   'Remove {name}': 'Вилучити {name}',
-  '{n} not an image': 'не зображення: {n}',
-  '{n} over 100 MB': 'понад 100 МБ: {n}',
-  'only {n} files are allowed': 'дозволено лише {n} файлів',
-  'Skipped: {list}.': 'Пропущено: {list}.',
   'Cancelled. Finished images were not zipped; press Convert to start again.': 'Скасовано. Готові зображення не запаковано; натисніть «Конвертувати», щоб почати знову.',
   'None of the images could be converted.': 'Жодне зображення не вдалося конвертувати.',
   'Something went wrong.': 'Щось пішло не так.',
   'There is nothing to put in the ZIP.': 'Немає чого пакувати в ZIP.',
   'The files are too large for one ZIP. Try fewer files.': 'Файли завеликі для одного ZIP. Спробуйте менше файлів.',
   'Could not convert this image.': 'Не вдалося конвертувати це зображення.',
-  'This browser cannot read that image. Try a PNG, JPEG or WebP file.': 'Цей браузер не може прочитати це зображення. Спробуйте файл PNG, JPEG або WebP.',
   'Canvas is not available in this browser.': 'Canvas недоступний у цьому браузері.',
   'This image is too large for this browser to process. Try a smaller size.': 'Це зображення завелике для обробки в цьому браузері. Спробуйте менший розмір.',
 };

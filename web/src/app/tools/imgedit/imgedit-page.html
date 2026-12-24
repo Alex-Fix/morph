@@ -14,11 +14,9 @@
 @if (notice(); as n) { <p class="hint" role="status">{{ i18n.t(n) }}</p> }
 
 @if (mode() !== 'compare') {
-  <section class="drop" [attr.aria-label]="i18n.t('Choose an image')">
-    <label class="btn primary">{{ size() ? i18n.t('Choose another image') : i18n.t('Choose an image') }}
-      <input type="file" accept="image/*" (change)="onPick($event)" hidden /></label>
-    <p class="hint">{{ size() ? name() + ' · ' + size()!.w + ' × ' + size()!.h + ' px' : i18n.t('PNG, JPEG, WebP and other formats your browser can open. Nothing is uploaded.') }}</p>
-  </section>
+  <app-file-drop [heading]="i18n.t('Choose or drop an image')" [button]="i18n.t('Choose an image')" [again]="i18n.t('Choose another image')"
+    [hint]="i18n.t('PNG, JPEG, WebP and other formats your browser can open. Nothing is uploaded.')"
+    accept="image/*" [name]="fileName()" [detail]="detail()" [checking]="check.running()" [disabled]="busy()" [error]="rejected()" (chosen)="onFiles($event)" />
 }
 
 @switch (mode()) {
@@ -52,7 +50,7 @@
         @if (format() !== 'png') {
           <label class="field">{{ i18n.t('Quality') }} {{ quality() }}%<input type="range" min="1" max="100" [ngModel]="quality()" (ngModelChange)="setQuality($event)" /></label>
         }
-        <button type="button" class="btn primary" [disabled]="busy()" (click)="apply()">{{ busy() ? i18n.t('Working…') : i18n.t('Create image') }}</button>
+        <button type="button" class="btn primary" [disabled]="busy() || check.running()" (click)="apply()">{{ busy() ? i18n.t('Working…') : i18n.t('Create image') }}</button>
       </div>
       @if (result(); as r) {
         <div appResultArea role="group" [attr.aria-label]="i18n.t('Result')" aria-describedby="imgedit-result" class="done"><span id="imgedit-result" class="num">{{ r.label }}</span><a class="btn primary" [href]="r.url" [download]="r.name">{{ i18n.t('Download {name}', { name: r.name }) }}</a></div>
@@ -61,7 +59,7 @@
   }
   @case ('icons') {
     @if (size()) {
-      <div class="controls"><button type="button" class="btn primary" [disabled]="busy()" (click)="makeIcons()">{{ busy() ? i18n.t('Working…') : i18n.t('Make icon pack') }}</button></div>
+      <div class="controls"><button type="button" class="btn primary" [disabled]="busy() || check.running()" (click)="makeIcons()">{{ busy() ? i18n.t('Working…') : i18n.t('Make icon pack') }}</button></div>
       <p class="hint">{{ i18n.t('The middle square of your image becomes every size. For best results start with a square image of at least 512 px.') }}</p>
       @if (icons().length) {
         <ul appResultArea class="items" [attr.aria-label]="i18n.t('Icons')">
@@ -73,24 +71,27 @@
     }
   }
   @case ('compare') {
-    <section class="controls" [attr.aria-label]="i18n.t('Images to compare')">
-      <label class="btn">{{ a() ? i18n.t('Change first image') : i18n.t('First image') }}<input type="file" accept="image/*" (change)="onPick($event, 'a')" hidden /></label>
-      <label class="btn">{{ b() ? i18n.t('Change second image') : i18n.t('Second image') }}<input type="file" accept="image/*" (change)="onPick($event, 'b')" hidden /></label>
-      <div class="segmented" role="group" [attr.aria-label]="i18n.t('Comparison')">
-        <button type="button" [attr.aria-pressed]="compareMode() === 'slide'" (click)="compareMode.set('slide')">{{ i18n.t('Slide') }}</button>
-        <button type="button" [attr.aria-pressed]="compareMode() === 'fade'" (click)="compareMode.set('fade')">{{ i18n.t('Fade') }}</button>
-      </div>
+    <section class="slots" [attr.aria-label]="i18n.t('Images to compare')">
+      @for (s of slots; track s.heading) {
+        <app-file-drop [ownDropsOnly]="true" [heading]="i18n.t(s.heading)" [button]="i18n.t('Choose an image')" [again]="i18n.t(s.again)"
+          accept="image/*" [name]="s.file()?.name ?? null" [detail]="s.file()?.size ?? ''" [checking]="s.check.running()" [error]="s.rejected()" (chosen)="compareWith(s, $event)" />
+      }
     </section>
-    @if (a() && b()) {
+    @if (slots[0].file()?.url; as a) { @if (slots[1].file()?.url; as b) {
+      <div class="controls">
+        <div class="segmented" role="group" [attr.aria-label]="i18n.t('Comparison')">
+          <button type="button" [attr.aria-pressed]="compareMode() === 'slide'" (click)="compareMode.set('slide')">{{ i18n.t('Slide') }}</button>
+          <button type="button" [attr.aria-pressed]="compareMode() === 'fade'" (click)="compareMode.set('fade')">{{ i18n.t('Fade') }}</button>
+        </div>
+      </div>
       <div class="cmp" [style.--split]="split() + '%'">
-        <img [src]="a()" [alt]="i18n.t('First image')" />
-        <img class="top" [src]="b()" [alt]="i18n.t('Second image')" [style.clip-path]="compareMode() === 'slide' ? null : 'none'" [style.opacity]="compareMode() === 'slide' ? 1 : split() / 100" />
+        <img [src]="a" [alt]="i18n.t('First image')" />
+        <img class="top" [src]="b" [alt]="i18n.t('Second image')" [style.clip-path]="compareMode() === 'slide' ? null : 'none'" [style.opacity]="compareMode() === 'slide' ? 1 : split() / 100" />
       </div>
       <label class="field">{{ compareMode() === 'slide' ? i18n.t('Slide to reveal') : i18n.t('Fade between the images') }}
         <input class="range" type="range" min="0" max="100" [ngModel]="split()" (ngModelChange)="split.set($event)" /></label>
       <p class="hint">{{ i18n.t('Both images are shown at the same width. They stay on this device.') }}</p>
-    } @else {
-      <p class="hint">{{ i18n.t('Choose two images to compare them.') }}</p>
-    }
+    } }
+    @if (!slots[0].file() || !slots[1].file()) { <p class="hint">{{ i18n.t('Choose two images to compare them.') }}</p> }
   }
 }

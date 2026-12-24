@@ -41,4 +41,18 @@ describe('BatchPage result', () => {
     expect(el.querySelector('[data-result-error]')!.textContent).toContain('None of the images');
     expect(document.activeElement).toBe(document.body);
   });
+
+  it('adds the good files, names the bad ones, and keeps the ZIP when nothing was added', async () => {
+    await page.run();
+    await stable();
+    page.add([new File(['x'], 'a.txt', { type: 'text/plain' }), new File([], 'empty.png', { type: 'image/png' })]);
+    await stable();
+    expect(el.querySelector('[role=alert]')!.textContent!.split('\n')).toEqual(['“a.txt” was not opened. Choose an image file.', '“empty.png” was not opened. That file is empty.']);
+    expect(el.querySelector('a[download]')).not.toBeNull();
+    page.add([new File(['x'], 'c.png', { type: 'image/png' }), new File(['x'], 'b.txt', { type: 'text/plain' })]);
+    await stable();
+    expect(el.querySelector('.zone .name')!.textContent).toBe('3 images');
+    expect(el.querySelector('[role=alert]')!.textContent).toBe('“b.txt” was not opened. Choose an image file.');
+    expect(el.querySelector('a[download]')).toBeNull();
+  });
 });

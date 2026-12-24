@@ -46,7 +46,7 @@ export async function sha256Hex(bytes: ArrayBuffer | Uint8Array, subtle: Pick<Su
 }
 
 /** What can go wrong while getting or running the model; each has a text the page shows (translated there). */
-export type BgFailure = 'not-installed' | 'interrupted' | 'corrupt' | 'storage' | 'unsupported' | 'memory' | 'engine' | 'image' | 'too-large' | 'type';
+export type BgFailure = 'not-installed' | 'interrupted' | 'corrupt' | 'storage' | 'unsupported' | 'memory' | 'engine' | 'image';
 
 export const BG_FAILURE_TEXT: Record<BgFailure, string> = {
   'not-installed': 'The background-removal model is not installed on this server.',
@@ -57,8 +57,6 @@ export const BG_FAILURE_TEXT: Record<BgFailure, string> = {
   memory: 'This device ran out of memory. Try a smaller image or close other tabs.',
   engine: 'The model could not run. Reload the page and try again.',
   image: 'This image could not be read.',
-  'too-large': 'This image is too large. The limit is 25 MB.',
-  type: 'Only PNG, JPEG and WebP images are supported.',
 };
 
 export class BgError extends Error {

@@ -7,17 +7,21 @@ import { BG_FAILURE_TEXT, BgError, BgFailure } from './bg-model';
 import { Background, compose, parseHexColor } from './bg-compose';
 import { buildMask, BrushMode, paintStroke } from './bg-mask';
 import { StrokeHistory } from './bg-history';
-import { MAX_SIDE, PREVIEW_SIDE, checkInput, detectKind, fitWithin, formatBytes, outputName, viewZoom } from './bg-image';
+import { BG_IMAGE, MAX_SIDE, PREVIEW_SIDE, detectKind, fitWithin, formatBytes, outputName, viewZoom } from './bg-image';
 import { Decoded, decodeImage, drawPixels, encode, pixelsAt } from './bg-canvas';
 import { BgModelService } from './bg-model.service';
 import { ORT_MJS_URL, ORT_WASM_URL } from './bg-assets';
 import { BGREMOVE_RUNNER } from './bgremove-runner';
 import { BgEvent } from './bg-job';
+import { FileCheck, OVERTAKEN } from '../../core/files/file-check';
+import { ImageProblem, checkImageFile, decodeProblem, firstImage, imageProblemText } from '../../core/files/image-check';
+import { rejectedFileText } from '../../core/files/rejected-file';
+import { FileDrop } from '../../shared/file-drop';
 import { ResultArea, resultView } from '../../shared/result-view';
 
 type Kind = 'transparent' | 'color' | 'blur';
 type Tool = 'off' | BrushMode;
-type Stage = 'reading' | 'model' | 'loading' | 'running' | 'saving';
+type Stage = 'model' | 'loading' | 'running' | 'saving';
 
 /** What the page says after an action: about the brush (shown under the picture) or anything else (shown by the download buttons). */
 interface Note { text: string; brush: boolean }
@@ -37,7 +41,7 @@ interface Picture {
 
 @Component({
   selector: 'app-bgremove-page',
-  imports: [ResultArea],
+  imports: [FileDrop, ResultArea],
   providers: [BgModelService],
   host: { '(document:paste)': 'onPaste($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,7 +58,7 @@ export class BgRemovePage {
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  private readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
+  private readonly picker = viewChild.required(FileDrop);
   private readonly view = viewChild<ElementRef<HTMLCanvasElement>>('view');
 
   protected readonly picture = signal<Picture | null>(null);
@@ -63,7 +67,10 @@ export class BgRemovePage {
   protected readonly stage = signal<Stage | null>(null);
   protected readonly failure = signal<BgFailure | null>(null);
   protected readonly notice = signal<Note | null>(null);
-  protected readonly dragging = signal(false);
+  /** Why the last chosen file was not opened. */
+  protected readonly rejected = signal<string | null>(null);
+  protected readonly check = new FileCheck();
+  protected readonly detail = computed(() => { const p = this.picture(); return p ? `${p.decoded.width} × ${p.decoded.height} · ${formatBytes(p.size)}` : ''; });
   protected readonly copied = signal(false);
 
   protected readonly kind = signal<Kind>('transparent');
@@ -92,7 +99,6 @@ export class BgRemovePage {
   protected readonly modelPct = computed(() => Math.min(100, Math.round((this.model.savedBytes() / this.model.model.bytes) * 100)));
   protected readonly stageText = computed(() => {
     switch (this.stage()) {
-      case 'reading': return this.i18n.t('Reading the image…');
       case 'model': return this.i18n.t('Downloading the model…');
       case 'loading': return this.i18n.t('Loading the model…');
       case 'running': return this.i18n.t('Removing the background…');
@@ -127,8 +133,10 @@ export class BgRemovePage {
     return p ? `min(100%, ${Math.round(p.pw * this.zoom())}px, ${(70 * p.pw) / p.ph}vh)` : null;
   });
   protected readonly failureText = computed(() => { const f = this.failure(); return f ? this.i18n.t(BG_FAILURE_TEXT[f]) : ''; });
-  protected readonly canRetry = computed(() => { const f = this.failure(); return f !== null && f !== 'type' && f !== 'too-large' && f !== 'image' && this.picture() !== null; });
+  protected readonly canRetry = computed(() => this.failure() !== null && this.picture() !== null);
   protected readonly ready = computed(() => this.picture() !== null && this.mask() !== null && !this.busy());
+  /** Not while another picture is being opened: it would take this one's place in the middle of writing the file. */
+  protected readonly canSave = computed(() => this.ready() && !this.check.running());
 
   private abort?: AbortController;
   private edit: Int16Array | null = null;
@@ -137,7 +145,6 @@ export class BgRemovePage {
   private lastPoint: { x: number; y: number } | null = null;
   /** The pointer that is painting; a second finger is ignored until it lifts. */
   private painting: number | null = null;
-  private pendingFile: File | null = null;
   private runId = 0;
 
   constructor() {
@@ -163,23 +170,8 @@ export class BgRemovePage {
     });
   }
 
-  protected onPick(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (file) void this.load(file);
-  }
-
-  protected onDrop(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(false);
-    const file = ev.dataTransfer?.files?.[0];
-    if (file) void this.load(file);
-  }
-
-  protected onDragOver(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(true);
+  protected onFiles(files: File[]) {
+    void this.load(firstImage(files, BG_IMAGE)!);
   }
 
   protected onPaste(ev: ClipboardEvent) {
@@ -218,7 +210,7 @@ export class BgRemovePage {
     afterNextRender(() => {
       if (document.activeElement && document.activeElement !== document.body) return;
       const next = selector ? this.host.nativeElement.querySelector<HTMLElement>(`${selector} button:not([disabled])`) : null;
-      (next ?? this.fileInput()?.nativeElement)?.focus();
+      (next ?? this.picker()).focus();
     }, { injector: this.injector });
   }
 
@@ -228,7 +220,6 @@ export class BgRemovePage {
       this.outcome.start();
       void this.segment(this.picture()!);
     }
-    else if (this.pendingFile) void this.load(this.pendingFile);
     if (held) this.refocus('.work');
   }
 
@@ -236,37 +227,38 @@ export class BgRemovePage {
     void this.model.bytes().catch(() => undefined);
   }
 
-  /** Ends a run that a new picture replaces and clears its status. A picture that never got its mask is dropped too, so the page is never half-way. */
-  private stopRun() {
-    if (this.stage() !== null) { this.model.cancel(); this.runner.dispose(); }
-    this.endStage();
-    const pic = this.picture();
-    if (pic && !this.mask()) { pic.decoded.bitmap.close(); this.picture.set(null); this.resetEdits(); }
-  }
-
   /** `reveal` is false for a picture that came with the page: nothing was pressed here, so the focus stays. */
   private async load(file: File, reveal = true) {
     if (this.stage() === 'saving') return; // the file is being written from the current picture; wait for it
-    this.abort?.abort();
     this.outcome.start();
-    const run = ++this.runId;
-    this.notice.set(null);
-    this.failure.set(null);
-    this.pendingFile = file;
-    const problem = checkInput(file);
-    if (problem) {
-      this.stopRun();
-      this.failure.set(problem === 'too-large' ? 'too-large' : problem === 'empty' ? 'image' : 'type');
+    this.rejected.set(null);
+    // The open picture stays, and a run on it goes on, until the new one is fine.
+    const next = await this.check.check(() => this.read(file), (p) => { if (typeof p === 'object') p.decoded.bitmap.close(); });
+    if (next === OVERTAKEN) return;
+    if (typeof next === 'string') {
+      const reason = next === 'memory' ? this.i18n.t(BG_FAILURE_TEXT.memory) : imageProblemText(this.i18n, next, BG_IMAGE);
+      this.rejected.set(rejectedFileText(this.i18n, file.name, reason, this.picture()?.name));
       this.outcome.error();
       return;
     }
-    this.stage.set('reading');
+    this.abort?.abort();
+    this.picture()?.decoded.bitmap.close();
+    this.mask.set(null);
+    this.resetEdits();
+    this.picture.set(next);
+    await this.segment(next, reveal);
+  }
+
+  /** Opens the file and takes the pixels that are needed from it. Nothing on the page changes yet. */
+  private async read(file: File): Promise<Picture | ImageProblem | 'memory'> {
+    const problem = checkImageFile(file, BG_IMAGE);
+    if (problem) return problem;
+    let decoded: Decoded | undefined;
     try {
-      const decoded = await decodeImage(file, MAX_SIDE);
-      if (run !== this.runId) { decoded.bitmap.close(); return; }
+      decoded = await decodeImage(file, MAX_SIDE);
       const prev = fitWithin(decoded.width, decoded.height, PREVIEW_SIDE);
       const size = this.model.model.size;
-      const pic: Picture = {
+      return {
         name: file.name || this.i18n.t('Pasted image'),
         size: file.size,
         ext: detectKind(file.type, file.name) === 'jpeg' ? 'jpg' : (detectKind(file.type, file.name) ?? 'none'),
@@ -276,17 +268,9 @@ export class BgRemovePage {
         ph: prev.height,
         small: pixelsAt(decoded.bitmap, size, size),
       };
-      this.picture()?.decoded.bitmap.close();
-      this.mask.set(null);
-      this.resetEdits();
-      this.picture.set(pic);
-      this.pendingFile = null;
-      await this.segment(pic, reveal);
     } catch (e) {
-      if (run !== this.runId) return;
-      this.stopRun();
-      this.failure.set(e instanceof BgError ? e.failure : 'image');
-      this.outcome.error();
+      decoded?.bitmap.close();
+      return e instanceof BgError && e.failure === 'memory' ? 'memory' : decodeProblem(file);
     }
   }
 
@@ -516,7 +500,7 @@ export class BgRemovePage {
 
   protected async download(ext: 'png' | 'webp') {
     const pic = this.picture();
-    if (!pic || !this.ready()) return;
+    if (!pic || !this.canSave()) return;
     this.failure.set(null);
     try {
       const blob = await this.render(ext === 'png' ? 'image/png' : 'image/webp');
@@ -533,7 +517,7 @@ export class BgRemovePage {
   }
 
   protected async copy() {
-    if (!this.ready()) return;
+    if (!this.canSave()) return;
     this.failure.set(null);
     try {
       const clip = navigator.clipboard;

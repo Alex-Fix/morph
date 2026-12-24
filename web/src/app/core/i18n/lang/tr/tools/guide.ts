@@ -31,7 +31,7 @@ export const dict: Dict = {
   'Jump with the keyboard': 'Klavyeyle atlayın',
   'Press Ctrl+K (⌘K on a Mac) anywhere to open quick open: type part of a tool name, use the arrow keys and press Enter. Results from JSON, YAML, Encode and Hash have a “Send to…” menu that passes the text to the next tool, in memory only.': 'Hızlı açmayı başlatmak için herhangi bir yerde Ctrl+K (Mac’te ⌘K) tuşuna basın: bir aracın adının bir kısmını yazın, ok tuşlarını kullanın ve Enter’a basın. JSON, YAML, Encode ve Hash sonuçlarında, metni yalnızca bellekte sonraki araca aktaran bir “Şuraya gönder…” menüsü bulunur.',
   'Convert a file': 'Bir dosyayı dönüştürün',
-  'Choose or drop a file and pick what to turn it into. It never leaves your device, so even large or private files are fine. Try it with a photo in “Convert an image”.': 'Bir dosya seçin veya bırakın ve neye dönüştürüleceğini belirleyin. Dosya cihazınızdan asla ayrılmaz, bu yüzden büyük veya özel dosyalar bile sorun değildir. “Görseli dönüştür” aracında bir fotoğrafla deneyin.',
+  'Choose or drop a file and pick what to turn it into. It never leaves your device, so even large or private files are fine. Try it with a photo in “Convert an image”: you can drop it anywhere on that page.': 'Bir dosya seçin veya bırakın ve neye dönüştürüleceğini belirleyin. Dosya cihazınızdan asla ayrılmaz, bu yüzden büyük veya özel dosyalar bile sorun değildir. “Görseli dönüştür” aracında bir fotoğrafla deneyin: fotoğrafı o sayfanın herhangi bir yerine bırakabilirsiniz.',
   'Open “Convert an image”': '“Görseli dönüştür” aracını aç',
   'Open “Resize a photo”': '“Fotoğrafı yeniden boyutlandır” aracını aç',
   'Try a tool right here': 'Bir aracı burada deneyin',

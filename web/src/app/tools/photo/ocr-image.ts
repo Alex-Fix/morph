@@ -1,18 +1,8 @@
+import { ImageRule, ONLY_WEB_IMAGES } from '../../core/files/image-check';
 import { baseName } from './photo';
 
 /** Images larger than this are refused: reading them would take very long and may run the browser out of memory. */
 export const MAX_OCR_BYTES = 25 * 1024 * 1024;
-
-export type OcrImageProblem = 'unsupported' | 'too_big' | 'empty';
-
-export const OCR_PROBLEM_TEXT: Readonly<Record<OcrImageProblem, string>> = {
-  unsupported: 'Only PNG, JPEG and WebP images can be read.',
-  too_big: 'This image is larger than {max}. Choose a smaller one.',
-  empty: 'That file is empty.',
-};
-
-/** For a PNG, JPEG or WebP the browser cannot decode: every browser reads these, so the file is at fault. */
-export const OCR_DAMAGED_TEXT = 'This image is damaged, or it is not really a PNG, JPEG or WebP image. Try another file.';
 
 const EXT_TYPE: Readonly<Record<string, string>> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
 const TYPES: ReadonlySet<string> = new Set(Object.values(EXT_TYPE));
@@ -26,13 +16,8 @@ export function ocrImageType(file: { name: string; type: string }): string | nul
   return EXT_TYPE[ext] ?? null;
 }
 
-/** Null when the file can be read, otherwise what is wrong with it. */
-export function checkOcrImage(file: { name: string; type: string; size: number }): OcrImageProblem | null {
-  if (!ocrImageType(file)) return 'unsupported';
-  if (file.size === 0) return 'empty';
-  if (file.size > MAX_OCR_BYTES) return 'too_big';
-  return null;
-}
+/** What the text reader takes. */
+export const OCR_IMAGE: ImageRule = { accepts: (f) => ocrImageType(f) !== null, typeText: ONLY_WEB_IMAGES, maxBytes: MAX_OCR_BYTES };
 
 /** Name of the downloaded text file: the image name without its extension, plus `-text.txt`. */
 export function ocrTextName(imageName: string): string {

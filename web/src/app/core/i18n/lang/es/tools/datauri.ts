@@ -15,8 +15,6 @@ export const dict: Dict = {
   'Decoded image': 'Imagen decodificada',
   'The text says a different type than the picture really is. The real type is shown.': 'El texto indica un tipo distinto del que tiene realmente la imagen. Se muestra el tipo real.',
   'Everything happens on this device. Images are limited to 5 MB.': 'Todo ocurre en este dispositivo. Las imágenes están limitadas a 5 MB.',
-  'This image is too large for this page (limit 5 MB).': 'Esta imagen es demasiado grande para esta página (límite 5 MB).',
-  'This does not look like an image that browsers can show.': 'No parece una imagen que los navegadores puedan mostrar.',
   'Could not read that.': 'No se pudo leer eso.',
   'Data URI': 'Data URI',
   'HTML <img>': 'HTML <img>',
@@ -26,7 +24,7 @@ export const dict: Dict = {
   'This is not a valid data URI.': 'Este no es un data URI válido.',
   'The data is empty.': 'Los datos están vacíos.',
   'This is not an image.': 'Esto no es una imagen.',
-  'Choose or drop an image to get its data URI, or switch to Data URI to image.': 'Elige o suelta una imagen para obtener su data URI, o cambia a Data URI a imagen.',
+  'Choose an image or drop it anywhere on the page to get its data URI, or switch to Data URI to image.': 'Elige una imagen o suéltala en cualquier parte de la página para obtener su data URI, o cambia a Data URI a imagen.',
   'Pick how to write it: data URI, HTML, CSS or Base64 only.': 'Elige cómo escribirlo: data URI, HTML, CSS o solo Base64.',
   'Copy the text, or in the other mode save the picture.': 'Copia el texto o, en el otro modo, guarda la imagen.',
 };

@@ -9,9 +9,10 @@ describe('ImagePage', () => {
   const run = vi.fn();
   let f: ReturnType<typeof TestBed.createComponent<ImagePage>>;
   let el: HTMLElement;
-  const pick = async () => {
+  const png = (name: string) => new File(['x'], name, { type: 'image/png' });
+  const pick = async (file = png('a.png')) => {
     const input = el.querySelector<HTMLInputElement>('input[type=file]')!;
-    Object.defineProperty(input, 'files', { value: [new File(['x'], 'a.png', { type: 'image/png' })], configurable: true });
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
     input.dispatchEvent(new Event('change'));
     await settle();
   };
@@ -19,6 +20,7 @@ describe('ImagePage', () => {
 
   beforeEach(async () => {
     run.mockReset().mockResolvedValue({ blob: new Blob(['y']), width: 4, height: 3 });
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ close: () => undefined })));
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
     vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined);
     TestBed.configureTestingModule({ providers: [{ provide: IMAGE_RUNNER, useValue: { run } }, { provide: StatsService, useValue: { record: async () => undefined } }] });
@@ -27,7 +29,7 @@ describe('ImagePage', () => {
     document.body.append(el);
     await f.whenStable();
   });
-  afterEach(() => { el.remove(); vi.restoreAllMocks(); });
+  afterEach(() => { el.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
   it('moves the focus to the result of a chosen image, and leaves it on a setting that converts again', async () => {
     await pick();
@@ -47,5 +49,44 @@ describe('ImagePage', () => {
     await pick();
     expect(el.querySelector('[role=alert]')?.textContent).toContain('Broken.');
     expect([el.querySelector('[data-result-area]'), document.activeElement]).toEqual([null, document.body]);
+  });
+
+  const alert = () => el.querySelector('[role=alert]')?.textContent;
+  const name = () => el.querySelector('.zone .name')?.textContent;
+  const decode = () => createImageBitmap as unknown as ReturnType<typeof vi.fn>;
+
+  it('refuses a bad file first, and opens a good one after it', async () => {
+    decode().mockRejectedValueOnce(new Error('bad'));
+    await pick(png('fake.png'));
+    expect(alert()).toBe('“fake.png” was not opened. This image is damaged, or it is not really a PNG, JPEG or WebP image. Try another file.');
+    expect(el.querySelector('.previews')).toBeNull();
+    await pick();
+    expect([alert(), name()]).toEqual([undefined, 'a.png']);
+  });
+
+  it('keeps the image, its result and the settings after a bad file', async () => {
+    await pick();
+    [...el.querySelectorAll<HTMLButtonElement>('[role=radio]')].find((b) => b.textContent === 'JPEG')!.click();
+    await settle();
+    run.mockClear();
+    for (const bad of [new File(['x'], 'a.txt', { type: 'text/plain' }), new File([], 'empty.png', { type: 'image/png' })]) {
+      await pick(bad);
+      expect(alert()).toMatch(new RegExp(`^“${bad.name}” was not opened\\..*“a.png” is still open\\.$`));
+      expect(name()).toBe('a.png');
+      expect(el.querySelector('a[download]')?.getAttribute('download')).toBe('a.jpg');
+    }
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('opens the last of two quick choices', async () => {
+    let first!: (v: unknown) => void;
+    decode().mockReturnValueOnce(new Promise((r) => { first = r; }));
+    await pick(png('slow.png'));
+    expect(el.querySelector('app-file-drop [role=status]')?.textContent).toBe('Opening…');
+    await pick(png('last.png'));
+    first({ close: () => undefined });
+    await settle();
+    expect(name()).toBe('last.png');
+    expect(run).toHaveBeenCalledTimes(1);
   });
 });

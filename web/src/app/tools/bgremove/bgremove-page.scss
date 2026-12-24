@@ -21,10 +21,8 @@ input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .group input[type='range'] { accent-color: var(--link); }
 .btn { min-height: 44px; }
 .segmented button { min-height: 44px; }
-.page-drop { display: flex; flex-direction: column; gap: 20px; min-height: 100%; }
 .segmented { width: 100%; box-sizing: border-box; }
 .segmented button { flex: 1 1 auto; padding: 0 10px; }
-label.btn.disabled { opacity: 0.5; cursor: default; }
 .canvas-wrap { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
 .view:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .cursor { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; min-width: 12px;

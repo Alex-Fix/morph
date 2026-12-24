@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_FILE_BYTES, checkInput, detectKind, fitWithin, formatBytes, outputName, viewZoom } from './bg-image';
+import { checkImageFile } from '../../core/files/image-check';
+import { BG_IMAGE, MAX_FILE_BYTES, detectKind, fitWithin, formatBytes, outputName, viewZoom } from './bg-image';
 
 describe('input checks', () => {
   it('accepts PNG, JPEG and WebP by type or, without a type, by extension', () => {
@@ -11,11 +12,11 @@ describe('input checks', () => {
     expect(detectKind('', 'x.heic')).toBeNull();
   });
   it('rejects other types, empty files and files over 25 MB', () => {
-    expect(checkInput({ type: 'image/png', name: 'a.png', size: 1000 })).toBeNull();
-    expect(checkInput({ type: 'image/svg+xml', name: 'a.svg', size: 10 })).toBe('type');
-    expect(checkInput({ type: 'image/png', name: 'a.png', size: 0 })).toBe('empty');
-    expect(checkInput({ type: 'image/png', name: 'a.png', size: MAX_FILE_BYTES })).toBeNull();
-    expect(checkInput({ type: 'image/png', name: 'a.png', size: MAX_FILE_BYTES + 1 })).toBe('too-large');
+    expect(checkImageFile({ type: 'image/png', name: 'a.png', size: 1000 }, BG_IMAGE)).toBeNull();
+    expect(checkImageFile({ type: 'image/svg+xml', name: 'a.svg', size: 10 }, BG_IMAGE)).toBe('type');
+    expect(checkImageFile({ type: 'image/png', name: 'a.png', size: 0 }, BG_IMAGE)).toBe('empty');
+    expect(checkImageFile({ type: 'image/png', name: 'a.png', size: MAX_FILE_BYTES }, BG_IMAGE)).toBeNull();
+    expect(checkImageFile({ type: 'image/png', name: 'a.png', size: MAX_FILE_BYTES + 1 }, BG_IMAGE)).toBe('too-big');
   });
 });
 
