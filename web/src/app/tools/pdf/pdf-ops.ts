@@ -1,5 +1,7 @@
 import { EncryptedPDFError, PDFDocument, PDFName, degrees } from 'pdf-lib';
 import { ToolError } from '../../core/tool-runner/tool-runner';
+import { loadFont } from '../../shared/pdf/load-font';
+import { fontFile } from '../../shared/pdf/pdf-fonts';
 import { indicesOf } from './page-ranges';
 import { PdfJob, PdfOutput } from './pdf-job';
 import { Recode, compressImages } from './pdf-compress';
@@ -28,7 +30,7 @@ async function save(doc: PDFDocument, options?: { updateFieldAppearances: boolea
   return { bytes, pages: doc.getPageCount() };
 }
 
-export async function runPdf(job: PdfJob, progress: (f: number) => void = () => undefined, recode?: Recode): Promise<PdfOutput> {
+export async function runPdf(job: PdfJob, progress: (f: number) => void = () => undefined, recode?: Recode, load: (url: string) => Promise<Uint8Array> = loadFont): Promise<PdfOutput> {
   switch (job.op) {
     case 'inspect': {
       const doc = await open(job.file);
@@ -161,7 +163,7 @@ export async function runPdf(job: PdfJob, progress: (f: number) => void = () => 
       if (job.file.size > MAX_FORM_BYTES) throw new ToolError('This PDF is too large to fill (limit 100 MB).', 'pdf_too_big');
       const doc = await open(job.file);
       progress(0.3);
-      fillForm(doc, new Map(job.values), job.flatten);
+      await fillForm(doc, new Map(job.values), job.flatten, () => load(job.fontsUrl + fontFile('sans', 'regular')));
       progress(0.7);
       doc.setProducer('Morph');
       return { files: [await save(doc, { updateFieldAppearances: false })] };

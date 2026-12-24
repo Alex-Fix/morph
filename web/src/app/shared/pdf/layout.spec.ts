@@ -26,6 +26,12 @@ describe('wrap', () => {
     expect(wrap([{ text: '    indented', font: 'regular' }], 10, 200, measure).map(textOf)).toEqual(['    indented']);
     expect(wrap([{ text: 'aaa bbb ccc', font: 'regular' }], 10, 40, measure).map(textOf)).toEqual(['aaa bbb', 'ccc']);
   });
+  it('measures every word once, however long the line', () => {
+    let measured = 0;
+    const lines = wrap([{ text: 'ab '.repeat(5000), font: 'regular' }], 10, 1e9, (t, f, s) => { measured += t.length; return measure(t, f, s); });
+    expect(lines).toHaveLength(1);
+    expect(measured).toBeLessThan(2 * 15_000);
+  });
   it('returns one empty line for empty text', () => {
     expect(wrap([{ text: '', font: 'regular' }], 10, 50, measure)).toEqual([[]]);
   });

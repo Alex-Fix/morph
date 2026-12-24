@@ -2,7 +2,7 @@ import type { PDFDocument, PDFFont } from 'pdf-lib';
 import { FontKey, Measure } from './layout';
 
 /**
- * The fonts that go into the PDFs of Word to PDF and Text to PDF: Liberation 2.1.5 (SIL Open Font License), served from our own
+ * The fonts that go into the PDFs of Word to PDF and Text to PDF, and into filled PDF forms: Liberation 2.1.5 (SIL Open Font License), served from our own
  * origin in `public/fonts/liberation-2.1.5/` with the licence. `npm run check:assets` compares the files with their checksums.
  */
 export const FONTS_VERSION = 'liberation-2.1.5';
@@ -26,10 +26,29 @@ export async function useFontkit(pdf: PDFDocument): Promise<void> {
 }
 
 /**
- * Without ligatures, a line is as wide as its letters together. Only the letters used go into the file. pdf-lib ignores the places of
+ * Without ligatures, a line is as wide as its letters together. Only the letters used go into the file, unless `whole` (for a form that
+ * stays editable, where other letters may be typed later). pdf-lib ignores the places of
  * marks (`showMarked` draws them), and fontkit fails on some of them, so it is not asked for them.
  */
-export const embedLiberation = (pdf: PDFDocument, bytes: Uint8Array): Promise<PDFFont> => pdf.embedFont(bytes, { subset: true, features: { liga: false, clig: false, kern: false, mark: false, mkmk: false } });
+export async function embedLiberation(pdf: PDFDocument, bytes: Uint8Array, whole = false): Promise<PDFFont> {
+  const font = await pdf.embedFont(bytes, { subset: !whole, features: { liga: false, clig: false, kern: false, mark: false, mkmk: false } });
+  // The list of which letter each glyph is (/ToUnicode) is made when the PDF is saved.
+  const { embedder } = font as unknown as { embedder: { embedUnicodeCmap(context: CmapContext): unknown } };
+  const embed = embedder.embedUnicodeCmap;
+  embedder.embedUnicodeCmap = (context) => embed.call(embedder, { flateStream: (cmap) => context.flateStream(inBlocks(cmap)), register: (object) => context.register(object) });
+  return font;
+}
+
+/** What pdf-lib needs of its document to write a /ToUnicode. */
+interface CmapContext { flateStream(text: string): unknown; register(object: unknown): unknown }
+
+/** The rules for a /ToUnicode allow 100 entries in a block, but pdf-lib puts all of them into one, and some programs then ignore the rest. */
+export const inBlocks = (cmap: string) => cmap.replace(/\d+ beginbfchar\n([^]*?)\nendbfchar/, (_, entries: string) => {
+  const lines = entries.split('\n');
+  const blocks: string[] = [];
+  for (let i = 0; i < lines.length; i += 100) blocks.push(`${Math.min(100, lines.length - i)} beginbfchar\n${lines.slice(i, i + 100).join('\n')}\nendbfchar`);
+  return blocks.join('\n');
+});
 
 /** Widths are the sum of each letter's width, because the PDF is drawn without kerning. */
 export function measurer(fontOf: (key: FontKey) => PDFFont): Measure {
