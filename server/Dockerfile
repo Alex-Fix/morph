@@ -26,14 +26,18 @@ RUN dotnet publish src/Morph.Api -c Release --no-restore -o /out \
 COPY licences/ /src/licences/
 COPY --from=base /var/lib/dpkg/status /base/var/lib/dpkg/status
 COPY --from=base /usr/share/doc/ /base/usr/share/doc/
+# The source image of this release (ghcr.io/.../morph-sources:<version>), written into SOURCE.txt. Set by the image workflow only.
+ARG SOURCE_IMAGE=
 RUN sh licences/packages.sh /base /root/.nuget/packages /usr/share/common-licenses licences /licences
 
 FROM base AS final
 ARG VERSION=dev
+ARG SOURCE_IMAGE=
 LABEL org.opencontainers.image.title="morph-api" \
       org.opencontainers.image.description="Morph stats and feedback API" \
       org.opencontainers.image.source="https://github.com/Alex-Fix/morph" \
-      org.opencontainers.image.version="$VERSION"
+      org.opencontainers.image.version="$VERSION" \
+      io.github.alex-fix.morph.sources="$SOURCE_IMAGE"
 WORKDIR /app
 COPY --from=build /out/ ./
 # /usr/share/licenses/morph/ and the common licence texts that the copyright files of the base image point to.

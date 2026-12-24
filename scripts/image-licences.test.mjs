@@ -14,8 +14,9 @@ after(() => rmSync(temp, { recursive: true, force: true }));
 let number = 0;
 const folder = () => join(temp, String(++number));
 const write = (path, text) => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, text); return path; };
-const run = (script, ...args) => {
-  const { status, stdout, stderr } = spawnSync('sh', [join(root, script), ...args], { encoding: 'utf8' });
+const run = (script, ...args) => runWith({}, script, ...args);
+const runWith = (env, script, ...args) => {
+  const { status, stdout, stderr } = spawnSync('sh', [join(root, script), ...args], { encoding: 'utf8', env: { ...process.env, SOURCE_IMAGE: '', ...env } });
   return { status, stdout, stderr };
 };
 /** The rows of a table: [name, column, ...]. */
@@ -94,6 +95,17 @@ describe('web/docker/packages.sh', () => {
     assert.match(text, /^nginx 1\.30\.9-r1$/m);
   });
 
+  it('names the source image of a release, and says so when there is none', () => {
+    const source = (env) => {
+      const out = folder();
+      const db = write(folder(), old);
+      assert.equal(runWith(env, 'web/docker/packages.sh', db, db, licences(table), out).status, 0);
+      return readFileSync(join(out, 'SOURCE.txt'), 'utf8');
+    };
+    assert.match(source({ SOURCE_IMAGE: 'ghcr.io/a/morph-sources:1.2.3' }), /^ {4}ghcr\.io\/a\/morph-sources:1\.2\.3\n/m);
+    assert.match(source({ SOURCE_IMAGE: '' }), /no source image belongs to it/);
+  });
+
   const stops = (what, before, now, expected, dir) => it(`stops for ${what}`, () => {
     const { status, stderr } = list(before, now, dir);
     assert.notEqual(status, 0);
@@ -117,7 +129,7 @@ describe('server/licences/packages.sh', () => {
   const copyright = "License: GPL-2+\n See `/usr/share/common-licenses/GPL-2' and /usr/share/common-licenses/GPL.\n";
   const nuspec = (licence) => `<package><metadata><license type="expression">${licence}</license><copyright>Someone</copyright><repository type="git" url="https://example.test/r" commit="abc" /></metadata></package>`;
   /** A small base image, NuGet folder and set of tables; `change` edits it before the script runs. */
-  const list = (change = () => {}) => {
+  const list = (change = () => {}, env = {}) => {
     const dir = folder();
     const at = (...p) => join(dir, ...p);
     write(at('base/var/lib/dpkg/status'), 'Package: libc6\nSource: glibc\nVersion: 2.43-2\nDescription: x\n more\n\nPackage: libbig\nSource: big (1:9.0)\nVersion: 1.0\n');
@@ -134,7 +146,7 @@ describe('server/licences/packages.sh', () => {
     write(at('tables/nuget.txt'), 'dapper | Apache-2.0 | binary | texts/dapper.txt common:Apache-2.0\nms.runtime.linux-* | MIT | binary | package:NOTICES.TXT\nms.compiler | MIT | build |\n');
     write(at('tables/texts/dapper.txt'), 'dapper\n');
     change(at);
-    const result = run('server/licences/packages.sh', at('base'), at('nuget'), at('common'), at('tables'), at('out'));
+    const result = runWith(env, 'server/licences/packages.sh', at('base'), at('nuget'), at('common'), at('tables'), at('out'));
     return { ...result, at, text: readFileSync(at('out/usr/share/licenses/morph/PACKAGES.txt'), 'utf8') };
   };
 
@@ -149,6 +161,12 @@ describe('server/licences/packages.sh', () => {
     assert.doesNotMatch(text, /ms\.compiler/);
     assert.deepEqual(readdirSync(at('out/usr/share/common-licenses')).sort(), ['Apache-2.0', 'GPL', 'GPL-2']);
     assert.equal(readFileSync(at('out/usr/share/licenses/morph/texts/ms.runtime.linux-arm64-NOTICES.TXT'), 'utf8'), 'notices\n');
+  });
+
+  it('names the source image of a release, and says so when there is none', () => {
+    const source = (env) => readFileSync(list(() => {}, env).at('out/usr/share/licenses/morph/SOURCE.txt'), 'utf8');
+    assert.match(source({ SOURCE_IMAGE: 'ghcr.io/a/morph-sources:1.2.3' }), /^ {4}ghcr\.io\/a\/morph-sources:1\.2\.3\n/m);
+    assert.match(source({}), /no source image belongs to it/);
   });
 
   const stops = (what, change, expected) => it(`stops for ${what}`, () => {

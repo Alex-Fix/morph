@@ -62,3 +62,13 @@ PR 1: web-developer (slim base, inventory), api-developer (API notices), i18n-do
 - nginx names no source commit in the apk database, so its entry links to the nginx.org source archive and the `nginx/pkg-oss` tag.
 - `scripts/check-image-licences.sh` runs on amd64 only.
 - Not checked: an arm64 build.
+
+**PR 2 (built 2026-12-24):** the source image, `SOURCE.txt`, the label and the release order. How it works and what to keep: `docs/docker-images.md`, "Source code of the images".
+
+- `scripts/image-sources.mjs` reads the `PACKAGES.txt` of both built images, so there is no second list of packages to keep. 138 MB with the bases of 2026-12-24.
+- The image workflow became one job (`images`) instead of one per image: the source image needs both lists, and one builder and its cache make it likely, not certain, that the pushed images are the checked ones (the push steps build again). The pull request checks are renamed with it; neither old name was required by branch protection.
+- Recipes come whole (with install scripts, which `sha512sums` does not list) from Alpine's GitHub mirror; source archives from `distfiles.alpinelinux.org`. Ubuntu file hashes come from Launchpad over https; the signature of the `.dsc` is not checked.
+- The source image holds the sources in one layer, so the same archive is stored again for each version of a package.
+- Limits: the source image covers the system packages only, not `@ffmpeg/core`, Pyodide or the other engines of the web app. Versions replaced inside the nginx base image's own layers are not listed: only the final package database of the base is compared.
+- Not done by the build: making the new `morph-sources` package public, the release tag, and deleting 0.1.0 and 0.1.1 (decisions 4, 6 and 7).
+- Not checked: a push to a registry and the whole workflow (first runs on the pull request and on the tag), arm64.
