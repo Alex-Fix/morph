@@ -1,5 +1,5 @@
 /**
- * The only data Morph ever sends. Mirrors the server allowlist.
+ * The only data Morph ever sends. Older versions also send `errorMessage`, which the server ignores.
  * Must never hold a file name, path or content.
  */
 export interface StatsEvent {
@@ -12,8 +12,8 @@ export interface StatsEvent {
   outputExt?: string;
   sizeBytes: number;
   status: 'ok' | 'error';
+  /** A fixed word from error-kind.ts, never the message of the error. */
   errorType?: string;
-  errorMessage?: string;
   appVersion: string;
   timeZone?: string;
   locale?: string;
@@ -26,5 +26,6 @@ export interface UsageReport {
   inputExt: string;
   outputExt?: string;
   sizeBytes: number;
+  /** Any error, as it was caught. Only its kind is recorded, and only when error-kind.ts lists it. */
   error?: unknown;
 }

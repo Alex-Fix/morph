@@ -28,11 +28,14 @@ Build "Morph", a browser toolbox (image convert, PDF split/merge, video convert,
 - Identity: a random anonymous install ID in localStorage. No other identifier.
 
 **Stats event schema (the allowlist; nothing else is sent)**
-`eventId, installId, occurredAt, tool, converter, inputExt, outputExt, sizeBytes, status (ok|error), errorType, errorMessage (sanitized, truncated), appVersion, timeZone (IANA, e.g. Europe/Warsaw), locale (e.g. pl-PL)`
+`eventId, installId, occurredAt, tool, converter, inputExt, outputExt, sizeBytes, status (ok|error), errorType, appVersion, timeZone (IANA, e.g. Europe/Warsaw), locale (e.g. pl-PL)`
 - `inputExt` is a known extension from a fixed list (`web/src/app/core/stats/known-ext.ts`) or a fixed word such as `other`, `none` or `img`: what follows the last dot can be part of a file name. Audio and video repeat it in `converter` (`mov-to-mp4`). `StatsService` checks both again when an event is queued and when it is sent (#264).
+- Older app versions can still send a piece of a file name there, so the server applies the same rules before it stores an event (`Features/Stats/Ingest/KnownExtensions.cs`, #267): an unknown `inputExt` or `outputExt` becomes `other`, and `smith-to-mp4` of audio or video becomes `unknown-to-mp4`. It maps instead of rejecting, because a rejected event is lost. The two lists must be the same: add an extension to both files, a server test compares them.
 - The server adds `receivedAt`. The IP is never stored. It is used in memory only for rate limiting.
 - Location is coarse and browser-derived: `timeZone` and `locale` from `Intl`. Grafana maps timeZone to a country with a lookup table. Users can spoof it, which is acceptable for stats.
-- Error messages are sanitized client-side, with no file names or paths. The server validates length and shape.
+- `errorType` is a word from a fixed list (`web/src/app/core/stats/error-kind.ts`): the `kind` of an error that a tool raised, or the name of an error that browsers throw. Anything else is `unexpected`. The message of an error is never sent, also not for expected errors: `JSON.parse` and the libraries quote the file or its name in it, and the filter used before (`sanitizeErrorMessage`) let names such as `Mr.Kowalski` through (#267). `StatsService` applies the rule when an event is queued and when it is sent, so a tool can pass any caught error to it. A new kind goes into that list; a web test compares it with the source.
+- `errorMessage` is not part of an event any more. Older app versions still send it; the server accepts the event and ignores the text, whatever it holds (`StatsEvent` has no such property, so the JSON reader skips it), and never stores or logs it. The `error_message` column stays, empty for new events; older rows keep theirs until the retention job deletes them.
+- Older app versions can also send any error name as `errorType`, so the server stores one that is not in the list as `unexpected` (`Features/Stats/Ingest/KnownErrorKinds.cs`). Add a new kind to both files; a server test compares them.
 
 **Backend**
 - .NET 11 minimal API, vertical slices (`Features/Stats/Ingest`).
@@ -80,7 +83,7 @@ Decisions made while building, resolving most of the open questions above.
 - **wasm libs:** ffmpeg.wasm single-thread core (no SharedArrayBuffer or COOP/COEP needed). In this build libvpx-vp9 and libopus crash with "memory access out of bounds", so WebM is VP8 + Vorbis.
 - **Offline vs storage:** the app shell and tool bundles are prefetched. The ~30 MB ffmpeg core is cached lazily on first use, so video conversion works offline only after it has been used once. It is served from a versioned folder (`/ffmpeg/<core>-<lib>/`) so caches cannot mix versions; CI checks the folder name.
 - **Privacy UI:** a Privacy page lists exactly what is sent. A switch (default on, stored in localStorage) disables statistics: nothing is queued or sent, and the queue and install ID are deleted.
-- **Stats pipeline hardening:** on 400/422 the client retries a batch event by event and drops only rejected events; other 4xx keep the events. The server rejects `errorMessage` with control characters, URLs, paths or e-mail addresses. The API refuses to start with forwarded headers enabled but no known proxies (the rate limiter would otherwise treat all users as one IP).
+- **Stats pipeline hardening:** on 400/422 the client retries a batch event by event and drops only rejected events; other 4xx keep the events. The API refuses to start with forwarded headers enabled but no known proxies (the rate limiter would otherwise treat all users as one IP).
 - **UI:** Apple HIG look, light theme. On phones the sidebar becomes a top bar with a collapsible menu. The app version (from `web/package.json`) is shown in the sidebar. On desktop the sidebar has its own scroll, and its foot (Quick open, language, theme, links, version) scrolls with the tool list instead of being pinned (#231): pinned, it covered about 300 of 800 px.
 
 Still open:
@@ -88,4 +91,4 @@ Still open:
 - Stats retention: decided, 13 months, purged by a daily background job in the API (`Retention:Months`, `Retention:IntervalHours`). The Privacy page states it.
 - Hosting and deploy target; Content-Security-Policy and security headers go with it.
 - Dark theme.
-- Outbox ordering (oldest-first trimming) and tighter `timeZone`/`errorType` validation.
+- Outbox ordering (oldest-first trimming) and tighter `timeZone` validation.

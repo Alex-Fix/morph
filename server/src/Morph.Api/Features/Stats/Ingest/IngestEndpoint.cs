@@ -11,8 +11,9 @@ public static class IngestEndpoint
             var errors = StatsValidator.Validate(batch, time.GetUtcNow());
             if (errors.Count > 0) return Results.BadRequest(new ErrorResponse([.. errors]));
 
-            var stored = await repo.InsertAsync(batch.Events!, ct);
-            return Results.Accepted(value: new AcceptedResponse(batch.Events!.Count, stored));
+            var events = batch.Events!.ConvertAll(e => KnownErrorKinds.Guard(KnownExtensions.Guard(e)));
+            var stored = await repo.InsertAsync(events, ct);
+            return Results.Accepted(value: new AcceptedResponse(events.Count, stored));
         }).RequireRateLimiting(RateLimitPolicy);
         return app;
     }

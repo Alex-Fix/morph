@@ -7,7 +7,7 @@ description: Security and privacy checklist for Morph. Use before committing or 
 
 Morph's promise: files are processed on the user's device and never uploaded. Check:
 
-1. **Privacy of stats**: events carry only eventId, installId, time, tool, converter, extensions, size, status, sanitized and truncated error, app version, time zone, locale. No file names, content, paths or free text from the user. No IP stored server-side.
+1. **Privacy of stats**: events carry only eventId, installId, time, tool, converter, extensions, size, status, error kind from a fixed list (never an error message), app version, time zone, locale. No file names, content, paths or free text from the user. No IP stored server-side.
 2. **No network for content**: tools must not `fetch`/XHR/beacon user data anywhere. The only outbound call is `POST /api/stats`.
 3. **API**: input validation and size limits, parameterized SQL, rate limiting, no verbose error leakage, CORS limited to the app origin, no secrets in logs.
 4. **Web**: no `innerHTML`/`bypassSecurityTrust*` with user data; object URLs are revoked; workers don't import remote scripts; third-party wasm/JS is bundled from our own origin.
