@@ -27,6 +27,7 @@ Morph is a client-rendered app. Crawlers and AI agents that do not run JavaScrip
    - At most 32 characters in English; a translated full title at most 75. Never the same text as a job label.
    - Descriptions of everyday tools: 60 to 200 characters, an example first, no "nothing is uploaded" (short ones get that sentence in search results).
    - After a rename, put the old English words into `ALIASES` and the old nouns into the aliases of `extension/src/tools.json`.
+   - A tool without a job link (also the video, C# and spreadsheet tools) needs `search:tool:<id>` (what people type to find it, not a translation) in all eight `core/i18n/lang/<code>/jobs.ts`; `jobs.spec.ts` fails otherwise.
    - A new group also needs a line in `CATEGORIES` of `scripts/seo-lib.mjs`.
 2. Keep each registry entry on one line with single-quoted id, name, group and description (the build fails loudly if the parser cannot read an entry). Run `npm run build` (with `SITE_URL=https://example.test` to see the full output). Open `dist/web/browser/<id>/index.html` and check: one `<h1>`, title under 60 characters, description 70-160 characters, canonical, JSON-LD parses.
 3. `sitemap.xml` and `llms.txt` list the tool. The `seo` unit tests pass (they fail when a tool is missing or the title/description wording differs between the build script and the app).

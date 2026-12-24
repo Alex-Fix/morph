@@ -210,7 +210,7 @@ The owner answered yes to all of them on 2026-12-23.
 - Making Word to PDF the first tab of "Convert a Word file". Today Word to HTML opens first.
 - Separate "make a password" or "speech to text" tools.
 - Translated tool names in the extension.
-- Translated search words for tools without a job (#240).
+- Translated search words for tools without a job (#240). Built later, see the end of `2026-12-22-search-jobs.md`.
 - Any change to routes, ids, icons or colors.
 
 ## Not verified
