@@ -13,6 +13,7 @@
 
 @if (isWord()) {
   <app-file-drop [heading]="i18n.t('Choose or drop a .docx file')" [button]="i18n.t('Choose a file')" [again]="i18n.t('Choose another file')"
+    [hint]="mode() === 'docx' ? i18n.t('Headings, lists, tables, links and basic formatting are kept. Images and page layout are left out. Nothing is uploaded.') : i18n.t('The text, tables and pictures are kept. The pages will not look exactly like in Word. The PDF is made on this device and nothing is uploaded.')"
     [accept]="accept" [name]="wordFile()?.name ?? null" [detail]="bytes(wordFile()?.size ?? 0)" [check]="check" [disabled]="mode() === 'wordpdf' && pdfBusy()" [error]="rejected()" (chosen)="onFiles($event)" />
 }
 
@@ -20,7 +21,7 @@
 
 @switch (mode()) {
   @case ('docx') {
-    <p class="hint">{{ i18n.t('Headings, lists, tables, links and basic formatting are kept. Images and page layout are left out. Nothing is uploaded.') }}</p>
+    @if (wordFile()) { <p class="hint">{{ i18n.t('Headings, lists, tables, links and basic formatting are kept. Images and page layout are left out. Nothing is uploaded.') }}</p> }
     @if (docx(); as d) {
       <section appResultArea class="converted" [attr.aria-describedby]="d.warnings ? 'docx-warnings' : null" [attr.aria-label]="i18n.t('Result')">
         <div class="controls">

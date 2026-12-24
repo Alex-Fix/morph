@@ -135,24 +135,24 @@ export class DocsPage {
   }
 
   /**
-   * Tries out a file. The open one stays until this one is fine. Word to HTML reads all of it; Word to PDF does that when the PDF is made.
+   * Tries out a file by reading all of it, for both Word tabs. The open one stays until this one is fine.
    * `reveal` is false for a file that came with the page: nothing was pressed here, so the focus stays.
    */
   private async openWord(file: File, reveal = true) {
     this.view.start();
     this.rejected.set(null);
-    const html = this.mode() === 'docx';
+    const from = this.mode();
     try {
       const doc = await this.check.check(async () => {
         const problem = await wordFileProblem(file);
         if (problem) throw new ToolError(problem);
-        return html ? docxToHtml(file) : null;
+        return docxToHtml(file);
       });
       if (doc === OVERTAKEN) return;
       this.view.cancel();
       this.wordFile.set(file);
-      if (doc) this.showDocx(file, doc, reveal);
-      else this.dropDocx();
+      if (this.mode() === 'docx') this.showDocx(file, doc, reveal && from === 'docx');
+      else this.dropDocx(); // Word to HTML reads it when that tab is opened
     } catch (e) {
       const reason = this.i18n.t(e instanceof ToolError ? e.message : 'Something went wrong.');
       this.rejected.set(rejectedFileText(this.i18n, file.name, reason, this.wordFile()?.name));

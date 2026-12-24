@@ -12,7 +12,7 @@
 
 <app-file-drop [heading]="i18n.t('Choose or drop a CSV file')" [button]="i18n.t('Choose a file')" [again]="i18n.t('Choose another file')"
   [hint]="i18n.t('or paste CSV text (Ctrl+V on a computer). Everything is read on this device and never uploaded.')"
-  accept=".csv,.tsv,.txt,text/csv" [name]="name()" [detail]="detail()" [check]="check" [error]="rejected()" (chosen)="onFiles($event)" />
+  accept=".csv,.tsv,.txt,text/csv" [name]="name()" [detail]="detail()" [flag]="dirty() ? i18n.t('unsaved changes') : ''" [check]="check" [error]="rejected()" (chosen)="onFiles($event)" />
 
 @if (data() && !canEdit()) { <p class="hint">{{ i18n.t('This table is too large to edit here (over {n} cells). You can still view, search and sort it.', { n: maxCells.toLocaleString() }) }}</p> }
 

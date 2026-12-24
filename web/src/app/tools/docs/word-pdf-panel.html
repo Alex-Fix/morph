@@ -1,4 +1,5 @@
-<p class="hint">{{ i18n.t('The text, tables and pictures are kept. The pages will not look exactly like in Word. The PDF is made on this device and nothing is uploaded.') }}</p>
+<!-- Without a file the page says this in its drop zone. -->
+@if (file()) { <p class="hint">{{ i18n.t('The text, tables and pictures are kept. The pages will not look exactly like in Word. The PDF is made on this device and nothing is uploaded.') }}</p> }
 
 @if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
 

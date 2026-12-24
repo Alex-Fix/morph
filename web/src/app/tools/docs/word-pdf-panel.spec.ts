@@ -3,11 +3,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DICTS } from '../../core/i18n/test-dicts';
 import { StatsService } from '../../core/stats/stats.service';
 import { RunOptions, ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
-import { dropFiles, pickFiles, zoneError, zoneName } from '../../shared/file-drop.testing';
+import { dropFiles, pickFiles, zoneError, zoneName, zoneSaid } from '../../shared/file-drop.testing';
 import type { WordPdfJob, WordPdfResult } from './docx-pdf';
+import { docx, para, text } from './docx-fixture';
 import { DocsPage } from './docs-page';
 import { NOTE_TEXTS, WordPdfPanel } from './word-pdf-panel';
 import { WORD_PDF_RUNNER } from './word-pdf-runner';
+
+// Outside a browser the package resolves to its Node build, which does not take the page's array buffer.
+vi.mock('mammoth', () => {
+  const api = { images: { imgElement: () => undefined }, convertToHtml: async () => ({ value: '<p>Hello</p>', messages: [] }), extractRawText: async () => ({ value: 'Hello' }) };
+  return { ...api, default: api };
+});
 
 const run = vi.fn<(job: WordPdfJob, o?: RunOptions) => Promise<WordPdfResult>>();
 const record = vi.fn(async () => undefined);
@@ -39,8 +46,10 @@ async function open() {
 describe('Word to PDF tab', () => {
   it('says that the pages will differ before anything is converted, and offers no button without a file', async () => {
     const p = await open();
-    expect(p.text()).toContain('will not look exactly like in Word');
     expect(p.el.querySelector('button')).toBeNull();
+    await p.pick(docxFile());
+    expect(p.text()).toContain('will not look exactly like in Word');
+    expect(run).not.toHaveBeenCalled();
   });
   it('makes the PDF with the chosen options and lists what is different', async () => {
     run.mockResolvedValue(result({ missingPictures: 2, notes: ['headers', 'changes'], replaced: 1, examples: ['漢'] }));
@@ -122,7 +131,7 @@ describe('Word to PDF tab', () => {
 });
 
 describe('Word page', () => {
-  const word = (name: string) => new File(['PK\x03\x04'], name);
+  const word = async (name: string) => new File([await docx({ body: para(text('Hello')) })], name);
   async function openPage() {
     const f = TestBed.createComponent(DocsPage);
     const el = f.nativeElement as HTMLElement;
@@ -131,7 +140,7 @@ describe('Word page', () => {
     return {
       f, el, settle,
       tab: async (i: number) => { el.querySelectorAll<HTMLButtonElement>('.head button')[i].click(); await settle(); },
-      pick: async (file: File) => { pickFiles(el, file); await settle(); },
+      pick: async (file: File) => { pickFiles(el, file); await vi.waitFor(async () => { await settle(); expect(zoneSaid(el)).not.toBe('Opening…'); }); },
       panel: () => el.querySelector<HTMLElement>('app-word-pdf-panel')!,
       make: async () => { Array.from(el.querySelectorAll('button')).find((b) => b.textContent!.trim() === 'Make PDF')!.click(); await settle(); },
     };
@@ -141,7 +150,7 @@ describe('Word page', () => {
     run.mockResolvedValue(result());
     const p = await openPage();
     await p.tab(1);
-    await p.pick(word('one.docx'));
+    await p.pick(await word('one.docx'));
     expect([zoneName(p.el), zoneError(p.el)]).toEqual(['one.docx', undefined]);
     await p.make();
     expect(p.panel().querySelector('a[download]')).not.toBeNull();
@@ -151,7 +160,7 @@ describe('Word page', () => {
     await p.tab(1);
     expect(p.panel().hidden).toBe(false);
     expect(p.panel().querySelector('a[download]')).not.toBeNull();
-    await p.pick(word('two.docx'));
+    await p.pick(await word('two.docx'));
     expect(zoneName(p.el)).toBe('two.docx');
     expect(p.panel().querySelector('a[download]')).toBeNull();
   });
@@ -160,10 +169,10 @@ describe('Word page', () => {
     run.mockResolvedValue(result());
     const p = await openPage();
     await p.tab(1);
-    await p.pick(word('one.docx'));
+    await p.pick(await word('one.docx'));
     await p.make();
     const reasons: [File, string][] = [
-      [word('old.doc'), 'Choose a .docx file. Older .doc files are not supported; save it as .docx first.'],
+      [await word('old.doc'), 'Choose a .docx file. Older .doc files are not supported; save it as .docx first.'],
       [new File([], 'empty.docx'), 'That file is empty.'],
       [new File(['text'], 'renamed.docx'), 'This is not a readable .docx file. Older .doc files are not supported; save it as .docx first.'],
     ];
@@ -180,9 +189,9 @@ describe('Word page', () => {
     run.mockImplementationOnce((_, o) => new Promise((_ok, no) => o!.signal!.addEventListener('abort', () => no(new ToolAbortedError()))));
     const p = await openPage();
     await p.tab(1);
-    await p.pick(word('one.docx'));
+    await p.pick(await word('one.docx'));
     await p.make();
-    expect(dropFiles(document.body, word('two.docx'))).toBe(true);
+    expect(dropFiles(document.body, await word('two.docx'))).toBe(true);
     await p.settle();
     expect(zoneName(p.el)).toBe('one.docx');
     expect(p.panel().querySelector('progress')).not.toBeNull();

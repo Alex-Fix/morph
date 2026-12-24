@@ -90,11 +90,26 @@ describe('Word to HTML tab', () => {
     expect(JSON.stringify(record.mock.calls)).not.toContain('secret');
   });
 
-  it('says again why the open file cannot be read when Word to HTML is opened again', async () => {
+  it('keeps the good file when a damaged one is chosen in Word to PDF, and says why below the zone', async () => {
     await open();
     await tab(1);
-    pickFiles(el, new File(['PK\x03\x04 damaged'], 'bad.docx')); // Word to PDF finds out when the PDF is made
-    await settled(() => zoneName(el) === 'bad.docx');
+    pickFiles(el, await word('good.docx'));
+    await settled(() => zoneName(el) === 'good.docx');
+    dropFiles(document.body, new File(['PK\x03\x04 damaged'], 'bad.docx'));
+    await settled(() => !!zoneError(el));
+    expect(zoneError(el)).toBe('“bad.docx” was not opened. This is not a readable .docx file. Older .doc files are not supported; save it as .docx first. “good.docx” is still open.');
+    expect(zoneName(el)).toBe('good.docx');
+    expect(record).not.toHaveBeenCalled(); // only opened: nothing was converted yet
+  });
+
+  it('says again why the open file cannot be read any more when Word to HTML is opened again', async () => {
+    await open();
+    await tab(1);
+    const file = await word('gone.docx');
+    const bytes = await file.arrayBuffer();
+    file.arrayBuffer = vi.fn().mockResolvedValueOnce(bytes).mockResolvedValue(new ArrayBuffer(8)); // changed on the disk after it was opened
+    pickFiles(el, file);
+    await settled(() => zoneName(el) === 'gone.docx');
     const alert = () => [...el.querySelectorAll('[role=alert]')].map((a) => a.textContent).join();
     await tab(0);
     await settled(() => alert().includes('not a readable .docx file'));
@@ -107,6 +122,18 @@ describe('Word to HTML tab', () => {
     await tab(2);
     await tab(0);
     expect(alert()).toBe('');
+  });
+
+  it('says what each Word tab does inside the empty zone, and below it once a file is open', async () => {
+    await open();
+    const inside = () => el.querySelector('.zone > .note')?.textContent;
+    const below = () => [...el.querySelectorAll('.hint')].map((h) => h.textContent).filter((t) => t!.includes('are kept'));
+    expect([inside()!.includes('Headings, lists'), below()]).toEqual([true, []]);
+    await tab(1);
+    expect([inside()!.includes('The text, tables and pictures'), below()]).toEqual([true, []]);
+    pickFiles(el, await word());
+    await settled(() => !!zoneName(el));
+    expect([inside(), below().length]).toEqual([undefined, 1]);
   });
 
   it('opens the last of two quick choices', async () => {

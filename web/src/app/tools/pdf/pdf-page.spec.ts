@@ -107,6 +107,16 @@ describe('PdfPage files', () => {
     expect(list()).toEqual(['a.pdf', 'c.pdf']);
     expect(zoneError(el)!.split('\n')).toEqual(['“b.txt” was not opened. Only PDF files are supported.', '“damaged.pdf” was not opened. Could not read this PDF.']);
     expect(zoneName(el)).toBe('2 files');
+    // Once for the eye; the other one is the hidden line for screen readers.
+    expect([...el.querySelectorAll('p, span')].filter((x) => x.textContent!.includes('2 files') && !x.matches('.sr-only'))).toHaveLength(1);
+  });
+
+  it('says inside the empty zone what happens to the files', async () => {
+    const hint = () => el.querySelector('.zone > .note')!.textContent;
+    expect(hint()).toContain('Choose two or more PDFs.');
+    page.setMode('split');
+    await settle();
+    expect(hint()).toContain('The PDF is opened on this device.');
   });
 
   it('adds a second choice to the first while that is still tried out, and keeps the focus after Remove', async () => {

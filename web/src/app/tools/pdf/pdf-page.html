@@ -19,7 +19,8 @@
 @if (error(); as e) { <p class="err" role="alert">{{ e }}</p> }
 
 @if (mode() === 'merge') {
-  <app-file-drop [heading]="i18n.t('Choose or drop PDFs')" [button]="i18n.t('Choose PDFs')" [again]="i18n.t('Add more files')" accept="application/pdf,.pdf" [multiple]="true"
+  <app-file-drop [heading]="i18n.t('Choose or drop PDFs')" [button]="i18n.t('Choose PDFs')" [again]="i18n.t('Add more files')"
+    [hint]="i18n.t('Choose two or more PDFs. They are joined on this device and nothing is uploaded.')" accept="application/pdf,.pdf" [multiple]="true"
     [name]="entries().length ? filesLabel(entries().length) : null" [detail]="pagesLabel(totalPages()) + ' · ' + bytes(totalBytes())"
     [check]="mergeCheck" [disabled]="busy()" [error]="mergeRejected()" (chosen)="addFiles($event)" />
 
@@ -37,12 +38,12 @@
       }
     </ol>
     <footer class="status">
-      <span class="num">{{ i18n.t('{files} · {pages} in total', { files: filesLabel(entries().length), pages: pagesLabel(totalPages()) }) }}</span>
       <button type="button" class="btn primary" [disabled]="!canMerge()" (click)="merge()">{{ busy() ? i18n.t('Working…') : i18n.t('Merge PDFs') }}</button>
     </footer>
   }
 } @else {
-  <app-file-drop [heading]="i18n.t('Choose or drop a PDF')" [button]="i18n.t('Choose a PDF')" [again]="i18n.t('Choose another file')" accept="application/pdf,.pdf"
+  <app-file-drop [heading]="i18n.t('Choose or drop a PDF')" [button]="i18n.t('Choose a PDF')" [again]="i18n.t('Choose another file')"
+    [hint]="i18n.t('The PDF is opened on this device. Nothing is uploaded.')" accept="application/pdf,.pdf"
     [name]="splitSource()?.file?.name ?? null" [detail]="pagesLabel(splitSource()?.pages ?? 0) + ' · ' + bytes(splitSource()?.file?.size ?? 0)"
     [check]="openCheck" [disabled]="busy()" [error]="openRejected()" (chosen)="openFile($event)" />
 

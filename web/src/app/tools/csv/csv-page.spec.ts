@@ -66,7 +66,7 @@ describe('CsvPage files', () => {
     await settle();
     button('Add row at the end').click();
     await settle();
-    expect(el.querySelector('app-file-drop')!.textContent).toContain('unsaved changes');
+    expect(el.querySelector('app-file-drop .open strong')!.textContent).toBe('unsaved changes');
     dropFiles(document.body, csv('empty.csv', ''));
     await settle();
     expect(confirm).not.toHaveBeenCalled();

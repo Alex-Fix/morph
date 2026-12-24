@@ -45,9 +45,7 @@ export class CsvPage {
   protected readonly detail = computed(() => {
     const d = this.data();
     if (!d) return '';
-    const parts = [formatBytes(d.inputBytes), this.i18n.t('{n} rows', { n: d.rows.length }), this.i18n.t('{n} columns', { n: d.headers.length })];
-    if (this.dirty()) parts.push(this.i18n.t('unsaved changes'));
-    return parts.join(' · ');
+    return [formatBytes(d.inputBytes), this.i18n.t('{n} rows', { n: d.rows.length }), this.i18n.t('{n} columns', { n: d.headers.length })].join(' · ');
   });
   protected readonly query = signal('');
   protected readonly sort = signal<{ col: number; dir: 1 | -1 } | null>(null);
