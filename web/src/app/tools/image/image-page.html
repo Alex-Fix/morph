@@ -3,7 +3,7 @@
 <app-file-drop [heading]="i18n.t('Choose or drop a PNG, JPEG or WebP image')" [button]="i18n.t('Choose an image')" [again]="i18n.t('Choose another image')"
   [hint]="i18n.t('or paste an image (Ctrl+V on a computer). Everything is converted on this device and never uploaded.')"
   accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" [name]="name()" [detail]="detail()"
-  [checking]="check.running()" [error]="rejected()" (chosen)="onFiles($event)" />
+  [check]="check" [error]="rejected()" (chosen)="onFiles($event)" />
 
 @if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 

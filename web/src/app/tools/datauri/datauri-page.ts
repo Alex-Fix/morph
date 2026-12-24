@@ -8,7 +8,7 @@ import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
 import { DataUriError, Decoded, LARGE_URI, MAX_FILE, SNIPPETS, Snippet, encodedSize, extOfMime, parseDataUri, sniffImage, snippet, svgTextUri, toDataUri } from './datauri';
 import { FileCheck, OVERTAKEN } from '../../core/files/file-check';
-import { ImageProblem, ImageRule, checkImageFile, decodeProblem, imageProblemText } from '../../core/files/image-check';
+import { ANY_IMAGE, ImageProblem, ImageRule, checkImageFile, decodeProblem, firstImage, imageProblemText } from '../../core/files/image-check';
 import { rejectedFileText } from '../../core/files/rejected-file';
 import { FileDrop } from '../../shared/file-drop';
 import { ResultArea, resultView } from '../../shared/result-view';
@@ -92,7 +92,10 @@ export class DatauriPage {
     if (u) { URL.revokeObjectURL(u); this.urls = this.urls.filter((x) => x !== u); }
   }
 
-  protected setMode(m: Mode) { this.mode.set(m); }
+  protected setMode(m: Mode) {
+    this.mode.set(m);
+    this.rejected.set(null);
+  }
 
   protected setInput(v: string) {
     this.input.set(v);
@@ -103,7 +106,7 @@ export class DatauriPage {
   }
 
   protected onFiles(files: File[]) {
-    void this.load(files[0]);
+    void this.load(firstImage(files, ANY_IMAGE)!);
   }
 
   /** Pasting an image anywhere on the page (not into a text box) loads it. */
@@ -117,15 +120,15 @@ export class DatauriPage {
   /** `reveal` is false for an image that came with the page: nothing was pressed here, so the focus stays. */
   private async load(f: File, reveal = true) {
     this.view.start();
-    this.mode.set('encode');
     this.rejected.set(null);
     const next = await this.check.check(() => this.read(f), (r) => { if (typeof r !== 'string') this.drop(r.url); });
     if (next === OVERTAKEN) return;
     if (typeof next === 'string') {
-      this.rejected.set(rejectedFileText(this.i18n, f.name, imageProblemText(this.i18n, next, RULE), this.file()?.name));
+      this.rejected.set(rejectedFileText(this.i18n, f.name, imageProblemText(this.i18n, next, RULE), this.mode() === 'encode' ? this.file()?.name : undefined));
       this.view.error();
       return;
     }
+    this.mode.set('encode');
     this.drop(this.previewUrl());
     this.file.set(next.image);
     this.previewUrl.set(next.url);

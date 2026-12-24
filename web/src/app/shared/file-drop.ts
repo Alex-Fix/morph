@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { FileCheck } from '../core/files/file-check';
 import { I18n } from '../core/i18n/i18n.service';
 
 /** Browsers repeat `dragover` at least every 350 ms while a file is over the page. When it stops, the file has left or Esc was pressed. */
@@ -61,7 +62,8 @@ export class FileDrop {
   readonly name = input<string | null>(null);
   /** Next to the name: size, format. */
   readonly detail = input('');
-  readonly checking = input(false);
+  /** The check that new files go through: shows "Opening…" while it runs. */
+  readonly check = input<FileCheck | null>(null);
   /** The tool is busy: the button is off and a dropped file is ignored. */
   readonly disabled = input(false);
   /** Why the last file was not opened (see `rejectedFileText`). */
@@ -75,7 +77,10 @@ export class FileDrop {
   private readonly picker = viewChild.required<ElementRef<HTMLInputElement>>('picker');
   protected readonly open = computed(() => this.name() !== null);
   protected readonly dragging = signal(false);
-  protected readonly leftOut = signal(false);
+  protected readonly checking = computed(() => this.check()?.running() ?? false);
+  /** The round of the check whose load left files out. The message goes when a paste, Remove or another tab starts a new round. */
+  private readonly leftOutIn = signal<number | null>(null);
+  protected readonly leftOut = computed(() => !this.multiple() && this.leftOutIn() !== null && this.leftOutIn() === (this.check()?.round() ?? 0));
   /** Something on this page is being dragged, such as a preview. Browsers call that a file too, but it is not a new one. */
   protected fromPage = false;
   private gone: ReturnType<typeof setTimeout> | undefined;
@@ -148,8 +153,9 @@ export class FileDrop {
 
   private take(list: File[]) {
     if (list.length === 0 || this.disabled()) return;
-    this.leftOut.set(!this.multiple() && list.length > 1);
     this.chosen.emit(list);
+    // The tool has started its check by now, so this is the round of these files.
+    this.leftOutIn.set(!this.multiple() && list.length > 1 ? this.check()?.round() ?? 0 : null);
   }
 }
 

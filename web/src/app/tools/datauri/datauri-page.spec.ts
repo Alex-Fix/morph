@@ -32,12 +32,14 @@ describe('DatauriPage', () => {
     await settle();
   };
 
+  const record = vi.fn(async (_: object) => undefined);
   beforeEach(() => {
+    record.mockClear();
     shows = true;
     vi.stubGlobal('Image', FakeImage);
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
     vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined);
-    TestBed.configureTestingModule({ providers: [{ provide: StatsService, useValue: { record: async () => undefined } }] });
+    TestBed.configureTestingModule({ providers: [{ provide: StatsService, useValue: { record } }] });
   });
   afterEach(() => { el.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
@@ -84,5 +86,40 @@ describe('DatauriPage', () => {
     shows = true;
     await pick(PNG, 'good.png');
     expect([el.querySelector('[role=alert]'), el.querySelector('.zone .name')?.textContent]).toEqual([null, 'good.png']);
+  });
+
+  it('never puts a file name in the statistics', async () => {
+    vi.stubGlobal('navigator', { clipboard: { writeText: async () => undefined } });
+    await open();
+    await pick(new Uint8Array([1, 2, 3]), 'secret-notes.txt');
+    await pick(PNG, 'secret-name.png');
+    await (f.componentInstance as any).copy();
+    expect(record).toHaveBeenCalled();
+    expect(JSON.stringify(record.mock.calls)).not.toContain('secret');
+  });
+
+  const dropped = async (...files: File[]) => {
+    document.body.dispatchEvent(Object.assign(new Event('drop', { bubbles: true, cancelable: true }), { dataTransfer: { types: ['Files'], files } }));
+    await settle();
+  };
+
+  it('opens the image when another file is dropped with it', async () => {
+    await open();
+    await dropped(new File(['hello'], 'n.txt', { type: 'text/plain' }), new File([PNG], 'a.png', { type: 'image/png' }));
+    expect([el.querySelector('[role=alert]'), el.querySelector('.zone .name')?.textContent]).toEqual([null, 'a.png']);
+  });
+
+  it('stays in the other mode for a bad file, says why there, and switches for a good one', async () => {
+    await open();
+    const mode = () => el.querySelector('header [aria-pressed=true]')?.textContent;
+    (f.componentInstance as any).setMode('decode');
+    await settle();
+    await dropped(new File(['hello'], 'n.txt', { type: 'text/plain' }));
+    expect(mode()).toBe('Data URI to image');
+    const alerts = [...el.querySelectorAll('[role=alert]')];
+    expect(alerts.map((a) => a.textContent)).toEqual(['“n.txt” was not opened. This does not look like an image that browsers can show.']);
+    expect(alerts[0].closest('[hidden]')).toBeNull();
+    await dropped(new File([PNG], 'a.png', { type: 'image/png' }));
+    expect([mode(), el.querySelector('[role=alert]')]).toEqual(['Image to data URI', null]);
   });
 });

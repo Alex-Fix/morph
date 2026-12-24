@@ -10,6 +10,8 @@ export const OVERTAKEN = Symbol('overtaken');
 export class FileCheck {
   /** True while a file is being tried out. */
   readonly running = signal(false);
+  /** Changes with every new check and every cancel, so a message about one load can tell that it is over. */
+  readonly round = signal(0);
   private latest = 0;
 
   constructor() {
@@ -17,13 +19,18 @@ export class FileCheck {
   }
 
   cancel(): void {
-    this.latest++;
+    this.next();
     this.running.set(false);
+  }
+
+  private next(): number {
+    this.round.set(++this.latest);
+    return this.latest;
   }
 
   /** `release` gets the value of a check that no longer counts, for example to close a decoded picture. */
   async check<T>(work: () => Promise<T>, release?: (value: T) => void): Promise<T | typeof OVERTAKEN> {
-    const run = ++this.latest;
+    const run = this.next();
     this.running.set(true);
     try {
       const value = await work();

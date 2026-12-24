@@ -186,6 +186,7 @@ export class BgRemovePage {
   /** Stops whatever runs: a model download, or the model itself (which ends its worker). */
   protected cancel() {
     this.runId++;
+    this.check.cancel();
     this.abort?.abort();
     this.model.cancel();
     this.runner.dispose();

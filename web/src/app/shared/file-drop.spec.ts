@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FileCheck } from '../core/files/file-check';
 import { FileDrop } from './file-drop';
 
 @Component({
@@ -13,7 +14,7 @@ import { FileDrop } from './file-drop';
       <app-file-drop id="b" [ownDropsOnly]="true" heading="B" button="Choose" again="Another" (chosen)="got.push(['b', $event])" />
     } @else {
       <app-file-drop heading="Drop it" button="Choose" again="Another" hint="Any file" [multiple]="multiple()" [name]="name()" detail="3 KB"
-        [checking]="checking()" [disabled]="disabled()" [error]="error()" (chosen)="got.push(['one', $event])" />
+        [check]="check" [disabled]="disabled()" [error]="error()" (chosen)="got.push(['one', $event])" />
     }
     <p id="else">Elsewhere</p>`,
 })
@@ -21,7 +22,7 @@ class Host {
   readonly two = signal(false);
   readonly multiple = signal(false);
   readonly name = signal<string | null>(null);
-  readonly checking = signal(false);
+  readonly check = new FileCheck();
   readonly disabled = signal(false);
   readonly error = signal<string | null>(null);
   readonly got: [string, File[]][] = [];
@@ -72,7 +73,7 @@ describe('FileDrop', () => {
 
   it('says that it is opening a file and keeps the old name', async () => {
     page.name.set('a.png');
-    page.checking.set(true);
+    page.check.running.set(true);
     await f.whenStable();
     expect(el.querySelector('.name')!.textContent).toBe('a.png');
     expect(el.querySelector('[role=status]')!.textContent).toBe('Opening…');
@@ -151,5 +152,22 @@ describe('FileDrop', () => {
     const miss = drag('dragover', elsewhere());
     expect([miss.defaultPrevented, miss.dataTransfer.dropEffect, drag('drop', elsewhere()).defaultPrevented]).toEqual([true, 'none', true]);
     expect(names()).toEqual([['b', 'a.png']]);
+  });
+
+  it('takes that message away when it is no longer true', async () => {
+    const said = async () => { await f.whenStable(); return el.textContent!.includes('Only one file can be open here.'); };
+    const two = () => drag('drop', elsewhere(), [file('a'), file('b')]);
+    two();
+    page.name.set('a'); // the load it is about ends
+    expect(await said()).toBe(true);
+    void page.check.check(async () => null); // a paste
+    expect(await said()).toBe(false);
+    two();
+    expect(await said()).toBe(true);
+    page.check.cancel(); // Remove
+    expect(await said()).toBe(false);
+    two();
+    page.multiple.set(true); // Images to PDF
+    expect(await said()).toBe(false);
   });
 });

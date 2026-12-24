@@ -18,12 +18,14 @@ describe('ImagePage', () => {
   };
   const settle = async () => { await new Promise((r) => setTimeout(r, 10)); await f.whenStable(); };
 
+  const record = vi.fn(async (_: object) => undefined);
   beforeEach(async () => {
+    record.mockClear();
     run.mockReset().mockResolvedValue({ blob: new Blob(['y']), width: 4, height: 3 });
     vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ close: () => undefined })));
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
     vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined);
-    TestBed.configureTestingModule({ providers: [{ provide: IMAGE_RUNNER, useValue: { run } }, { provide: StatsService, useValue: { record: async () => undefined } }] });
+    TestBed.configureTestingModule({ providers: [{ provide: IMAGE_RUNNER, useValue: { run } }, { provide: StatsService, useValue: { record } }] });
     f = TestBed.createComponent(ImagePage);
     el = f.nativeElement;
     document.body.append(el);
@@ -88,5 +90,15 @@ describe('ImagePage', () => {
     await settle();
     expect(name()).toBe('last.png');
     expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it('never puts a file name in the statistics', async () => {
+    await pick(png('secret-name.png'));
+    await pick(new File(['x'], 'secret-notes.txt'));
+    run.mockRejectedValueOnce(new ToolError('Broken.'));
+    await pick(png('secret-two.png'));
+    expect(record).toHaveBeenCalledTimes(2);
+    expect(record).toHaveBeenCalled();
+    expect(JSON.stringify(record.mock.calls)).not.toContain('secret');
   });
 });

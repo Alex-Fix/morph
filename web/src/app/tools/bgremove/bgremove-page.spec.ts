@@ -27,10 +27,12 @@ describe('BgRemovePage brush', () => {
   const painted = () => Array.from((page.edit ?? []) as Int16Array).filter((v) => v !== 0).length;
   const off = (label: string) => button(label).getAttribute('aria-disabled') === 'true';
 
+  const record = vi.fn(async (_: object) => undefined);
   beforeEach(async () => {
+    record.mockClear();
     TestBed.configureTestingModule({ providers: [
       provideRouter([]),
-      { provide: StatsService, useValue: { record: () => Promise.resolve() } },
+      { provide: StatsService, useValue: { record } },
       { provide: BGREMOVE_RUNNER, useValue: { run: () => new Promise(() => undefined), dispose: () => undefined } },
     ] });
     const f = TestBed.createComponent(BgRemovePage);
@@ -195,6 +197,37 @@ describe('BgRemovePage brush', () => {
       expect(name()).toBe('last.png');
       expect(slow.decoded.bitmap.close).toHaveBeenCalled();
     });
+  });
+
+  it('Cancel also stops a file that is still opening', async () => {
+    let answer!: (v: unknown) => void;
+    const close = vi.fn();
+    page.read = () => new Promise((r) => { answer = r; });
+    page.stage.set('running');
+    const opening = page.load(new File(['x'], 'b.png', { type: 'image/png' }));
+    await stable();
+    await click('Cancel');
+    expect(page.check.running()).toBe(false);
+    answer({ ...page.picture(), name: 'b.png', decoded: { width: W, height: H, bitmap: { close } } });
+    await opening;
+    expect([page.picture().name, page.busy()]).toEqual(['a.png', false]);
+    expect(close).toHaveBeenCalled();
+  });
+
+  it('never puts a file name in the statistics', async () => {
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 4, height: 4, close: () => undefined }));
+    const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: () => undefined, getImageData: () => ({ data: new Uint8ClampedArray(64) }) } as any);
+    page.model.bytes = async () => new ArrayBuffer(1);
+    const run = vi.fn(async () => ({ mask: new Uint8Array(4), size: 2 }));
+    page.runner = { run, dispose: () => undefined };
+    await page.load(new File(['x'], 'secret-name.png', { type: 'image/png' }));
+    run.mockRejectedValueOnce(new Error('bad'));
+    await page.load(new File(['x'], 'secret-two.png', { type: 'image/png' }));
+    context.mockRestore();
+    vi.unstubAllGlobals();
+    expect(record).toHaveBeenCalledTimes(2);
+    expect(record).toHaveBeenCalled();
+    expect(JSON.stringify(record.mock.calls)).not.toContain('secret');
   });
 
   it('moves the focus to the preview when the background is gone, unless a setting is in use', async () => {

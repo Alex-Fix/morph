@@ -9,7 +9,7 @@
 <!-- Kept while the other mode shows, so an image dropped there opens here instead of leaving Morph. -->
 <app-file-drop [hidden]="mode() !== 'encode'" [heading]="i18n.t('Choose or drop an image')" [button]="i18n.t('Choose an image')" [again]="i18n.t('Choose another image')"
   [hint]="i18n.t('You can also paste an image here (Ctrl+V). It is turned into text on this device and never uploaded.')"
-  accept="image/*" [name]="name()" [detail]="detail()" [checking]="check.running()" [error]="rejected()" (chosen)="onFiles($event)" />
+  accept="image/*" [name]="name()" [detail]="detail()" [check]="check" [error]="mode() === 'encode' ? rejected() : null" (chosen)="onFiles($event)" />
 
 @if (mode() === 'encode') {
   @if (file(); as f) {
@@ -37,6 +37,7 @@
     </section>
   }
 } @else {
+  @if (rejected(); as e) { <p class="err" role="alert">{{ e }}</p> }
   <section [attr.aria-label]="i18n.t('Input')">
     <div class="pane-head"><span>{{ i18n.t('Data URI or Base64 text') }}</span><app-fullscreen /></div>
     <textarea [attr.aria-label]="i18n.t('Data URI or Base64 text')" spellcheck="false" autocapitalize="off" autocomplete="off" [placeholder]="'data:image/png;base64,iVBORw0KGgo…'" [ngModel]="input()" (ngModelChange)="setInput($event)"></textarea>

@@ -13,12 +13,14 @@ describe('PhotoPage, text from an image', () => {
   const read = () => [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Read text');
   const choose = async (f: File) => { await page.add([f]); await stable(); };
 
+  const record = vi.fn(async (_: object) => undefined);
   beforeEach(async () => {
+    record.mockClear();
     let n = 0;
     URL.createObjectURL = vi.fn(() => `blob:${++n}`);
     URL.revokeObjectURL = vi.fn();
     vi.stubGlobal('createImageBitmap', vi.fn(async () => bitmap));
-    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: StatsService, useValue: { record: () => Promise.resolve() } }] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: StatsService, useValue: { record } }] });
     const f = TestBed.createComponent(PhotoPage);
     el = f.nativeElement;
     page = f.componentInstance;
@@ -198,5 +200,41 @@ describe('PhotoPage, text from an image', () => {
     first(bitmap);
     await slow;
     expect(page.files().map((f: File) => f.name)).toEqual(['a.png', 'b.png', 'c.png']);
+  });
+
+  it('keeps the images that are still opening when a listed one is removed, and gives its place to them', async () => {
+    page.setMode('pdf');
+    await page.add(Array.from({ length: 49 }, (_, i) => png(`${i}.png`)));
+    let first!: (v: unknown) => void;
+    (createImageBitmap as unknown as ReturnType<typeof vi.fn>).mockReturnValueOnce(new Promise((r) => { first = r; }));
+    const opening = page.add([png('x.png'), png('y.png'), png('z.png')]);
+    page.remove(0);
+    first(bitmap);
+    await opening;
+    expect(page.files()).toHaveLength(50);
+    expect(page.files().slice(-2).map((f: File) => f.name)).toEqual(['x.png', 'y.png']);
+    expect(page.note()).toBe('Only the first 50 images are used.');
+  });
+
+  it('takes the message about the open image away with that image', async () => {
+    await choose(png('a.png'));
+    await choose(new File(['x'], 'a.txt', { type: 'text/plain' }));
+    page.remove(0);
+    await stable();
+    expect(el.querySelector('[role=alert]')).toBeNull();
+  });
+
+  it('never puts a file name in the statistics', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ fillRect: () => undefined, drawImage: () => undefined } as any);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done, type) => done(new Blob(['y'], { type })));
+    for (const mode of ['resize', 'strip']) {
+      page.setMode(mode);
+      await page.add([png('secret-name.png')]);
+      await page.run();
+    }
+    vi.restoreAllMocks();
+    expect(record).toHaveBeenCalledTimes(2);
+    expect(record).toHaveBeenCalled();
+    expect(JSON.stringify(record.mock.calls)).not.toContain('secret');
   });
 });

@@ -3,7 +3,7 @@
 <app-file-drop [heading]="i18n.t('Choose or drop an image')" [button]="i18n.t('Choose an image')" [again]="i18n.t('Choose another image')"
   [hint]="i18n.t('PNG, JPEG or WebP up to 25 MB, or paste an image (Ctrl+V on a computer). The background is removed on this device and nothing is uploaded.')"
   accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" [name]="picture()?.name ?? null" [detail]="detail()"
-  [checking]="check.running()" [disabled]="stage() === 'saving'" [error]="rejected()" (chosen)="onFiles($event)" />
+  [check]="check" [disabled]="stage() === 'saving'" [error]="rejected()" (chosen)="onFiles($event)" />
 
 @if (failure()) {
   <div class="err" role="alert">

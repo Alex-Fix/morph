@@ -16,7 +16,7 @@
 @if (mode() !== 'compare') {
   <app-file-drop [heading]="i18n.t('Choose or drop an image')" [button]="i18n.t('Choose an image')" [again]="i18n.t('Choose another image')"
     [hint]="i18n.t('PNG, JPEG, WebP and other formats your browser can open. Nothing is uploaded.')"
-    accept="image/*" [name]="fileName()" [detail]="detail()" [checking]="check.running()" [disabled]="busy()" [error]="rejected()" (chosen)="onFiles($event)" />
+    accept="image/*" [name]="fileName()" [detail]="detail()" [check]="check" [disabled]="busy()" [error]="rejected()" (chosen)="onFiles($event)" />
 }
 
 @switch (mode()) {
@@ -74,7 +74,7 @@
     <section class="slots" [attr.aria-label]="i18n.t('Images to compare')">
       @for (s of slots; track s.heading) {
         <app-file-drop [ownDropsOnly]="true" [heading]="i18n.t(s.heading)" [button]="i18n.t('Choose an image')" [again]="i18n.t(s.again)"
-          accept="image/*" [name]="s.file()?.name ?? null" [detail]="s.file()?.size ?? ''" [checking]="s.check.running()" [error]="s.rejected()" (chosen)="compareWith(s, $event)" />
+          accept="image/*" [name]="s.file()?.name ?? null" [detail]="s.file()?.size ?? ''" [check]="s.check" [error]="s.rejected()" (chosen)="compareWith(s, $event)" />
       }
     </section>
     @if (slots[0].file()?.url; as a) { @if (slots[1].file()?.url; as b) {

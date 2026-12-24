@@ -215,14 +215,13 @@ export class PhotoPage {
   /** The good images join the list, in the order they were chosen. A second choice while the first is tried out adds to it. */
   private async addAll(list: File[]) {
     const all = (this.pending = [...this.pending, ...list]);
-    const room = MAX_FILES - this.files().length;
     const tried = await this.check.check(async () => {
       const good: File[] = [];
       const bad: RejectedFile[] = [];
       let full = false;
       for (const file of all) {
         if (this.pending !== all) break; // a newer choice starts again with these
-        if ((full = good.length >= room)) break;
+        if ((full = this.files().length + good.length >= MAX_FILES)) break;
         const problem = await checkImage(file, ANY_IMAGE); // one at a time: fifty decoded photos do not fit in a phone
         if (problem) bad.push({ name: file.name, reason: imageProblemText(this.i18n, problem, ANY_IMAGE) });
         else good.push(file);
@@ -289,6 +288,7 @@ export class PhotoPage {
       void this.stats.record({ ...base, error: e });
       if (e instanceof ToolError && e.kind === 'decode_failed') {
         // The engine cannot read what the browser could: do not offer to read it again.
+        this.stopCheck();
         this.files.set([]);
         this.refuse(file, 'damaged');
         return;
@@ -312,7 +312,11 @@ export class PhotoPage {
   }
 
   protected remove(i: number) {
-    this.stopCheck();
+    // In a list the others that are still opening are not affected.
+    if (!this.multiple()) {
+      this.stopCheck();
+      this.rejected.set(null); // it may say that the removed image is still open
+    }
     this.files.set(this.files().filter((_, k) => k !== i));
     this.clearResults();
   }

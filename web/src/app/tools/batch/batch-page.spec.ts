@@ -8,13 +8,15 @@ describe('BatchPage result', () => {
   let page: any;
   let stable: () => Promise<unknown>;
 
+  const record = vi.fn(async (_: object) => undefined);
   beforeEach(async () => {
+    record.mockClear();
     URL.createObjectURL = vi.fn(() => 'blob:x');
     URL.revokeObjectURL = vi.fn();
     vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 4, height: 3, close: () => undefined })));
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ fillRect: () => undefined, drawImage: () => undefined } as any);
     vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done, type) => done(new Blob(['y'], { type })));
-    TestBed.configureTestingModule({ providers: [{ provide: StatsService, useValue: { record: async () => undefined } }] });
+    TestBed.configureTestingModule({ providers: [{ provide: StatsService, useValue: { record } }] });
     const f = TestBed.createComponent(BatchPage);
     el = f.nativeElement;
     page = f.componentInstance;
@@ -54,5 +56,12 @@ describe('BatchPage result', () => {
     expect(el.querySelector('.zone .name')!.textContent).toBe('3 images');
     expect(el.querySelector('[role=alert]')!.textContent).toBe('“b.txt” was not opened. Choose an image file.');
     expect(el.querySelector('a[download]')).toBeNull();
+  });
+
+  it('never puts a file name in the statistics', async () => {
+    page.add([new File(['x'], 'secret-name.png', { type: 'image/png' }), new File(['x'], 'secret-notes.txt')]);
+    await page.run();
+    expect(record).toHaveBeenCalled();
+    expect(JSON.stringify(record.mock.calls)).not.toContain('secret');
   });
 });
