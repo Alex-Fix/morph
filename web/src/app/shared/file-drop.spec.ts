@@ -98,6 +98,31 @@ describe('FileDrop', () => {
     expect(page.got).toEqual([]);
   });
 
+  it('gives the focus back to the button after a job that disabled it, unless the person went on', async () => {
+    const input = el.querySelector('input')!;
+    const job = async (during: () => void) => {
+      input.focus();
+      page.disabled.set(true);
+      await f.whenStable();
+      during();
+      page.disabled.set(false);
+      await f.whenStable();
+      return document.activeElement;
+    };
+    expect(await job(() => input.blur())).toBe(input);
+    const other = document.createElement('button');
+    el.append(other);
+    expect(await job(() => other.focus())).toBe(other);
+  });
+
+  it('does not cancel presses and drags on the page, so cards and sliders still move', () => {
+    for (const type of ['pointerdown', 'dragstart', 'dragend']) {
+      const ev = new Event(type, { bubbles: true, cancelable: true });
+      document.body.dispatchEvent(ev);
+      expect([type, ev.defaultPrevented]).toEqual([type, false]);
+    }
+  });
+
   it('leaves drags without files and drops that something else took alone', () => {
     expect(drag('dragover', elsewhere(), [], ['text/plain']).defaultPrevented).toBe(false);
     expect(drag('drop', elsewhere(), [], ['text/plain']).defaultPrevented).toBe(false);
