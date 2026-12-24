@@ -15,7 +15,7 @@ Do this **before you submit**, not only before you publish. The reviewer tests t
    - https://morph.alexfix.dev/version.txt shows the new version.
    - https://morph.alexfix.dev/privacy has the "Browser extension" paragraphs, including "limited use".
 
-`STORE_LISTING_LIVE` stays `false` in this release, so nobody sees a link to a listing that is not public.
+`STORE_LISTING_LIVE` is already `true` (owner, 2026-12-24), so this release shows the "Get the extension" tile and menu entry. Until the listing is published, their link finds nothing in the store.
 
 ## 2. Get the store zip
 
@@ -128,8 +128,7 @@ If it is refused, the email names the policy. The likely points:
 
 1. Check that production Morph is still the release from step 1 or newer, then click **Publish**.
 2. Install from https://chromewebstore.google.com/detail/mhjaaekinpgomcahnpajockmnbookajk and repeat the short test. Remove the unpacked test copy first; it has the same id.
-3. Open a pull request that sets `STORE_LISTING_LIVE = true` in `web/src/app/core/extension/extension-ids.ts`.
-4. After the merge, tag and deploy a new Morph release. Only then do visitors see the "Get the extension" tile and menu entry.
+3. Check that the link in Morph's "Get the extension" tile now opens the listing. No new Morph release is needed.
 
 ## Updates
 
