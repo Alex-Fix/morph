@@ -6,7 +6,6 @@ export const dict: Dict = {
   'Encode': 'Codificar',
   'Decode': 'Decodificar',
   'File': 'Archivo',
-  'Use text instead': 'Usar texto en su lugar',
   '{n} bytes': '{n} bytes',
   'JWT input': 'Entrada JWT',
   'Text input': 'Texto de entrada',

@@ -1,10 +1,13 @@
 import { copyText } from '../../core/platform/clipboard';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { SendTo } from '../../shared/send-to';
 import { Handoff } from '../../core/handoff/handoff';
 import { ResultOffer } from '../../core/extension/result-offer';
+import { FileDrop } from '../../shared/file-drop';
+import { FilePick } from '../../shared/file-pick';
+import { checkReadable } from '../../core/files/text-file';
 import { HashToolService } from './hash-tool.service';
 import { CodecDirection, HASH_ALGORITHMS, HASH_MODES, HashAlgorithm, HashMode, parseJwt, ParsedJwt, transform, utf8 } from './hash-format';
 import { I18n } from '../../core/i18n/i18n.service';
@@ -12,7 +15,7 @@ import { extensionOf } from '../../core/stats/known-ext';
 
 @Component({
   selector: 'app-hash-page',
-  imports: [FormsModule, SendTo],
+  imports: [FileDrop, FormsModule, SendTo],
   providers: [HashToolService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hash-page.html',
@@ -28,6 +31,8 @@ export class HashPage {
   protected readonly direction = signal<CodecDirection>('encode');
   protected readonly text = signal('Hello, Morph');
   protected readonly file = signal<File | null>(null);
+  protected readonly pick = new FilePick();
+  protected readonly drop = viewChild.required(FileDrop);
   protected readonly hashes = signal<Record<HashAlgorithm, string> | null>(null);
   protected readonly converted = signal('');
   protected readonly jwt = signal<ParsedJwt | null>(null);
@@ -94,13 +99,13 @@ export class HashPage {
 
   protected setMode(m: HashMode) {
     this.mode.set(m);
+    this.pick.reset();
     this.file.set(null);
     if (m === 'jwt' && !this.text().includes('.')) this.text.set('');
   }
 
-  protected openFile(ev: Event) {
-    const f = (ev.target as HTMLInputElement).files?.[0];
-    if (f) this.file.set(f);
+  protected onFiles([first]: File[]) {
+    void this.pick.open(first, checkReadable, (f) => this.file.set(f));
   }
 
   protected when(d: Date) {
@@ -108,7 +113,9 @@ export class HashPage {
   }
 
   protected clearFile() {
+    this.pick.reset();
     this.file.set(null);
+    this.drop().focus(); // the button that was pressed is gone
   }
 
   protected async copy(key: string, value: string) {

@@ -9,8 +9,6 @@
 @media (max-width: 800px) { .panes { grid-template-columns: minmax(0, 1fr); } }
 textarea { width: 100%; min-height: 360px; font: 14px/1.5 ui-monospace, Menlo, monospace; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
-label.btn { display: inline-flex; align-items: center; cursor: pointer; }
-.btn.small { min-height: 30px; padding: 0 10px; font-size: 13px; }
 .preview { padding: 16px 20px; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--hairline-2); overflow: auto; min-height: 360px; max-height: 70vh; line-height: 1.6; overflow-wrap: anywhere; }
 .preview :is(h1, h2, h3) { line-height: 1.25; }
 .preview table { border-collapse: collapse; }
@@ -23,4 +21,3 @@ label.btn { display: inline-flex; align-items: center; cursor: pointer; }
 .inline { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; }
 @media (hover: none) and (pointer: coarse) { textarea { font-size: 16px; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (pointer: coarse) { .btn.small { min-height: 44px; } }

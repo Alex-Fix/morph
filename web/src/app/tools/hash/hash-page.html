@@ -18,18 +18,14 @@
 
 <section [attr.aria-label]="i18n.t('Input')">
   <div class="pane-head"><span>{{ i18n.t(file() ? 'File' : 'Text') }}</span>
-    @if (isHash()) {
-      @if (file()) {
-        <button type="button" class="link" (click)="clearFile()">{{ i18n.t('Use text instead') }}</button>
-      } @else {
-        <label class="link">{{ i18n.t('Choose a file') }}<input type="file" (change)="openFile($event)" hidden /></label>
-      }
-    }
+    <!-- Stays in the other modes, which take no file, so that a drop there does not open the file in place of Morph. -->
+    <app-file-drop compact [hidden]="!isHash()" [disabled]="!isHash()" [button]="i18n.t('Choose a file')" [again]="i18n.t('Choose another file')" [name]="pick.name()" [check]="pick.check" [error]="pick.rejected()" (chosen)="onFiles($event)" />
+    @if (isHash() && file()) { <button type="button" class="btn" (click)="clearFile()">{{ i18n.t('Use text instead') }}</button> }
   </div>
   @if (file(); as f) {
-    <p class="filebox num">{{ f.name }} · {{ i18n.t('{n} bytes', { n: f.size }) }}</p>
+    <p class="filebox num" [class.drop-over]="drop().dragging()">{{ f.name }} · {{ i18n.t('{n} bytes', { n: f.size }) }}</p>
   } @else {
-    <textarea [attr.aria-label]="i18n.t(isJwt() ? 'JWT input' : 'Text input')" [attr.placeholder]="isJwt() ? i18n.t('Paste a token: xxxxx.yyyyy.zzzzz') : null" spellcheck="false" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea>
+    <textarea [class.drop-over]="drop().dragging()" [attr.aria-label]="i18n.t(isJwt() ? 'JWT input' : 'Text input')" [attr.placeholder]="isJwt() ? i18n.t('Paste a token: xxxxx.yyyyy.zzzzz') : null" spellcheck="false" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea>
   }
 </section>
 

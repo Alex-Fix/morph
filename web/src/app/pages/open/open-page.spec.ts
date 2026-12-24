@@ -181,6 +181,21 @@ describe('OpenPage with the browser extension', () => {
     expect(el.textContent).toContain('Pick a tool for it');
   });
 
+  it('sends the text of a file on, but refuses one that is not text and stays on the page', async () => {
+    const { el, fixture, navigate } = await render('', null);
+    const hold = async (f: File) => { TestBed.inject(FileHandoff).hold([f]); await fixture.whenStable(); };
+    const pick = () => Array.from(el.querySelectorAll<HTMLButtonElement>('button.tool')).find((b) => b.textContent?.includes('JSON formatter'))!.click();
+    await hold(new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0])], 'photo.json'));
+    pick();
+    await vi.waitFor(() => { fixture.detectChanges(); expect(el.querySelector('[role=alert]')?.textContent).toBe('“photo.json” was not opened. That file does not look like text. Choose a UTF-8 text file instead.'); });
+    expect(navigate).not.toHaveBeenCalled();
+    await hold(new File(['{"a":'], 'broken.json'));
+    expect(el.querySelector('[role=alert]')).toBeNull();
+    pick();
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(TestBed.inject(Handoff).take('json')?.text).toBe('{"a":');
+  });
+
   it('keeps the list of tools when the banner is closed, and then shows the intro line', async () => {
     const { el, fixture } = await render(HASH, { ok: true, v: 1, kind: 'text', text: 'just some words' });
     expect(el.textContent).not.toContain('Pick a tool for it');

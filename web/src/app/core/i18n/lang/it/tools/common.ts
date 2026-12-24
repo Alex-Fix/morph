@@ -78,4 +78,9 @@ export const dict: Dict = {
   'Add more files': 'Aggiungi altri file',
   'Choose or drop a CSV file': 'Scegli o rilascia un file CSV',
   'Pasted text': 'Testo incollato',
+  'This file could not be read.': 'Impossibile leggere questo file.',
+  'That file does not look like text. Choose a UTF-8 text file instead.': 'Questo file non sembra testo. Scegli invece un file di testo UTF-8.',
+  'This file is too large (limit {n} MB).': 'Questo file è troppo grande (limite {n} MB).',
+  'You changed the text. Replace it with “{name}”?': 'Hai modificato il testo. Sostituirlo con «{name}»?',
+  'Use text instead': 'Usa invece il testo',
 };

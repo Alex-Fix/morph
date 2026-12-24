@@ -6,6 +6,10 @@ import { SendTo } from '../../shared/send-to';
 import { I18n } from '../../core/i18n/i18n.service';
 import { Handoff } from '../../core/handoff/handoff';
 import { ResultOffer } from '../../core/extension/result-offer';
+import { FileDrop } from '../../shared/file-drop';
+import { FilePick } from '../../shared/file-pick';
+import { firstFile } from '../../core/files/first-file';
+import { readTextFile } from '../../core/files/text-file';
 import { JsonToolService } from './json-tool.service';
 import { JsonIndent, JsonMode } from './json-format';
 import { Flat, containerPaths, flattenTree, keyText } from './json-tree';
@@ -18,7 +22,7 @@ const SAMPLE = '{"project":"morph","version":"0.1.0","tools":["json","csv"],"off
 
 @Component({
   selector: 'app-json-page',
-  imports: [FullscreenToggle, FormsModule, SendTo],
+  imports: [FileDrop, FullscreenToggle, FormsModule, SendTo],
   providers: [JsonToolService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './json-page.html',
@@ -30,6 +34,7 @@ export class JsonPage {
   protected readonly i18n = inject(I18n);
 
   protected readonly input = signal(SAMPLE);
+  protected readonly pick = new FilePick();
   protected readonly mode = signal<JsonMode>('pretty');
   protected readonly indent = signal<JsonIndent>(2);
   protected readonly output = signal('');
@@ -111,9 +116,13 @@ export class JsonPage {
     this.indent.set(v === 'tab' ? 'tab' : (Number(v) as 2 | 4));
   }
 
-  protected async openFile(ev: Event) {
-    const file = (ev.target as HTMLInputElement).files?.[0];
-    if (file) this.input.set(await file.text());
+  protected setInput(v: string) {
+    this.pick.rejected.set(null);
+    this.input.set(v);
+  }
+
+  protected onFiles(files: File[]) {
+    void this.pick.open(firstFile(files, (f) => /\.json$/i.test(f.name))!, (f) => readTextFile(f), (text) => this.setInput(text));
   }
 
   protected async copy() {

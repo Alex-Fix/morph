@@ -3,9 +3,11 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, e
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FileHandoff, MAX_TEXT_FILE, matchToolsForAll } from '../../core/files/file-handoff';
+import { readTextFile } from '../../core/files/text-file';
 import { DetectKind } from '../../core/detect/detect';
 import { Handoff, MAX_HANDOFF } from '../../core/handoff/handoff';
 import { I18n } from '../../core/i18n/i18n.service';
+import { FilePick } from '../../shared/file-pick';
 import { TOOLS } from '../../core/tools/tool-registry';
 import { formatBytes } from '../../core/offline/offline';
 import { ExtensionArrival } from '../../core/extension/extension-arrival';
@@ -58,7 +60,8 @@ export class OpenPage {
 
   protected readonly held = this.files.held;
   protected readonly shared = signal('');
-  protected readonly error = signal<string | null>(null);
+  /** The check of a file that goes on as text, and why it was refused. */
+  protected readonly pick = new FilePick();
   protected readonly first = computed(() => this.held()[0] ?? null);
   protected readonly rows = computed<(PickerRow & { text?: boolean; info: (typeof TOOLS)[number] })[]>(() => {
     const w = this.waiting();
@@ -117,6 +120,7 @@ export class OpenPage {
   private broken = false;
 
   private superseded() {
+    this.pick.reset();
     this.arrival.supersede();
     if (this.ask()?.state === 'error') this.ask.set(null);
   }
@@ -184,8 +188,8 @@ export class OpenPage {
     void this.router.navigate([], { queryParams: {}, replaceUrl: true });
   }
 
-  protected async open(row: { tool: string; text?: boolean; mode?: string; hint?: DetectKind }) {
-    this.error.set(null);
+  protected open(row: { tool: string; text?: boolean; mode?: string; hint?: DetectKind }) {
+    this.pick.reset();
     if (this.waiting()) { this.arrival.open({ tool: row.tool, mode: row.mode }, true, row.hint); return; }
     const tool = TEXT_TOOLS.find((t) => t.tool === row.tool);
     const f = this.first();
@@ -196,16 +200,11 @@ export class OpenPage {
       return;
     }
     if (row.text) {
-      if (f.size > MAX_TEXT_FILE) { this.error.set('This file is too large to open as text here.'); return; }
-      let text: string;
-      try {
-        text = await f.text();
-      } catch {
-        this.error.set('This file could not be read.');
-        return;
-      }
-      const mode = row.tool === 'yaml' && /\.json$/i.test(f.name) ? 'json-to-yaml' : tool?.mode;
-      if (!this.handoff.send(text, { tool: row.tool, label: row.tool, mode })) void this.router.navigate(['/', row.tool]);
+      void this.pick.open(f, () => readTextFile(f, MAX_TEXT_FILE), (text) => {
+        if (this.first() !== f) return; // another file arrived in the meantime
+        const mode = row.tool === 'yaml' && /\.json$/i.test(f.name) ? 'json-to-yaml' : tool?.mode;
+        if (!this.handoff.send(text, { tool: row.tool, label: row.tool, mode })) void this.router.navigate(['/', row.tool]);
+      });
       return;
     }
     this.files.send(row.tool);

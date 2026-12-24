@@ -22,8 +22,6 @@ export const dict: Dict = {
   'Converted Markdown': 'Przekonwertowany Markdown',
   'Edit in the Markdown editor': 'Edytuj w edytorze Markdown',
   'The preview could not be drawn.': 'Nie udało się narysować podglądu.',
-  'That file is too large (limit 1 MB).': 'Ten plik jest za duży (limit 1 MB).',
-  'That file could not be read.': 'Nie udało się odczytać tego pliku.',
   'This HTML could not be converted.': 'Nie udało się przekonwertować tego HTML.',
   'The HTML could not be made.': 'Nie udało się utworzyć HTML.',
   'This HTML is nested too deeply to convert.': 'Ten HTML jest zagnieżdżony zbyt głęboko, by go przekonwertować.',

@@ -1,4 +1,5 @@
-import { NOT_TEXT, looksBinary } from '../../core/files/text-guard';
+import { firstFile } from '../../core/files/first-file';
+import { mayReplaceText, readTextFile } from '../../core/files/text-file';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -10,6 +11,8 @@ import { PdfFamily, fontsUrl } from '../../shared/pdf/pdf-fonts';
 import { saveFonts } from '../../shared/pdf/save-fonts';
 import type { PageSize, PdfResult, Source } from './render-pdf';
 import { TOPDF_RUNNER } from './topdf-runner';
+import { FileDrop } from '../../shared/file-drop';
+import { FilePick } from '../../shared/file-pick';
 import { ResultArea, resultView } from '../../shared/result-view';
 
 const SAMPLE = '# Meeting notes\n\nWrite **Markdown** here, or paste plain text.\n\n- headings, lists and quotes\n- `code` and tables\n\n> A quote looks like this.\n';
@@ -17,7 +20,7 @@ const MAX_FILE = 2 * 1024 * 1024;
 
 @Component({
   selector: 'app-topdf-page',
-  imports: [FormsModule, ResultArea],
+  imports: [FileDrop, FormsModule, ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './topdf-page.html',
   styleUrl: './topdf-page.scss',
@@ -38,6 +41,9 @@ export class ToPdfPage {
   protected readonly bytes = formatBytes;
   protected readonly source = signal<Source>('markdown');
   protected readonly text = signal(SAMPLE);
+  /** The example or the last file: replacing that needs no question. */
+  private loaded = SAMPLE;
+  protected readonly pick = new FilePick();
   protected readonly family = signal<PdfFamily>('sans');
   protected readonly size = signal(11);
   protected readonly page = signal<PageSize>('a4');
@@ -72,34 +78,21 @@ export class ToPdfPage {
     this.changed();
   }
 
-  protected async openFile(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    const f = input.files?.[0];
-    input.value = '';
-    if (!f) return;
-    this.view.start();
-    this.changed();
-    if (f.size > MAX_FILE) {
-      this.error.set('That file is too large (limit 2 MB).');
-      this.view.error();
-      return;
-    }
-    try {
-      const text = await f.text();
-      if (looksBinary(text)) {
-        this.error.set(NOT_TEXT);
-        this.view.error();
-        return;
-      }
-      this.text.set(text);
-    } catch {
-      this.error.set('That file could not be read.');
-      this.view.error();
-      return;
-    }
-    this.source.set(/\.(md|markdown)$/i.test(f.name) ? 'markdown' : 'text');
-    this.view.cancel(); // the text is only open; Make PDF makes the result
-    this.changed();
+  protected setText(v: string) {
+    this.pick.rejected.set(null);
+    this.set(this.text, v);
+  }
+
+  protected onFiles(files: File[]) {
+    const file = firstFile(files, (f) => /\.(md|markdown|txt)$/i.test(f.name))!;
+    void this.pick.open(file, (f) => readTextFile(f, MAX_FILE), (text) => {
+      if (!mayReplaceText(this.i18n, this.document.defaultView, this.text(), this.loaded, file.name)) return false;
+      this.loaded = text;
+      this.source.set(/\.(md|markdown)$/i.test(file.name) ? 'markdown' : 'text');
+      this.setText(text);
+      this.view.cancel(); // the text is only open; Make PDF makes the result
+      return true;
+    });
   }
 
   protected cancel() {

@@ -4,8 +4,13 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { FormsModule } from '@angular/forms';
 import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
+import { FileDrop } from '../../shared/file-drop';
+import { FilePick } from '../../shared/file-pick';
+import { firstFile } from '../../core/files/first-file';
+import { readTextFile } from '../../core/files/text-file';
 import { METHODS, Method, OpenApiError, Operation, SAMPLE, Summary, filterOperations, parseSpec, summarize } from './openapi';
 
+const MAX_FILE = 5_000_000;
 const DEBOUNCE_MS = 300;
 const PAGE = 100;
 const METHOD_ORDER = METHODS;
@@ -16,7 +21,7 @@ const METHOD_ORDER = METHODS;
  */
 @Component({
   selector: 'app-openapi-page',
-  imports: [FullscreenToggle, FormsModule, NgTemplateOutlet],
+  imports: [FileDrop, FullscreenToggle, FormsModule, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './openapi-page.html',
   styleUrls: ['../../shared/tool-page.scss', './openapi-page.scss'],
@@ -34,7 +39,7 @@ export class OpenapiPage {
   protected readonly limit = signal(PAGE);
   protected readonly opened = signal<ReadonlySet<string>>(new Set());
   protected readonly copied = signal('');
-  protected readonly fileError = signal<string | null>(null);
+  protected readonly pick = new FilePick();
 
   protected readonly parsed = computed((): { summary: Summary | null; error: string | null } => {
     const text = this.applied();
@@ -84,17 +89,13 @@ export class OpenapiPage {
     });
   }
 
-  protected onPick(ev: Event) {
-    const el = ev.target as HTMLInputElement;
-    const f = el.files?.[0];
-    el.value = '';
-    if (f) void this.readFile(f);
+  protected setInput(v: string) {
+    this.pick.rejected.set(null);
+    this.input.set(v);
   }
 
-  private async readFile(f: File) {
-    this.fileError.set(null);
-    if (f.size > 5_000_000) { this.fileError.set('That is too large for this page.'); return; }
-    try { this.input.set(await f.text()); } catch { this.fileError.set('This file could not be read.'); }
+  protected onFiles(files: File[]) {
+    void this.pick.open(firstFile(files, (f) => /\.(json|ya?ml|txt)$/i.test(f.name))!, (f) => readTextFile(f, MAX_FILE), (text) => this.setInput(text));
   }
 
   protected onToggle(id: string, ev: Event) {

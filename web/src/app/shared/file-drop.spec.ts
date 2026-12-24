@@ -12,6 +12,8 @@ import { FileDrop } from './file-drop';
     @if (two()) {
       <app-file-drop id="a" [ownDropsOnly]="true" heading="A" button="Choose" again="Another" (chosen)="got.push(['a', $event])" />
       <app-file-drop id="b" [ownDropsOnly]="true" heading="B" button="Choose" again="Another" (chosen)="got.push(['b', $event])" />
+    } @else if (compact()) {
+      <app-file-drop compact button="Open file" [name]="name()" [check]="check" [disabled]="disabled()" [error]="error()" (chosen)="got.push(['small', $event])" />
     } @else {
       <app-file-drop heading="Drop it" button="Choose" again="Another" hint="Any file" [multiple]="multiple()" [name]="name()" detail="3 KB"
         [check]="check" [disabled]="disabled()" [error]="error()" (chosen)="got.push(['one', $event])" />
@@ -20,6 +22,7 @@ import { FileDrop } from './file-drop';
 })
 class Host {
   readonly two = signal(false);
+  readonly compact = signal(false);
   readonly multiple = signal(false);
   readonly name = signal<string | null>(null);
   readonly check = new FileCheck();
@@ -194,6 +197,64 @@ describe('FileDrop', () => {
     two();
     page.multiple.set(true); // Images to PDF
     expect(await said()).toBe(false);
+  });
+
+  describe('compact', () => {
+    const said = async () => { await f.whenStable(); return el.querySelector('[role=status]')!.textContent; };
+    beforeEach(async () => { page.compact.set(true); await f.whenStable(); });
+
+    it('is one button that the keyboard reaches, and takes a drop anywhere', async () => {
+      expect(el.querySelector('.zone')).toBeNull();
+      const input = el.querySelector('input')!;
+      input.focus();
+      expect(document.activeElement).toBe(input);
+      expect(input.closest('label')!.textContent!.trim()).toBe('Open file');
+      drag('drop', elsewhere());
+      expect(names()).toEqual([['small', 'a.png']]);
+      page.name.set('a.png');
+      await f.whenStable();
+      expect(input.closest('label')!.textContent!.trim()).toBe('Open file');
+    });
+
+    it('takes the same file twice', () => {
+      const input = el.querySelector('input')!;
+      const set = vi.spyOn(input, 'value', 'set');
+      Object.defineProperty(input, 'files', { value: [file('a.txt')], configurable: true });
+      input.dispatchEvent(new Event('change'));
+      expect(names()).toEqual([['small', 'a.txt']]);
+      expect(set).toHaveBeenCalledWith('');
+    });
+
+    it('says what opened and why a file did not', async () => {
+      await page.check.check(async () => null);
+      page.name.set('a.txt');
+      expect(await said()).toBe('“a.txt” opened.');
+      page.error.set('No.');
+      await f.whenStable();
+      expect(el.querySelector('[role=alert]')!.textContent).toBe('No.');
+    });
+
+    it('does not announce the open file again when it comes back with its tab', async () => {
+      page.name.set('a.txt');
+      page.compact.set(false);
+      await f.whenStable();
+      page.compact.set(true);
+      expect(await said()).toBe('');
+    });
+
+    it('works when it starts disabled, and refuses files behind a full-screen pane', async () => {
+      page.compact.set(false);
+      page.disabled.set(true);
+      await f.whenStable();
+      page.compact.set(true);
+      await f.whenStable();
+      expect(drag('drop', elsewhere()).defaultPrevented).toBe(true);
+      page.disabled.set(false);
+      await f.whenStable();
+      el.querySelector('app-file-drop')!.setAttribute('inert', '');
+      expect(drag('dragover', elsewhere()).dataTransfer.dropEffect).toBe('none');
+      expect(page.got).toEqual([]);
+    });
   });
 
   describe('for a screen reader', () => {

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NOT_TEXT } from '../../core/files/text-guard';
+import { pickFiles, zoneError, zoneSaid } from '../../shared/file-drop.testing';
 import { DICTS } from '../../core/i18n/test-dicts';
 import { StatsService } from '../../core/stats/stats.service';
 import { RunOptions, ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
@@ -105,20 +105,49 @@ describe('Text to PDF page', () => {
     expect(run).toHaveBeenCalledTimes(1);
     p.f.destroy();
   });
-  it('refuses a file that is too large or not text, and keeps the typed text', async () => {
+  it('refuses a file that is too large or not text, and keeps the text, the settings and the finished PDF', async () => {
+    run.mockResolvedValue(result());
     const p = await open();
     await p.type('mine');
+    await p.click('Plain text');
+    await p.click('Make PDF');
     for (const [file, message] of [
-      [new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'big.txt'), 'That file is too large (limit 2 MB).'],
-      [new File([new Uint8Array(100)], 'zeros.txt'), NOT_TEXT],
+      [new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'big.md'), '“big.md” was not opened. This file is too large (limit 2 MB).'],
+      [new File([new Uint8Array(100)], 'zeros.md'), '“zeros.md” was not opened. That file does not look like text. Choose a UTF-8 text file instead.'],
     ] as const) {
-      const input = p.el.querySelector<HTMLInputElement>('input[type=file]')!;
-      Object.defineProperty(input, 'files', { value: [file], configurable: true });
-      input.dispatchEvent(new Event('change'));
-      await vi.waitFor(() => expect(p.alert()).toBe(message));
+      pickFiles(p.el, file);
+      await vi.waitFor(() => expect(zoneError(p.el)).toBe(message));
     }
     expect(p.el.querySelector('textarea')!.value).toBe('mine');
-    expect(run).not.toHaveBeenCalled();
+    expect(p.button('Plain text')!.getAttribute('aria-pressed')).toBe('true');
+    expect(p.text()).toContain('3 pages');
+    expect(run).toHaveBeenCalledTimes(1);
+    await p.type('mine too');
+    expect(zoneError(p.el)).toBeUndefined();
+    p.f.destroy();
+  });
+  it('asks before a file replaces changed text, but not for the example or an opened file', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const p = await open();
+    const value = () => p.el.querySelector('textarea')!.value;
+    pickFiles(p.el, new File(['one\r\ntwo'], 'a.txt'));
+    await vi.waitFor(() => expect(value()).toBe('one\ntwo'));
+    expect(p.button('Plain text')!.getAttribute('aria-pressed')).toBe('true');
+    pickFiles(p.el, new File(['# B'], 'b.md'));
+    await vi.waitFor(() => expect(value()).toBe('# B'));
+    expect(confirm).not.toHaveBeenCalled();
+    await p.type('mine');
+    pickFiles(p.el, new File([new Uint8Array(9)], 'bad.txt'));
+    await vi.waitFor(() => expect(zoneError(p.el)).toContain('bad.txt'));
+    expect(confirm).not.toHaveBeenCalled();
+    pickFiles(p.el, new File(['new'], 'c.txt'));
+    await vi.waitFor(() => expect(confirm).toHaveBeenCalledWith('You changed the text. Replace it with “c.txt”?'));
+    await p.f.whenStable();
+    expect([value(), p.button('Markdown')!.getAttribute('aria-pressed')]).toEqual(['mine', 'true']);
+    expect(zoneSaid(p.el)).not.toContain('c.txt');
+    confirm.mockReturnValue(true);
+    pickFiles(p.el, new File(['new'], 'c.txt'));
+    await vi.waitFor(() => expect(value()).toBe('new'));
     p.f.destroy();
   });
   it('explains errors in plain words and never shows the messages of the libraries', async () => {

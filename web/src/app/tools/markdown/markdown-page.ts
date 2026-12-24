@@ -1,4 +1,5 @@
 import { FullscreenToggle } from '../../shared/fullscreen';
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { copyText } from '../../core/platform/clipboard';
@@ -6,11 +7,17 @@ import { markdownToHtml } from '../../core/markdown/render';
 import { I18n } from '../../core/i18n/i18n.service';
 import { StatsService } from '../../core/stats/stats.service';
 import { ToolError } from '../../core/tool-runner/tool-runner';
+import { FileDrop } from '../../shared/file-drop';
+import { FilePick } from '../../shared/file-pick';
+import { firstFile } from '../../core/files/first-file';
+import { mayReplaceText, readTextFile } from '../../core/files/text-file';
 import { HtmlToMdError, htmlToMarkdown, MAX_HTML } from './html-to-md';
 import { isMac } from '../../core/palette/palette';
 import { Shortcuts } from '../../core/shortcuts/shortcuts.service';
 import { showKeys } from '../../core/shortcuts/shortcut-keys';
 import { Action, apply, htmlDocument, stats, titleOf } from './md-edit';
+
+const MAX_FILE = 1_000_000;
 
 type Mode = 'write' | 'html';
 
@@ -35,7 +42,7 @@ Write on the left and see the result on the right. Nothing is uploaded.
 
 @Component({
   selector: 'app-markdown-page',
-  imports: [FullscreenToggle, FormsModule],
+  imports: [FileDrop, FullscreenToggle, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './markdown-page.html',
   styleUrl: './markdown-page.scss',
@@ -50,10 +57,14 @@ export class MarkdownPage {
     return id ? `${this.i18n.t(t.label)} (${showKeys(this.keys.keys(id)[0], this.mac)})` : this.i18n.t(t.title);
   }
   private readonly statsSvc = inject(StatsService);
+  private readonly doc = inject(DOCUMENT);
   private readonly area = viewChild<ElementRef<HTMLTextAreaElement>>('area');
 
   protected readonly mode = signal<Mode>('write');
   protected readonly md = signal(SAMPLE);
+  /** The example or the last file: replacing that needs no question. */
+  private loaded = SAMPLE;
+  protected readonly pick = new FilePick();
   protected readonly html = signal('');
   protected readonly bullet = signal<'-' | '*' | '+'>('-');
   protected readonly preview = signal('');
@@ -90,9 +101,14 @@ export class MarkdownPage {
     inject(DestroyRef).onDestroy(() => { clearTimeout(this.timer); clearTimeout(this.htmlTimer); });
   }
 
-  protected setMode(m: Mode): void { this.mode.set(m); }
+  protected setMode(m: Mode): void {
+    if (m === this.mode()) return;
+    this.pick.reset();
+    this.mode.set(m);
+  }
 
   protected setMd(v: string): void {
+    this.pick.rejected.set(null);
     this.md.set(v);
     clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.render(), 120);
@@ -134,17 +150,18 @@ export class MarkdownPage {
     else if (this.keys.matches(ev, 'md-italic')) { ev.preventDefault(); this.act('italic'); }
   }
 
-  protected async openFile(ev: Event, target: 'md' | 'html'): Promise<void> {
-    const input = ev.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
-    const err = target === 'md' ? this.previewError : this.htmlError;
-    if (file.size > 1_000_000) { err.set('That file is too large (limit 1 MB).'); return; }
-    try {
-      const text = await file.text();
-      if (target === 'md') { this.setMd(text); this.previewError.set(null); } else this.setHtml(text);
-    } catch { err.set('That file could not be read.'); }
+  protected onMarkdown(files: File[]): void {
+    const file = firstFile(files, (f) => /\.(md|markdown|txt)$/i.test(f.name))!;
+    void this.pick.open(file, (f) => readTextFile(f, MAX_FILE), (text) => {
+      if (!mayReplaceText(this.i18n, this.doc.defaultView, this.md(), this.loaded, file.name)) return false;
+      this.loaded = text;
+      this.setMd(text);
+      return true;
+    });
+  }
+
+  protected onHtml(files: File[]): void {
+    void this.pick.open(firstFile(files, (f) => /\.html?$/i.test(f.name))!, (f) => readTextFile(f, MAX_FILE), (text) => this.setHtml(text));
   }
 
   // ---- HTML to Markdown ----
@@ -152,6 +169,7 @@ export class MarkdownPage {
   private htmlTimer?: ReturnType<typeof setTimeout>;
 
   protected setHtml(v: string): void {
+    this.pick.rejected.set(null);
     this.html.set(v);
     clearTimeout(this.htmlTimer);
     this.htmlTimer = setTimeout(() => this.convert(), v.length > 50_000 ? 300 : 80);
@@ -181,13 +199,14 @@ export class MarkdownPage {
     if (!h || !replacesAll) return;
     ev.preventDefault();
     ta.value = h;
+    this.pick.rejected.set(null);
     this.html.set(h);
     this.convert();
   }
 
   protected useMarkdownResult(): void {
     this.setMd(this.htmlOut());
-    this.mode.set('write');
+    this.setMode('write');
   }
 
   // ---- output ----

@@ -1,6 +1,6 @@
 <header class="head">
   <h1>{{ i18n.t('Text to PDF') }}</h1>
-  <label class="btn">{{ i18n.t('Choose a .md or .txt file') }}<input type="file" accept=".md,.markdown,.txt,text/plain,text/markdown" (change)="openFile($event)" /></label>
+  <app-file-drop #drop compact [button]="i18n.t('Choose a .md or .txt file')" accept=".md,.markdown,.txt,text/plain,text/markdown" [name]="pick.name()" [check]="pick.check" [error]="pick.rejected()" (chosen)="onFiles($event)" />
 </header>
 
 <div class="controls">
@@ -11,7 +11,7 @@
 </div>
 
 <section [attr.aria-label]="i18n.t('Text')">
-  <textarea [attr.aria-label]="i18n.t('Text to turn into a PDF')" spellcheck="false" [ngModel]="text()" (ngModelChange)="set(text, $event)"></textarea>
+  <textarea [attr.aria-label]="i18n.t('Text to turn into a PDF')" spellcheck="false" [class.drop-over]="drop.dragging()" [ngModel]="text()" (ngModelChange)="setText($event)"></textarea>
 </section>
 
 <div class="controls">

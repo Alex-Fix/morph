@@ -80,7 +80,7 @@
   </section>
 }
 
-@if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
+@if (pick.rejected(); as e) { <p class="err" role="alert">{{ e }}</p> }
 
 @if (ask()?.state !== 'loading' && rows().length) {
   <section aria-labelledby="tools-h">

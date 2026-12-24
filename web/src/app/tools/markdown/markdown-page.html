@@ -15,10 +15,9 @@
   <div class="panes">
     <section aria-label="Markdown">
       <div class="pane-head"><span>Markdown</span><app-fullscreen />
-        <button type="button" class="btn small" (click)="mdFile.click()">{{ i18n.t('Open file') }}</button>
-        <input #mdFile type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" (change)="openFile($event, 'md')" hidden />
+        <app-file-drop #drop compact [button]="i18n.t('Open file')" accept=".md,.markdown,.txt,text/markdown,text/plain" [name]="pick.name()" [check]="pick.check" [error]="pick.rejected()" (chosen)="onMarkdown($event)" />
       </div>
-      <textarea #area [attr.aria-label]="i18n.t('Markdown text')" spellcheck="true" [ngModel]="md()" (ngModelChange)="setMd($event)" (keydown)="onKey($event)"></textarea>
+      <textarea #area [class.drop-over]="drop.dragging()" [attr.aria-label]="i18n.t('Markdown text')" spellcheck="true" [ngModel]="md()" (ngModelChange)="setMd($event)" (keydown)="onKey($event)"></textarea>
       <p class="hint num">{{ i18n.t('{words} words · {chars} characters · {lines} lines', { words: counts().words, chars: counts().chars, lines: counts().lines }) }}</p>
     </section>
     <section [attr.aria-label]="i18n.t('Preview')">
@@ -39,10 +38,9 @@
   <div class="panes">
     <section [attr.aria-label]="i18n.t('HTML input')">
       <div class="pane-head"><span>HTML</span><app-fullscreen />
-        <button type="button" class="btn small" (click)="htmlFile.click()">{{ i18n.t('Open file') }}</button>
-        <input #htmlFile type="file" accept=".html,.htm,text/html" (change)="openFile($event, 'html')" hidden />
+        <app-file-drop #drop compact [button]="i18n.t('Open file')" accept=".html,.htm,text/html" [name]="pick.name()" [check]="pick.check" [error]="pick.rejected()" (chosen)="onHtml($event)" />
       </div>
-      <textarea [attr.aria-label]="i18n.t('HTML input')" spellcheck="false" [attr.placeholder]="i18n.t('Paste HTML here, or copy a section of a web page and paste it for a clean Markdown version.')" [ngModel]="html()" (ngModelChange)="setHtml($event)" (paste)="onPasteHtml($event)"></textarea>
+      <textarea [class.drop-over]="drop.dragging()" [attr.aria-label]="i18n.t('HTML input')" spellcheck="false" [attr.placeholder]="i18n.t('Paste HTML here, or copy a section of a web page and paste it for a clean Markdown version.')" [ngModel]="html()" (ngModelChange)="setHtml($event)" (paste)="onPasteHtml($event)"></textarea>
       <p class="hint">{{ i18n.t('Up to {n} characters. Scripts and styles are ignored.', { n: maxHtml.toLocaleString('en') }) }}</p>
     </section>
     <section [attr.aria-label]="i18n.t('Markdown result')">
