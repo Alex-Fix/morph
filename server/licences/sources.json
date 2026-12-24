@@ -1,4 +1,8 @@
 {
+  "dotnet-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/dotnet/dotnet/d203efbcc95e6e682202de9bfe890a1bfd20a3f9/LICENSE.TXT",
+    "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
+  },
   "dapper-License.txt": {
     "url": "https://raw.githubusercontent.com/DapperLib/Dapper/188094784256da61d7a37c43ea54c64213c2ce7c/License.txt",
     "sha256": "9148ebecf47ce49421b0adc69192384b0619bcdc22c67b8bb30d26882b8a7db9"

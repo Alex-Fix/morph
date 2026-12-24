@@ -67,18 +67,18 @@ describe('web/docker/packages.sh', () => {
     const result = run('web/docker/packages.sh', write(folder(), before), write(folder(), now), dir, out);
     return { ...result, out, text: existsSync(join(out, 'PACKAGES.txt')) ? readFileSync(join(out, 'PACKAGES.txt'), 'utf8') : '' };
   };
-  const old = apk([['musl', '1.0-r0', 'MIT'], ['nginx', '1.29-r1', '2-clause BSD-like license', '']]);
+  const old = apk([['musl', '1.0-r0', 'MIT'], ['nginx', '1.30.9-r1', '2-clause BSD-like license', '']]);
 
   it('lists the installed packages, the replaced ones and the texts', () => {
-    const { status, stderr, text, out } = list(old, apk([['musl', '1.0-r1', 'MIT', 'def456'], ['nginx', '1.29-r1', '2-clause BSD-like license', '']]));
+    const { status, stderr, text, out } = list(old, apk([['musl', '1.0-r1', 'MIT', 'def456'], ['nginx', '1.30.9-r1', '2-clause BSD-like license', '']]));
     assert.equal(stderr, '');
     assert.equal(status, 0);
     const [installed, rest] = text.split('Replaced by a newer version');
     const [replaced] = rest.split('Not from a package');
     assert.match(installed, /^musl 1\.0-r1\n {4}Licence: MIT\n {4}Texts: {3}one\.txt\n/m);
     assert.match(installed, /package "musl-src" of Alpine Linux, recipe in https:\/\/github\.com\/alpinelinux\/aports\/tree\/def456$/m);
-    assert.match(installed, /^nginx 1\.29-r1\n {4}Licence: 2-clause BSD-like license\n {4}Texts: {3}one\.txt two\.txt\n/m);
-    assert.match(installed, /package "nginx-src", A Person/);
+    assert.match(installed, /^nginx 1\.30\.9-r1\n {4}Licence: 2-clause BSD-like license\n {4}Texts: {3}one\.txt two\.txt\n/m);
+    assert.match(installed, /Source: {2}https:\/\/nginx\.org\/download\/nginx-1\.30\.9\.tar\.gz, package recipes in https:\/\/github\.com\/nginx\/pkg-oss\/tree\/1\.30\.9-1$/m);
     assert.match(replaced, /^musl 1\.0-r0$/m);
     assert.doesNotMatch(replaced, /^nginx/m);
     assert.equal(readFileSync(join(out, 'texts/two.txt'), 'utf8'), 'text two\n');
@@ -91,7 +91,7 @@ describe('web/docker/packages.sh', () => {
   it('reads a database without an empty line at the end', () => {
     const { status, text } = list(old.trimEnd(), old.trimEnd());
     assert.equal(status, 0);
-    assert.match(text, /^nginx 1\.29-r1$/m);
+    assert.match(text, /^nginx 1\.30\.9-r1$/m);
   });
 
   const stops = (what, before, now, expected, dir) => it(`stops for ${what}`, () => {
@@ -99,6 +99,7 @@ describe('web/docker/packages.sh', () => {
     assert.notEqual(status, 0);
     assert.match(stderr, expected);
   });
+  stops('a package without a known source', old, apk([['musl', '2.0-r0', 'MIT', '']]), /musl 2\.0-r0 names no source commit/);
   stops('an unknown package', old, old + apk([['curl', '8.0-r0', 'curl']]), /curl 8\.0-r0 \(licence: curl\) is not in/);
   stops('an unknown package that only the base image had', old + apk([['curl', '8.0-r0', 'curl']]), old, /curl 8\.0-r0/);
   stops('another licence', old, apk([['musl', '2.0-r0', 'GPL-3.0-only']]), /musl 2\.0-r0 has the licence "GPL-3\.0-only"/);

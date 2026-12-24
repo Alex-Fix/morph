@@ -8,6 +8,6 @@ npgsql                                             | PostgreSQL | binary | texts
 microsoft.aspnetcore.app.runtime.linux-*           | MIT        | binary | package:LICENSE.txt package:THIRD-PARTY-NOTICES.TXT
 microsoft.netcore.app.runtime.nativeaot.linux-*    | MIT        | binary | package:LICENSE.TXT package:THIRD-PARTY-NOTICES.TXT
 microsoft.netcore.app.runtime.linux-*               | MIT        | binary | package:LICENSE.TXT package:THIRD-PARTY-NOTICES.TXT
-runtime.linux-*.microsoft.dotnet.ilcompiler        | MIT        | binary | package:THIRD-PARTY-NOTICES.TXT
+runtime.linux-*.microsoft.dotnet.ilcompiler        | MIT        | binary | texts/dotnet-LICENSE.txt package:THIRD-PARTY-NOTICES.TXT
 microsoft.dotnet.ilcompiler                        | MIT        | build  |
 microsoft.net.illink.tasks                         | MIT        | build  |

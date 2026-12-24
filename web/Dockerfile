@@ -38,11 +38,14 @@ COPY deploy/notices/ /deploy/notices/
 RUN /deploy/fetch-models.sh /data/models && /deploy/fetch-ocr-data.sh /data/ocr-lang
 
 # The slim variant: nginx and its start scripts without curl, njs and the extra modules, which Morph does not use.
-FROM public.ecr.aws/nginx/nginx-unprivileged:1.29-alpine-slim AS base
+FROM public.ecr.aws/nginx/nginx-unprivileged:1.30-alpine-slim AS base
 
 FROM base AS system
 USER root
-# Pull the security fixes that were released after the base image was built.
+# Pull the security fixes of the Alpine packages that were released after the base image was built. nginx itself comes from nginx.org
+# and is updated only through the base tag above: move the tag when its branch ends (docs/docker-images.md).
+# VERSION is declared before the upgrade so that a new version does not reuse an old, cached upgrade.
+ARG VERSION=dev
 RUN apk upgrade --no-cache
 
 # The list of Alpine packages in the image, with their licence texts. Stops for a package or licence that is not in

@@ -19,7 +19,7 @@ Settings are environment variables (double underscore for nested keys; the full 
 
 ## morph-web (`web/Dockerfile`)
 
-Builds the Angular app (`npm run build`, which also writes the per-tool pages, sitemap, CSP and offline manifest) and serves it with `nginx-unprivileged` (the `-alpine-slim` variant) on `8080`. That base has no curl, njs or extra nginx modules (image filter, XSLT, GeoIP); a deployment that used them inside this container has to bring its own. The engine of the C# sandbox is built from source in the same stage, with the .NET 11 SDK from `mcr.microsoft.com/dotnet/sdk` (not part of the final image). Security headers, cache rules (immutable for hashed files and versioned engine folders, `no-cache` for the service worker, pages and manifest), real 404s and the `/api/` proxy are in `web/docker/default.conf.template`.
+Builds the Angular app (`npm run build`, which also writes the per-tool pages, sitemap, CSP and offline manifest) and serves it with `nginx-unprivileged` (the `-alpine-slim` variant of the stable branch, `1.30`) on `8080`. That base has no curl, njs or extra nginx modules (image filter, XSLT, GeoIP); a deployment that used them inside this container has to bring its own. The engine of the C# sandbox is built from source in the same stage, with the .NET 11 SDK from `mcr.microsoft.com/dotnet/sdk` (not part of the final image). Security headers, cache rules (immutable for hashed files and versioned engine folders, `no-cache` for the service worker, pages and manifest), real 404s and the `/api/` proxy are in `web/docker/default.conf.template`.
 
 ```
 docker build -t morph-web --build-arg SITE_URL=https://morph.example --build-arg VERSION=1.0.0 -f web/Dockerfile .
@@ -43,11 +43,13 @@ The API must be told which proxies to trust to see real addresses: `ForwardedHea
 
 `.github/workflows/images.yml` builds both images on every pull request that touches them (no push), and on a `v*` tag builds for `linux/amd64` (set the repository variable `IMAGE_PLATFORMS`, for example `linux/amd64,linux/arm64`, to add more; arm64 builds under emulation and the AOT step is slow) and pushes to `ghcr.io/alex-fix/` with the tags `<version>`, `<major>.<minor>` and `latest` (not for tags with a `-`, such as `v2.0.0-rc1`), using the repository's `GITHUB_TOKEN` (no other secret). `SITE_URL` for the published web image comes from the repository variable `SITE_URL`; a tag build fails when it is not set (pull requests use a placeholder).
 
-The web image runs `apk upgrade` while it is built, so OS security fixes released after the base image are included (a Trivy scan of the 0.1.0 image found 71 HIGH/CRITICAL findings in Alpine packages, all with fixes available; after the upgrade: 0). Rebuild and republish the images (new tag) regularly, because the fixes only arrive when you build. The API image (chiseled Ubuntu) scanned clean.
+The web image runs `apk upgrade` while it is built, so security fixes of the Alpine packages released after the base image are included (a Trivy scan of the 0.1.0 image found 71 HIGH/CRITICAL findings in Alpine packages, all with fixes available; after the upgrade: 0). Rebuild and republish the images (new tag) regularly, because the fixes only arrive when you build. The API image (chiseled Ubuntu) scanned clean.
+
+nginx itself is not an Alpine package here (it comes from nginx.org), so `apk upgrade` does not update it: it changes only with the base tag in `web/Dockerfile`. When nginx ends that branch (a new stable branch comes out about once a year, see https://nginx.org/en/CHANGES), move the tag to the new one.
 
 ## Licences inside the images
 
-Design: `docs/design/2026-12-24-image-licences.md`. Both images have `/usr/share/licenses/morph/PACKAGES.txt`: every system package with its version, licence, licence texts and where its source is. To read it:
+Design: `docs/design/2026-12-24-image-licences.md`. Both images have `/usr/share/licenses/morph/PACKAGES.txt`: every system package with its version, licence, licence texts and where its source is (nginx names no source commit, so its entry has the nginx.org source archive and packaging recipes). To read it:
 
 ```
 docker create --name m ghcr.io/alex-fix/morph-api && docker cp m:/usr/share/licenses/morph ./licences && docker rm m
@@ -61,10 +63,11 @@ docker create --name m ghcr.io/alex-fix/morph-api && docker cp m:/usr/share/lice
 | Message | What to do |
 | --- | --- |
 | an Alpine package is not listed, or has another licence | Look at the package's recipe (`APKBUILD`) and source. Add or change its line in `web/docker/licences/packages.txt`; for a new text add the name and `{ "url": "..." }` (a fixed commit) to `sources.json` in the same folder and run `node scripts/image-licences.mjs --fetch` |
+| an Alpine package names no source commit | Find where its source is published and add that address in `web/docker/packages.sh` |
 | an Ubuntu package is not listed, or its copyright file changed | Read the copyright file in the base image, then add or change its line in `server/licences/ubuntu.txt` with the new sha256 |
 | a NuGet package is not listed, or has another licence | Add or change its line in `server/licences/nuget.txt`: `binary` when its code is in the program (then with its texts), `build` when it only helps to build |
 
-Never type or edit a licence text. The texts were taken once and are not compared with each new version of a package, so look at them when a package makes a big step. Checks: `node --test scripts/image-licences.test.mjs` (scripts, tables, hashes; also in CI) and `scripts/check-image-licences.sh <image>` (a built image; the image workflow runs it before it publishes).
+Never type or edit a licence text. The texts were taken once and are not compared with each new version of a package, so look at them when a package makes a big step. Checks: `node --test scripts/image-licences.test.mjs` (scripts, tables, hashes; also in CI) and `scripts/check-image-licences.sh <image>` (a built image; the image workflow runs it before it publishes). The script runs on amd64 only: other platforms (`IMAGE_PLATFORMS`) are not checked by it.
 
 Still open (second part of ticket #256): an image with the matching source code of the GPL, LGPL and MPL packages for each release. Until then the list only links to the recipes and source packages at Alpine and Ubuntu.
 

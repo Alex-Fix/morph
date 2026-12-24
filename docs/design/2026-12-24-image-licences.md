@@ -15,7 +15,7 @@ A. Notices plus links to Alpine/Ubuntu: least work, weak for GPL-2.0-only. **B. 
 Source location: **GHCR image `morph-sources:<version>` (recommended)**, or a release asset (needs `contents: write`).
 
 ## How it works
-1. `web/Dockerfile` uses `nginx-unprivileged:1.29-alpine-slim`.
+1. `web/Dockerfile` uses `nginx-unprivileged:1.30-alpine-slim` (1.29, first planned, is an ended branch).
 2. Build scripts write `/usr/share/licenses/morph/PACKAGES.txt` for web (before and after upgrade) and API (from dpkg status).
 3. Licence texts committed with address and hash (`web/docker/licences/`, `server/licences/`); .NET notices copied from restored packages; missing common texts added to the API image.
 4. Build stops on an unknown package or licence.
@@ -58,4 +58,7 @@ PR 1: web-developer (slim base, inventory), api-developer (API notices), i18n-do
 - Texts come from fixed commits. Alpine's GitLab refuses scripted downloads, so its files are taken from Alpine's mirror on GitHub. busybox, musl, gettext and tz texts also come from GitHub mirrors.
 - `alpine-keys` and `alpine-release` say MIT but publish no text with a copyright line; they get the general MIT wording.
 - `SOURCE.txt`, the label for it and the source image are PR 2. Until then `PACKAGES.txt` links to the exact Alpine recipes and Ubuntu source packages.
+- The base moved from 1.29 to 1.30: 1.29 gets no more fixes, and nginx (from nginx.org) is not updated by `apk upgrade`, only by the base tag. Move the tag when a branch ends.
+- nginx names no source commit in the apk database, so its entry links to the nginx.org source archive and the `nginx/pkg-oss` tag.
+- `scripts/check-image-licences.sh` runs on amd64 only.
 - Not checked: an arm64 build.

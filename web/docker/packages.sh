@@ -26,8 +26,13 @@ function add(where, list, n, i, file, line) {
     }
   }
   if (where == "before") { key[++olds] = p["P"] " " p["V"] } else now[p["P"] " " p["V"]] = 1
+  if (p["c"]) source = "package \"" p["o"] "\" of Alpine Linux, recipe in https://github.com/alpinelinux/aports/tree/" p["c"]
+  else if (p["P"] == "nginx") {
+    split(p["V"], v, "-r") # 1.2.3-r4 is release 1.2.3-4 of the nginx.org packaging
+    source = "https://nginx.org/download/nginx-" v[1] ".tar.gz, package recipes in https://github.com/nginx/pkg-oss/tree/" v[1] "-" v[2]
+  } else problem(p["P"] " " p["V"] " names no source commit and web/docker/packages.sh knows no source address for it")
   entry[where, p["P"] " " p["V"]] = p["P"] " " p["V"] "\n    Licence: " p["L"] "\n    Texts:   " files[p["P"]] "\n    Project: " p["U"] "\n" \
-    (p["c"] ? "    Source:  package \"" p["o"] "\" of Alpine Linux, recipe in https://github.com/alpinelinux/aports/tree/" p["c"] "\n" : "    Source:  package \"" p["o"] "\", " p["m"] "\n")
+    "    Source:  " source "\n"
   if (where == "after") order[++news] = p["P"] " " p["V"]
   split("", p)
 }
@@ -40,7 +45,7 @@ file == 1 {
   next
 }
 !NF { add(file == 2 ? "before" : "after"); next }
-/^[PVLUocm]:/ { p[substr($0, 1, 1)] = substr($0, 3) }
+/^[PVLUoc]:/ { p[substr($0, 1, 1)] = substr($0, 3) }
 END {
   add("after")
   if (!count["before"] || !count["after"]) problem("no packages found in the apk database")

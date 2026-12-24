@@ -30,6 +30,8 @@ jobs:
             file: web/Dockerfile
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Require SITE_URL for a release
         if: github.event_name == 'push' && matrix.name == 'morph-web'
         env:
