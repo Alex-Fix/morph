@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, DOCUMENT, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToolError } from '../../core/tool-runner/tool-runner';
+import { imageExtensionOf } from '../../core/stats/known-ext';
 import { StatsService } from '../../core/stats/stats.service';
 import { ExifItem, readExif } from './exif';
 import { EXT, OutFormat, PageSize, PhotoError, baseName, fileName, formatBytes, limitPixels, targetSize } from './photo';
@@ -274,8 +275,7 @@ export class PhotoPage {
     this.busy.set(true);
     this.error.set(null);
     this.clearResults();
-    const ext = (file.name.split('.').pop() ?? '').toLowerCase();
-    const base = { tool: 'photo', converter: 'ocr', inputExt: /^(png|jpe?g|webp)$/.test(ext) ? ext : 'img', outputExt: 'txt', sizeBytes: file.size };
+    const base = { tool: 'photo', converter: 'ocr', inputExt: imageExtensionOf(file.name), outputExt: 'txt', sizeBytes: file.size };
     try {
       const text = await recognizeImage(file, this.ocrLang(), ctrl.signal);
       if (ctrl.signal.aborted) return;
@@ -371,11 +371,10 @@ export class PhotoPage {
       }
       this.results.set([out]);
       this.view.show();
-      const ext = (files[0].name.split('.').pop() ?? '').toLowerCase();
       void this.stats.record({
         tool: 'photo',
         converter: mode,
-        inputExt: /^[a-z0-9]{1,8}$/.test(ext) ? ext : 'img',
+        inputExt: imageExtensionOf(files[0].name),
         outputExt: outExt,
         sizeBytes: files.reduce((n, f) => n + f.size, 0),
       });

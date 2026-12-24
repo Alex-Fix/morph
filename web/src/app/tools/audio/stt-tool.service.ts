@@ -1,5 +1,6 @@
 import { InjectionToken, Injectable, inject } from '@angular/core';
 import { SpeechModel, MODELS_URL, SPEECH_CACHE } from '../../core/speech/speech-models';
+import { knownExt } from '../../core/stats/known-ext';
 import { StatsService } from '../../core/stats/stats.service';
 import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { inputExtOf } from './audio-format';
@@ -36,7 +37,7 @@ export class SttToolService {
 
   /** Only the extension, the model id and the byte size are reported: no names, no text, no language. */
   async transcribe(r: TranscribeRequest, o: TranscribeOptions): Promise<SttOutput> {
-    const inputExt = inputExtOf(r.file.name);
+    const inputExt = knownExt(inputExtOf(r.file.name), 'unknown');
     const report = { tool: 'audio', converter: `transcribe-${r.model.id}`, inputExt, outputExt: 'txt', sizeBytes: r.file.size };
     try {
       o.onStage('reading');
