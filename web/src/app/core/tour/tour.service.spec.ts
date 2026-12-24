@@ -138,6 +138,8 @@ describe('search step', () => {
     }
   });
   it('does not ask for a key that a phone does not have', () => {
-    expect(TOUR_STEPS.filter((s) => /\b(Tab|Esc|Enter|Ctrl)\b/.test(s.text))).toEqual([]);
+    for (const lang of ['en', ...Object.keys(DICTS)] as Lang[]) {
+      expect(TOUR_STEPS.map((s) => DICTS[lang]?.[s.text] ?? s.text).filter((t) => /\b(Tab|Esc|Enter|Ctrl)\b/.test(t)), lang).toEqual([]);
+    }
   });
 });

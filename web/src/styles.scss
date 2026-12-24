@@ -301,9 +301,10 @@ select {
   app-help-button:has(.bar) ~ * {
     > h1, > .head > h1, > .head > div > h1 {
       display: flow-root;
-      flex: 1 0 100%;
       &::before { content: ''; float: right; width: 88px; height: 38px; }
     }
+    /* Only in a wrapping .head row: a bare h1 sits in a column, where this basis would be a height. */
+    > .head > h1, > .head > div > h1 { flex: 1 0 100%; }
   }
 }
 
