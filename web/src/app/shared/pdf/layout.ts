@@ -111,7 +111,7 @@ export function wrap(runs: readonly Run[], size: number, maxWidth: number, measu
   };
   const push = (text: string, font: FontKey, w: number, sz: number, marks?: Marks) => {
     const last = line[line.length - 1];
-    if (last && last.font === font && last.size === sz && sameMarks(last, marks) && Math.abs(last.x + measure(last.text, last.font, sz) - x) < 0.01) last.text += text;
+    if (last && last.font === font && last.size === sz && sameMarks(last, marks)) last.text += text;
     else line.push({ text, font, size: sz, x, ...marks });
     x += w;
   };

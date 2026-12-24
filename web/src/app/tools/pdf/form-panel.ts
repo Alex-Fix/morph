@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n.service';
 import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
-import { FormFieldInfo, FormInfo, FormValue, ValueProblem, checkValue, describeChars, isFillable, isTextLike, sameValue } from './pdf-form-model';
+import { FormFieldInfo, FormInfo, FormValue, ValueProblem, addsFont, checkValue, isFillable, isTextLike, sameValue } from './pdf-form-model';
+import { describeChars } from './form-chars';
 import { PdfToolService } from './pdf-tool.service';
 
 export interface FormRequest {
@@ -62,7 +63,11 @@ export class FormPanel {
   });
   protected readonly hasSignatures = computed(() => (this.info()?.fields ?? []).some((f) => f.skip === 'signature'));
   protected readonly signatureWarning = computed(() => this.hasSignatures() && (this.flatten() || this.changed().length > 0));
-  protected readonly passwordFilled = computed(() => this.changed().some((f) => f.password));
+  protected readonly passwordFilled = computed(() => !this.flatten() && this.changed().some((f) => f.password));
+  /** A flattened form has only stars for its passwords, typed now or already in the file. */
+  protected readonly passwordLost = computed(() => this.flatten() && ((this.info()?.fields ?? []).some((f) => f.stored) || this.changed().some((f) => f.password)));
+  /** The saved form stays editable and gets the font for letters beyond Western European. */
+  protected readonly fontAdded = computed(() => !this.flatten() && this.changed().some((f) => !this.problems().has(f.id) && addsFont(f, this.vals[f.id])));
   protected readonly canApply = computed(() => !this.busy() && !this.blocked() && !this.loading() && this.info() !== null && this.problems().size === 0 && (this.changed().length > 0 || this.flatten()));
 
   private seq = 0;
@@ -148,7 +153,7 @@ export class FormPanel {
   protected problemText(f: FormFieldInfo): string {
     const p = this.problems().get(f.id);
     if (!p) return '';
-    if (p.kind === 'chars') return this.i18n.t('These characters cannot be saved in this field: {chars}. PDF form fields here only take Western European letters.', { chars: describeChars(p.chars) });
+    if (p.kind === 'chars') return this.i18n.t('These characters cannot be saved in this field: {chars}.', { chars: describeChars(p.chars) });
     if (p.kind === 'length') return this.i18n.t('Too long: at most {n} characters.', { n: p.max });
     return this.i18n.t('Choose one of the listed options.');
   }

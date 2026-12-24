@@ -1,5 +1,7 @@
 /** Types and pure checks for "Fill form". No pdf-lib, no Angular, no DOM: shared by the worker code and the page. */
 
+import { drawnText, needsLiberation, unencodableChars } from './form-chars';
+
 export type FormFieldKind = 'text' | 'checkbox' | 'radio' | 'dropdown' | 'list' | 'skipped';
 export type SkipReason = 'signature' | 'button' | 'unsupported';
 
@@ -19,6 +21,8 @@ export interface FormFieldInfo {
   options: string[];
   multiline: boolean;
   password: boolean;
+  /** The file has a password in this field. It is not given to the page, so `value` is empty. */
+  stored?: boolean;
   /** Longest text allowed, 0 for no limit. */
   maxLength: number;
   /** Option list that allows several choices. */
@@ -44,36 +48,6 @@ export const MAX_FORM_FIELDS = 5000;
 /** Longest text a field takes when it states no limit of its own. */
 export const MAX_TEXT_LENGTH = 100_000;
 
-/** The characters above 0x7E that the standard fonts' WinAnsi encoding has (0x80 to 0x9F, without the five holes). */
-const WIN_ANSI_EXTRA = new Set<number>([
-  0x20ac, 0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021, 0x02c6, 0x2030, 0x0160, 0x2039, 0x0152, 0x017d,
-  0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014, 0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, 0x017e, 0x0178,
-]);
-
-export function isWinAnsi(cp: number): boolean {
-  return (cp >= 0x20 && cp <= 0x7e) || (cp >= 0xa0 && cp <= 0xff) || WIN_ANSI_EXTRA.has(cp);
-}
-
-/**
- * The distinct characters of `text` that the PDF's standard form font cannot show (Cyrillic, Greek, CJK, emoji, tabs...).
- * New lines are fine only when `multiline`. Emoji and other pairs count as one character.
- */
-export function unencodableChars(text: string, multiline: boolean): string[] {
-  const bad = new Set<string>();
-  for (const ch of text) {
-    const cp = ch.codePointAt(0)!;
-    if (multiline && (cp === 0x0a || cp === 0x0d)) continue;
-    if (!isWinAnsi(cp)) bad.add(ch);
-  }
-  return [...bad];
-}
-
-/** Printable form of the characters for a message: control characters get their code. */
-export function describeChars(chars: string[], max = 8): string {
-  const shown = chars.slice(0, max).map((c) => (c.codePointAt(0)! < 0x20 ? `U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}` : c));
-  return shown.join(', ') + (chars.length > max ? ', …' : '');
-}
-
 export function isTextLike(f: FormFieldInfo): boolean {
   return f.kind === 'text' || (f.kind === 'dropdown' && f.editable);
 }
@@ -88,6 +62,16 @@ export function sameValue(a: FormValue, b: FormValue): boolean {
   return a === b;
 }
 
+/** The text that is drawn in the field for a value: what was typed or chosen, or all the options of a list. */
+function drawnValue(f: FormFieldInfo, v: FormValue): string {
+  if (f.kind === 'list') return drawnText(f.options.join('\n'));
+  if (f.kind === 'dropdown') return drawnText(Array.isArray(v) ? (v[0] ?? '') : String(v));
+  return f.kind === 'text' && !f.password ? drawnText(String(v)) : ''; // a password is drawn as stars
+}
+
+/** Whether saving this value puts the font for letters beyond Western European into the file. */
+export const addsFont = (f: FormFieldInfo, v: FormValue) => needsLiberation(drawnValue(f, v));
+
 /** A problem with one value, as an English text (translated by the caller), or null when it is fine. */
 export type ValueProblem = { kind: 'chars'; chars: string[] } | { kind: 'length'; max: number } | { kind: 'option' };
 
@@ -99,6 +83,10 @@ export function checkValue(f: FormFieldInfo, v: FormValue): ValueProblem | null 
     if (f.maxLength > 0 && [...text].length > f.maxLength) return { kind: 'length', max: f.maxLength };
     if (text.length > MAX_TEXT_LENGTH) return { kind: 'length', max: MAX_TEXT_LENGTH };
     const chars = unencodableChars(text, f.multiline);
+    if (chars.length) return { kind: 'chars', chars };
+  } else if (f.kind === 'dropdown' || f.kind === 'list') {
+    // The options come from the PDF, and a list shows all of them.
+    const chars = unencodableChars(drawnValue(f, v), true);
     if (chars.length) return { kind: 'chars', chars };
   }
   if (f.kind === 'radio' && typeof v === 'string' && v !== '' && !f.options.includes(v)) return { kind: 'option' };

@@ -161,7 +161,7 @@ server {
         add_header Cache-Control "public, max-age=31536000, immutable"; # no "always": errors must not be cached for a year
     }
 
-    # The fonts Word to PDF and Text to PDF put into a PDF (Liberation). The folder name carries their version, so it is immutable too.
+    # The fonts Word to PDF, Text to PDF and PDF forms put into a PDF (Liberation). The folder name carries their version, so it is immutable too.
     location /fonts/ {
         try_files $uri =404;
         types { font/ttf ttf; text/plain txt; }
