@@ -21,9 +21,3 @@ export function errorType(error: unknown): string {
   const raw = error instanceof Error ? ((error as { kind?: string }).kind ?? error.name) : 'unknown';
   return raw.replace(/[^A-Za-z0-9_.-]/g, '_').slice(0, 64) || 'unknown';
 }
-
-/** Lower-case extension without dot, or 'none'. The file name itself is discarded. */
-export function extensionOf(fileName: string): string {
-  const m = /\.([A-Za-z0-9]{1,10})$/.exec(fileName);
-  return m ? m[1].toLowerCase() : 'none';
-}

@@ -2,7 +2,8 @@ import { randomId } from '../platform/random-id';
 import { DOCUMENT, Injectable, InjectionToken, inject, signal } from '@angular/core';
 import { APP_VERSION_VALUE } from '../version/app-version';
 import { IndexedDbOutboxStore, OutboxStore } from './outbox-store';
-import { extensionOf, errorType, sanitizeErrorMessage } from './sanitize';
+import { extensionOf, guardExtensions } from './known-ext';
+import { errorType, sanitizeErrorMessage } from './sanitize';
 import { StatsEvent, UsageReport } from './stats-event';
 
 export const STATS_ENDPOINT = new InjectionToken<string>('STATS_ENDPOINT', { factory: () => '/api/stats' });
@@ -122,14 +123,14 @@ export class StatsService {
     const res = await fetch(this.endpoint, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ events }),
+      body: JSON.stringify({ events: events.map(guardExtensions) }),
     });
     return res.status;
   }
 
   private toEvent(r: UsageReport): StatsEvent {
     const failed = r.error !== undefined;
-    return {
+    return guardExtensions({
       eventId: randomId(),
       installId: this.installId(),
       occurredAt: new Date().toISOString(),
@@ -144,7 +145,7 @@ export class StatsService {
       appVersion: this.appVersion,
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       locale: this.win?.navigator.language,
-    };
+    });
   }
 
   private installId(): string {

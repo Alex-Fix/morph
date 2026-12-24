@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { knownExt } from '../../core/stats/known-ext';
 import { StatsService } from '../../core/stats/stats.service';
 import { RunOptions, ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { converterId, extOf, inputExtOf, VideoFormat, VideoResult } from './video-format';
@@ -19,7 +20,8 @@ export class VideoToolService {
   /** Only extensions, converter id and byte size are reported; names and content never leave this method. */
   async convert(file: File, to: VideoFormat, options?: RunOptions): Promise<VideoResult> {
     const inputExt = inputExtOf(file.name);
-    const report = { tool: 'video', converter: converterId(inputExt, to), inputExt, outputExt: extOf(to), sizeBytes: file.size };
+    const statsExt = knownExt(inputExt, 'unknown');
+    const report = { tool: 'video', converter: converterId(statsExt, to), inputExt: statsExt, outputExt: extOf(to), sizeBytes: file.size };
     const coreBaseUrl = ffmpegBaseUrl();
     try {
       const result = await this.runner.run({ blob: file, inputExt, to, coreBaseUrl }, options);
@@ -34,7 +36,7 @@ export class VideoToolService {
   /** Reports the kind of file, the kind of cut and the size of the input. The times, the length and the name stay here. */
   async trim(file: File, trim: Trim, exact: boolean, options?: RunOptions): Promise<TrimResult> {
     const inputExt = trimInputExt(file.name, file.type);
-    const report = { tool: 'video', converter: exact ? 'trim-exact' : 'trim-copy', inputExt, outputExt: trimOutputExt(inputExt, exact), sizeBytes: file.size };
+    const report = { tool: 'video', converter: exact ? 'trim-exact' : 'trim-copy', inputExt: knownExt(inputExt, 'unknown'), outputExt: trimOutputExt(inputExt, exact), sizeBytes: file.size };
     const coreBaseUrl = ffmpegBaseUrl();
     try {
       const result = await this.trimRunner.run({ blob: file, inputExt, trim, exact, coreBaseUrl }, options);

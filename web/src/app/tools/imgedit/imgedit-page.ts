@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { imageExtensionOf } from '../../core/stats/known-ext';
 import { StatsService } from '../../core/stats/stats.service';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { ASPECTS, Aspect, EditError, HTML_SNIPPET, ICON_SIZES, ICO_SIZES, Rect, Transform, baseName, buildIco, centeredCrop, clampRect, turnedSize } from './edit';
@@ -212,12 +213,7 @@ export class ImgeditPage {
     this.setIcons([]);
     this.version.update((v) => v + 1);
     this.notice.set(next.scaled ? 'This photo is very large, so it was scaled down to fit what your browser can edit.' : null);
-    void this.stats.record({ tool: 'imgedit', converter: 'open', inputExt: this.ext(file.name), sizeBytes: file.size });
-  }
-
-  private ext(name: string): string {
-    const e = (name.split('.').pop() ?? '').toLowerCase();
-    return /^[a-z0-9]{1,8}$/.test(e) ? e : 'img';
+    void this.stats.record({ tool: 'imgedit', converter: 'open', inputExt: imageExtensionOf(file.name), sizeBytes: file.size });
   }
 
   // --- edit ---

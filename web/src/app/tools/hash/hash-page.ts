@@ -8,7 +8,7 @@ import { ResultOffer } from '../../core/extension/result-offer';
 import { HashToolService } from './hash-tool.service';
 import { CodecDirection, HASH_ALGORITHMS, HASH_MODES, HashAlgorithm, HashMode, parseJwt, ParsedJwt, transform, utf8 } from './hash-format';
 import { I18n } from '../../core/i18n/i18n.service';
-import { extensionOf } from '../../core/stats/sanitize';
+import { extensionOf } from '../../core/stats/known-ext';
 
 @Component({
   selector: 'app-hash-page',

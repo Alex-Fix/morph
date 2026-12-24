@@ -170,7 +170,7 @@ Morph is client-rendered, so `npm run build` (in `web/`) also runs `scripts/seo.
 
 ## Privacy in one paragraph
 
-Files and text never leave the browser. After a conversion the app queues a content-free event (tool, converter, file extensions, byte size, ok/error, a sanitized error message, app version, time zone, locale and a random install ID) and sends it in batches when online. The server validates it again, never stores IPs (only used in memory for rate limiting) and rejects anything that looks like content. Users can turn statistics off on the Privacy page: nothing is queued or sent, and the queue and install ID are deleted. See `docs/design/` for the full schema.
+Files and text never leave the browser. After a conversion the app queues a content-free event (tool, converter, file extensions from a fixed list of known ones, byte size, ok/error, a sanitized error message, app version, time zone, locale and a random install ID) and sends it in batches when online. The server validates it again, never stores IPs (only used in memory for rate limiting) and rejects anything that looks like content. Users can turn statistics off on the Privacy page: nothing is queued or sent, and the queue and install ID are deleted. See `docs/design/` for the full schema.
 
 ## Run it locally
 

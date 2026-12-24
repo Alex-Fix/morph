@@ -22,6 +22,7 @@ export interface StatsEvent {
 export interface UsageReport {
   tool: string;
   converter: string;
+  /** From a file name only through `extensionOf` or `imageExtensionOf`; anything not listed in known-ext.ts is sent as 'other'. */
   inputExt: string;
   outputExt?: string;
   sizeBytes: number;

@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { knownExt } from '../../core/stats/known-ext';
 import { StatsService } from '../../core/stats/stats.service';
 import { RunOptions, ToolAbortedError } from '../../core/tool-runner/tool-runner';
 import { ffmpegBaseUrl } from '../../shared/ffmpeg/ffmpeg-assets';
@@ -16,8 +17,9 @@ export class AudioToolService {
   /** Only extensions, converter id and byte size are reported. */
   async convert(file: File, to: AudioFormat, bitrate: Bitrate, trim: Trim, copy: boolean, options?: RunOptions): Promise<AudioResult> {
     const inputExt = inputExtOf(file.name);
+    const statsExt = knownExt(inputExt, 'unknown');
     const outputExt = resultExt({ inputExt, to, copy });
-    const report = { tool: 'audio', converter: converterId(inputExt, copy ? `${outputExt}-copy` : to), inputExt, outputExt, sizeBytes: file.size };
+    const report = { tool: 'audio', converter: converterId(statsExt, copy ? `${outputExt}-copy` : to), inputExt: statsExt, outputExt, sizeBytes: file.size };
     const coreBaseUrl = ffmpegBaseUrl();
     try {
       const result = await this.runner.run({ blob: file, inputExt, to, bitrate, trim, copy, coreBaseUrl }, options);
