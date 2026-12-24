@@ -1,7 +1,8 @@
-import type { PDFDocument, PDFFont } from 'pdf-lib';
+import type { PDFDocument, PDFFont, PDFName } from 'pdf-lib';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { Block, FontKey, LayoutError, PPage, layout } from '../../shared/pdf/layout';
 import { RIGHT_TO_LEFT, cleanText, spellOut } from '../../shared/pdf/clean-text';
+import { hasMarks, showMarked } from '../../shared/pdf/marks';
 import { PdfFamily, embedLiberation, fontFile, measurer, useFontkit } from '../../shared/pdf/pdf-fonts';
 import { markdownBlocks } from './markdown-blocks';
 
@@ -113,7 +114,8 @@ export async function makePdf(o: PdfJob, host: PdfHost): Promise<PdfResult> {
   const source: Block[] = o.source === 'markdown' ? await markdownBlocks(input) : [{ kind: 'plain', lines: input.split(/\r\n?|\n/), font: 'regular' }];
   if (!source.some((b) => b.kind !== 'rule')) throw new ToolError('There is nothing to print in that text.', 'empty');
 
-  const { PDFDocument, rgb } = await import('pdf-lib');
+  const lib = await import('pdf-lib');
+  const { PDFDocument, rgb } = lib;
   let doc = await PDFDocument.create();
   const keys = usedFonts(source);
   let fonts: Fonts;
@@ -146,8 +148,20 @@ export async function makePdf(o: PdfJob, host: PdfHost): Promise<PdfResult> {
   doc.setProducer('Morph');
   doc.setCreator('Morph');
   const grey = rgb(0.94, 0.94, 0.94);
+  const ink = rgb(0.1, 0.1, 0.1);
   pages.forEach((pg, i) => {
     const page = doc.addPage([w, h]);
+    const names = new Map<FontKey, PDFName>();
+    /** `drawText` for a text with marks on its letters. */
+    const drawMarked = (text: string, font: FontKey, size: number, x: number, y: number) => {
+      const file = fonts.get(font)!;
+      let name = names.get(font);
+      if (!name) names.set(font, (name = page.node.newFontDictionary(file.name, file.ref)));
+      page.pushOperators(
+        lib.pushGraphicsState(), lib.beginText(), lib.setFillingRgbColor(ink.red, ink.green, ink.blue), lib.setFontAndSize(name, size), lib.setTextMatrix(1, 0, 0, 1, x, y),
+        ...showMarked(file, text, size, lib), lib.endText(), lib.popGraphicsState(),
+      );
+    };
     for (const l of pg.lines) {
       if (l.bg) page.drawRectangle({ x: l.bg.x, y: h - l.bg.top - l.bg.h, width: l.bg.w, height: l.bg.h, color: grey });
       if (l.bar) page.drawRectangle({ x: l.bar.x, y: h - l.bar.top - l.bar.h, width: 2.5, height: l.bar.h, color: rgb(0.7, 0.7, 0.7) });
@@ -155,7 +169,8 @@ export async function makePdf(o: PdfJob, host: PdfHost): Promise<PdfResult> {
       for (const s of l.segs) {
         let x = s.x;
         for (const text of s.text ? pieces(s.text) : []) {
-          page.drawText(text, { x, y: h - l.y, size: s.size, font: fonts.get(s.font)!, color: rgb(0.1, 0.1, 0.1) });
+          if (hasMarks(text)) drawMarked(text, s.font, s.size, x, h - l.y);
+          else page.drawText(text, { x, y: h - l.y, size: s.size, font: fonts.get(s.font)!, color: ink });
           x += measure(text, s.font, s.size);
         }
       }

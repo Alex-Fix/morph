@@ -159,6 +159,72 @@ describe('makePdf', () => {
     expect((await read(r.bytes)).join(' ')).toContain('hello 12'); // not turned around with the Hebrew
   });
 
+  describe('marks on letters', () => {
+    interface Drawn { unicode: string; x: number; y: number; width: number }
+    /** Every glyph of page 1 where it is drawn (from the start of its piece of text, in 1/1000 of the font size), in the order of the PDF. */
+    async function drawn(bytes: Uint8Array): Promise<Drawn[]> {
+      const { getDocument, OPS } = (await import('pdfjs-dist/legacy/build/pdf.mjs')) as unknown as { OPS: Record<string, number>; getDocument(o: object): { promise: Promise<{ getPage(n: number): Promise<{ getOperatorList(): Promise<{ fnArray: number[]; argsArray: unknown[][] }> }> }>; destroy(): Promise<void> } };
+      const task = getDocument({ data: bytes.slice(), verbosity: 0 });
+      const { fnArray, argsArray } = await (await (await task.promise).getPage(1)).getOperatorList();
+      const out: Drawn[] = [];
+      let x = 0;
+      let y = 0;
+      fnArray.forEach((fn, i) => {
+        if (fn === OPS['beginText']) x = y = 0;
+        else if (fn === OPS['setTextRise']) y = argsArray[i][0] as number;
+        else if (fn === OPS['showText']) for (const g of argsArray[i][0] as (number | { unicode: string; width: number })[]) {
+          if (typeof g === 'number') x -= g;
+          else { out.push({ unicode: g.unicode, x, y, width: g.width }); x += g.width; }
+        }
+      });
+      await task.destroy();
+      return out;
+    }
+    const points = (s: string) => Array.from(s, (c) => c.codePointAt(0)!.toString(16)).join(' ');
+    /** Of a letter that is one glyph with its dot, the PDF says the dot first (see `showMarked`). */
+    const SHIN = '5c1 5e9';
+    const SIN = '5c2 5e9';
+
+    it.each(['sans', 'serif', 'mono'] as const)('draws Hebrew from left to right, each point under its letter and the dots of shin and sin in place (%s)', async (family) => {
+      const g = await drawn((await make('שָׁבַת שָׂרָה', { family, source: 'text' })).bytes);
+      expect(g.map((d) => points(d.unicode))).toEqual(['5ea', '5b7', '5d1', '5b8', SHIN, '20', '5d4', '5b8', '5e8', '5b8', SIN]);
+      for (const [i, d] of g.entries()) {
+        if (!/^\p{M}$/u.test(d.unicode)) continue;
+        const letter = g[i + 1];
+        expect(d.width).toBe(0);
+        // Under the middle half of the letter. In Sans the points are drawn around their own place, in the other two beside it.
+        if (family === 'sans') expect(Math.abs(d.x - letter.x - letter.width / 2)).toBeLessThan(letter.width / 4);
+      }
+      // The points take no room: the letters follow each other as they do without points.
+      const bare = await drawn((await make('שבת שרה', { family, source: 'text' })).bytes);
+      const letters = g.filter((d) => !/^\p{M}$/u.test(d.unicode));
+      letters.forEach((d, i) => expect(d.x).toBeCloseTo(bare[i].x, 0));
+    });
+    it.each(['sans', 'serif', 'mono'] as const)('gives back pointed Hebrew when it is copied (%s)', async (family) => {
+      const words = 'בְּרֵאשִׁית שָׂרָה שָׁבַת שִׂמְחָה תּוֹרָה מִצְוֹת יִשְׂרָאֵל הַשָּׁמַיִם'.split(' ').map((w) => w.normalize('NFC'));
+      const r = await make(words.join('\n'), { family, source: 'text' });
+      expect(r).toMatchObject({ replaced: 0, rtl: true });
+      expect((await read(r.bytes)).map((w) => w.normalize('NFC'))).toEqual(words);
+    });
+    it('puts marks on Latin and Cyrillic letters, also side by side', async () => {
+      const text = 'за\u0301мок x\u0301 E\u0301';
+      const r = await make(text, { source: 'text' });
+      expect(await read(r.bytes)).toEqual([text.normalize('NFC')]);
+      const g = await drawn(r.bytes);
+      const marks = g.flatMap((d, i) => (d.unicode === '\u0301' ? [{ mark: d, letter: g[i - 1] }] : []));
+      expect(marks.map((m) => m.letter.unicode)).toEqual(['а', 'x']);
+      for (const { mark, letter } of marks) {
+        expect(mark.x).toBeLessThan(letter.x + letter.width - 50); // back over the letter
+        expect(mark.y).toBeLessThan(0); // down to a small letter
+      }
+    });
+    it('makes the PDF when fontkit cannot place a mark', async () => {
+      const r = await make('`B\u0328 שָׁ`');
+      expect(r.replaced).toBe(0);
+      expect((await read(r.bytes)).join('')).toContain('B\u0328');
+    });
+  });
+
   describe('when the fonts cannot be loaded', () => {
     const western = '# Übung\n\ncafé **“quotes”** €5 *señal*\n\n> Noël\n\n```\nfaçade\n```\n';
     it('still makes a text in a Western European language, with the fonts of the PDF reader and the same pages', async () => {
