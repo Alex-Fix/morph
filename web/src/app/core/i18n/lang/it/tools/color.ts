@@ -21,8 +21,6 @@ export const dict: Dict = {
   'Pass': 'Superato',
   'Fail': 'Non superato',
   'Colors from an image': 'Colori da un’immagine',
-  'Choose another image': 'Scegli un’altra immagine',
-  'Choose an image': 'Scegli un’immagine',
   'Reading the image…': 'Lettura dell’immagine…',
   '{n} color found.': '{n} colore trovato.',
   '{n} colors found.': '{n} colori trovati.',

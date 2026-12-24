@@ -118,7 +118,8 @@ function describe(el: HTMLElement): string {
   return [el.getAttribute('aria-label') ?? textOf('aria-labelledby'), textOf('aria-describedby')].filter(Boolean).join(': ');
 }
 
-function scrollTo(el: HTMLElement, block: ScrollLogicalPosition): void {
+/** Smooth, unless the person asked for reduced motion. */
+export function scrollTo(el: HTMLElement, block: ScrollLogicalPosition): void {
   const reduced = el.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   // "nearest" does nothing when the element is already in view.
   el.scrollIntoView?.({ block, inline: 'nearest', behavior: reduced ? 'instant' : 'smooth' });

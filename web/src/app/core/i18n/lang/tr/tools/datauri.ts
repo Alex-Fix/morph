@@ -15,8 +15,6 @@ export const dict: Dict = {
   'Decoded image': 'Çözülmüş görsel',
   'The text says a different type than the picture really is. The real type is shown.': 'Metin, görselin gerçekte olduğundan farklı bir tür belirtiyor. Gerçek tür gösteriliyor.',
   'Everything happens on this device. Images are limited to 5 MB.': 'Her şey bu cihazda olur. Görseller 5 MB ile sınırlıdır.',
-  'This image is too large for this page (limit 5 MB).': 'Bu görsel bu sayfa için çok büyük (sınır 5 MB).',
-  'This does not look like an image that browsers can show.': 'Bu, tarayıcıların gösterebileceği bir görsele benzemiyor.',
   'Could not read that.': 'Bu okunamadı.',
   'Data URI': 'Data URI',
   'HTML <img>': 'HTML <img>',
@@ -26,7 +24,7 @@ export const dict: Dict = {
   'This is not a valid data URI.': 'Bu geçerli bir data URI değil.',
   'The data is empty.': 'Veri boş.',
   'This is not an image.': 'Bu bir görsel değil.',
-  'Choose or drop an image to get its data URI, or switch to Data URI to image.': 'Görselin data URI’sini almak için bir görsel seçin veya bırakın ya da Data URI’den görsele geçin.',
+  'Choose an image or drop it anywhere on the page to get its data URI, or switch to Data URI to image.': 'Görselin data URI’sini almak için bir görsel seçin veya sayfanın herhangi bir yerine bırakın ya da Data URI’den görsele geçin.',
   'Pick how to write it: data URI, HTML, CSS or Base64 only.': 'Yazma biçimini seçin: data URI, HTML, CSS veya yalnızca Base64.',
   'Copy the text, or in the other mode save the picture.': 'Metni kopyalayın veya diğer modda görseli kaydedin.',
 };

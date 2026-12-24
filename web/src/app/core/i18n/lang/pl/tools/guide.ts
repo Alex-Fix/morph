@@ -31,7 +31,7 @@ export const dict: Dict = {
   'Jump with the keyboard': 'Skacz za pomocą klawiatury',
   'Press Ctrl+K (⌘K on a Mac) anywhere to open quick open: type part of a tool name, use the arrow keys and press Enter. Results from JSON, YAML, Encode and Hash have a “Send to…” menu that passes the text to the next tool, in memory only.': 'Naciśnij Ctrl+K (⌘K na Macu) w dowolnym miejscu, aby otworzyć szybkie otwieranie: wpisz część nazwy narzędzia, użyj strzałek i naciśnij Enter. Wyniki z JSON, YAML, Encode i Hash mają menu „Wyślij do…”, które przekazuje tekst do następnego narzędzia, tylko w pamięci.',
   'Convert a file': 'Przekonwertuj plik',
-  'Choose or drop a file and pick what to turn it into. It never leaves your device, so even large or private files are fine. Try it with a photo in “Convert an image”.': 'Wybierz lub upuść plik i wskaż, na co go zamienić. Nigdy nie opuszcza on Twojego urządzenia, więc nawet duże lub prywatne pliki są bezpieczne. Wypróbuj ze zdjęciem w narzędziu „Konwertuj obraz”.',
+  'Choose or drop a file and pick what to turn it into. It never leaves your device, so even large or private files are fine. Try it with a photo in “Convert an image”: you can drop it anywhere on that page.': 'Wybierz lub upuść plik i wskaż, na co go zamienić. Nigdy nie opuszcza on Twojego urządzenia, więc nawet duże lub prywatne pliki są bezpieczne. Wypróbuj ze zdjęciem w narzędziu „Konwertuj obraz”: możesz je upuścić w dowolnym miejscu tej strony.',
   'Open “Convert an image”': 'Otwórz „Konwertuj obraz”',
   'Open “Resize a photo”': 'Otwórz „Zmień rozmiar zdjęcia”',
   'Try a tool right here': 'Wypróbuj narzędzie od razu tutaj',

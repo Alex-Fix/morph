@@ -37,7 +37,6 @@ describe('sha256Hex', () => {
 describe('failures', () => {
   it('has a text for every failure and carries it in the error', () => {
     for (const f of Object.keys(BG_FAILURE_TEXT) as (keyof typeof BG_FAILURE_TEXT)[]) expect(new BgError(f).message).toBe(BG_FAILURE_TEXT[f]);
-    expect(BG_FAILURE_TEXT['too-large']).toContain('25 MB');
   });
   it('recognises out-of-memory errors from the runtime', () => {
     expect(classifyRunError(new Error('Aborted(). Cannot allocate memory'))).toBe('memory');

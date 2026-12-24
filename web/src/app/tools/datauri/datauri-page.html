@@ -6,22 +6,18 @@
   </div>
 </header>
 
-@if (mode() === 'encode') {
-  @if (encodeError(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
-  <div class="drop" [class.over]="dragging()" (dragover)="$event.preventDefault(); dragging.set(true)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
-    <p class="big">{{ i18n.t(file() ? 'Choose another image' : 'Choose or drop an image') }}</p>
-    <label class="btn primary">{{ i18n.t('Choose an image') }}<input type="file" accept="image/*" (change)="onPick($event)" /></label>
-    <p class="hint">{{ i18n.t('You can also paste an image here (Ctrl+V). It is turned into text on this device and never uploaded.') }}</p>
-  </div>
+<!-- Kept while the other mode shows, so an image dropped there opens here instead of leaving Morph. It comes into view while a file is over the page. -->
+<app-file-drop #zone [hidden]="mode() !== 'encode' && !zone.dragging()" [heading]="i18n.t('Choose or drop an image')" [button]="i18n.t('Choose an image')" [again]="i18n.t('Choose another image')"
+  [hint]="i18n.t('You can also paste an image here (Ctrl+V). It is turned into text on this device and never uploaded.')"
+  accept="image/*" [name]="name()" [detail]="detail()" [check]="check" [error]="mode() === 'encode' ? rejected() : null" (chosen)="onFiles($event)" />
 
+@if (mode() === 'encode') {
   @if (file(); as f) {
     <section class="info" [attr.aria-label]="i18n.t('Image')">
-      @if (previewUrl(); as p) { <img class="thumb" [src]="p" [alt]="i18n.t('Preview')" (load)="onLoad($event)" /> }
+      @if (previewUrl(); as p) { <img class="thumb" [src]="p" [alt]="i18n.t('Preview')" /> }
       <dl>
-        <div><dt>{{ i18n.t('File') }}</dt><dd class="num">{{ f.name || i18n.t('Pasted image') }}</dd></div>
         <div><dt>{{ i18n.t('Type') }}</dt><dd class="num">{{ f.mime }}</dd></div>
-        @if (dims(); as d) { <div><dt>{{ i18n.t('Size in pixels') }}</dt><dd class="num">{{ d }}</dd></div> }
-        <div><dt>{{ i18n.t('File size') }}</dt><dd class="num">{{ size(f.size) }}</dd></div>
+        <div><dt>{{ i18n.t('Size in pixels') }}</dt><dd class="num">{{ f.dims }}</dd></div>
         <div><dt>{{ i18n.t('Text length') }}</dt><dd class="num">{{ encoded().length.toLocaleString() }}</dd></div>
       </dl>
     </section>
@@ -41,6 +37,7 @@
     </section>
   }
 } @else {
+  @if (rejected(); as e) { <p class="err" role="alert">{{ e }}</p> }
   <section [attr.aria-label]="i18n.t('Input')">
     <div class="pane-head"><span>{{ i18n.t('Data URI or Base64 text') }}</span><app-fullscreen /></div>
     <textarea [attr.aria-label]="i18n.t('Data URI or Base64 text')" spellcheck="false" autocapitalize="off" autocomplete="off" [placeholder]="'data:image/png;base64,iVBORw0KGgo…'" [ngModel]="input()" (ngModelChange)="setInput($event)"></textarea>

@@ -62,7 +62,6 @@ export const dict: Dict = {
   'Page {n} of {total}': 'Strona {n} z {total}',
   'Next': 'Dalej',
   'Choose or drop a file': 'Wybierz lub upuść plik',
-  'Opening…': 'Otwieranie…',
   'Choose or drop a CSV file': 'Wybierz lub upuść plik CSV',
   'or paste CSV text (Ctrl+V on a computer). Everything is read on this device and never uploaded.': 'albo wklej tekst CSV (Ctrl+V na komputerze). Wszystko jest czytane na tym urządzeniu i nigdy nie jest wysyłane.',
   'Paste CSV text': 'Wklej tekst CSV',

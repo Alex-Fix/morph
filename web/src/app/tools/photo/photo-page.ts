@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, DOCUMENT, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { StatsService } from '../../core/stats/stats.service';
@@ -10,11 +10,14 @@ import { I18n } from '../../core/i18n/i18n.service';
 import { FileHandoff } from '../../core/files/file-handoff';
 import { OCR_LANGUAGES, ocrLanguage } from '../../core/ocr/ocr-assets';
 import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
-import { rejectedFileText } from '../../core/files/rejected-file';
-import { MAX_OCR_BYTES, OCR_DAMAGED_TEXT, OCR_PROBLEM_TEXT, checkOcrImage, defaultOcrLanguage, ocrImageType, ocrTextName, textRows } from './ocr-image';
+import { FileCheck, OVERTAKEN } from '../../core/files/file-check';
+import { ANY_IMAGE, ImageProblem, ImageRule, checkImage, checkImageFile, firstImage, imageProblemText } from '../../core/files/image-check';
+import { RejectedFile, rejectedFileText, rejectedFilesText } from '../../core/files/rejected-file';
+import { MAX_OCR_BYTES, OCR_IMAGE, defaultOcrLanguage, ocrTextName, textRows } from './ocr-image';
 import { recognizeImage } from './ocr-image-run';
 import { followTab } from '../../core/search/follow-tab';
 import { Tab, tabList } from '../../core/search/tabs';
+import { FileDrop } from '../../shared/file-drop';
 import { ResultArea, resultView } from '../../shared/result-view';
 
 type Mode = Tab<'photo'>;
@@ -32,7 +35,7 @@ const MAX_FILES = 50;
 
 @Component({
   selector: 'app-photo-page',
-  imports: [FormsModule, ResultArea],
+  imports: [FormsModule, FileDrop, ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './photo-page.html',
   styleUrl: './photo-page.scss',
@@ -41,6 +44,9 @@ const MAX_FILES = 50;
 export class PhotoPage {
   private readonly resultArea = viewChild(ResultArea);
   private readonly view = resultView(this.resultArea);
+  private readonly fileDrop = viewChild.required(FileDrop);
+  private readonly doc = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
   private readonly stats = inject(StatsService);
   protected readonly i18n = inject(I18n);
 
@@ -81,10 +87,18 @@ export class PhotoPage {
   protected readonly ocrName = signal('image-text.txt');
   /** As tall as the text, within reason. Long lines wrap, so they count for more than one row. */
   protected readonly ocrRows = computed(() => textRows(this.ocrText() ?? ''));
-  /** True while a chosen image is tried out, before it takes the place of the one on screen. */
-  protected readonly checking = signal(false);
-  private checkRun = 0;
-  private pending: File | null = null;
+  protected readonly check = new FileCheck();
+  /** The chosen files that are being tried out. */
+  private pending: File[] = [];
+  /** Which of the last chosen files were not opened, and why. */
+  protected readonly rejected = signal<string | null>(null);
+  protected readonly name = computed(() => {
+    const files = this.files();
+    if (!files.length) return null;
+    if (this.multiple()) return this.i18n.t(files.length === 1 ? '{n} image' : '{n} images', { n: files.length });
+    return files[0].name || this.i18n.t('Pasted image');
+  });
+  protected readonly total = computed(() => this.files().reduce((sum, f) => sum + f.size, 0));
   protected readonly copied = signal(false);
   private ocrAbort: AbortController | null = null;
   private copyTimer: ReturnType<typeof setTimeout> | undefined;
@@ -93,7 +107,6 @@ export class PhotoPage {
     JSON.stringify([this.mode(), this.files().map((f) => [f.name, f.size, f.lastModified]), this.width(), this.height(), this.keepRatio(), this.format(), this.quality(), this.pageSize()]),
   );
   protected readonly shown = computed(() => this.results().filter((r) => r.key === this.settingsKey()));
-  protected readonly dragging = signal(false);
   protected readonly multiple = computed(() => this.mode() === 'pdf');
   /** A small picture of the image in hand (only where one image is used). Null when the browser cannot show it. */
   protected readonly thumb = signal<string | null>(null);
@@ -112,7 +125,6 @@ export class PhotoPage {
     inject(DestroyRef).onDestroy(() => {
       this.ocrAbort?.abort();
       clearTimeout(this.copyTimer);
-      this.stopCheck();
       this.clearResults();
       this.dropThumb();
     });
@@ -152,44 +164,24 @@ export class PhotoPage {
     if (run === this.hiddenRun) this.hidden.set({ state: 'done', items });
   }
 
-  /** Drops the image being tried out, if any, and returns it. Its answer is ignored when it comes. */
-  private stopCheck(): File | null {
-    const file = this.pending;
-    this.pending = null;
-    this.checkRun++;
-    this.checking.set(false);
-    return file;
+  /** Stops trying out files and returns them. */
+  private stopCheck(): File[] {
+    const files = this.pending;
+    this.pending = [];
+    this.check.cancel();
+    return files;
   }
 
   protected setMode(m: Mode) {
     this.cancelOcr();
-    if (m !== 'ocr') {
-      // The image chosen last comes along to the other tab, also when it was still being tried out.
-      const file = this.stopCheck();
-      if (file) this.files.set([file]);
-    }
+    const waiting = this.stopCheck();
     this.mode.set(m);
     this.clearResults();
     this.error.set(null);
+    this.rejected.set(null);
     if (m !== 'pdf' && this.files().length > 1) this.files.set(this.files().slice(0, 1));
-  }
-
-  protected onPick(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    const list = Array.from(input.files ?? []);
-    input.value = '';
-    this.add(list);
-  }
-
-  protected onDrop(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(false);
-    this.add(Array.from(ev.dataTransfer?.files ?? []));
-  }
-
-  protected onDragOver(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(true);
+    // What was being tried out comes along to the other tab, which may take other images.
+    if (waiting.length) void this.add(waiting);
   }
 
   protected onPaste(ev: ClipboardEvent) {
@@ -199,65 +191,61 @@ export class PhotoPage {
     const items = Array.from(ev.clipboardData?.files ?? []);
     if (items.length === 0 || this.busy()) return;
     ev.preventDefault();
-    this.add(items);
+    void this.add(items);
   }
 
-  private add(list: File[]) {
-    if (this.mode() === 'ocr') { void this.addForOcr(list); return; }
-    const images = list.filter((f) => f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif|heic|heif)$/i.test(f.name));
-    this.note.set(
-      images.length < list.length
-        ? list.length - images.length === 1
-          ? this.i18n.t('{n} file was skipped because it is not an image.', { n: 1 })
-          : this.i18n.t('{n} files were skipped because they are not an image.', { n: list.length - images.length })
-        : null,
-    );
-    if (images.length === 0) return;
-    this.clearResults();
-    this.error.set(null);
-    const all = this.multiple() ? [...this.files(), ...images] : [images[0]];
-    if (all.length > MAX_FILES) this.note.set(this.i18n.t('Only the first {max} images are used.', { max: MAX_FILES }));
-    this.files.set(all.slice(0, MAX_FILES));
-  }
+  private get rule(): ImageRule { return this.mode() === 'ocr' ? OCR_IMAGE : ANY_IMAGE; }
 
-  /** Text reading takes one PNG, JPEG or WebP image of a sensible size; anything else gets a clear message. */
-  private async addForOcr(list: File[]) {
+  protected async add(list: File[]) {
     if (list.length === 0 || this.busy()) return;
     this.view.start();
-    const file = list.find((f) => ocrImageType(f)) ?? list[0];
-    const problem = checkOcrImage(file);
-    this.note.set(list.length > 1 ? this.i18n.t('Only the first image is used.') : null);
-    if (problem) {
-      this.error.set(this.rejected(file, this.i18n.t(OCR_PROBLEM_TEXT[problem], { max: formatBytes(MAX_OCR_BYTES) })));
-      this.view.error();
-      return;
-    }
+    this.rejected.set(null);
+    this.note.set(null);
+    if (this.multiple()) return this.addAll(list);
+    const rule = this.rule;
+    const file = firstImage(list, rule)!;
+    this.pending = [file];
+    const problem = await this.check.check(() => checkImage(file, rule));
+    if (problem === OVERTAKEN) return;
+    this.pending = [];
+    if (problem) return this.refuse(file, problem);
+    this.view.cancel(); // the picture is only open; the main button makes the result
     this.error.set(null);
-    // A damaged file is refused here, so it never replaces a good image and "Read text" is never offered for it.
-    this.stopCheck();
-    const run = this.checkRun;
-    this.pending = file;
-    this.checking.set(true);
-    try {
-      (await decode(file)).bitmap.close();
-    } catch {
-      if (run !== this.checkRun) return;
-      this.stopCheck();
-      this.error.set(this.rejected(file, this.i18n.t(OCR_DAMAGED_TEXT)));
-      this.view.error();
-      return;
-    }
-    if (run !== this.checkRun) return;
-    this.stopCheck();
-    this.view.cancel(); // the picture is only open; Read text makes the result
     this.clearResults();
     this.files.set([file]);
   }
 
-  private rejected(file: File, reason: string): string {
-    const name = (f: File) => f.name || this.i18n.t('Pasted image');
-    const open = this.files()[0];
-    return rejectedFileText(this.i18n, name(file), reason, open && name(open));
+  /** The good images join the list, in the order they were chosen. A second choice while the first is tried out adds to it. */
+  private async addAll(list: File[]) {
+    const all = (this.pending = [...this.pending, ...list]);
+    const tried = await this.check.check(async () => {
+      const good: File[] = [];
+      const bad: RejectedFile[] = [];
+      let full = false;
+      for (const file of all) {
+        if (this.pending !== all) break; // a newer choice starts again with these
+        if ((full = this.files().length + good.length >= MAX_FILES)) break;
+        const problem = await checkImage(file, ANY_IMAGE); // one at a time: fifty decoded photos do not fit in a phone
+        if (problem) bad.push({ name: file.name, reason: imageProblemText(this.i18n, problem, ANY_IMAGE) });
+        else good.push(file);
+      }
+      return { good, bad, full };
+    });
+    if (tried === OVERTAKEN) return;
+    this.pending = [];
+    if (tried.full) this.note.set(this.i18n.t('Only the first {max} images are used.', { max: MAX_FILES }));
+    this.rejected.set(rejectedFilesText(this.i18n, tried.bad));
+    if (tried.bad.length) this.view.error();
+    else this.view.cancel();
+    if (tried.good.length === 0) return;
+    this.error.set(null);
+    this.clearResults();
+    this.files.update((f) => [...f, ...tried.good]);
+  }
+
+  private refuse(file: File, problem: ImageProblem) {
+    this.rejected.set(rejectedFileText(this.i18n, file.name, imageProblemText(this.i18n, problem, this.rule), this.files()[0]?.name));
+    this.view.error();
   }
 
   protected setOcrLang(code: string) {
@@ -272,11 +260,12 @@ export class PhotoPage {
 
   protected async readText() {
     const file = this.files()[0];
-    if (!file || this.busy() || this.checking()) return;
+    if (!file || this.busy() || this.check.running()) return;
     this.view.start();
-    const problem = checkOcrImage(file);
+    // An image taken over from another tab may be of a kind that is not read here.
+    const problem = checkImageFile(file, OCR_IMAGE);
     if (problem) {
-      this.error.set(this.i18n.t(OCR_PROBLEM_TEXT[problem], { max: formatBytes(MAX_OCR_BYTES) }));
+      this.error.set(imageProblemText(this.i18n, problem, OCR_IMAGE));
       this.view.error();
       return;
     }
@@ -301,10 +290,12 @@ export class PhotoPage {
       if (e instanceof ToolAbortedError || ctrl.signal.aborted) return;
       void this.stats.record({ ...base, error: e });
       if (e instanceof ToolError && e.kind === 'decode_failed') {
-        // An image taken over from another tab that cannot be read: do not offer to read it again.
+        // The engine cannot read what the browser could: do not offer to read it again.
+        this.stopCheck();
         this.files.set([]);
-        this.error.set(this.rejected(file, this.i18n.t(OCR_DAMAGED_TEXT)));
-      } else this.error.set(e instanceof ToolError ? e.message : 'Something went wrong.');
+        this.refuse(file, 'damaged');
+        return;
+      } this.error.set(e instanceof ToolError ? e.message : 'Something went wrong.');
       this.view.error();
     } finally {
       if (this.ocrAbort === ctrl) this.ocrAbort = null;
@@ -324,9 +315,17 @@ export class PhotoPage {
   }
 
   protected remove(i: number) {
-    this.stopCheck();
+    // In a list the others that are still opening are not affected.
+    if (!this.multiple()) {
+      this.stopCheck();
+      this.rejected.set(null); // it may say that the removed image is still open
+    }
     this.files.set(this.files().filter((_, k) => k !== i));
     this.clearResults();
+    // The pressed button may be gone now, and the focus with it.
+    afterNextRender(() => {
+      if (!this.doc.activeElement || this.doc.activeElement === this.doc.body) this.fileDrop().focus();
+    }, { injector: this.injector });
   }
 
   protected move(i: number, d: -1 | 1) {
@@ -354,7 +353,7 @@ export class PhotoPage {
 
   protected async run() {
     const files = this.files();
-    if (files.length === 0 || this.busy()) return;
+    if (files.length === 0 || this.busy() || this.check.running()) return;
     this.view.start();
     const id = ++this.runId;
     const mode = this.mode();

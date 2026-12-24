@@ -7,9 +7,16 @@ import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { StatsService } from '../../core/stats/stats.service';
 import { DataUriError, Decoded, LARGE_URI, MAX_FILE, SNIPPETS, Snippet, encodedSize, extOfMime, parseDataUri, sniffImage, snippet, svgTextUri, toDataUri } from './datauri';
+import { FileCheck, OVERTAKEN } from '../../core/files/file-check';
+import { ANY_IMAGE, ImageProblem, ImageRule, checkImageFile, decodeProblem, firstImage, imageProblemText } from '../../core/files/image-check';
+import { rejectedFileText } from '../../core/files/rejected-file';
+import { FileDrop } from '../../shared/file-drop';
 import { ResultArea, resultView } from '../../shared/result-view';
 
 type Mode = 'encode' | 'decode';
+interface OpenImage { name: string; size: number; mime: string; bytes: Uint8Array; text: string | null; dims: string }
+/** The bytes say what an image is, not the name, so every file is let in and looked at. */
+const RULE: ImageRule = { accepts: () => true, typeText: 'This does not look like an image that browsers can show.', maxBytes: MAX_FILE };
 const SNIPPET_NAMES: Record<Snippet, string> = { uri: 'Data URI', html: 'HTML <img>', css: 'CSS background', base64: 'Base64 only' };
 
 /**
@@ -18,7 +25,7 @@ const SNIPPET_NAMES: Record<Snippet, string> = { uri: 'Data URI', html: 'HTML <i
  */
 @Component({
   selector: 'app-datauri-page',
-  imports: [FullscreenToggle, FormsModule, ResultArea],
+  imports: [FullscreenToggle, FileDrop, FormsModule, ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './datauri-page.html',
   styleUrl: './datauri-page.scss',
@@ -33,14 +40,17 @@ export class DatauriPage {
   protected readonly large = LARGE_URI;
 
   protected readonly mode = signal<Mode>('encode');
-  protected readonly dragging = signal(false);
   protected readonly copied = signal(false);
 
   // Image to data URI
-  protected readonly file = signal<{ name: string; size: number; mime: string; bytes: Uint8Array; text: string | null } | null>(null);
+  protected readonly file = signal<OpenImage | null>(null);
+  protected readonly name = computed(() => { const f = this.file(); return f && (f.name || this.i18n.t('Pasted image')); });
+  protected readonly detail = computed(() => { const f = this.file(); return f ? this.size(f.size) : ''; });
   protected readonly kind = signal<Snippet>('uri');
   protected readonly shortSvg = signal(true);
-  protected readonly encodeError = signal<string | null>(null);
+  /** Why the last chosen file was not opened. */
+  protected readonly rejected = signal<string | null>(null);
+  protected readonly check = new FileCheck();
   private readonly base64Uri = computed(() => { const f = this.file(); return f ? toDataUri(f.mime, f.bytes) : ''; });
   protected readonly encoded = computed(() => {
     const f = this.file();
@@ -82,28 +92,23 @@ export class DatauriPage {
     if (u) { URL.revokeObjectURL(u); this.urls = this.urls.filter((x) => x !== u); }
   }
 
-  protected setMode(m: Mode) { this.mode.set(m); }
+  protected setMode(m: Mode) {
+    this.mode.set(m);
+    this.rejected.set(null);
+  }
 
   protected setInput(v: string) {
     this.input.set(v);
+    this.rejected.set(null);
     this.drop(this.decodedUrl());
     this.dims.set(null);
     const d = this.decoded().value;
     this.decodedUrl.set(d ? this.blobUrl(d.bytes, d.mime) : null);
   }
 
-  protected onPick(ev: Event) {
-    const el = ev.target as HTMLInputElement;
-    const f = el.files?.[0];
-    el.value = '';
-    if (f) void this.load(f);
-  }
-
-  protected onDrop(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(false);
-    const f = ev.dataTransfer?.files?.[0];
-    if (f) void this.load(f);
+  protected onFiles(files: File[]) {
+    // With several files the page stays at the line that says the others were left out; the result is only announced.
+    void this.load(firstImage(files, ANY_IMAGE)!, files.length === 1);
   }
 
   /** Pasting an image anywhere on the page (not into a text box) loads it. */
@@ -117,29 +122,37 @@ export class DatauriPage {
   /** `reveal` is false for an image that came with the page: nothing was pressed here, so the focus stays. */
   private async load(f: File, reveal = true) {
     this.view.start();
-    this.encodeError.set(null);
-    if (f.size > MAX_FILE) { this.clear(); this.encodeError.set('This image is too large for this page (limit 5 MB).'); this.view.error(); return; }
-    try {
-      const bytes = new Uint8Array(await f.arrayBuffer());
-      const mime = sniffImage(bytes);
-      if (!mime) { this.clear(); this.encodeError.set('This does not look like an image that browsers can show.'); this.view.error(); return; }
-      this.drop(this.previewUrl());
-      this.file.set({ name: f.name, size: f.size, mime, bytes, text: mime === 'image/svg+xml' ? new TextDecoder().decode(bytes) : null });
-      this.previewUrl.set(this.blobUrl(bytes, mime));
-      this.mode.set('encode');
-      if (reveal) this.view.show();
-      else this.view.announce();
-    } catch {
-      this.encodeError.set('This file could not be read.');
+    this.rejected.set(null);
+    const next = await this.check.check(() => this.read(f), (r) => { if (typeof r !== 'string') this.drop(r.url); });
+    if (next === OVERTAKEN) return;
+    if (typeof next === 'string') {
+      this.rejected.set(rejectedFileText(this.i18n, f.name, imageProblemText(this.i18n, next, RULE), this.mode() === 'encode' ? this.file()?.name : undefined));
       this.view.error();
+      return;
     }
+    this.mode.set('encode');
+    this.drop(this.previewUrl());
+    this.file.set(next.image);
+    this.previewUrl.set(next.url);
+    if (reveal) this.view.show();
+    else this.view.announce();
   }
 
-  private clear() {
-    this.drop(this.previewUrl());
-    this.previewUrl.set(null);
-    this.file.set(null);
-    this.dims.set(null);
+  /** Reads the file and tries it as a picture. Nothing on the page changes yet. */
+  private async read(f: File): Promise<{ image: OpenImage; url: string } | ImageProblem> {
+    const problem = checkImageFile(f, RULE);
+    if (problem) return problem;
+    let bytes: Uint8Array;
+    try { bytes = new Uint8Array(await f.arrayBuffer()); } catch { return 'damaged'; }
+    const mime = sniffImage(bytes);
+    if (!mime) return 'type';
+    const url = this.blobUrl(bytes, mime);
+    const dims = await pictureSize(url);
+    if (!dims) {
+      this.drop(url);
+      return decodeProblem(f);
+    }
+    return { image: { name: f.name, size: f.size, mime, bytes, text: mime === 'image/svg+xml' ? new TextDecoder().decode(bytes) : null, dims }, url };
   }
 
   protected size(n: number): string {
@@ -171,4 +184,14 @@ export class DatauriPage {
     a.click();
     void this.stats.record({ tool: 'datauri', converter: 'from-uri', inputExt: d.ext, sizeBytes: d.bytes.length });
   }
+}
+
+/** The size of a picture as an <img> shows it, which also covers SVG and ICO. Null when the browser cannot show it. */
+function pictureSize(url: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(`${img.naturalWidth} × ${img.naturalHeight}`);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
 }

@@ -1,19 +1,12 @@
-<div class="page-drop" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)">
-<header class="head">
-  <h1>{{ i18n.t('Convert many images') }}</h1>
-  <label class="btn primary">{{ i18n.t(entries().length ? 'Add more images' : 'Choose images') }}
-    <input type="file" accept="image/*" multiple [disabled]="busy()" (change)="onPick($event)" />
-  </label>
-</header>
+<h1>{{ i18n.t('Convert many images') }}</h1>
+
+<app-file-drop [heading]="i18n.t('Choose or drop images')" [button]="i18n.t('Choose images')" [again]="i18n.t('Add more images')"
+  [hint]="i18n.t('Convert and shrink up to 200 images at once, then download them in one ZIP. Everything happens on this device.')"
+  accept="image/*" [multiple]="true" [name]="name()" [detail]="bytes(total())" [disabled]="busy()" [error]="rejected()" (chosen)="add($event)" />
 
 @if (note(); as n) { <p class="hint" role="status" data-result-error>{{ n }}</p> }
 
-@if (entries().length === 0) {
-  <section class="drop" [class.over]="dragging()" [attr.aria-label]="i18n.t('Choose or drop images')">
-    <p class="big">{{ i18n.t('Choose or drop images') }}</p>
-    <p class="hint">{{ i18n.t('Convert and shrink up to 200 images at once, then download them in one ZIP. Everything happens on this device.') }}</p>
-  </section>
-} @else {
+@if (entries().length) {
   <section [attr.aria-label]="i18n.t('Settings')">
     <div class="controls">
       <div class="segmented" role="group" [attr.aria-label]="i18n.t('Convert to')">
@@ -57,4 +50,3 @@
     }
   </ul>
 }
-</div>

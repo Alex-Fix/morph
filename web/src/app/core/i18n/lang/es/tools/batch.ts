@@ -2,8 +2,6 @@ type Dict = Readonly<Record<string, string>>;
 
 /** batch page texts: English text -> translation. */
 export const dict: Dict = {
-  'Add more images': 'Añadir más imágenes',
-  'Choose images': 'Elige imágenes',
   'Choose or drop images': 'Elige o suelta imágenes',
   'Convert and shrink up to 200 images at once, then download them in one ZIP. Everything happens on this device.': 'Convierte y reduce hasta 200 imágenes a la vez y descárgalas en un solo ZIP. Todo ocurre en este dispositivo.',
   'Settings': 'Ajustes',
@@ -13,8 +11,6 @@ export const dict: Dict = {
   'Convert {n} images': 'Convertir {n} imágenes',
   'Clear list': 'Vaciar lista',
   '{done} of {total} done': '{done} de {total} listas',
-  '{n} image': '{n} imagen',
-  '{n} images': '{n} imágenes',
   '{n} failed': '{n} con error',
   'Download ZIP': 'Descargar ZIP',
   'Images': 'Imágenes',
@@ -23,17 +19,12 @@ export const dict: Dict = {
   'Done': 'Hecho',
   'Failed': 'Error',
   'Remove {name}': 'Quitar {name}',
-  '{n} not an image': '{n} no son imágenes',
-  '{n} over 100 MB': '{n} superan 100 MB',
-  'only {n} files are allowed': 'solo se permiten {n} archivos',
-  'Skipped: {list}.': 'Omitidos: {list}.',
   'Cancelled. Finished images were not zipped; press Convert to start again.': 'Cancelado. Las imágenes terminadas no se comprimieron; pulsa Convertir para empezar de nuevo.',
   'None of the images could be converted.': 'No se pudo convertir ninguna imagen.',
   'Something went wrong.': 'Algo salió mal.',
   'There is nothing to put in the ZIP.': 'No hay nada que meter en el ZIP.',
   'The files are too large for one ZIP. Try fewer files.': 'Los archivos son demasiado grandes para un solo ZIP. Prueba con menos archivos.',
   'Could not convert this image.': 'No se pudo convertir esta imagen.',
-  'This browser cannot read that image. Try a PNG, JPEG or WebP file.': 'Este navegador no puede leer esa imagen. Prueba con un archivo PNG, JPEG o WebP.',
   'Canvas is not available in this browser.': 'Canvas no está disponible en este navegador.',
   'This image is too large for this browser to process. Try a smaller size.': 'Esta imagen es demasiado grande para que este navegador la procese. Prueba con un tamaño menor.',
 };

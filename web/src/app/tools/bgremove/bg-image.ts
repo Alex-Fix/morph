@@ -1,3 +1,5 @@
+import { ImageRule, ONLY_WEB_IMAGES } from '../../core/files/image-check';
+
 /** Limits and size arithmetic for the picture that goes in. Pure: no DOM. */
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 /** The longest side of the cut-out that comes out; bigger pictures are scaled down to it. */
@@ -18,13 +20,8 @@ export function detectKind(type: string, name: string): InputKind | null {
   return BY_EXT[(/\.([A-Za-z0-9]+)$/.exec(name)?.[1] ?? '').toLowerCase()] ?? null;
 }
 
-export type InputProblem = 'type' | 'too-large' | 'empty';
-export function checkInput(file: { type: string; name: string; size: number }): InputProblem | null {
-  if (!detectKind(file.type, file.name)) return 'type';
-  if (file.size <= 0) return 'empty';
-  if (file.size > MAX_FILE_BYTES) return 'too-large';
-  return null;
-}
+/** What the tool takes. */
+export const BG_IMAGE: ImageRule = { accepts: (f) => detectKind(f.type, f.name) !== null, typeText: ONLY_WEB_IMAGES, maxBytes: MAX_FILE_BYTES };
 
 /** The size that fits inside `max` on the longest side, same shape, never bigger than the original, at least 1 pixel. */
 export function fitWithin(width: number, height: number, max: number): { width: number; height: number; scaled: boolean } {

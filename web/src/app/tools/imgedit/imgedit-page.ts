@@ -8,6 +8,10 @@ import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { followTab } from '../../core/search/follow-tab';
 import { Tab, tabList } from '../../core/search/tabs';
+import { FileCheck, OVERTAKEN } from '../../core/files/file-check';
+import { ANY_IMAGE, checkImage, checkImageFile, decodeProblem, firstImage, imageProblemText } from '../../core/files/image-check';
+import { rejectedFileText } from '../../core/files/rejected-file';
+import { FileDrop } from '../../shared/file-drop';
 import { ResultArea, resultView } from '../../shared/result-view';
 
 type Mode = Tab<'imgedit'>;
@@ -17,9 +21,19 @@ const EXT: Record<Fmt, string> = { png: 'png', jpeg: 'jpg', webp: 'webp' };
 
 interface Item { url: string; name: string; label: string }
 
+/** One of the two pictures to compare, with its own drop zone. */
+class Slot {
+  readonly file = signal<{ name: string; size: string; url: string } | null>(null);
+  readonly rejected = signal<string | null>(null);
+  readonly check = new FileCheck();
+  constructor(readonly heading: string, readonly again: string) {}
+}
+
+const sizeText = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`);
+
 @Component({
   selector: 'app-imgedit-page',
-  imports: [FormsModule, ResultArea],
+  imports: [FormsModule, FileDrop, ResultArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './imgedit-page.html',
   styleUrl: './imgedit-page.scss',
@@ -43,7 +57,12 @@ export class ImgeditPage {
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly copied = signal(false);
-  protected readonly name = signal('');
+  /** Why the last chosen file was not opened. */
+  protected readonly rejected = signal<string | null>(null);
+  protected readonly check = new FileCheck();
+  private readonly file = signal<{ name: string; size: number } | null>(null);
+  protected readonly fileName = computed(() => { const f = this.file(); return f && (f.name || this.i18n.t('Pasted image')); });
+  protected readonly detail = computed(() => { const f = this.file(); const s = this.size(); return f && s ? `${s.w} × ${s.h} px · ${sizeText(f.size)}` : ''; });
   protected readonly size = signal<{ w: number; h: number } | null>(null);
 
   // edit
@@ -73,8 +92,7 @@ export class ImgeditPage {
   protected readonly snippet = HTML_SNIPPET;
 
   // compare
-  protected readonly a = signal<string | null>(null);
-  protected readonly b = signal<string | null>(null);
+  protected readonly slots = [new Slot('First image', 'Change first image'), new Slot('Second image', 'Change second image')] as const;
   protected readonly split = signal(50);
   protected readonly compareMode = signal<'slide' | 'fade'>('slide');
 
@@ -113,6 +131,8 @@ export class ImgeditPage {
   protected setMode(m: Mode) {
     this.mode.set(m);
     this.error.set(null);
+    this.rejected.set(null);
+    for (const s of this.slots) s.rejected.set(null);
     this.copied.set(false);
   }
 
@@ -143,50 +163,56 @@ export class ImgeditPage {
     return u;
   }
 
-  protected async onPick(ev: Event, slot: 'main' | 'a' | 'b' = 'main') {
-    const input = ev.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
-    if (slot === 'a' || slot === 'b') {
-      if (!file.type.startsWith('image/')) { this.error.set('Choose an image file.'); return; }
-      this.error.set(null);
-      const old = (slot === 'a' ? this.a() : this.b());
-      if (old) { URL.revokeObjectURL(old); this.urls = this.urls.filter((u) => u !== old); }
-      (slot === 'a' ? this.a : this.b).set(this.url(file));
+  protected onFiles(files: File[]) {
+    void this.load(firstImage(files, ANY_IMAGE)!);
+  }
+
+  protected async compareWith(slot: Slot, files: File[]) {
+    const file = firstImage(files, ANY_IMAGE)!;
+    this.view.start();
+    slot.rejected.set(null);
+    const problem = await slot.check.check(() => checkImage(file, ANY_IMAGE));
+    if (problem === OVERTAKEN) return;
+    if (problem) {
+      slot.rejected.set(rejectedFileText(this.i18n, file.name, imageProblemText(this.i18n, problem, ANY_IMAGE), slot.file()?.name));
+      this.view.error();
       return;
     }
-    await this.load(file);
+    this.view.cancel();
+    this.release(slot.file()?.url);
+    slot.file.set({ name: file.name, size: sizeText(file.size), url: this.url(file) });
   }
 
   private async load(file: File) {
-    if (!file.type.startsWith('image/') && !/\.(png|jpe?g|webp|gif|bmp|avif|heic|heif)$/i.test(file.name)) {
-      this.error.set('Choose an image file.');
+    if (this.busy()) return;
+    this.view.start();
+    this.rejected.set(null);
+    const next = await this.check.check(async () => {
+      const problem = checkImageFile(file, ANY_IMAGE);
+      if (problem) return problem;
+      return decode(file).catch(() => decodeProblem(file));
+    }, (s) => { if (typeof s !== 'string') s.bitmap.close(); });
+    if (next === OVERTAKEN) return;
+    if (typeof next === 'string') {
+      this.rejected.set(rejectedFileText(this.i18n, file.name, imageProblemText(this.i18n, next, ANY_IMAGE), this.file()?.name));
+      this.view.error();
       return;
     }
-    const id = ++this.runId;
-    this.busy.set(true);
+    this.view.cancel(); // the picture is only open; a button makes the result
+    this.runId++;
     this.error.set(null);
-    try {
-      const s = await decode(file);
-      if (id !== this.runId) { s.bitmap.close(); return; }
-      this.src?.bitmap.close();
-      this.src = s;
-      this.name.set(baseName(file.name));
-      this.size.set({ w: s.width, h: s.height });
-      this.t.set({ turns: 0, flipH: false, flipV: false });
-      this.aspect.set('free');
-      this.rect.set({ x: 0, y: 0, w: s.width, h: s.height });
-      this.setResult(null);
-      this.setIcons([]);
-      this.version.update((v) => v + 1);
-      this.notice.set(s.scaled ? 'This photo is very large, so it was scaled down to fit what your browser can edit.' : null);
-      void this.stats.record({ tool: 'imgedit', converter: 'open', inputExt: this.ext(file.name), sizeBytes: file.size });
-    } catch (e) {
-      if (id === this.runId) this.error.set(e instanceof ToolError ? e.message : 'Something went wrong.');
-    } finally {
-      if (id === this.runId) this.busy.set(false);
-    }
+    this.src?.bitmap.close();
+    this.src = next;
+    this.file.set({ name: file.name, size: file.size });
+    this.size.set({ w: next.width, h: next.height });
+    this.t.set({ turns: 0, flipH: false, flipV: false });
+    this.aspect.set('free');
+    this.rect.set({ x: 0, y: 0, w: next.width, h: next.height });
+    this.setResult(null);
+    this.setIcons([]);
+    this.version.update((v) => v + 1);
+    this.notice.set(next.scaled ? 'This photo is very large, so it was scaled down to fit what your browser can edit.' : null);
+    void this.stats.record({ tool: 'imgedit', converter: 'open', inputExt: this.ext(file.name), sizeBytes: file.size });
   }
 
   private ext(name: string): string {
@@ -256,7 +282,7 @@ export class ImgeditPage {
       const out = cropped(transformed(this.src, this.t()), this.rect(), f === 'jpeg');
       const blob = await toBlob(out, MIME[f], f === 'png' ? undefined : this.quality() / 100);
       if (id !== this.runId) return;
-      this.setResult({ url: this.url(blob), name: `${this.name()}-edited.${EXT[f]}`, label: `${out.width} × ${out.height} · ${f.toUpperCase()} · ${(blob.size / 1024).toFixed(1)} KB` });
+      this.setResult({ url: this.url(blob), name: `${baseName(this.file()?.name ?? '')}-edited.${EXT[f]}`, label: `${out.width} × ${out.height} · ${f.toUpperCase()} · ${(blob.size / 1024).toFixed(1)} KB` });
       this.view.show();
       void this.stats.record({ tool: 'imgedit', converter: 'edit', inputExt: 'img', outputExt: EXT[f], sizeBytes: blob.size });
     } catch (e) {
