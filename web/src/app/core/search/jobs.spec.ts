@@ -9,8 +9,8 @@ import { buildIndex, find, jobUrl } from './search';
 import { TABS, TabTool, tabLabels, tabList } from './tabs';
 
 const CODES = (Object.keys(DICTS) as Lang[]).filter((l) => l !== 'en');
-/** Tools that need translated search words of their own (`search:tool:<tool id>`): those without a job, and the video tool, because no job makes a video smaller. */
-const WORD_TOOLS = TOOLS.filter((t) => t.id === 'video' || !JOBS.some((j) => j.tool === t.id)).map((t) => t.id);
+/** Tools that need translated search words of their own (`search:tool:<tool id>`): those without a job, the video tool, because no job makes a video smaller, the C# tool, because its job needs the name of the language, and the spreadsheet tool, so that "open excel" does not give the CSV editor first. */
+const WORD_TOOLS = TOOLS.filter((t) => ['video', 'csharp', 'sheet'].includes(t.id) || !JOBS.some((j) => j.tool === t.id)).map((t) => t.id);
 const NONE = { recent: [], favorites: [] };
 
 describe('job list', () => {
@@ -52,13 +52,24 @@ describe('job list', () => {
       expect(Object.keys(d).filter((k) => k.startsWith('search:') && !known.has(k)), code).toEqual([]);
     }
   });
-  it('has search words in every language for every tool without a job, and for the video tool', () => {
-    expect(WORD_TOOLS).toEqual(expect.arrayContaining(['bgremove', 'image', 'qr', 'video']));
+  it('has search words in every language for every tool without a job, and for the video, C# and spreadsheet tools', () => {
+    expect(WORD_TOOLS).toEqual(expect.arrayContaining(['bgremove', 'csharp', 'image', 'qr', 'sheet', 'video']));
     for (const code of CODES) for (const id of WORD_TOOLS) expect(split(DICTS[code]![`search:tool:${id}`] ?? '').length, `${code}: ${id}`).toBeGreaterThan(4);
   });
   it('does not claim the image converter takes HEIC', () => {
     expect(ALIASES['image']).not.toContain('heic');
     for (const code of CODES) expect(DICTS[code]!['search:tool:image'], code).not.toContain('heic');
+  });
+  it.each([['de', 'excel öffnen'], ['es', 'abrir excel'], ['fr', 'ouvrir excel'], ['it', 'aprire excel'], ['pl', 'otworzyć excel'], ['pt', 'abrir excel'], ['tr', 'excel aç'], ['uk', 'відкрити excel']] as const)('%s: "%s" lists the spreadsheet tool before the CSV editor, which cannot open .xlsx', (code, q) => {
+    expect(split(DICTS[code]!['search:tool:csv'])).not.toContain('excel');
+    const tools = find(buildIndex((x) => DICTS[code]?.[x] ?? x), q, NONE).tools.map((t) => t.id);
+    expect(tools[0]).toBe('sheet');
+    const csv = find(buildIndex((x) => DICTS[code]?.[x] ?? x), q.replace('excel', 'csv'), NONE).tools.map((t) => t.id);
+    expect(csv[0]).toBe('csv');
+  });
+  it.each([['en', 'run code'], ['de', 'code ausführen'], ['es', 'ejecutar código'], ['fr', 'exécuter du code'], ['it', 'eseguire codice'], ['pl', 'uruchomić kod'], ['pt', 'executar código'], ['tr', 'kod çalıştır'], ['uk', 'запустити код']] as const)('%s: "%s" lists all three sandboxes', (code, q) => {
+    const tools = find(buildIndex((x) => DICTS[code]?.[x] ?? x), q, NONE).tools.map((t) => t.id);
+    expect(tools.slice(0, 3).sort()).toEqual(['csharp', 'javascript', 'python']);
   });
   it('addresses the reader as "Sie" in German', () => {
     for (const j of JOBS) expect(DICTS.de![j.label]).not.toMatch(/\b(du|dein\w*|dir|dich)\b/i);

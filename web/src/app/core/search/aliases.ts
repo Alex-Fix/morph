@@ -33,7 +33,7 @@ export const ALIASES: Readonly<Record<string, string>> = {
   batch: 'zip many bulk images batch image converter multiple',
   sheet: 'excel xlsx ods xls openoffice libreoffice calc workbook worksheet csv json convert table spreadsheet',
   subtitles: 'srt vtt ass ssa captions subs subtitle convert sync shift timing webvtt encoding frame rate fps',
-  bgremove: 'remove background cutout cut out transparent bg remover background eraser png transparent photo subject isolate',
+  bgremove: 'remove change replace swap background cutout cut out transparent bg remover background eraser png transparent photo subject isolate',
   sqlite: 'sqlite3 db database sql editor query tables rows schema db3 browse csv import export',
   javascript: 'js javascript ecmascript es2023 node run snippet script code interpreter repl console sandbox playground quickjs mjs wasm',
   csharp: 'c# cs csx csharp dotnet roslyn compile run snippet script program code compiler console sandbox playground repl linq wasm',
