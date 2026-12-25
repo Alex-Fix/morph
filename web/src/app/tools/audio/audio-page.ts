@@ -8,6 +8,7 @@ import { AUDIO_FORMATS, AudioError, AudioFormat, BITRATES, Bitrate, checkTrim, c
 import { Decoded, decodeForWaveform } from '../../shared/media/media-decode';
 import { SelectionPlayer } from './selection-player';
 import { WaveformTrim } from '../../shared/media/waveform-trim';
+import { NotesPanel } from './notes-panel';
 import { TranscribePanel } from './transcribe-panel';
 import { Peaks, formatClock, minGap, usesFineSteps } from '../../shared/media/waveform';
 import { I18n } from '../../core/i18n/i18n.service';
@@ -26,7 +27,7 @@ interface Wave { peaks: Peaks; duration: number }
 
 @Component({
   selector: 'app-audio-page',
-  imports: [FormsModule, RouterLink, WaveformTrim, TranscribePanel, FileDrop, ResultArea],
+  imports: [FormsModule, RouterLink, WaveformTrim, TranscribePanel, NotesPanel, FileDrop, ResultArea],
   providers: [AudioToolService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './audio-page.html',
@@ -35,6 +36,7 @@ interface Wave { peaks: Peaks; duration: number }
 export class AudioPage {
   private readonly resultArea = viewChild(ResultArea);
   private readonly view = resultView(this.resultArea);
+  private readonly notesPanel = viewChild(NotesPanel);
   private readonly tool = inject(AudioToolService);
   protected readonly engineMissing = this.tool.engineMissing;
   protected readonly i18n = inject(I18n);
@@ -58,9 +60,9 @@ export class AudioPage {
   /** Why the last chosen file was not opened. */
   protected readonly rejected = signal<string | null>(null);
   protected readonly busy = signal(false);
-  /** True while the transcriber works; the file, the selection and the mode are locked then. */
-  protected readonly sttBusy = signal(false);
-  protected readonly locked = computed(() => this.busy() || this.sttBusy());
+  /** True while the transcriber or the note finder works; the file, the selection and the mode are locked then. */
+  protected readonly panelBusy = signal(false);
+  protected readonly locked = computed(() => this.busy() || this.panelBusy());
   protected readonly progress = signal(0);
   protected readonly copy = signal(false);
   protected readonly wave = signal<Wave | null>(null);
@@ -103,7 +105,7 @@ export class AudioPage {
       return e instanceof AudioError ? e.message : 'Check the times.';
     }
   });
-  /** The chosen part as numbers for the transcriber; a field that cannot be read counts as not set (and trimError blocks the start). */
+  /** The chosen part as numbers for the other tabs; a field that cannot be read counts as not set (and trimError blocks the start). */
   protected readonly rangeStart = computed(() => { try { return parseTime(this.startText()); } catch { return null; } });
   protected readonly rangeEnd = computed(() => { try { return parseTime(this.endText()); } catch { return null; } });
   protected readonly detail = computed(() => {
@@ -112,6 +114,7 @@ export class AudioPage {
   });
   /** What the tool does, with the open tab first. */
   protected readonly hint = computed(() => {
+    if (this.mode() === 'notes') return this.i18n.t('Write down the notes of a melody that is sung or played, as sheet music or MIDI. A small model runs on this device and nothing is uploaded.');
     const parts = [this.i18n.t('Convert to MP3, M4A, OGG, FLAC or WAV, trim it, or pull the sound out of a video. It all happens on this device and nothing is uploaded.'), this.i18n.t('You can also turn speech into text, with subtitles. A small model runs on this device and nothing is uploaded.')];
     return (this.mode() === 'transcribe' ? parts.reverse() : parts).join(' ');
   });
@@ -204,6 +207,7 @@ export class AudioPage {
   protected togglePlay() {
     if (this.playing()) { this.player?.stop(); return; }
     const s = this.selection();
+    this.notesPanel()?.stopPlaying();
     if (s) void this.player?.play(s.start, s.end).catch(() => this.playhead.set(null));
   }
 
@@ -223,6 +227,10 @@ export class AudioPage {
     if (this.locked()) return;
     this.player?.stop();
     this.mode.set(m);
+  }
+
+  protected stopRecording() {
+    this.player?.stop();
   }
 
   protected cancel() {

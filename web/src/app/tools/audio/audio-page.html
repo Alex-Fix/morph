@@ -6,6 +6,7 @@
   <div class="segmented" role="group" [attr.aria-label]="i18n.t('What to do')">
     <button type="button" [attr.aria-pressed]="mode() === 'convert'" [disabled]="locked()" (click)="setMode('convert')">{{ i18n.t('Convert') }}</button>
     <button type="button" [attr.aria-pressed]="mode() === 'transcribe'" [disabled]="locked()" (click)="setMode('transcribe')">{{ i18n.t('Transcribe') }}</button>
+    <button type="button" [attr.aria-pressed]="mode() === 'notes'" [disabled]="locked()" (click)="setMode('notes')">{{ i18n.t('Notes') }}</button>
   </div>
 </div>
 
@@ -66,7 +67,10 @@
   </section>
 
   @if (mode() === 'transcribe') {
-    <app-transcribe-panel [file]="file()!" [start]="rangeStart()" [end]="rangeEnd()" [blocked]="!!trimError()" (busyChange)="sttBusy.set($event)" />
+    <app-transcribe-panel [file]="file()!" [start]="rangeStart()" [end]="rangeEnd()" [blocked]="!!trimError()" (busyChange)="panelBusy.set($event)" />
+  }
+  @if (mode() === 'notes') {
+    <app-notes-panel [file]="file()!" [start]="rangeStart()" [end]="rangeEnd()" [duration]="wave()?.duration ?? null" [blocked]="!!trimError()" (busyChange)="panelBusy.set($event)" (playStart)="stopRecording()" />
   }
 
   @if (busy() && mode() === 'convert') {

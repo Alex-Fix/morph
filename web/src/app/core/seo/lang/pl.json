@@ -122,7 +122,7 @@
   },
   "audio": {
    "name": "Konwertuj audio",
-   "description": "Zamień plik dźwiękowy na MP3, M4A, OGG, FLAC lub WAV, przytnij go, wyciągnij dźwięk z wideo albo zamień mowę na tekst."
+   "description": "Zamień plik dźwiękowy na MP3, M4A, OGG, FLAC lub WAV, przytnij go, wyciągnij dźwięk z wideo, zamień mowę na tekst albo zapisz nuty melodii."
   },
   "crypto": {
    "name": "Szyfruj tekst i generuj kody 2FA",

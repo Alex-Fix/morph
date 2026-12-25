@@ -87,7 +87,7 @@
     "id": "audio",
     "name": "Convert audio",
     "route": "/audio",
-    "aliases": ["mp3", "wav", "whisper"]
+    "aliases": ["mp3", "wav", "whisper", "midi"]
   },
   {
     "id": "subtitles",

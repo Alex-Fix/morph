@@ -47,6 +47,7 @@ export const JOBS: readonly Job[] = [
   { id: 'audio-trim', tool: 'audio', mode: 'convert', label: 'Trim a sound file', words: 'trim cut shorten clip sound audio music song mp3 ringtone' },
   { id: 'audio-extract', must: ['extract rip sound audio music mp3'], tool: 'audio', mode: 'convert', label: 'Get the sound out of a video', words: 'convert extract get rip video mp4 to sound audio music mp3 convert' },
   { id: 'audio-speech', must: ['transcribe transcript transcription dictation speech voice text subtitles'], tool: 'audio', mode: 'transcribe', label: 'Turn speech into text', words: 'convert transcribe transcript transcription dictation speech voice recording audio video to text subtitles convert' },
+  { id: 'audio-notes', must: ['notes note melody midi mid score sheet musicxml'], tool: 'audio', mode: 'notes', label: 'Write down the notes of a melody', words: 'find get write down transcribe convert notes note melody music song tune singing humming recording audio mp3 wav to sheet music score midi mid musicxml' },
   { id: 'docs-word', must: ['word docx'], tool: 'docs', mode: 'docx', label: 'Turn a Word file into HTML', words: 'convert open word docx document to html web page' },
   { id: 'docs-word-pdf', must: ['word docx', 'pdf'], tool: 'docs', mode: 'wordpdf', label: 'Turn a Word file into a PDF', words: 'convert save word docx document to pdf convert' },
   { id: 'docs-markdown', tool: 'docs', mode: 'markdown', label: 'Turn Markdown into HTML', words: 'convert markdown md to html web page' },

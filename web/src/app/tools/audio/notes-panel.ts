@@ -1,0 +1,280 @@
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { I18n } from '../../core/i18n/i18n.service';
+import { formatBytes } from '../../core/offline/offline';
+import { OfflineService } from '../../core/offline/offline.service';
+import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
+import { ResultArea, resultView } from '../../shared/result-view';
+import { NOTES_OFFLINE, notesErrorText } from './notes-errors';
+import { noteLength, noteName, noteTime, notesFileName, range, rollOf, rollX, toList, ROLL_ROW } from './notes-format';
+import { toMidi } from './notes-midi';
+import { NOTES_MODEL } from './notes-model';
+import { toMusicXml } from './notes-musicxml';
+import { NotesPlayer } from './notes-player';
+import { STAFF, Staff } from './notes-staff';
+import { MAX_BPM, MIN_BPM, guessTempo, readBpm } from './notes-tempo';
+import { FoundNotes, NotesToolService } from './notes-tool.service';
+import { ORT_WASM_BYTES } from './stt-assets';
+
+type Phase = 'idle' | 'reading' | 'loading' | 'running';
+type Ext = 'txt' | 'mid' | 'musicxml';
+interface Download { url: string; name: string }
+
+/** Rows of the list on the page; the files have every note. */
+const MAX_ROWS = 200;
+/** Bars drawn on the page. Drawing runs on the page itself, so a long piece would freeze it. */
+export const MAX_STAFF_BARS = 64;
+const REDRAW_MS = 300;
+
+@Component({
+  selector: 'app-notes-panel',
+  imports: [ResultArea],
+  providers: [NotesToolService],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './notes-panel.html',
+  styleUrls: ['../../shared/tool-page.scss', './notes-panel.scss'],
+})
+export class NotesPanel {
+  private readonly resultArea = viewChild(ResultArea);
+  private readonly view = resultView(this.resultArea);
+  private readonly tool = inject(NotesToolService);
+  private readonly doc = inject(DOCUMENT);
+  private readonly makeStaff = inject(STAFF);
+  protected readonly offline = inject(OfflineService);
+  protected readonly i18n = inject(I18n);
+
+  readonly file = input.required<File>();
+  /** The part to analyse, in seconds; null means from the start or to the end. */
+  readonly start = input<number | null>(null);
+  readonly end = input<number | null>(null);
+  /** The length of the file, when the page knows it. */
+  readonly duration = input<number | null>(null);
+  /** The page found a problem with the times, so nothing can start. */
+  readonly blocked = input(false);
+  readonly busyChange = output<boolean>();
+  /** The notes start to play, so the page stops the recording. */
+  readonly playStart = output<void>();
+
+  protected readonly supported = this.tool.supported;
+  protected readonly minBpm = MIN_BPM;
+  protected readonly maxBpm = MAX_BPM;
+  protected readonly maxRows = MAX_ROWS;
+  protected readonly maxBars = MAX_STAFF_BARS;
+  protected readonly row = ROLL_ROW;
+  protected readonly name = noteName;
+  protected readonly length = noteLength;
+  protected readonly firstSize = formatBytes(ORT_WASM_BYTES + NOTES_MODEL.bytes);
+
+  /** null until it is known. */
+  protected readonly saved = signal<boolean | null>(null);
+  protected readonly phase = signal<Phase>('idle');
+  protected readonly fraction = signal(0);
+  protected readonly bytes = signal({ done: 0, total: 1 });
+  protected readonly error = signal<string | null>(null);
+  protected readonly result = signal<FoundNotes | null>(null);
+  protected readonly bpm = signal(100);
+  protected readonly bpmBad = signal(false);
+  protected readonly downloads = signal<Record<Ext, Download> | null>(null);
+  protected readonly position = signal<number | null>(null);
+  protected readonly staffShown = signal(false);
+  protected readonly staffState = signal<'idle' | 'drawing' | 'done' | 'failed'>('idle');
+  protected readonly bars = signal(0);
+  private readonly staffHost = viewChild<ElementRef<HTMLElement>>('staff');
+  private readonly rollBox = viewChild<ElementRef<HTMLElement>>('rollBox');
+
+  protected readonly busy = computed(() => this.phase() !== 'idle');
+  protected readonly notes = computed(() => this.result()?.notes ?? []);
+  protected readonly rows = computed(() => this.notes().slice(0, MAX_ROWS).map((n) => ({ ...n, at: noteTime(n.start + (this.result()?.offset ?? 0)) })));
+  protected readonly roll = computed(() => { const r = this.result(); return r?.notes.length ? rollOf(r.notes, r.seconds, r.offset) : null; });
+  protected readonly playX = computed(() => { const p = this.position(); return p === null ? null : rollX(p); });
+  protected readonly pct = computed(() => Math.round((this.phase() === 'loading' ? this.bytes().done / this.bytes().total : this.fraction()) * 100));
+  protected readonly loadText = computed(() => this.i18n.t('{done} of {all}', { done: formatBytes(this.bytes().done), all: formatBytes(this.bytes().total) }));
+  protected readonly stage = computed(() => ({ idle: '', reading: 'Reading the sound…', loading: 'Getting the engine that finds notes…', running: 'Finding notes…' })[this.phase()]);
+  protected readonly summary = computed(() => {
+    const notes = this.notes();
+    if (!notes.length) return '';
+    const { low, high } = range(notes);
+    return this.i18n.t('Notes: {count}, from {low} to {high}', { count: notes.length, low: noteName(low), high: noteName(high) });
+  });
+
+  private abort?: AbortController;
+  private readonly player = new NotesPlayer((s) => { this.position.set(s); this.follow(s); });
+  private readonly sent = new Set<Ext>();
+  private staff: { host: HTMLElement; osmd: Staff } | null = null;
+  private drawId = 0;
+  private drawTimer?: ReturnType<typeof setTimeout>;
+  private drawnWidth = 0;
+
+  constructor() {
+    void this.checkSaved();
+    effect(() => this.busyChange.emit(this.busy()));
+    // A different file or a different part makes the old result stale.
+    effect(() => { this.file(); this.start(); this.end(); untracked(() => { if (!this.busy()) this.clear(); }); });
+    // The staff wraps to the width of its box, so a turned phone or a resized window draws it again.
+    effect((onCleanup) => {
+      const host = this.staffHost()?.nativeElement;
+      if (!host) return;
+      untracked(() => this.redraw(0));
+      if (typeof ResizeObserver === 'undefined') return;
+      const watch = new ResizeObserver(() => { if (this.drawnWidth && Math.abs(host.clientWidth - this.drawnWidth) > 4) this.redraw(REDRAW_MS); });
+      watch.observe(host);
+      onCleanup(() => watch.disconnect());
+    });
+    inject(DestroyRef).onDestroy(() => { this.abort?.abort(); this.tool.release(); this.player.dispose(); this.clear(); });
+  }
+
+  private async checkSaved() { this.saved.set(await this.tool.saved()); }
+
+  /** For the page: the recording starts to play. */
+  stopPlaying(): void { this.player.stop(); }
+
+  protected cancel() { this.abort?.abort(); }
+
+  protected async run() {
+    if (this.busy() || this.blocked()) return;
+    this.view.start();
+    const ctrl = (this.abort = new AbortController());
+    this.clear();
+    this.fraction.set(0);
+    this.bytes.set({ done: 0, total: 1 });
+    this.phase.set('reading');
+    setTimeout(() => this.doc.getElementById('np-progress')?.focus());
+    const file = this.file();
+    try {
+      const found = await this.tool.find({ file, start: this.start(), end: this.end(), duration: this.duration() }, {
+        signal: ctrl.signal,
+        onStage: (s) => this.phase.set(s),
+        onBytes: (done, total) => this.bytes.set({ done, total }),
+        onProgress: (f) => this.fraction.set(f),
+      });
+      if (!found.notes.length) this.error.set('No clear notes found. Try a recording with one voice or instrument and less noise.');
+      else {
+        this.bpm.set(guessTempo(found.notes));
+        this.result.set(found);
+        this.makeDownloads();
+      }
+    } catch (e) {
+      if (!(e instanceof ToolAbortedError)) this.error.set(!this.offline.online() && !(await this.tool.saved()) ? NOTES_OFFLINE : notesErrorText(e));
+    } finally {
+      this.phase.set('idle');
+      this.abort = undefined;
+      void this.checkSaved();
+      if (this.result()) this.view.show();
+      else {
+        if (this.error()) this.view.error();
+        else this.view.cancel();
+        this.focusIfLost(this.error() ? 'np-error' : 'np-start');
+      }
+    }
+  }
+
+  /** Cancel is gone with the progress. A person who went on to something else keeps the focus there. */
+  private focusIfLost(id: string) {
+    setTimeout(() => {
+      const active = this.doc.activeElement;
+      const target = this.doc.getElementById(id);
+      if (!active || active.contains(target)) target?.focus({ preventScroll: true });
+    });
+  }
+
+  protected togglePlay() {
+    if (this.position() !== null) { this.player.stop(); return; }
+    this.playStart.emit();
+    this.player.play(this.notes());
+  }
+
+  /** Keeps the moving line in view, without moving the page. */
+  private follow(s: number | null) {
+    const box = this.rollBox()?.nativeElement;
+    if (!box || s === null) return;
+    const x = rollX(s);
+    if (x < box.scrollLeft || x > box.scrollLeft + box.clientWidth - 24) box.scrollLeft = x - 24;
+  }
+
+  protected onBpm(ev: Event) {
+    const v = readBpm((ev.target as HTMLInputElement).value);
+    this.bpmBad.set(v === null);
+    if (v !== null) this.setBpm(v);
+  }
+  protected scaleBpm(k: number) {
+    const v = readBpm(this.bpm() * k);
+    if (v !== null) { this.bpmBad.set(false); this.setBpm(v); }
+  }
+  protected canScale(k: number): boolean { return readBpm(this.bpm() * k) !== null; }
+  private setBpm(v: number) {
+    if (v === this.bpm()) return;
+    this.bpm.set(v);
+    this.makeDownloads();
+    if (this.staffShown()) this.redraw(REDRAW_MS);
+  }
+
+  protected toggleStaff() { this.staffShown.update((x) => !x); }
+
+  private redraw(delay: number) {
+    clearTimeout(this.drawTimer);
+    this.drawTimer = setTimeout(() => void this.draw(), delay);
+  }
+
+  private async draw() {
+    const host = this.staffHost()?.nativeElement;
+    const notes = this.notes();
+    if (!host || !notes.length) return;
+    const id = ++this.drawId;
+    this.staffState.set('drawing');
+    try {
+      const { xml, bars } = toMusicXml(notes, this.bpm(), MAX_STAFF_BARS);
+      if (this.staff?.host !== host) { const osmd = await this.makeStaff(host); if (id !== this.drawId) return; this.staff = { host, osmd }; }
+      await this.staff.osmd.load(xml);
+      if (id !== this.drawId) return;
+      this.staff.osmd.render();
+      this.drawnWidth = host.clientWidth;
+      this.bars.set(bars);
+      this.staffState.set('done');
+    } catch {
+      if (id === this.drawId) this.staffState.set('failed');
+    }
+  }
+
+  private makeDownloads() {
+    this.revoke();
+    const r = this.result();
+    if (!r) return;
+    const name = this.file().name;
+    const mk = (body: BlobPart, type: string, ext: Ext): Download => ({ url: URL.createObjectURL(new Blob([body], { type })), name: notesFileName(name, ext) });
+    const head: [string, string, string] = [this.i18n.t('Start'), this.i18n.t('Length (seconds)'), this.i18n.t('Note')];
+    this.downloads.set({
+      mid: mk(toMidi(r.notes, this.bpm()), 'audio/midi', 'mid'),
+      musicxml: mk(toMusicXml(r.notes, this.bpm()).xml, 'application/vnd.recordare.musicxml+xml', 'musicxml'),
+      txt: mk(toList(r.notes, head, r.offset), 'text/plain;charset=utf-8', 'txt'),
+    });
+  }
+
+  /** Counts a kind of file once per result. The list was counted when the notes were found. */
+  protected onDownload(ext: 'mid' | 'musicxml') {
+    if (this.sent.has(ext)) return;
+    this.sent.add(ext);
+    this.tool.exported(this.file(), ext);
+  }
+
+  private revoke() {
+    const d = this.downloads();
+    if (d) for (const x of Object.values(d)) URL.revokeObjectURL(x.url);
+    this.downloads.set(null);
+  }
+
+  private clear() {
+    clearTimeout(this.drawTimer);
+    this.drawId++;
+    this.player.stop();
+    this.revoke();
+    this.sent.clear();
+    this.staff = null;
+    this.drawnWidth = 0;
+    this.staffShown.set(false);
+    this.staffState.set('idle');
+    this.result.set(null);
+    this.error.set(null);
+    this.bpmBad.set(false);
+  }
+
+}

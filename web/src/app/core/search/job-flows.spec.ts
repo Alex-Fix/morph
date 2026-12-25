@@ -130,7 +130,7 @@ describe('a job link for a tool that is busy', () => {
 });
 
 describe('video before a file is chosen', () => {
-  it('shows both tabs, and a job link opens Trim', async () => {
+  it('shows its tabs, and a job link opens Trim', async () => {
     const a = await open('/video?do=trim');
     await a.at('/video');
     expect(Array.from(a.el.querySelectorAll('main .modes button'), (b) => b.textContent!.trim())).toEqual(['Convert', 'Trim']);
@@ -142,11 +142,11 @@ describe('video before a file is chosen', () => {
 });
 
 describe('audio before a file is chosen', () => {
-  it('shows both tabs, and a job link opens Transcribe', async () => {
+  it('shows its tabs, and a job link opens Transcribe', async () => {
     const a = await open('/audio?do=transcribe');
     await a.at('/audio');
     const tabs = Array.from(a.el.querySelectorAll('main .segmented button'), (b) => b.textContent!.trim());
-    expect(tabs).toEqual(['Convert', 'Transcribe']);
+    expect(tabs).toEqual(['Convert', 'Transcribe', 'Notes']);
     expect(a.pressed()).toContain('Transcribe');
   });
   it('says first what the open tab does', async () => {
@@ -157,6 +157,9 @@ describe('audio before a file is chosen', () => {
     await a.via['Ctrl+K']('wav to mp3');
     await vi.waitFor(() => expect(first()).toContain('Convert to MP3'));
     expect(a.el.querySelectorAll('main app-file-drop .zone > .note').length).toBe(1);
+    await a.via['Ctrl+K']('melody to sheet music');
+    await vi.waitFor(() => expect(first()).toContain('Write down the notes of a melody'));
+    expect(a.pressed()).toContain('Notes');
   });
 });
 
