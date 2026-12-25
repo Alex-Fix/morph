@@ -50,6 +50,7 @@ export const TEXTS = {
   'u2net-LICENSE.txt': `${GH}/xuebinqin/U-2-Net/89d9a2e60d4e114de742feb17ea62445f1c9f4e5/LICENSE`,
   'transkun-LICENSE.txt': 'https://github.com/Alex-Fix/morph/releases/download/piano-models-1/LICENSE-transkun.txt',
   'beat-this-LICENSE.txt': 'https://github.com/Alex-Fix/morph/releases/download/piano-models-1/LICENSE-beat-this.txt',
+  'salamander-LICENSE.txt': `${GH}/sfzinstruments/SalamanderGrandPiano/3382bf9496bba2486f5ab0de55a264d1dfc38404/LICENSE`,
   'swift-f0-LICENSE.txt': `${GH}/lars76/swift-f0/9495fd31a532c28aa799fb24b93df77dd8bd7d31/LICENSE`,
   'qrcode-generator-LICENSE.txt': `${GH}/kazuhikoarase/qrcode-generator/js2.0.4/LICENSE`,
   'nodable-LICENSE.txt': `${GH}/nodable/val-parsers/4fe544c219e52cb6e302c43a88824a8333babe3e/LICENSE`,
@@ -355,6 +356,24 @@ turn the results into notes and beats, under the same licences.`,
         { name: 'Transkun', licence: 'MIT', source: 'https://github.com/Yujia-Yan/Transkun', files: ['transkun-LICENSE.txt'] },
         { name: 'Beat This!', licence: 'MIT', source: 'https://github.com/CPJKU/beat_this', files: ['beat-this-LICENSE.txt'] },
       ],
+    },
+    {
+      out: ['licences/piano-sound.txt', 'repo:deploy/notices/piano-samples-1.txt'],
+      title: 'Piano sound: Salamander Grand Piano V3',
+      intro: `The piano that plays the notes in the Audio tool is the Salamander Grand Piano V3, a Yamaha C5
+recorded by Alexander Holm, under the Creative Commons Attribution 3.0 Unported licence
+(https://creativecommons.org/licenses/by/3.0/). The recordings were taken from the FLAC
+edition by kinwie; its first home is https://archive.org/details/SalamanderGrandPianoV3.
+
+The Morph project changed it:
+
+  - 4 of the 16 loudness layers are used, and no noises of keys, pedals or strings;
+  - every recording starts just before its attack and is cut after 2 to 10 seconds, with a fade;
+  - the recordings are MP3 files at 32 kHz instead of FLAC at 48 kHz, in one file (piano.bin);
+  - while it plays, Morph changes the pitch by up to a semitone, and the loudness.
+
+Alexander Holm does not endorse Morph or these changes.`,
+      parts: [{ name: 'Salamander Grand Piano V3, by Alexander Holm', licence: 'CC BY 3.0', source: 'https://github.com/sfzinstruments/SalamanderGrandPiano/tree/3382bf9496bba2486f5ab0de55a264d1dfc38404', files: ['salamander-LICENSE.txt'] }],
     },
     {
       out: ['licences/tessdata.txt', 'repo:deploy/notices/tessdata-fast-8741641.txt'],
