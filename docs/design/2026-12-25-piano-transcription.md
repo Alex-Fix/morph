@@ -132,3 +132,30 @@ Issue #287 (playback by bar) builds on the same note and bar data.
 - Recordings other than studio pianos and the owner's one file.
 - The PDF has had a look at page 1 only; no musician has reviewed it.
 - The Basic Pitch baseline was not measured here.
+
+## Implementation
+
+Built in one PR (2026-12-25), slices 1 to 5 and the isolation of decision 6. Code: `web/src/app/tools/audio/piano-*.ts`; overview in the README ("Piano models", "Cross-origin isolation").
+
+**Models.** The ONNX files are the release `piano-models-1` of this repository, taken by `deploy/fetch-models.sh` with pinned SHA-256. `deploy/export-piano-models.py` is the spike's export in one file; it was not run again.
+
+**Score code**, rewritten from the spike:
+
+| | Spike | Now |
+|---|---|---|
+| Owner's opening: right staff / place / written length / all three (118 notes found) | 93 / 75 / 62 / 58% | 99 / 100 / 69 / 69% |
+| Engraver's staff, 23 ASAP scores not used for tuning | 89.8% | 92.8% |
+| Key signature, 46 ASAP scores | 36 | 43 |
+
+The place counts a bar written at double length as right, so it is a little milder than the spike's measure. The beats come from the model's curves by dynamic programming instead of a threshold, bars keep their length unless many first beats say otherwise, and the hands are chosen for a whole phrase. The stray 5/4 bar and the swapped opening are gone. The time signature of the owner's song still changes: 26 bars of 12/8, one of 6/4 and 15 of 4/4 in the free middle part, then 12/8 to the end with one bar of 6/8. Other pieces can still get single odd bars.
+
+**Isolation.** `Cross-Origin-Embedder-Policy: require-corp` joined the opener policy that was already sent. `credentialless` was not used: everything is from our own origin, and Safari does not have it. Findings from Chrome 159:
+
+- A worker script kept by the browser or the service worker from before has no embedder policy, and an isolated page refuses it. So every worker script got a new address (`core/tool-runner/worker-revision.ts`). Tested by using all tools in one profile on the old build, then on the new one.
+- With `SharedArrayBuffer` there, the SQLite library tried to start storage workers that Morph does not serve; they are turned off.
+- The extension hands over content with `runtime.sendMessage`, not `window.opener`, and works as before.
+- Speech, background removal and melody notes stay on one thread; several threads there would be a change of its own.
+
+**Speed** in Chrome with the CPU limited to two cores (three threads): 60 s of piano in 84 s, offline; the owner’s whole song (6.7 minutes, 6 PDF pages) in 7 minutes, against about 20 before. Without isolation (one thread), 20 s took 100 s, with the first download.
+
+**Differences from the plan.** The MIDI file keeps the recorded time at a fixed 120 beats per minute, so it plays like the recording; the bars are in the MusicXML and PDF only. `PianoScore.bars` has the start of every bar in seconds, which #287 can use.

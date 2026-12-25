@@ -80,7 +80,7 @@ Build "Morph", a browser toolbox (image convert, PDF split/merge, video convert,
 Decisions made while building, resolving most of the open questions above.
 
 - **Tools shipped:** JSON, CSV (viewer and editor), image (canvas APIs), PDF (pdf-lib), video (ffmpeg.wasm), Hash/Base64/JWT (WebCrypto) and QR code (qrcode-generator). The last two are light and run on the main thread behind the same stats rules.
-- **wasm libs:** ffmpeg.wasm single-thread core (no SharedArrayBuffer or COOP/COEP needed). In this build libvpx-vp9 and libopus crash with "memory access out of bounds", so WebM is VP8 + Vorbis.
+- **wasm libs:** ffmpeg.wasm single-thread core (needs no SharedArrayBuffer; the pages are cross-origin isolated since #286, for the piano models). In this build libvpx-vp9 and libopus crash with "memory access out of bounds", so WebM is VP8 + Vorbis.
 - **Offline vs storage:** the app shell and tool bundles are prefetched. The ~30 MB ffmpeg core is cached lazily on first use, so video conversion works offline only after it has been used once. It is served from a versioned folder (`/ffmpeg/<core>-<lib>/`) so caches cannot mix versions; CI checks the folder name.
 - **Privacy UI:** a Privacy page lists exactly what is sent. A switch (default on, stored in localStorage) disables statistics: nothing is queued or sent, and the queue and install ID are deleted.
 - **Stats pipeline hardening:** on 400/422 the client retries a batch event by event and drops only rejected events; other 4xx keep the events. The API refuses to start with forwarded headers enabled but no known proxies (the rate limiter would otherwise treat all users as one IP).
