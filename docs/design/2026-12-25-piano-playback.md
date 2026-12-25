@@ -1,6 +1,6 @@
 # Audio tool: piano playback by bar
 
-Date: 2026-12-25 · Status: proposed · Issue #287
+Date: 2026-12-25 · Status: approved (2026-12-25) · Issue #287
 
 Play the notes of the Notes tab on a sampled piano, split into bars, starting from any bar. Builds on [music notes from audio](2026-12-25-audio-to-notes.md); takes velocity and pedal from the piano transcription proposed in #286.
 
