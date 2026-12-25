@@ -3,7 +3,7 @@
 # finds notes (SwiftF0, ONNX) from GitHub, to OUR server's folder, once, at deploy time.
 # The browser never talks to either: nginx serves these files from /models/ (the host that serves the site must expose the folder at /models/).
 #
-#   deploy/fetch-models.sh [target-dir]       default target: ~/morph-live/models
+#   deploy/fetch-models.sh [target-dir] [name]     default target: ~/morph-live/models; with a name ("swiftf0") only folders that start with it
 #
 # Every file is checked against deploy/models.sha256 (sha256sum format, paths relative to the target). Files that are
 # already present and correct are skipped, so running it again is safe. A wrong or partial file never reaches the target:
@@ -19,6 +19,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 target="${1:-$HOME/morph-live/models}"
+only="${2:-}"
 list="$here/models.sha256"
 
 # Folder name under /models/  ->  repository (on Hugging Face, or on GitHub with "github:" in front) and the exact commit that the checksums were taken from.
@@ -35,6 +36,7 @@ tmp="$(mktemp -d "$target.fetch.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
 for name in "${!repo[@]}"; do
+  [[ "$name" == "$only"* ]] || continue
   [[ -f "$here/notices/$name.txt" ]] || { echo "Missing $here/notices/$name.txt" >&2; exit 1; }
   mkdir -p "$target/$name"
   cp "$here/notices/$name.txt" "$target/$name/NOTICE.txt"
@@ -51,6 +53,7 @@ while read -r sum rel || [[ -n "${sum:-}" ]]; do
   path="${rel#*/}"
   [[ -n "${repo[$name]:-}" ]] || { echo "Unknown folder in models.sha256: $name" >&2; exit 1; }
   [[ "$name" == *-"${rev[$name]:0:7}" ]] || { echo "Folder $name does not end with its revision" >&2; exit 1; }
+  [[ "$name" == "$only"* ]] || continue
   dest="$target/$rel"
   if [[ -f "$dest" ]] && [[ "$(sha256sum "$dest" | cut -d' ' -f1)" == "$sum" ]]; then
     echo "ok       $rel"
@@ -72,6 +75,8 @@ while read -r sum rel || [[ -n "${sum:-}" ]]; do
   fi
   total=$((total + $(stat -c %s "$dest")))
 done < "$list"
+
+((total > 0)) || { echo "No model folder starts with \"$only\"" >&2; exit 1; }
 
 echo
 for d in "$target"/whisper-*/ "$target"/u2netp-*/ "$target"/swiftf0-*/; do
