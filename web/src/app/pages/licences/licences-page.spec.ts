@@ -22,7 +22,7 @@ describe('licences page', () => {
     const rows = [...render().querySelectorAll('li')];
     expect(rows.length).toBe(LICENSED_PARTS.length - 1);
     for (const p of LICENSED_PARTS.filter((x) => x.id !== 'ffmpeg')) {
-      const row = rows.find((r) => r.querySelector('a')!.getAttribute('href') === p.text)!;
+      const row = rows.find((r) => r.querySelector('a')!.getAttribute('href') === p.text && r.textContent!.includes(p.name))!;
       expect(row.textContent, p.id).toContain(p.licence);
       const names = [...row.querySelectorAll('a')].map((a) => a.textContent);
       expect(names[0]).toContain(`Licence text: ${p.name}`);

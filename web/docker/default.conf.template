@@ -189,7 +189,7 @@ server {
         add_header Cache-Control "public, max-age=31536000, immutable"; # no "always": errors must not be cached for a year
     }
 
-    # Speech-to-text, background-removal and notes models, put on this server by deploy/fetch-models.sh (they are not part of the build). Browsers never get
+    # Speech-to-text, background-removal, notes and piano models, put on this server by deploy/fetch-models.sh (they are not part of the build). Browsers never get
     # them from anywhere else. The folder name is the model with its revision (whisper-tiny-5332fcc) and its files never change, so they are
     # cached for a year. gzip is off: .onnx files do not compress, and the page needs the exact Content-Length to show download
     # progress and to check that a file is complete. .json comes out as application/json from mime.types; .onnx is not listed

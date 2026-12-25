@@ -48,6 +48,8 @@ export const TEXTS = {
   'oniguruma-COPYING.txt': `${GH}/kkos/oniguruma/4ef89209a239c1aea328cf13c05a2807e5c146d1/COPYING`,
   'whisper-LICENSE.txt': `${GH}/openai/whisper/6e3be77e1a105e59086e3e21ff5f609fd6fa89a5/LICENSE`,
   'u2net-LICENSE.txt': `${GH}/xuebinqin/U-2-Net/89d9a2e60d4e114de742feb17ea62445f1c9f4e5/LICENSE`,
+  'transkun-LICENSE.txt': 'https://github.com/Alex-Fix/morph/releases/download/piano-models-1/LICENSE-transkun.txt',
+  'beat-this-LICENSE.txt': 'https://github.com/Alex-Fix/morph/releases/download/piano-models-1/LICENSE-beat-this.txt',
   'swift-f0-LICENSE.txt': `${GH}/lars76/swift-f0/9495fd31a532c28aa799fb24b93df77dd8bd7d31/LICENSE`,
   'qrcode-generator-LICENSE.txt': `${GH}/kazuhikoarase/qrcode-generator/js2.0.4/LICENSE`,
   'nodable-LICENSE.txt': `${GH}/nodable/val-parsers/4fe544c219e52cb6e302c43a88824a8333babe3e/LICENSE`,
@@ -334,6 +336,25 @@ Apache-2.0, like the original. Morph did not change it.
 Morph's own scripts contain a port of the parts of the same project that run the model and
 turn its result into notes (core.py and music.py), under the same licence.`,
       parts: [{ name: 'SwiftF0', licence: 'MIT', source: 'https://github.com/lars76/swift-f0', files: ['swift-f0-LICENSE.txt'] }],
+    },
+    {
+      out: ['licences/piano.txt', 'repo:deploy/notices/piano-models-1.txt'],
+      title: 'Models for piano recordings: Transkun and Beat This!',
+      intro: `The Morph project converted the authors' published weights to ONNX (Transkun is split into
+two networks, and the tables of the sound analysis are files of their own). The weights were not
+trained again. Transkun was trained on the MAESTRO dataset (CC BY-NC-SA 4.0).
+
+  transkun.onnx, transkun-heads.onnx, transkun-mel.f32, transkun-windows.f32
+      Transkun V2, from version 2.0.1 of the Python package
+  beats-small0.onnx, beats-mel.f32
+      Beat This!, the "small0" model (the table was computed with torchaudio)
+
+Morph's own scripts contain a port of the parts of both projects that prepare the sound and
+turn the results into notes and beats, under the same licences.`,
+      parts: [
+        { name: 'Transkun', licence: 'MIT', source: 'https://github.com/Yujia-Yan/Transkun', files: ['transkun-LICENSE.txt'] },
+        { name: 'Beat This!', licence: 'MIT', source: 'https://github.com/CPJKU/beat_this', files: ['beat-this-LICENSE.txt'] },
+      ],
     },
     {
       out: ['licences/tessdata.txt', 'repo:deploy/notices/tessdata-fast-8741641.txt'],
