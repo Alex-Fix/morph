@@ -59,3 +59,28 @@ It can ship before #286; recorded dynamics and pedal start to apply when #286 la
 3. Credit Salamander Grand Piano (CC BY 3.0) on the licences page? (yes)
 4. Ship before #286, with mf and no pedal for melody results? (yes)
 5. Also open a MIDI file to play it? (no; a separate ticket if wanted)
+
+## Implementation
+
+Built 2026-12-25, slices 1 to 4. #286 was finished first, so recorded loudness and pedal apply from the start. Overview in the README ("Piano sound").
+
+**Samples.** `piano.bin`, 7,286,092 bytes: the 30 recorded notes (A0 to C8, every third semitone) in layers 4, 8, 12 and 15 of 16, as stereo MP3 at 32 kHz with a variable bit rate (about 80 kbit/s), 2 to 10 seconds each with a fade. One file with an index instead of 120, so there is one checksum, one download with progress and one entry in the cache. `deploy/make-piano-samples.py` makes it from a pinned commit; two runs gave the same bytes. It is meant for a release `piano-samples-1` of this repository, like the models.
+
+**Differences from the plan**
+
+| Plan | Built | Why |
+|---|---|---|
+| Bar lines assume one steady tempo | For a piano, the bars of the sheet music at the beats that were heard (`PianoScore.bars`); a steady tempo only for a melody | #286 has real bar times. A free performance no longer drifts |
+| Tempo sets the playback speed and the bar lines | Piano: only the speed. Melody: only the bars, as before, and a separate "Playback speed" (50 to 150%) | The tempo of a melody is a guess and often half or double. Correcting it must not make the notes play twice as fast |
+| Time signature is one of five | A piano also has "As in the recording", the default. Another choice writes the sheet music again with the same beats in bars of that length | The heard bars can change their length within a piece |
+| "First bar starts at" | "Beats before the first whole bar". For a piano only after a time signature was chosen | Needs no times to be typed; the heard bars already have their upbeat |
+| Key by name | By signature, with both names ("E♭ / Cm (3♭)") | Which of the two it is changes nothing on the staff, and is often guessed wrong |
+| A setting is used at the next play | It is heard at once, from the same place | Comparing two settings by ear |
+
+The tempo of a piano does not change its files: MIDI keeps the recorded time. Loudness and pedal change only what is heard here.
+
+**Sound.** The pedal holds a note until it comes up or the same key is played again. Strings from F6 up have no damper and ring on. Between the layers the loudness follows the key strength, about 0.25 dB for each step; the recordings alone differ by half of that. A limiter keeps full chords from distorting. With the browser's data saver on, the sound is downloaded only when the person asks.
+
+**Checked** in Chrome 159 with the production build, isolated, on made-up recordings (a melody and a piano waltz with an upbeat): the change from tone to piano while playing, starting from a bar, changing every setting while playing, playing offline after the first use and without the sound, the real piano models, and 1,400 bars at 60 frames a second.
+
+**Not checked:** Safari and Firefox, phones, and how it sounds to a musician: only the level of the sound was measured.

@@ -40,7 +40,7 @@ export type SoundState = 'absent' | 'off' | 'loading' | 'ready' | 'failed';
 
 /** The tone plays many keys at once more softly than one voice; the recordings have their own loudness. */
 const TONE_LEVEL = { one: 0.35, many: 0.12 };
-const PIANO_LEVEL = 0.6;
+const PIANO_LEVEL = 0.9;
 
 /** Plays the notes on the sampled piano, and on a plain tone until its sound is there. */
 @Injectable()
