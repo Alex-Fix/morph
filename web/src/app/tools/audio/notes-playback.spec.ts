@@ -1,8 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SAMPLES_CACHE } from '../../core/offline/offline';
 import { SampledPiano } from './notes-piano';
 import { NOTES_PLAYER, NotesPlayback, PIANO_SOURCE } from './notes-playback';
 import { PlayOptions, tone } from './notes-player';
+import { SAMPLES_FILE } from './piano-samples';
 
 const NOTES = [{ midi: 60, start: 1, end: 2, velocity: 76 }, { midi: 62, start: 2, end: 3, velocity: 76 }];
 const flush = () => new Promise((r) => setTimeout(r));
@@ -26,6 +28,27 @@ describe('the source of the piano', () => {
     expect(request.aborted).toBe(true);
     vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+  it('works offline once the sound is saved: it is read from this browser, and nothing is requested', async () => {
+    const index = new TextEncoder().encode(JSON.stringify({ layers: [92], samples: [[60, 0, 0, 1]] }));
+    const bytes = new Uint8Array(SAMPLES_FILE.bytes);
+    new DataView(bytes.buffer).setUint32(0, index.length, true);
+    bytes.set(index, 4);
+    const request = vi.fn(async () => { throw new TypeError('offline'); });
+    const match = async (url: string) => (url === SAMPLES_FILE.url ? new Response(bytes) : undefined);
+    vi.stubGlobal('fetch', request);
+    vi.stubGlobal('caches', { match, open: async (name: string) => ({ match: async (url: string) => (name === SAMPLES_CACHE ? match(url) : undefined) }) });
+    // The checksum of these made-up bytes is taken for that of the real file.
+    const digest = vi.spyOn(crypto.subtle, 'digest').mockResolvedValue(Uint8Array.from(SAMPLES_FILE.sha256.match(/../g)!, (h) => parseInt(h, 16)).buffer);
+    try {
+      const source = TestBed.inject(PIANO_SOURCE);
+      expect(await source.saved()).toBe(true);
+      await expect(source.load(() => undefined, new AbortController().signal)).resolves.toBeInstanceOf(SampledPiano);
+      expect(request).not.toHaveBeenCalled();
+    } finally {
+      digest.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 });
 
@@ -180,5 +203,14 @@ describe('NotesPlayback', () => {
     await playback.play({ notes: NOTES, rate: 1 });
     await playback.play({ notes: [{ ...NOTES[0], end: 3 }, NOTES[1]], rate: 1 });
     expect(played[0].level).toBeGreaterThan(played[1].level);
+  });
+  it('takes over from where the sound is when the tab was hidden and the screen stood still', async () => {
+    await playback.play({ notes: NOTES, rate: 1 });
+    clock = 2.4; // the screen was not told about this place
+    done();
+    await flush();
+    expect(played).toHaveLength(2);
+    expect(played[1].from).toBe(2.4);
+    expect(played[1].voice).toBe(piano.voice);
   });
 });
