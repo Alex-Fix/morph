@@ -1,6 +1,6 @@
 # Third-party licences
 
-Date: 2026-12-23 · Status: approved by the owner on 2026-12-23 (not yet approved: publishing the source archive, the release, deleting old image tags) · Issue #245
+Date: 2026-12-23 · Status: approved by the owner on 2026-12-23 (publishing the source archive and the release: 2026-12-25; not yet approved: deleting old image tags) · Issue #245
 
 Not legal advice.
 
@@ -146,8 +146,8 @@ For B, OpenH264 (BSD) could replace x264, but quality, size and patent position 
 Built on 2026-12-23. How to maintain it: `web/src/licences/README.md`.
 
 - **Decisions 1, 3, 4 and 5** are built as recommended. Decision 8 is ticket #256; its design is `2026-12-24-image-licences.md`.
-- **Decision 2 is half done.** `npm run source:ffmpeg` makes the archive (40 MB) and its hash is in `web/src/licences/ffmpeg-source.json`, but nothing is published and `archive.url` is `null`. Until it is, "Source code" opens `/licences/ffmpeg-source.txt`, which links each upstream repository at a fixed commit. That is the weaker way described under "Is linking to upstream enough?".
-- **Decisions 6, 7 and 9** are open for the owner.
+- **Decision 2 is built.** The owner had the archive published on 2026-12-25 as the release `ffmpeg-core-0.12.10-source`, and `archive.url` in `web/src/licences/ffmpeg-source.json` points to it.
+- **Decision 6:** released as v0.2.0, started by the owner on 2026-12-25. **Decisions 7 and 9** are open for the owner.
 - The notices are generated once and committed, not made in each build; `npm run check:assets` fails when they are out of date. Only `/licences/third-party.txt` and `/licences/csharp.txt` are written by `npm run build`. The development site shows a short placeholder for these two.
 - `/licences/third-party.txt` also has the notice files that packages bring themselves (prettier, tesseract.js, tslib) and the 30 packages that are already inside the published file of `@pdf-lib/fontkit`. That list was made by reading the file; brotli.js and dfa publish no licence text, and their entries say which text is used instead. The build fails for a notice file that is not included.
 - The FFmpeg notice has the texts of GPL version 2 and version 3, because the licence is "version 2 or later".
