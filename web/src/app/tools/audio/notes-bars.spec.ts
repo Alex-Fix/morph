@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KEY_CHOICES, TIME_SIGNATURES, barAt, chosenKey, heardBar, heardBars, keyLabel, leadIn, metreOf, startOfBar, steadyBars } from './notes-bars';
+import { KEY_CHOICES, TIME_SIGNATURES, barAt, chosenKey, heardBar, heardBars, keyLabel, leadIn, metreOf, placeMelody, startOfBar, steadyBars } from './notes-bars';
 import { toMusicXml } from './notes-musicxml';
 
 /** Quarters at 120: half a second each. */
@@ -24,6 +24,27 @@ describe('steadyBars', () => {
   });
 });
 
+describe('the bars of notes that are too short for the grid', () => {
+  // At 30 a sixteenth is half a second; these come every tenth, so the sheet music needs more room than they took.
+  const fast = [...Array.from({ length: 30 }, (_, i) => ({ midi: 60 + (i % 12), start: 1 + i / 10, end: 1.08 + i / 10 })), { midi: 72, start: 40, end: 41 }];
+  const at = placeMelody(fast, 30, { time: '2/4', upbeat: 0 });
+  const bars = steadyBars(fast, 30, { time: '2/4', upbeat: 0 });
+  it('are as many as in the sheet music', () => {
+    expect(bars.length).toBe(toMusicXml(fast, 30, { time: '2/4', upbeat: 0, fifths: 0 }).bars);
+  });
+  it('start when the first note that the sheet music has in them is played', () => {
+    expect(at[29].late).toBeGreaterThan(8);
+    for (const i of [1, 2, 3]) {
+      const first = fast[at.findIndex((n) => n.at >= i * 8)];
+      expect(Math.abs(bars[i].start - first.start), `bar ${i + 1}`).toBeLessThanOrEqual(0.25);
+    }
+    // The long rest puts the grid right again.
+    expect(at[30].late).toBe(0);
+    expect(bars[barAt(bars, 40)].end - bars[barAt(bars, 40)].start).toBeCloseTo(4);
+    for (const [i, b] of bars.entries()) { expect(b.end).toBeGreaterThanOrEqual(b.start); if (i) expect(b.start).toBe(bars[i - 1].end); }
+  });
+});
+
 describe('bars', () => {
   it('knows its time signatures', () => {
     expect(TIME_SIGNATURES.map((t) => metreOf(t)).map((m) => [m.sixteenths, m.beats, m.compound])).toEqual([[8, 2, false], [12, 3, false], [16, 4, false], [12, 2, true], [24, 4, true]]);
@@ -41,6 +62,9 @@ describe('bars', () => {
     expect(startOfBar(bars[1], [0.5, 1.8, 2.5])).toBe(2);
     expect(startOfBar({ start: -1, end: 1 }, [0.5])).toBe(0);
     expect(heardBar(bars, 1.95)).toBe(1);
+    expect([1.9, 99].map((t) => heardBar(bars, t))).toEqual([0, 2]);
+    // In a short bar the note before is not an early one.
+    expect(startOfBar({ start: 2, end: 2.5 }, [1.94, 2.06])).toBe(2);
   });
 });
 

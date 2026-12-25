@@ -1,4 +1,4 @@
-import { Notation, PLAIN_NOTATION, leadIn, metreOf } from './notes-bars';
+import { Notation, PLAIN_NOTATION, metreOf, placeMelody } from './notes-bars';
 import { DetectedNote } from './notes-segment';
 import { inSignature, spell } from './piano-key';
 
@@ -10,28 +10,23 @@ const ACCIDENTALS: Record<string, string> = { '-2': 'flat-flat', '-1': 'flat', 0
 /** A piece of a note (or a rest, midi null) inside one bar. */
 interface Piece { midi: number | null; length: number; type: string; dot: boolean; tieStop: boolean; tieStart: boolean }
 
-/** One voice on a grid of sixteenths, with the first note after `lead` of them. A note that lasts into the next one is cut there. */
-function toSequence(notes: readonly DetectedNote[], bpm: number, lead: number, bar: number): { midi: number | null; length: number }[] {
-  const grid = (s: number) => lead + Math.round(((s - notes[0].start) * bpm) / 15);
+/** The placed notes with the rests between them, up to the end of the last bar. */
+function toSequence(notes: readonly DetectedNote[], bpm: number, notation: Notation, bar: number): { midi: number | null; length: number }[] {
   const seq: { midi: number | null; length: number }[] = [];
   let at = 0;
-  notes.forEach((n, i) => {
-    const from = Math.max(at, grid(n.start));
-    let to = Math.max(from + 1, grid(n.end));
-    const next = notes[i + 1];
-    if (next) to = Math.min(to, Math.max(from + 1, grid(next.start)));
-    if (from > at) seq.push({ midi: null, length: from - at });
-    seq.push({ midi: n.midi, length: to - from });
-    at = to;
-  });
+  for (const n of placeMelody(notes, bpm, notation)) {
+    if (n.at > at) seq.push({ midi: null, length: n.at - at });
+    seq.push({ midi: n.midi, length: n.to - n.at });
+    at = n.to;
+  }
   if (at % bar) seq.push({ midi: null, length: bar - (at % bar) });
   return seq;
 }
 
-function toBars(notes: readonly DetectedNote[], bpm: number, lead: number, size: number): Piece[][] {
+function toBars(notes: readonly DetectedNote[], bpm: number, notation: Notation, size: number): Piece[][] {
   const bars: Piece[][] = [];
   let used = size;
-  for (const s of notes.length ? toSequence(notes, bpm, lead, size) : [{ midi: null, length: size }]) {
+  for (const s of notes.length ? toSequence(notes, bpm, notation, size) : [{ midi: null, length: size }]) {
     let left = s.length;
     while (left > 0) {
       if (used === size) { bars.push([]); used = 0; }
@@ -53,7 +48,7 @@ export function toMusicXml(notes: readonly DetectedNote[], bpm: number, notation
   const { fifths } = notation;
   const metre = metreOf(notation.time);
   const size = metre.sixteenths;
-  const all = toBars(notes, bpm, leadIn(notation), size);
+  const all = toBars(notes, bpm, notation, size);
   const bars = all.slice(0, maxBars);
   // Mostly below middle C: bass clef.
   const bass = notes.length > 0 && notes.reduce((sum, n) => sum + n.midi, 0) / notes.length < 60;

@@ -65,8 +65,8 @@
       <p class="hint">{{ i18n.t('Choose a bar to play from there.') }}@if (playback.needsDownload()) { {{ i18n.t('The first time, a piano sound (about {size}) is downloaded from this site. After that it works offline.', { size: soundSize() }) }} }</p>
 
       <div class="controls">
-        <button type="button" class="btn" (click)="togglePlay()">{{ playback.playing() ? i18n.t('Stop') : i18n.t('Play notes') }}</button>
-        @if (playback.sound() === 'off' || playback.sound() === 'failed') { <button type="button" class="btn" (click)="getSound()">{{ i18n.t('Get the piano sound ({size})', { size: soundSize() }) }}</button> }
+        <button type="button" id="np-play" class="btn" (click)="togglePlay()">{{ playback.playing() ? i18n.t('Stop') : i18n.t('Play notes') }}</button>
+        @if (playback.sound() === 'off' || playback.sound() === 'failed') { <button type="button" id="np-get-sound" class="btn" (click)="getSound()">{{ i18n.t('Get the piano sound ({size})', { size: soundSize() }) }}</button> }
       </div>
       @if (playback.sound() === 'loading') {
         <div class="sound">

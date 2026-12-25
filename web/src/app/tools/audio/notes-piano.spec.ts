@@ -72,8 +72,8 @@ describe('SampledPiano', () => {
     const piano = new SampledPiano(readPack(pack()), async (mp3) => buffer(new Uint8Array(mp3)[0], silence));
     await piano.prepare([n]);
     const ctx = new FakeContext();
-    piano.voice(ctx.asContext(), {} as AudioNode, n, at);
-    return ctx;
+    const silent = piano.voice(ctx.asContext(), {} as AudioNode, n, at);
+    return Object.assign(ctx, { silent });
   }
   it('plays the recording from its attack and stops it with a damper', async () => {
     const ctx = await play(note(70), { from: 2, to: 3, into: 0 }, 50);
@@ -90,7 +90,11 @@ describe('SampledPiano', () => {
     expect((await play(note(69), { from: 0, to: 9, into: 6 })).sources).toHaveLength(0);
   });
   it('lets the highest strings ring: they have no damper', async () => {
-    expect((await play(note(100), { from: 0, to: 0.2, into: 0 })).sources[0].to).toBe(Infinity);
+    const ctx = await play(note(72), { from: 1, to: 1.2, into: 0 });
+    expect(ctx.silent).toBeCloseTo(1.7);
+    const high = await play(note(96), { from: 1, to: 1.2, into: 0 });
+    expect(high.sources[0].to).toBe(Infinity);
+    expect(high.silent).toBeCloseTo(1 + 5 / 4);
   });
   it('finds the attack after the silence that a decoder puts in front', () => {
     expect(attackOf(buffer(1, 30))).toBeCloseTo(0.026);

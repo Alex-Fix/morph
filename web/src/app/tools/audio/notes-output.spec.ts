@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { noteName, noteTime, notesFileName, range, rollOf, toList } from './notes-format';
 import { toMidi } from './notes-midi';
-import { PLAIN_NOTATION } from './notes-bars';
+import { PLAIN_NOTATION, metreOf } from './notes-bars';
 import { toMusicXml } from './notes-musicxml';
 import { DetectedNote } from './notes-segment';
 import { guessTempo, readBpm } from './notes-tempo';
@@ -37,13 +37,17 @@ describe('names and times', () => {
 describe('toMidi', () => {
   it('writes one track, byte for byte', () => {
     expect(Array.from(toMidi(melody([60, 0, 1], [62, 1, 1]), 120), (b) => b.toString(16).padStart(2, '0')).join(' ')).toBe([
-      '4d 54 68 64 00 00 00 06 00 00 00 01 01 e0', '4d 54 72 6b 00 00 00 25',
-      '00 ff 51 03 07 a1 20', '00 ff 58 04 04 02 18 08',
+      '4d 54 68 64 00 00 00 06 00 00 00 01 01 e0', '4d 54 72 6b 00 00 00 2b',
+      '00 ff 51 03 07 a1 20', '00 ff 58 04 04 02 18 08', '00 ff 59 02 00 00',
       '00 90 3c 50', '83 60 80 3c 00', '00 90 3e 50', '83 60 80 3e 00', '00 ff 2f 00',
     ].join(' '));
   });
+  it('says the time signature and the key', () => {
+    const bytes = [...toMidi(melody([60, 0, 1]), 120, [], metreOf('6/8'), { fifths: -3, mode: 'minor' })];
+    expect(bytes.slice(29, 43)).toEqual([0, 0xff, 0x58, 4, 6, 3, 36, 8, 0, 0xff, 0x59, 2, 253, 1]);
+  });
   it('ends a note before the same note starts again, and gives a tiny note a length', () => {
-    const bytes = [...toMidi([{ midi: 60, start: 0, end: 0.5 }, { midi: 60, start: 0.5, end: 0.5001 }], 120)].slice(37);
+    const bytes = [...toMidi([{ midi: 60, start: 0, end: 0.5 }, { midi: 60, start: 0.5, end: 0.5001 }], 120)].slice(43);
     expect(bytes).toEqual([0, 0x90, 60, 80, 0x83, 0x60, 0x80, 60, 0, 0, 0x90, 60, 80, 1, 0x80, 60, 0, 0, 0xff, 0x2f, 0]);
   });
 });

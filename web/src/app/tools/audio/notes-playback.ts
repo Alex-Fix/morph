@@ -23,9 +23,16 @@ export const PIANO_SOURCE = new InjectionToken<PianoSource>('PIANO_SOURCE', {
     return {
       saved: () => win.caches?.match(SAMPLES_FILE.url).then(Boolean, () => false) ?? Promise.resolve(false),
       load: async (onBytes, signal) => {
-        const bytes = await getModelFile(SAMPLES_FILE, SAMPLES_CACHE, [SAMPLES_FILE.url], onBytes, win.caches, (url) => fetch(url, { credentials: 'omit', signal }));
-        signal.throwIfAborted();
-        return new SampledPiano(readPack(bytes), decode);
+        // Its own end too: a download that stands still is given up, and must not go on unseen.
+        const end = new AbortController();
+        try {
+          const bytes = await getModelFile(SAMPLES_FILE, SAMPLES_CACHE, [SAMPLES_FILE.url], onBytes, win.caches, (url) => fetch(url, { credentials: 'omit', signal: AbortSignal.any([signal, end.signal]) }));
+          signal.throwIfAborted();
+          return new SampledPiano(readPack(bytes), decode);
+        } catch (e) {
+          end.abort();
+          throw e;
+        }
       },
     };
   },
@@ -39,8 +46,9 @@ export interface Plan { notes: readonly SoundNote[]; rate: number }
 export type SoundState = 'absent' | 'off' | 'loading' | 'ready' | 'failed';
 
 /** The tone plays many keys at once more softly than one voice; the recordings have their own loudness. */
-const TONE_LEVEL = { one: 0.35, many: 0.12 };
-const PIANO_LEVEL = 0.9;
+const TONE_LEVEL = { one: 0.24, many: 0.08 };
+/** With the limiter of the player, which adds about 4 dB to everything, ten keys at full strength just stay below what can be played. */
+const PIANO_LEVEL = 0.56;
 
 /** Plays the notes on the sampled piano, and on a plain tone until its sound is there. */
 @Injectable()
@@ -92,7 +100,7 @@ export class NotesPlayback {
 
   /** The settings changed: goes on from the same place with the new ones. */
   change(plan: Plan): void {
-    const at = this.position();
+    const at = this.player.now();
     if (this.plan === plan || !this.playing()) return;
     this.plan = plan;
     if (at === null) return; // about to start, with the plan of that moment
@@ -117,7 +125,7 @@ export class NotesPlayback {
       if (ctrl.signal.aborted) return;
       this.piano = piano;
       this.sound.set('ready');
-      const at = this.position();
+      const at = this.player.now();
       if (at !== null) await this.begin(++this.turn, at);
     } catch {
       if (!ctrl.signal.aborted) this.sound.set('failed');
@@ -139,6 +147,7 @@ export class NotesPlayback {
 
   private async begin(turn: number, from?: number): Promise<void> {
     const plan = this.plan!;
+    const sounding = this.player.now() !== null;
     const many = plan.notes.some((n, i) => (plan.notes[i + 1]?.start ?? Infinity) < n.end - 0.05);
     let piano = this.piano;
     try {
@@ -149,9 +158,11 @@ export class NotesPlayback {
       this.sound.set('failed');
     }
     if (turn !== this.turn) return;
+    const now = this.player.now();
+    if (sounding && now === null) return; // it ended meanwhile
     if (plan !== this.plan) return this.begin(turn, from);
     // The old sound went on while the recordings were decoded.
-    const at = this.position() ?? from;
+    const at = now ?? from;
     this.player.play(plan.notes, piano ? { voice: piano.voice, level: PIANO_LEVEL, from: at, rate: plan.rate } : { voice: tone, level: many ? TONE_LEVEL.many : TONE_LEVEL.one, from: at, rate: plan.rate });
   }
 

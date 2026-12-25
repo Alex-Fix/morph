@@ -40,16 +40,42 @@ export function leadIn({ time, upbeat }: Pick<Notation, 'time' | 'upbeat'>): num
 /** Seconds from the start of the analysed part. The first bar can start before it. */
 export interface TimeBar { start: number; end: number }
 
-/** The bars of a melody. It has no beats of its own to follow, so they all have the length that the tempo (quarter notes per minute) gives them. */
+/** A note of a melody on a grid of sixteenths, where the first bar starts at 0. `late` is how far it was moved: it could not start before the one before it ended. */
+export interface Placed { midi: number; at: number; to: number; late: number }
+
+/** One voice on the grid. A note that lasts into the next one is cut there. The bars and the sheet music both come from this, so that they agree. */
+export function placeMelody(notes: readonly DetectedNote[], bpm: number, notation: Pick<Notation, 'time' | 'upbeat'>): Placed[] {
+  const lead = leadIn(notation);
+  const grid = (s: number) => lead + Math.round(((s - notes[0].start) * bpm) / 15);
+  let free = 0;
+  return notes.map((n, i) => {
+    const own = grid(n.start);
+    const at = Math.max(free, own);
+    const next = notes[i + 1];
+    let to = Math.max(at + 1, grid(n.end));
+    if (next) to = Math.min(to, Math.max(at + 1, grid(next.start)));
+    free = to;
+    return { midi: n.midi, at, to, late: at - own };
+  });
+}
+
+/**
+ * The bars of a melody. It has no beats of its own to follow, so they all have the length that the tempo (quarter notes per minute) gives them. Only
+ * where notes are too short for the grid and were moved, a bar starts earlier: when its first note is played.
+ */
 export function steadyBars(notes: readonly DetectedNote[], bpm: number, notation: Pick<Notation, 'time' | 'upbeat'>): TimeBar[] {
   if (!notes.length) return [];
   const step = 15 / bpm;
-  const lead = leadIn(notation);
-  const zero = notes[0].start - lead * step;
-  const grid = (s: number) => Math.round((s - notes[0].start) / step);
-  const last = lead + notes.reduce((n, x) => Math.max(n, grid(x.start) + 1, grid(x.end)), 1);
+  const zero = notes[0].start - leadIn(notation) * step;
+  const placed = placeMelody(notes, bpm, notation);
   const size = metreOf(notation.time).sixteenths;
-  return Array.from({ length: Math.ceil(last / size) }, (_, i) => ({ start: zero + i * size * step, end: zero + (i + 1) * size * step }));
+  const starts: number[] = [];
+  let k = 0;
+  for (let i = 0; i <= Math.ceil(placed[placed.length - 1].to / size); i++) {
+    while (k < placed.length - 1 && placed[k].at < i * size) k++;
+    starts.push(Math.max(starts[i - 1] ?? -Infinity, zero + (i * size - placed[k].late) * step));
+  }
+  return starts.slice(1).map((end, i) => ({ start: starts[i], end }));
 }
 
 /** The bars of a piano recording, where the beats were really heard. `end` is the end of the last one. */
@@ -77,12 +103,16 @@ export const KEY_CHOICES: readonly number[] = Array.from({ length: 2 * MAX_FIFTH
 /** The guessed key, or another signature that a person chose. Of that one it is not known whether it is major or minor. */
 export const chosenKey = (guess: Key, fifths: number): Key => (guess.fifths === fifths ? guess : { fifths });
 
-/** A note this long before a bar line was only played early and belongs to the bar. */
-const EARLY = 0.08;
+/** A note this long before a bar line was only played early and belongs to the bar. In a short bar that is less, or it would take in the note before. */
+export const earlyIn = (bar: TimeBar): number => Math.min(0.08, (bar.end - bar.start) / 24);
 /** Where playing from a bar starts. `starts` are the starts of all notes, in order. */
 export function startOfBar(bar: TimeBar, starts: readonly number[]): number {
-  const early = starts.find((s) => s > bar.start - EARLY && s < bar.start);
+  const early = starts.find((s) => s > bar.start - earlyIn(bar) && s < bar.start);
   return Math.max(0, early ?? bar.start);
 }
 /** The bar that is heard at a time, when its first notes can come early. */
-export const heardBar = (bars: readonly TimeBar[], seconds: number): number => barAt(bars, seconds + EARLY);
+export function heardBar(bars: readonly TimeBar[], seconds: number): number {
+  const i = barAt(bars, seconds);
+  const next = bars[i + 1];
+  return next && seconds >= next.start - earlyIn(next) ? i + 1 : i;
+}

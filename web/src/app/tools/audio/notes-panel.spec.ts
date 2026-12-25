@@ -5,6 +5,7 @@ import { OfflineService } from '../../core/offline/offline.service';
 import { StatsService } from '../../core/stats/stats.service';
 import { RunOptions, ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
 import { NotesJob, NotesResult } from './notes-job';
+import { SampledPiano } from './notes-piano';
 import { NOTES_OFFLINE, NOTES_TOO_LONG } from './notes-errors';
 import { MAX_STAFF_BARS, NotesPanel } from './notes-panel';
 import { NotesToolService, seemsTight } from './notes-tool.service';
@@ -34,8 +35,10 @@ describe('NotesPanel', () => {
   const makeStaff = vi.fn(async () => staff);
   const blobs: Blob[] = [];
   let at!: (s: number | null) => void;
-  const player = { wake: vi.fn(), play: vi.fn((_n: readonly SoundNote[], o: PlayOptions) => at(o.from ?? 0)), stop: vi.fn(() => at(null)), dispose: vi.fn() };
-  const sound = { saved: vi.fn(async () => false), load: vi.fn(() => new Promise<never>(() => undefined)) };
+  let clock: number | null = null;
+  const tell = (s: number | null) => { clock = s; at(s); };
+  const player = { now: () => clock, wake: vi.fn(), play: vi.fn((_n: readonly SoundNote[], o: PlayOptions) => tell(o.from ?? 0)), stop: vi.fn(() => tell(null)), dispose: vi.fn() };
+  const sound = { saved: vi.fn(async () => false), load: vi.fn<() => Promise<SampledPiano>>(() => new Promise(() => undefined)) };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -312,7 +315,7 @@ describe('NotesPanel', () => {
       expect(lastPlay()[1]).toMatchObject({ from: 4.5, rate: 1 });
       expect(bars(p.el).map((b) => b.getAttribute('aria-current'))).toEqual([null, null, 'true', null]);
       expect(p.el.querySelector('.bar-now')).not.toBeNull();
-      at(6.6);
+      tell(6.6);
       await p.f.whenStable();
       expect(bars(p.el)[3].getAttribute('aria-current')).toBe('true');
       await p.click('Stop');
@@ -355,7 +358,7 @@ describe('NotesPanel', () => {
       await p.click('Play notes');
       await settle(p);
       expect(lastPlay()[0][0]).toEqual({ midi: 60, start: 0.5, end: 0.95, velocity: 76 });
-      at(3);
+      tell(3);
       await pick(p, '#np-dynamics', 'Loud (f)');
       await settle(p);
       expect(lastPlay()[0][0].velocity).toBe(96);
@@ -384,6 +387,53 @@ describe('NotesPanel', () => {
       expect(p.el.textContent).toContain('Choose a bar to play from there.');
       expect(p.el.textContent).not.toContain('a piano sound (about');
       sound.saved.mockResolvedValue(false);
+    });
+    it('does not start the sound again for what is only seen', async () => {
+      const p = await found();
+      await p.click('Play notes');
+      await settle(p);
+      for (const [id, name] of [['#np-key', 'E♭ / Cm (3♭)'], ['#np-time', '3/4'], ['#np-upbeat', '1']]) await pick(p, id, name);
+      await p.click('Half tempo');
+      await settle(p);
+      expect(player.play).toHaveBeenCalledTimes(1);
+      await pick(p, '#np-pedal', 'Down in every bar');
+      await pick(p, '#np-time', '4/4'); // now the bars are heard
+      await settle(p);
+      expect(player.play).toHaveBeenCalledTimes(3);
+    });
+    it('writes the chosen time signature and key into the MIDI file', async () => {
+      const p = await found();
+      await pick(p, '#np-time', '6/8');
+      await pick(p, '#np-key', 'E♭ / Cm (3♭)');
+      const midi = [...new Uint8Array(await blobs.filter((b) => b.type === 'audio/midi').at(-1)!.arrayBuffer())];
+      expect(midi.slice(29, 42)).toEqual([0, 0xff, 0x58, 4, 6, 3, 36, 8, 0, 0xff, 0x59, 2, 253]);
+    });
+    it('keeps the focus of the keyboard when the progress of the piano sound goes away', async () => {
+      let done!: () => void;
+      let fail!: () => void;
+      sound.load.mockImplementation(() => new Promise((r, no) => { done = () => r({ prepare: async () => undefined, voice: () => 0 } as unknown as SampledPiano); fail = () => no(new Error('x')); }));
+      const p = await found();
+      document.body.append(p.el);
+      const later = async () => { await settle(p); await new Promise((r) => setTimeout(r, 5)); };
+      await p.click('Play notes');
+      await later();
+      p.button('Cancel the piano sound').focus();
+      await p.click('Cancel the piano sound');
+      await later();
+      expect(document.activeElement?.id).toBe('np-get-sound');
+      p.button('Get the piano sound (6.9 MB)').click();
+      await later();
+      expect(document.activeElement?.id).toBe('np-sound');
+      fail();
+      await later();
+      expect(document.activeElement?.id).toBe('np-get-sound');
+      p.button('Get the piano sound (6.9 MB)').click();
+      await later();
+      done();
+      await later();
+      expect(document.activeElement?.id).toBe('np-play');
+      p.el.remove();
+      sound.load.mockImplementation(() => new Promise(() => undefined));
     });
     it('plays a piano recording as it was, and its tempo changes only the speed', async () => {
       const p = await setup();

@@ -247,7 +247,7 @@ describe('the whole way to sheet music', () => {
 });
 
 it('writes how hard keys are pressed, and the pedal, into the MIDI file', () => {
-  const bytes = [...toMidi([note(0, 0.5, 60, 33)], 120, [{ start: 0, end: 1 }])].slice(37);
+  const bytes = [...toMidi([note(0, 0.5, 60, 33)], 120, [{ start: 0, end: 1 }])].slice(43);
   expect(bytes).toEqual([0, 0xb0, 64, 127, 0, 0x90, 60, 33, 0x83, 0x60, 0x80, 60, 0, 0x83, 0x60, 0xb0, 64, 0, 0, 0xff, 0x2f, 0]);
 });
 

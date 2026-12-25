@@ -29,6 +29,7 @@ import soundfile as sf
 SOURCE = 'https://raw.githubusercontent.com/sfzinstruments/SalamanderGrandPiano/3382bf9496bba2486f5ab0de55a264d1dfc38404'
 # Layer in the recordings -> the middle of the key strengths it was mapped to there (Data/notes.txt).
 LAYERS = {4: 40, 8: 60, 12: 92, 15: 116}
+TIMEOUT = 60  # seconds without an answer
 NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 NOTES = range(21, 109, 3)  # A0 to C8
 RATE = 32000
@@ -37,15 +38,26 @@ BEFORE = 0.004
 LENGTHS = ([21, 60, 84, 108], [10.0, 7.0, 4.0, 2.0])  # seconds that are kept, by MIDI note
 
 
+def fetch(path: str) -> bytes:
+    with urllib.request.urlopen(f'{SOURCE}/{path}', timeout=TIMEOUT) as r:
+        return r.read()
+
+
+def save(path: Path, data: bytes) -> None:
+    """Never leaves half a file under the real name."""
+    part = path.with_name(path.name + '.part')
+    part.write_bytes(data)
+    part.replace(path)
+
+
 def recording(note: int, layer: int, keep: Path | None) -> bytes:
     name = f'{NAMES[note % 12]}{note // 12 - 1}v{layer}.flac'
     kept = keep / name if keep else None
     if kept and kept.exists():
         return kept.read_bytes()
-    with urllib.request.urlopen(f'{SOURCE}/Samples/{urllib.parse.quote(name)}') as r:
-        data = r.read()
+    data = fetch(f'Samples/{urllib.parse.quote(name)}')
     if kept:
-        kept.write_bytes(data)
+        save(kept, data)
     return data
 
 
@@ -82,9 +94,8 @@ def main() -> None:
         print(note, f'{at / 1e6:.2f} MB', flush=True)
     index = json.dumps({'layers': list(LAYERS.values()), 'samples': samples}, separators=(',', ':')).encode()
     data = struct.pack('<I', len(index)) + index + b''.join(parts)
-    (target / 'piano.bin').write_bytes(data)
-    with urllib.request.urlopen(f'{SOURCE}/LICENSE') as r:
-        (target / 'LICENSE-salamander.txt').write_bytes(r.read())
+    save(target / 'piano.bin', data)
+    save(target / 'LICENSE-salamander.txt', fetch('LICENSE'))
     print('piano.bin', len(data), hashlib.sha256(data).hexdigest())
 
 

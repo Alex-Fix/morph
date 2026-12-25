@@ -45,9 +45,9 @@ export class SampledPiano {
   readonly voice: Voice = (ctx, out, n, { from, to, into }) => {
     const c = choose(this.pack, n.midi, n.velocity);
     const sample = this.samples.get(this.key(c));
-    if (!sample) return;
+    if (!sample) return from;
     const offset = sample.attack + into * c.speed;
-    if (offset >= sample.buffer.duration) return; // it has died away by now
+    if (offset >= sample.buffer.duration) return from; // it has died away by now
     const source = ctx.createBufferSource();
     const env = ctx.createGain();
     source.buffer = sample.buffer;
@@ -56,9 +56,11 @@ export class SampledPiano {
     else env.gain.setValueAtTime(c.gain, from);
     source.connect(env).connect(out);
     source.start(from, offset);
-    if (n.midi >= NO_DAMPER) return; // the recording ends by itself
+    const over = from + (sample.buffer.duration - offset) / c.speed;
+    if (n.midi >= NO_DAMPER) return over; // the recording ends by itself
     const end = Math.max(from + 0.05, to);
     env.gain.setTargetAtTime(0, end, DAMP);
     source.stop(end + DAMPED);
+    return Math.min(over, end + DAMPED);
   };
 }

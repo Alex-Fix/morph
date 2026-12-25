@@ -20,6 +20,7 @@ import { FoundNotes, NotesKind, NotesToolService } from './notes-tool.service';
 import { PIANO_BYTES, PIANO_MEMORY } from './piano-model';
 import { PianoNote } from './piano-notes';
 import { toPianoXml } from './piano-musicxml';
+import { usualMetre } from './piano-bars';
 import { findKey } from './piano-key';
 import { PIANO_PDF } from './piano-pdf';
 import { SAMPLES_FILE } from './piano-samples';
@@ -167,12 +168,12 @@ export class NotesPanel {
     return this.timeBars().map((b, i) => { const x = Math.max(0, rollX(b.start)); const label = x - numbered >= BAR_NUMBER ? String(i + 1) : ''; if (label) numbered = x; return { x, w: Math.max(0, rollX(b.end) - x), label }; });
   });
   protected readonly playingBar = computed(() => { const p = this.position(); return p === null ? null : heardBar(this.timeBars(), p); });
-  protected readonly plan = computed((): Plan => {
-    const s = this.settings();
-    const p = this.piano();
-    if (!s) return { notes: [], rate: 1 };
-    return { notes: soundOf(this.notes(), { dynamics: s.dynamics, pedal: s.pedal, pedals: p?.pedals ?? [], bars: s.pedal === 'bars' ? this.timeBars() : [] }), rate: p ? this.exactBpm() / p.score.bpm : s.speed };
-  });
+  // One value each, so that a setting that is not heard (the key, or the bars without their pedal) does not start the sound again.
+  private readonly loudness = computed(() => this.settings()?.dynamics ?? 'mf');
+  private readonly pedal = computed(() => this.settings()?.pedal ?? 'off');
+  private readonly speed = computed(() => this.settings()?.speed ?? 1);
+  private readonly sounds = computed(() => soundOf(this.notes(), { dynamics: this.loudness(), pedal: this.pedal(), pedals: this.piano()?.pedals ?? [], bars: this.pedal() === 'bars' ? this.timeBars() : [] }));
+  protected readonly plan = computed((): Plan => { const p = this.piano(); return { notes: this.sounds(), rate: p ? this.exactBpm() / p.score.bpm : this.speed() }; });
   protected readonly times = computed(() => (this.piano() ? (['heard', ...TIME_SIGNATURES] as const) : TIME_SIGNATURES).map((id) => ({ id, name: id === 'heard' ? this.i18n.t('As in the recording') : id })));
   /** An upbeat can be moved only when the bars are not those of the recording. */
   protected readonly upbeats = computed(() => {
@@ -217,6 +218,12 @@ export class NotesPanel {
     effect(() => this.follow(this.position()));
     // A new tempo, pedal or loudness is heard at once.
     effect(() => { const plan = this.plan(); untracked(() => this.playback.change(plan)); });
+    // The progress of the piano sound goes away, and with it the focus of someone who is in it.
+    effect(() => {
+      const state = this.playback.sound();
+      if (state === 'loading' || !this.doc.activeElement?.closest('.sound')) return;
+      this.focusIfLost(state === 'ready' ? 'np-play' : 'np-get-sound');
+    });
     // The staff wraps to the width of its box, so a turned phone or a resized window draws it again.
     effect((onCleanup) => {
       const host = this.staffHost()?.nativeElement;
@@ -446,10 +453,20 @@ export class NotesPanel {
     const mk = (body: BlobPart, type: string, ext: Link): Download => ({ url: URL.createObjectURL(new Blob([body], { type })), name: notesFileName(name, ext) });
     const head: [string, string, string] = [this.i18n.t('Start'), this.i18n.t('Length (seconds)'), this.i18n.t('Note')];
     this.downloads.set({
-      mid: mk(toMidi(r.notes, r.piano ? PIANO_MIDI_BPM : this.bpm(), r.piano?.pedals), 'audio/midi', 'mid'),
+      mid: mk(toMidi(r.notes, r.piano ? PIANO_MIDI_BPM : this.bpm(), r.piano?.pedals, this.midiMetre(), this.score()?.key ?? { fifths: this.fifths() }), 'audio/midi', 'mid'),
       musicxml: mk(this.sheet().xml, 'application/vnd.recordare.musicxml+xml', 'musicxml'),
       txt: mk(toList(r.notes, head, r.offset), 'text/plain;charset=utf-8', 'txt'),
     });
+  }
+
+  /** A MIDI file has one time signature here: the chosen one, or the one that most bars of the recording have. */
+  private midiMetre() {
+    const time = this.time();
+    if (time !== 'heard') return metreOf(time);
+    const bars = this.barred()!.bars;
+    const compound = bars.filter((b) => b.compound).length * 2 > bars.length;
+    const beats = usualMetre(bars.filter((b) => b.compound === compound).map((b) => ({ first: 0, count: b.divisions.length })));
+    return { top: compound ? beats * 3 : beats, bottom: compound ? 8 : 4, compound };
   }
 
   /** Counts a kind of file once per result. The list was counted when the notes were found. */

@@ -21,6 +21,17 @@ describe('soundOf', () => {
     const bars = [{ start: 0, end: 1 }, { start: 1, end: 2 }];
     expect(soundOf(NOTES, options({ pedal: 'bars', bars })).map((n) => n.end)).toEqual([1, 2, 2]);
   });
+  it('does not carry a note that ends at a bar line through the next bar', () => {
+    const bars = [{ start: 0, end: 2 }, { start: 2, end: 4 }];
+    const end = (start: number, stop: number) => soundOf([{ midi: 60, start, end: stop }], options({ pedal: 'bars', bars }))[0].end;
+    expect(end(1.5, 2)).toBe(2);
+    expect(end(1.5, 2.1)).toBe(2); // tied to the next note
+    expect(end(1.5, 1.9)).toBe(2);
+    expect(end(1.5, 2.4)).toBe(4); // really held into the next bar
+    expect(end(1.95, 2.05)).toBe(4); // a short note of the next bar, played early
+    expect(end(2, 2.1)).toBe(4);
+    expect(end(3.5, 4)).toBe(4); // the end of the last bar
+  });
   it('puts the notes in the order they start', () => {
     expect(soundOf([...NOTES].reverse(), options({})).map((n) => n.start)).toEqual([0, 0.5, 1.5]);
   });

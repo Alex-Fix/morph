@@ -7,6 +7,28 @@ import { PlayOptions, tone } from './notes-player';
 const NOTES = [{ midi: 60, start: 1, end: 2, velocity: 76 }, { midi: 62, start: 2, end: 3, velocity: 76 }];
 const flush = () => new Promise((r) => setTimeout(r));
 
+describe('the source of the piano', () => {
+  it('ends a download that stands still, and one that is cancelled', async () => {
+    vi.useFakeTimers();
+    let request!: AbortSignal;
+    vi.stubGlobal('fetch', vi.fn((_u: string, o: RequestInit) => { request = o.signal!; return new Promise(() => undefined); }));
+    vi.stubGlobal('caches', undefined);
+    const source = TestBed.inject(PIANO_SOURCE);
+    const failed = source.load(() => undefined, new AbortController().signal).catch((e) => e.kind);
+    await vi.advanceTimersByTimeAsync(31_000);
+    expect(await failed).toBe('interrupted');
+    expect(request.aborted).toBe(true);
+    const person = new AbortController();
+    void source.load(() => undefined, person.signal).catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(request.aborted).toBe(false);
+    person.abort();
+    expect(request.aborted).toBe(true);
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+});
+
 describe('NotesPlayback', () => {
   const piano = { prepare: vi.fn(async () => undefined), voice: vi.fn() };
   const source = { saved: vi.fn(async () => false), load: vi.fn<(onBytes: (n: number) => void, signal: AbortSignal) => Promise<SampledPiano>>() };
@@ -14,12 +36,16 @@ describe('NotesPlayback', () => {
   let fail!: () => void;
   let at!: (s: number | null) => void;
   const played: PlayOptions[] = [];
-  const player = { wake: vi.fn(), play: vi.fn((_n: unknown, o: PlayOptions) => { played.push(o); at(o.from ?? 0.9); }), stop: vi.fn(() => at(null)), dispose: vi.fn() };
+  /** The clock of the sound, which goes on when the screen does not. */
+  let clock: number | null = null;
+  const tell = (s: number | null) => { clock = s; at(s); };
+  const player = { now: () => clock, wake: vi.fn(), play: vi.fn((_n: unknown, o: PlayOptions) => { played.push(o); tell(o.from ?? 0.9); }), stop: vi.fn(() => tell(null)), dispose: vi.fn() };
   let playback: NotesPlayback;
 
   beforeEach(() => {
     vi.clearAllMocks();
     played.length = 0;
+    clock = null;
     source.saved.mockResolvedValue(false);
     piano.prepare.mockResolvedValue(undefined);
     source.load.mockImplementation((_b, signal) => new Promise((resolve, reject) => { done = () => resolve(piano as unknown as SampledPiano); fail = () => reject(new Error('x')); signal.addEventListener('abort', fail); }));
@@ -37,7 +63,7 @@ describe('NotesPlayback', () => {
     expect(played[0].voice).toBe(tone);
     source.load.mock.calls[0][0](500);
     expect(playback.bytes()).toBe(500);
-    at(1.7);
+    clock = 1.7; // a hidden tab: onPosition says nothing
     done();
     await flush();
     expect(playback.sound()).toBe('ready');
@@ -114,7 +140,7 @@ describe('NotesPlayback', () => {
   });
   it('uses new settings at once, from the same place, and only while it plays', async () => {
     await playback.play({ notes: NOTES, rate: 1 });
-    at(2.2);
+    clock = 2.2;
     playback.change({ notes: NOTES, rate: 2 });
     await flush();
     expect(played.at(-1)).toMatchObject({ from: 2.2, rate: 2 });
@@ -136,6 +162,19 @@ describe('NotesPlayback', () => {
     await flush();
     expect(played.map((o) => o.rate)).toEqual([2]);
     expect(playback.playing()).toBe(true);
+  });
+  it('stays silent when the notes ended while the recordings were decoded', async () => {
+    let ready!: () => void;
+    await playback.play({ notes: NOTES, rate: 1 });
+    piano.prepare.mockReturnValueOnce(new Promise((r) => (ready = () => r(undefined))));
+    done();
+    await flush();
+    tell(null);
+    ready();
+    await flush();
+    expect(played).toHaveLength(1);
+    expect(playback.playing()).toBe(false);
+    expect(playback.sound()).toBe('ready');
   });
   it('plays one voice louder than chords while it has only the tone', async () => {
     await playback.play({ notes: NOTES, rate: 1 });
