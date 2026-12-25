@@ -27,6 +27,7 @@ export function sttErrorText(e: unknown): string {
   if (['EncodingError', 'NotSupportedError'].includes((e as { name?: string } | null)?.name ?? '')) return TEXT.decode; // the browser's decoder refused the file
   if (e instanceof ToolError) {
     if (e.kind === 'worker_crash') return TEXT.oom;
+    if (e.kind === 'load_failed') return TEXT.engine; // the script of the worker did not arrive
     if (e.kind in TEXT) return TEXT[e.kind as SttErrorKind];
     return TEXT.failed;
   }

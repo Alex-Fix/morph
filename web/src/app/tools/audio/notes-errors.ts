@@ -7,6 +7,7 @@ export const NOTES_OFFLINE = 'You are offline and the engine that finds notes is
 const TEXT: Record<string, string> = {
   'not-installed': 'The model that finds notes is not installed on this server.',
   interrupted: 'The download was interrupted. Check your connection and try again.',
+  load_failed: 'The download was interrupted. Check your connection and try again.',
   corrupt: 'A downloaded file was incomplete or damaged. Try again.',
   oom: 'This device ran out of memory. Select a shorter part, or close other tabs, and try again.',
   worker_crash: 'This device ran out of memory. Select a shorter part, or close other tabs, and try again.',

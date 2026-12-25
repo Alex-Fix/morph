@@ -133,7 +133,7 @@ describe('JavascriptPage against forged worker messages and repeated actions', (
   it('reports a worker that dies as worker_crash', async () => {
     const p = await open();
     const w = await p.start();
-    w.dispatchEvent(new Event('error'));
+    w.dispatchEvent(new ErrorEvent('error'));
     await p.settle();
     expect(p.status()).toBe(ERR.worker_crash);
     expect(w.terminated).toBe(true);
