@@ -1,0 +1,30 @@
+:host { display: contents; }
+.result { gap: 12px; }
+.sub { margin: 0; font-size: 17px; font-weight: 600; }
+#np-progress { margin: 0; }
+#np-progress:focus-visible, #np-error:focus-visible, .roll-box:focus-visible, .staff:focus-visible, .list-box:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.roll, .staff, .list-box { border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
+.roll { display: flex; overflow: hidden; }
+.roll-names { position: relative; flex: 0 0 34px; border-right: 1px solid var(--border); }
+.roll-names span { position: absolute; right: 6px; font: 600 11px/8px var(--font); color: var(--text-2); }
+.roll-box { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; border-radius: 0 12px 12px 0; }
+.roll-box:focus-visible { outline-offset: -3px; }
+.roll-box svg { display: block; min-width: 100%; }
+.grid { stroke: var(--border); stroke-width: 1; }
+.mark { fill: var(--text-2); font: 11px var(--font); }
+.note { fill: var(--link); }
+.play { stroke: var(--text); stroke-width: 2; }
+.tempo { align-items: center; gap: 8px 12px; }
+.tempo label { flex: 1 0 100%; }
+.tempo input { width: 120px; }
+.tempo .btn { height: 36px; }
+.btn[aria-disabled='true'] { opacity: 0.5; cursor: default; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+input[aria-invalid='true'] { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
+.staff { padding: 8px; overflow: auto; color: var(--text); min-height: 120px; max-height: min(70vh, 520px); }
+.list-box { max-height: 320px; overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 8px 14px; text-align: start; border-bottom: 1px solid var(--hairline); }
+th { position: sticky; top: 0; background: var(--surface); color: var(--text-2); font-size: 13px; font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+@media (forced-colors: active) { .note { fill: Highlight; } .play { stroke: CanvasText; } }

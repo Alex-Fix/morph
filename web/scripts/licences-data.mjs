@@ -48,6 +48,7 @@ export const TEXTS = {
   'oniguruma-COPYING.txt': `${GH}/kkos/oniguruma/4ef89209a239c1aea328cf13c05a2807e5c146d1/COPYING`,
   'whisper-LICENSE.txt': `${GH}/openai/whisper/6e3be77e1a105e59086e3e21ff5f609fd6fa89a5/LICENSE`,
   'u2net-LICENSE.txt': `${GH}/xuebinqin/U-2-Net/89d9a2e60d4e114de742feb17ea62445f1c9f4e5/LICENSE`,
+  'swift-f0-LICENSE.txt': `${GH}/lars76/swift-f0/9495fd31a532c28aa799fb24b93df77dd8bd7d31/LICENSE`,
   'qrcode-generator-LICENSE.txt': `${GH}/kazuhikoarase/qrcode-generator/js2.0.4/LICENSE`,
   'nodable-LICENSE.txt': `${GH}/nodable/val-parsers/4fe544c219e52cb6e302c43a88824a8333babe3e/LICENSE`,
   'fontkit-LICENSE.txt': `${GH}/foliojs/fontkit/d65a577ea30bfce9ce84dc8045860b2abbc1968b/LICENSE`,
@@ -81,6 +82,15 @@ export const TEXTS = {
   'inlined-lodash-LICENSE.txt': `${GH}/lodash/lodash/ddfd9b11a0126db2302cb70ec9973b66baec0975/LICENSE`,
   'inlined-babel-helpers-LICENSE.txt': `${GH}/babel/babel/b0350e5b1e86bd2d53b4a25705e39eb380ec65a2/LICENSE`,
   'inlined-brotli-LICENSE.txt': `${GH}/google/brotli/7f7a2fb48cec63c0459ec6b6e7260810bfb01819/LICENSE`,
+  // Packages inside opensheetmusicdisplay (see INLINED).
+  'inlined-vexflow-LICENSE.txt': `${GH}/0xfe/vexflow/430f607053f7caa24cb96feac722c1b5fb821b06/LICENSE`,
+  'inlined-loglevel-LICENSE.txt': `${GH}/pimterry/loglevel/40d10ef1917710afcc70b5f2115bb336ab4b0580/LICENSE-MIT`,
+  'inlined-typescript-collections-LICENSE.txt': `${GH}/basarat/typescript-collections/95c802489ea02f68bf8c7def7cde22b53fa47946/LICENSE`,
+  'inlined-jszip-LICENSE.txt': `${GH}/Stuk/jszip/020fa3384c994f923123141bbeebae0c3a44dd0d/LICENSE.markdown`,
+  'inlined-pako-LICENSE.txt': `${GH}/nodeca/pako/a718e4f6e5ce87b0964d8f84541d92a23263365b/LICENSE`,
+  'inlined-lie-LICENSE.txt': `${GH}/calvinmetcalf/lie/fa42cdf72817a963186538d8f8a32c8c1dea6e14/license.md`,
+  'inlined-immediate-LICENSE.txt': `${GH}/calvinmetcalf/immediate/cba16a641397af7071dda0d7aee8b06c89a9926d/LICENSE.txt`,
+  'inlined-setimmediate-LICENSE.txt': `${GH}/YuzuJS/setImmediate/f1ccbfdf09cb93aadf77c4aa749ea554503b9234/LICENSE.txt`,
 };
 
 /** npm packages in the app's own bundles whose package has no licence file (Angular lists them without a text). */
@@ -135,9 +145,21 @@ export const INLINED = {
     { name: 'brotli', licence: 'MIT AND Apache-2.0', text: 'inlined-brotli-LICENSE.txt', note: 'brotli.js, used through the fork @pdf-lib/brotli. Both say MIT but publish no licence text. The decoder is a port of Brotli, Copyright 2013 Google Inc., under the Apache License 2.0; this is the text from that project.' },
     { name: 'dfa', licence: 'MIT', text: 'inlined-tiny-inflate-LICENSE.txt', note: 'The package says MIT but publishes no licence text. This is the text its author, Devon Govett, uses for tiny-inflate.' },
   ] },
+  opensheetmusicdisplay: { version: '3.0.0', packages: [
+    { name: 'vexflow', licence: 'MIT', text: 'inlined-vexflow-LICENSE.txt', note: 'Version 1.2.93 with changes by OpenSheetMusicDisplay, some taken from VexFlow 4. Its music glyphs come from the Gonville font, whose file says "No copyright is claimed on this font file."' },
+    { name: 'loglevel', licence: 'MIT', text: 'inlined-loglevel-LICENSE.txt' },
+    { name: 'typescript-collections', licence: 'MIT', text: 'inlined-typescript-collections-LICENSE.txt' },
+    { name: 'jszip', licence: 'MIT or GPL-3.0', text: 'inlined-jszip-LICENSE.txt', note: 'Used here under the MIT licence.' },
+    { name: 'pako', licence: 'MIT', text: 'inlined-pako-LICENSE.txt', note: 'Part of jszip.' },
+    { name: 'zlib', licence: 'Zlib', text: 'zlib-1.2.11-README.txt', note: 'pako is a port of it.' },
+    { name: 'lie', licence: 'MIT', text: 'inlined-lie-LICENSE.txt', note: 'Part of jszip.' },
+    { name: 'immediate', licence: 'MIT', text: 'inlined-immediate-LICENSE.txt', note: 'Part of jszip.' },
+    { name: 'setimmediate', licence: 'MIT', text: 'inlined-setimmediate-LICENSE.txt', note: 'Part of jszip.' },
+  ] },
 };
 /** Third-party notice files of the bundled packages, added to the package's entry. The build fails when a package has one that is not listed. */
 export const PACKAGE_NOTICES = {
+  opensheetmusicdisplay: [{ file: 'build/opensheetmusicdisplay.min.js.LICENSE.txt', note: 'For the pre-built file of the package.' }],
   prettier: [{ file: 'THIRD-PARTY-NOTICES.md', note: 'This list is for the whole prettier package. It covers more than Morph ships.' }],
   'tesseract.js': [
     { file: 'dist/tesseract.min.js.LICENSE.txt', note: 'For the pre-built file of the package.' },
@@ -301,6 +323,17 @@ Apache-2.0, like the original. Morph did not change it.
 
   https://huggingface.co/BritishWerewolf/U-2-Netp/tree/7112208dbac3a3642496c8d54e2f0f9bb3dc1dc8`,
       parts: [{ name: 'U-2-Net', licence: 'Apache-2.0', source: 'https://github.com/xuebinqin/U-2-Net', files: ['u2net-LICENSE.txt'] }],
+    },
+    {
+      out: ['licences/swiftf0.txt', 'repo:deploy/notices/swiftf0-9495fd3.txt'],
+      title: 'Model that finds notes: SwiftF0',
+      intro: `The file is model.onnx of swift-f0 0.3.0 by Lars Nieradzik. Morph did not change it.
+
+  https://github.com/lars76/swift-f0/tree/9495fd31a532c28aa799fb24b93df77dd8bd7d31
+
+Morph's own scripts contain a port of the parts of the same project that run the model and
+turn its result into notes (core.py and music.py), under the same licence.`,
+      parts: [{ name: 'SwiftF0', licence: 'MIT', source: 'https://github.com/lars76/swift-f0', files: ['swift-f0-LICENSE.txt'] }],
     },
     {
       out: ['licences/tessdata.txt', 'repo:deploy/notices/tessdata-fast-8741641.txt'],

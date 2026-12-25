@@ -163,6 +163,10 @@
     "url": "https://raw.githubusercontent.com/xuebinqin/U-2-Net/89d9a2e60d4e114de742feb17ea62445f1c9f4e5/LICENSE",
     "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
+  "swift-f0-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/lars76/swift-f0/9495fd31a532c28aa799fb24b93df77dd8bd7d31/LICENSE",
+    "sha256": "5f4711c748cf616e894fbab28144ee74f1650dfe1bbd6801c44f11e054508c18"
+  },
   "qrcode-generator-LICENSE.txt": {
     "url": "https://raw.githubusercontent.com/kazuhikoarase/qrcode-generator/js2.0.4/LICENSE",
     "sha256": "3a850fa5f08101db6f40676c2786e10bd2cd5fff7b12ffdf1e0c434d4e49d90c"
@@ -290,5 +294,37 @@
   "inlined-brotli-LICENSE.txt": {
     "url": "https://raw.githubusercontent.com/google/brotli/7f7a2fb48cec63c0459ec6b6e7260810bfb01819/LICENSE",
     "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  "inlined-vexflow-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/0xfe/vexflow/430f607053f7caa24cb96feac722c1b5fb821b06/LICENSE",
+    "sha256": "f5b8d8a302220da84066034456fef99821840affcc1fa2d3df94c3c0e81831e5"
+  },
+  "inlined-loglevel-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/pimterry/loglevel/40d10ef1917710afcc70b5f2115bb336ab4b0580/LICENSE-MIT",
+    "sha256": "670938953c9a91c1b66881d8b3f1a167276e2f32d05d8ba7d9aebde1d15177e1"
+  },
+  "inlined-typescript-collections-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/basarat/typescript-collections/95c802489ea02f68bf8c7def7cde22b53fa47946/LICENSE",
+    "sha256": "9de040587128bd3f50f89fd637c16dc47490546a02474c7c08e41d66418e481e"
+  },
+  "inlined-jszip-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/Stuk/jszip/020fa3384c994f923123141bbeebae0c3a44dd0d/LICENSE.markdown",
+    "sha256": "566c953c6090b1218ca6217dd7359d45dde46581968586dc607d59a78af6a9c4"
+  },
+  "inlined-pako-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/nodeca/pako/a718e4f6e5ce87b0964d8f84541d92a23263365b/LICENSE",
+    "sha256": "a04665b3b2de56c66730c1f720f528175739e4104f79073614aa611da1e85539"
+  },
+  "inlined-lie-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/calvinmetcalf/lie/fa42cdf72817a963186538d8f8a32c8c1dea6e14/license.md",
+    "sha256": "5c81b0caa98593408b03125efa25efe622341ed87ae55561968828cd887d64a4"
+  },
+  "inlined-immediate-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/calvinmetcalf/immediate/cba16a641397af7071dda0d7aee8b06c89a9926d/LICENSE.txt",
+    "sha256": "809e66de579fb7d92503848bbe6d1f348f4f6521a71e5d294fe7cc0c87a3b4ff"
+  },
+  "inlined-setimmediate-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/YuzuJS/setImmediate/f1ccbfdf09cb93aadf77c4aa749ea554503b9234/LICENSE.txt",
+    "sha256": "c4b4ad3a5746f1f5249a6dd90396ec519264e1bb02e01e48a6522c48a3a97cb4"
   }
 }

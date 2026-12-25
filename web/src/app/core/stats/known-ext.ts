@@ -16,6 +16,8 @@ const KNOWN: ReadonlySet<string> = new Set([
   // audio and video
   'mp3', 'm4a', 'aac', 'wav', 'flac', 'ogg', 'oga', 'opus', 'wma', 'aif', 'aiff', 'amr', 'mka',
   'mp4', 'm4v', 'mov', 'webm', 'mkv', 'avi', 'ogv', 'mpg', 'mpeg', 'wmv', 'flv', '3gp', 'mts', 'm2ts',
+  // music notes
+  'mid', 'musicxml',
   // text, data and code
   'txt', 'md', 'markdown', 'json', 'yaml', 'yml', 'toml', 'xml', 'csv', 'tsv', 'html', 'htm', 'css', 'sql', 'log', 'js', 'ts', 'py', 'cs',
   'srt', 'vtt', 'ass', 'ssa',

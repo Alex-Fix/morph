@@ -1,28 +1,30 @@
 #!/usr/bin/env bash
-# Downloads the speech-to-text models (Whisper, ONNX, 8-bit) and the background-removal model (U-2-Netp, ONNX) from Hugging Face to OUR server's folder, once, at deploy time.
-# The browser never talks to Hugging Face: nginx serves these files from /models/ (the host that serves the site must expose the folder at /models/).
+# Downloads the speech-to-text models (Whisper, ONNX, 8-bit) and the background-removal model (U-2-Netp, ONNX) from Hugging Face, and the model that
+# finds notes (SwiftF0, ONNX) from GitHub, to OUR server's folder, once, at deploy time.
+# The browser never talks to either: nginx serves these files from /models/ (the host that serves the site must expose the folder at /models/).
 #
-#   deploy/fetch-models.sh [target-dir]       default target: ~/morph-live/models
+#   deploy/fetch-models.sh [target-dir] [name]     default target: ~/morph-live/models; with a name ("swiftf0") only folders that start with it
 #
 # Every file is checked against deploy/models.sha256 (sha256sum format, paths relative to the target). Files that are
 # already present and correct are skipped, so running it again is safe. A wrong or partial file never reaches the target:
 # downloads go to a temporary folder next to it (removed on exit, so nothing half-written can be served) and are moved in
 # only after the checksum matches.
 #
-# The folder names carry the first 7 characters of the pinned Hugging Face revision (whisper-tiny-5332fcc, u2netp-7112208). nginx caches
+# The folder names carry the first 7 characters of the pinned commit (whisper-tiny-5332fcc, u2netp-7112208, swiftf0-9495fd3). nginx caches
 # /models/ as immutable, so changing a revision means a new folder name here, in models.sha256 and in
-# web/src/app/core/speech/speech-models.ts or web/src/app/tools/bgremove/bg-model.ts (specs check that models.sha256 and those files agree).
+# web/src/app/core/speech/speech-models.ts, web/src/app/tools/bgremove/bg-model.ts or web/src/app/tools/audio/notes-model.ts (specs check that models.sha256 and those files agree).
 #
 # Every model folder also gets a NOTICE.txt with the licence (deploy/notices/<folder>.txt, written by "npm run licences" in web/).
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 target="${1:-$HOME/morph-live/models}"
+only="${2:-}"
 list="$here/models.sha256"
 
-# Folder name under /models/  ->  Hugging Face repository and the exact commit that the checksums were taken from.
-declare -A repo=( [whisper-tiny-5332fcc]=Xenova/whisper-tiny [whisper-base-64da572]=Xenova/whisper-base [u2netp-7112208]=BritishWerewolf/U-2-Netp )
-declare -A rev=(  [whisper-tiny-5332fcc]=5332fcc35e32a33b86612b9a57a89be7906102b1 [whisper-base-64da572]=64da57285918e20ea79ea5c88eed7197933abaa8 [u2netp-7112208]=7112208dbac3a3642496c8d54e2f0f9bb3dc1dc8 )
+# Folder name under /models/  ->  repository (on Hugging Face, or on GitHub with "github:" in front) and the exact commit that the checksums were taken from.
+declare -A repo=( [whisper-tiny-5332fcc]=Xenova/whisper-tiny [whisper-base-64da572]=Xenova/whisper-base [u2netp-7112208]=BritishWerewolf/U-2-Netp [swiftf0-9495fd3]=github:lars76/swift-f0 )
+declare -A rev=(  [whisper-tiny-5332fcc]=5332fcc35e32a33b86612b9a57a89be7906102b1 [whisper-base-64da572]=64da57285918e20ea79ea5c88eed7197933abaa8 [u2netp-7112208]=7112208dbac3a3642496c8d54e2f0f9bb3dc1dc8 [swiftf0-9495fd3]=9495fd31a532c28aa799fb24b93df77dd8bd7d31 )
 
 [[ -f "$list" ]] || { echo "Missing $list" >&2; exit 1; }
 command -v curl >/dev/null || { echo "curl is required" >&2; exit 1; }
@@ -34,6 +36,7 @@ tmp="$(mktemp -d "$target.fetch.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
 for name in "${!repo[@]}"; do
+  [[ "$name" == "$only"* ]] || continue
   [[ -f "$here/notices/$name.txt" ]] || { echo "Missing $here/notices/$name.txt" >&2; exit 1; }
   mkdir -p "$target/$name"
   cp "$here/notices/$name.txt" "$target/$name/NOTICE.txt"
@@ -50,13 +53,18 @@ while read -r sum rel || [[ -n "${sum:-}" ]]; do
   path="${rel#*/}"
   [[ -n "${repo[$name]:-}" ]] || { echo "Unknown folder in models.sha256: $name" >&2; exit 1; }
   [[ "$name" == *-"${rev[$name]:0:7}" ]] || { echo "Folder $name does not end with its revision" >&2; exit 1; }
+  [[ "$name" == "$only"* ]] || continue
   dest="$target/$rel"
   if [[ -f "$dest" ]] && [[ "$(sha256sum "$dest" | cut -d' ' -f1)" == "$sum" ]]; then
     echo "ok       $rel"
   else
     echo "fetching $rel"
     part="$tmp/file"
-    curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --retry-delay 2 -o "$part" "https://huggingface.co/${repo[$name]}/resolve/${rev[$name]}/$path"
+    case "${repo[$name]}" in
+      github:*) url="https://raw.githubusercontent.com/${repo[$name]#github:}/${rev[$name]}/$path" ;;
+      *) url="https://huggingface.co/${repo[$name]}/resolve/${rev[$name]}/$path" ;;
+    esac
+    curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --retry-delay 2 -o "$part" "$url"
     got="$(sha256sum "$part" | cut -d' ' -f1)"
     if [[ "$got" != "$sum" ]]; then
       echo "Checksum mismatch for $rel (expected $sum, got $got). Nothing was kept." >&2
@@ -68,8 +76,10 @@ while read -r sum rel || [[ -n "${sum:-}" ]]; do
   total=$((total + $(stat -c %s "$dest")))
 done < "$list"
 
+((total > 0)) || { echo "No model folder starts with \"$only\"" >&2; exit 1; }
+
 echo
-for d in "$target"/whisper-*/ "$target"/u2netp-*/; do
+for d in "$target"/whisper-*/ "$target"/u2netp-*/ "$target"/swiftf0-*/; do
   [[ -d "$d" ]] && printf '%8s  %s\n' "$(du -sh "$d" | cut -f1)" "$d"
 done
 echo "All files verified ($((total / 1048576)) MB in total) in $target"

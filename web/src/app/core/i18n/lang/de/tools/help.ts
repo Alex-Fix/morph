@@ -88,6 +88,6 @@ export const dict: Dict = {
   'Pick a tool: compare, regex, case, count, Unicode or test data.': 'Wählen Sie ein Werkzeug: Vergleichen, Regex, Schreibweise, Zählen, Unicode oder Testdaten.',
   'Paste your text.': 'Fügen Sie Ihren Text ein.',
   'Read the result and copy it.': 'Lesen Sie das Ergebnis und kopieren Sie es.',
-  'Pick the format and quality, or switch to Transcribe to turn speech into text. To use only part, drag the handles on the waveform.': 'Wählen Sie Format und Qualität oder wechseln Sie zu Transkribieren, um Sprache in Text umzuwandeln. Um nur einen Teil zu verwenden, ziehen Sie die Griffe an der Wellenform.',
-  'Convert it, or download the speech model once and transcribe. Then download the result.': 'Wandeln Sie die Datei um oder laden Sie einmalig das Sprachmodell herunter und transkribieren Sie. Laden Sie dann das Ergebnis herunter.',
+  'Pick the format and quality, or switch to Transcribe for speech or to Notes for a melody. To use only part, drag the handles on the waveform.': 'Wählen Sie Format und Qualität, oder wechseln Sie für Sprache zu „Transkribieren“ und für eine Melodie zu „Noten“. Um nur einen Teil zu verwenden, ziehen Sie die Griffe an der Wellenform.',
+  'Convert it, find the notes, or download the speech model once and transcribe. Then download the result.': 'Wandeln Sie sie um, finden Sie die Noten oder laden Sie einmal das Sprachmodell herunter und transkribieren Sie. Laden Sie dann das Ergebnis herunter.',
 };

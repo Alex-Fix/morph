@@ -121,4 +121,7 @@ export const jobs: Readonly<Record<string, string>> = {
   'search:tool:javascript': 'eseguire esegui avviare provare testare codice programma script online',
   'search:tool:csharp': 'eseguire esegui avviare provare testare compilare compilatore codice programma script',
   'search:tool:python': 'eseguire esegui avviare provare testare codice programma script imparare',
+  'Write down the notes of a melody': 'Scrivere le note di una melodia',
+  'search:audio-notes': 'trovare trova scrivere scrivi trascrivere convertire note nota melodia musica canzone voce canticchiare registrazione audio mp3 wav in spartito partitura midi mid musicxml',
+  'search:audio-notes:must': 'note nota melodia spartito partitura midi mid musicxml',
 };

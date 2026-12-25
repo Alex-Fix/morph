@@ -121,4 +121,7 @@ export const jobs: Readonly<Record<string, string>> = {
   'search:tool:javascript': 'çalıştır çalıştırma dene test et kod kodu program betik',
   'search:tool:csharp': 'çalıştır çalıştırma dene test et derle derleyici kod kodu program betik',
   'search:tool:python': 'çalıştır çalıştırma dene test et kod kodu program betik öğren',
+  'Write down the notes of a melody': 'Bir melodinin notalarını yaz',
+  'search:audio-notes': 'bul bulma yaz yazma çıkar çıkarma dönüştür nota notalar notaları notalarını melodi melodinin müzik şarkı şarkının ses mırıldanma kayıt mp3 wav midi mid musicxml',
+  'search:audio-notes:must': 'nota notalar notaları notalarını melodi melodinin midi mid musicxml',
 };

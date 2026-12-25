@@ -52,6 +52,8 @@ export const isSwCache = (name: string): boolean => name.startsWith('ngsw:');
 
 /** The browser cache that holds the Background remover's model (the tool keeps it there; "Remove all offline data" deletes it too). */
 export const BGREMOVE_CACHE = 'morph-bgremove-model-v1';
+/** The browser cache that holds the model of the Notes tab of the Audio tool, for the same reasons. */
+export const NOTES_CACHE = 'morph-notes-model-v1';
 
 /** The large engines that are saved on request: ffmpeg (video and audio) and the speech runtime. */
 export const isEngineCache = (name: string): boolean => isSwCache(name) && /:assets:(ffmpeg-core|ort-wasm):/.test(name);

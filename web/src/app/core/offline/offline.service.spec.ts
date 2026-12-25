@@ -84,7 +84,8 @@ describe('OfflineService', () => {
     expect(deleted).toContain('ngsw:/:x:assets:app:cache');
     expect(deleted).toContain('morph-speech-models-v2');
     expect(deleted).toContain('morph-bgremove-model-v1');
-    expect(deleted.filter((n) => !n.startsWith('ngsw:') && n !== 'morph-speech-models-v2' && n !== 'morph-bgremove-model-v1' && !n.startsWith('morph-speech-models-v1'))).toEqual([]);
+    expect(deleted).toContain('morph-notes-model-v1');
+    expect(deleted.filter((n) => !n.startsWith('ngsw:') && n !== 'morph-speech-models-v2' && n !== 'morph-bgremove-model-v1' && n !== 'morph-notes-model-v1' && !n.startsWith('morph-speech-models-v1'))).toEqual([]);
     expect(regs[0].unregister).toHaveBeenCalled();
     expect(svc.controlled()).toBe(false);
   });
