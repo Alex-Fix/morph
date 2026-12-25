@@ -273,6 +273,29 @@ describe('SqlitePage', () => {
     expect(p.button('Run')!.disabled).toBe(false);
   });
 
+  it('treats a worker that did not load like a crash: a new worker, the saved copy again, and only the kind in statistics', async () => {
+    const p = await page();
+    await p.click('SQL');
+    let failed = false;
+    crashes = () => false;
+    const real = runner.run;
+    vi.spyOn(runner, 'run').mockImplementation((job: SqliteJob, opts?: RunOptions) => {
+      if (job.op !== 'run' || failed) return real(job, opts);
+      failed = true;
+      jobs.push(job);
+      return Promise.reject(new ToolError('The tool stopped unexpectedly.', 'load_failed'));
+    });
+    runner.dispose.mockClear();
+    record.mockClear();
+    const before = jobs.length;
+    await p.click('Run');
+    await p.until('the crash text', () => p.text().includes('The database engine stopped.'));
+    expect(jobs.slice(before).map((j) => j.op)).toEqual(['run', 'new', 'browse']);
+    expect(runner.dispose).toHaveBeenCalledTimes(1);
+    expect(p.text()).not.toContain('The tool stopped unexpectedly.');
+    expect(record.mock.calls.map(([e]) => (e as { error?: { message: string } }).error?.message)).toEqual(['load_failed']);
+  });
+
   it('closes the database when opening the saved copy crashes too', async () => {
     const p = await page();
     await p.click('SQL');
