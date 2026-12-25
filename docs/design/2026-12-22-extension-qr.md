@@ -8,7 +8,7 @@ Right-click an empty part of a page and choose Morph, then **QR code of this pag
 
 ## How it works
 
-1. Two menu entries (`page-qr`, context `page`, address from `info.pageUrl`; `link-qr`, context `link`, address from `info.linkUrl`). The link entry has its own parent "Morph" item (`morph-link`, context `link`, the same web-address pattern), created only while "On a link" is on, so there is no empty "Morph" item on mailto:, tel: or javascript: links or when the entry is off. The main parent keeps its old contexts. Limit: on a link whose text is also selected, Chrome can show both "Morph" items. Both items can be switched off on the settings page ("On the page", "On a link"), like the other entries; they are not "always" entries. A short note under the groups says what is sent.
+1. Two menu entries (`page-qr`, context `page`, address from `info.pageUrl`; `link-qr`, context `link`, address from `info.linkUrl`). No item has a parent of our own (#282): the browser puts the items under one "Morph" when two or more fit the click, and shows a single one directly. So a plain link shows "QR code of this link" in the menu itself, a linked image or a selected link text shows one "Morph", and mailto:, tel: and javascript: links, or links while the entry is off, show nothing. Both items can be switched off on the settings page ("On the page", "On a link"), like the other entries; they are not "always" entries. A short note under the groups says what is sent.
 2. The click builds a text payload with `tool: 'qr'` and uses the existing one-time handoff: random 128-bit id, 2 minutes, taken once, `<morph>/open#x=<id>&tool=qr`. The address is never in Morph's address. `source.host` (the page's host name) shows "From the page you were on".
 3. Morph already maps `qr` to its QR tool and the QR page already takes text from `Handoff`, so no Morph routing change was needed. New on the QR page: a visually hidden polite live region (`role="status"`, always in the page, empty at first) that is filled 250 ms after the first render with "QR code made for: <address>" (the first 200 characters), only when a code was actually made (not when the address is too long). It is cleared on the first edit. The banner above the tool says "Page address · <host>" or "Link address" (the answer carries `via`), not "Selection · N characters". If the address has a user name or password (`user:pass@`), a one-line note says so; nothing is removed. The address is also visible as text in the box, and the code's `alt` is unchanged.
 
@@ -37,7 +37,7 @@ Right-click an empty part of a page and choose Morph, then **QR code of this pag
 
 ## Decisions for the owner
 
-- Two "Morph" parents (one for links) instead of one: the only way to keep the item off mailto: links with a pattern. The alternative is one parent with the link context and a dead item on such links.
+- Changed in #282: this first had two "Morph" parents (one for links) to keep the item off mailto: links. On a linked image Chrome showed both, inside a third. Leaving the grouping to the browser solves both; the price is that a plain link shows the entry without the word "Morph" (it has the Morph icon), which the owner accepted.
 - Only web addresses. Offering mailto: or tel: links as codes would be useful but sends an address or a number; a one-line change in `qr.ts` and the patterns.
 - 8,192 character cap (a larger number still ends in "too long" in Morph).
 - The address is not cleaned. A "strip tracking parameters" choice could be added later; it would change the address the code points to.

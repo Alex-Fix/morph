@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createHandlers, type Deps } from "../src/handlers.ts";
 import { LOCAL_ORIGIN } from "../src/origins.ts";
 import type { ImageReaders } from "../src/image-read.ts";
+import type { SettingsHint } from "../src/settings-hint.ts";
 import { DEFAULT_SETTINGS, type Settings } from "../src/settings.ts";
 import { createPutbackStore } from "../src/putback-store.ts";
 import { createPayloadStore } from "../src/store.ts";
@@ -20,43 +21,72 @@ function setup(
     readers?: Partial<ImageReaders>;
     newId?: () => string;
     openFails?: boolean;
-    captureVisible?: Deps["captureVisible"];
+    captureVisible?: () => Promise<Uint8Array>;
     render?: Deps["render"];
-    activeTabId?: number | undefined;
+    hint?: SettingsHint;
+    handover?: string;
+    activeTabId?: () => number;
+    takePicker?: () => Promise<boolean>;
     armed?: boolean;
-    startPicker?: Deps["startPicker"];
+    pickerBlocked?: boolean;
   } = {},
 ) {
-  const opened: { url: string; openIn: string; tabId: number | undefined }[] = [];
+  const opened: { url: string; openIn: string; tabId: number | undefined; keepPage?: boolean }[] = [];
   const remembered: string[] = [];
-  const resets: number[] = [];
   const crops: { region: Region; format: string }[] = [];
   const pickers: number[] = [];
+  const failed = new Set<string>();
+  const dropped: [number, string][] = [];
   const armed = new Map<number, number>();
   const deps: Deps = {
-    activeTabId: () => Promise.resolve("activeTabId" in over ? over.activeTabId : 5),
+    activeTabId: () => Promise.resolve(over.activeTabId?.() ?? 5),
+    // Like the browser: the answer comes in a later turn.
+    peekSettings: (then) => {
+      queueMicrotask(() => {
+        then(over.hint);
+      });
+    },
+    panelHandover: (_tabId, then) => {
+      queueMicrotask(() => {
+        then(over.handover);
+      });
+    },
+    noteFailed: (id) => {
+      failed.add(id);
+      return Promise.resolve();
+    },
+    handoverFailed: (id) => Promise.resolve(failed.has(id)),
+    dropHandover: (tabId, id) => {
+      dropped.push([tabId, id]);
+      return Promise.resolve();
+    },
     armPicker: (tabId, until) => {
       armed.set(tabId, until);
       return Promise.resolve();
     },
     takePicker: (tabId) => {
+      if (over.takePicker !== undefined) return over.takePicker();
       const live = over.armed === true || armed.has(tabId);
       armed.delete(tabId);
       return Promise.resolve(live);
     },
-    captureVisible: over.captureVisible ?? (() => Promise.resolve(PNG)),
+    captureVisible: (_windowId, then) => {
+      const shot = (over.captureVisible ?? (() => Promise.resolve(PNG)))();
+      shot.catch(() => undefined);
+      setTimeout(() => {
+        then(shot);
+      }, 1);
+    },
     render:
       over.render ??
       ((image, region, format) => {
         if (region !== undefined) crops.push({ region, format });
         return Promise.resolve(region === undefined && format === "png" ? image : JPEG_OR_PNG);
       }),
-    startPicker:
-      over.startPicker ??
-      ((tabId) => {
-        pickers.push(tabId);
-        return Promise.resolve();
-      }),
+    startPicker: (tabId, then) => {
+      if (over.pickerBlocked !== true) pickers.push(tabId);
+      then(over.pickerBlocked !== true);
+    },
     localMorph: over.dev === true ? LOCAL_ORIGIN : undefined,
     morphOrigin: ORIGIN,
     store: createPayloadStore(new IDBFactory()),
@@ -72,13 +102,10 @@ function setup(
       readInPage: () => Promise.resolve(undefined),
       ...over.readers,
     }),
-    resetPanel: (tabId) => {
-      resets.push(tabId);
-      return Promise.resolve();
-    },
-    open: (url, openIn, tabId) => {
+    sweepExpired: () => Promise.resolve(),
+    open: (url, openIn, tabId, keepPage) => {
       if (over.openFails === true) return Promise.reject(new Error("tabs.create failed"));
-      opened.push({ url, openIn, tabId });
+      opened.push({ url, openIn, tabId, ...(keepPage === true ? { keepPage } : {}) });
       return Promise.resolve(openIn === "panel" ? "panel" : "tab");
     },
     openLater: () => Promise.resolve("tab"),
@@ -95,7 +122,7 @@ function setup(
     rebuildMenus: () => Promise.resolve(),
     newId: over.newId ?? (() => "A".repeat(22)),
   };
-  return { deps, handlers: createHandlers(deps), opened, remembered, resets, crops, pickers, armed };
+  return { deps, handlers: createHandlers(deps), opened, remembered, crops, pickers, armed, failed, dropped };
 }
 
 const take = (id: string) => ({ v: 1, type: "morph.take", id });
@@ -295,17 +322,16 @@ describe("lifetime of a payload", () => {
   const TTL = 2 * 60 * 1000;
   const fakeTimeouts = () => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
-  it("schedules a sweep and the panel reset for just after the lifetime", async () => {
+  it("schedules a sweep for just after the lifetime", async () => {
     fakeTimeouts();
-    const { deps, handlers, resets } = setup();
-    const sweep = vi.spyOn(deps.store, "sweep");
+    const { deps, handlers } = setup();
+    const sweep = vi.spyOn(deps, "sweepExpired");
     await handlers.onMenuClick({ menuItemId: "text-json", selectionText: "x" }, 7);
     expect(sweep).not.toHaveBeenCalled();
     vi.advanceTimersByTime(TTL);
     expect(sweep).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1000);
     expect(sweep).toHaveBeenCalledTimes(1);
-    expect(resets).toEqual([7]);
   });
 
   it("deletes the one id when opening fails, and the content with it", async () => {
@@ -314,34 +340,15 @@ describe("lifetime of a payload", () => {
     expect(await deps.store.take("A".repeat(22))).toBeUndefined();
   });
 
-  it("puts the panel back on Morph's home once the id is taken, and only once", async () => {
-    const { handlers, resets } = setup();
+  it("changes nothing about the panel when Morph takes the payload (a new address would reload it)", async () => {
+    const { deps, handlers, opened } = setup();
+    const sweep = vi.spyOn(deps, "sweepExpired");
     await handlers.onMenuClick({ menuItemId: "text-json", selectionText: "x" }, 7);
-    expect(resets).toEqual([]);
     const answer = await handlers.onExternalMessage(take("A".repeat(22)), ORIGIN);
     expect(answer).toEqual({ ok: true, v: 1, kind: "text", text: "x", tool: "json" });
     expect(JSON.stringify(answer)).not.toContain("panelTabId");
-    expect(resets).toEqual([7]);
-    await handlers.onExternalMessage(take("A".repeat(22)), ORIGIN);
-    expect(resets).toEqual([7]);
-  });
-
-  it("does not reset a tab that a newer id has taken over", async () => {
-    const ids = ["A".repeat(22), "B".repeat(22)];
-    const { handlers, resets } = setup({ newId: () => ids.shift() ?? "C".repeat(22) });
-    await handlers.onMenuClick({ menuItemId: "text-json", selectionText: "one" }, 7);
-    await handlers.onMenuClick({ menuItemId: "text-json", selectionText: "two" }, 7);
-    await handlers.onExternalMessage(take("A".repeat(22)), ORIGIN);
-    expect(resets).toEqual([]);
-    await handlers.onExternalMessage(take("B".repeat(22)), ORIGIN);
-    expect(resets).toEqual([7]);
-  });
-
-  it("does not touch a panel when Morph opens in a tab", async () => {
-    const { handlers, resets } = setup({ settings: { ...DEFAULT_SETTINGS, openIn: "tab" } });
-    await handlers.onMenuClick({ menuItemId: "text-json", selectionText: "x" }, 7);
-    await handlers.onExternalMessage(take("A".repeat(22)), ORIGIN);
-    expect(resets).toEqual([]);
+    expect(opened).toHaveLength(1);
+    expect(sweep).not.toHaveBeenCalled();
   });
 });
 
@@ -387,6 +394,80 @@ describe("the click's gesture", () => {
     expect(slow).not.toHaveBeenCalled();
   });
 
+  it("uses the browser's copy of the settings when a click woke the worker, without waiting for the database", async () => {
+    const { handlers, opened, deps } = setup({ hint: { openIn: "tab", captureTool: "ocr" } });
+    deps.loadSettings = () => new Promise(() => undefined);
+    const tab = { id: 7, windowId: 1, url: "https://a.test/" };
+    await handlers.onMenuClick({ menuItemId: "text-json", selectionText: "x" }, 7);
+    await handlers.onOmniboxEntered("json", false, 7);
+    await handlers.onActionClicked(7);
+    await handlers.capture("visible", tab);
+    expect(opened.map((o) => o.openIn)).toEqual(["tab", "tab", "tab", "tab"]);
+    expect(opened[3]?.url).toContain("&tool=ocr");
+  });
+
+  it("asks for the copy before the capture, so it is known in the capture's callback", async () => {
+    const order: string[] = [];
+    const { handlers, deps } = setup({ hint: { openIn: "panel", captureTool: "" } });
+    const real = { ...deps };
+    deps.peekSettings = (then) => {
+      order.push("peek");
+      real.peekSettings(then);
+    };
+    deps.captureVisible = (windowId, then) => {
+      order.push("capture");
+      real.captureVisible(windowId, (shot) => {
+        order.push("captured");
+        then(shot);
+        order.push("callback done");
+      });
+    };
+    deps.open = (...args) => {
+      order.push("open");
+      return real.open(...args);
+    };
+    await handlers.capture("visible", { id: 5, windowId: 2 });
+    // The panel is opened inside the callback, not after it: there the click still counts.
+    expect(order).toEqual(["peek", "capture", "captured", "open", "callback done"]);
+  });
+
+  it("opens an omnibox tool before it remembers it", () => {
+    const { handlers, opened } = setup();
+    handlers.setSettings(DEFAULT_SETTINGS);
+    void handlers.onOmniboxEntered("json", false, 7);
+    expect(opened).toHaveLength(1);
+  });
+
+  it("the toolbar button does not load the home page over handed-over content in an open panel", async () => {
+    const { handlers, opened, dropped } = setup({ handover: "A".repeat(22) });
+    await handlers.onActionClicked(7);
+    expect(opened).toEqual([{ url: `${ORIGIN}/`, openIn: "panel", tabId: 7, keepPage: true }]);
+    expect(dropped).toEqual([]);
+  });
+
+  it("the toolbar button loads the home page when the open panel shows a hand-over that failed", async () => {
+    const { handlers, dropped } = setup({ handover: "A".repeat(22) });
+    expect(await handlers.onExternalMessage(take("A".repeat(22)), ORIGIN)).toMatchObject({ error: "gone" });
+    await handlers.onActionClicked(7);
+    expect(dropped).toEqual([[7, "A".repeat(22)]]);
+  });
+
+  it("counts an unreadable image as content: Morph asks for the file there", async () => {
+    const { handlers, failed } = setup();
+    await handlers.onMenuClick({ menuItemId: "image-open", srcUrl: "https://a.test/x.png" }, 3);
+    expect(await handlers.onExternalMessage(take("A".repeat(22)), ORIGIN)).toMatchObject({ error: "unreadable" });
+    expect(failed.size).toBe(0);
+  });
+
+  it("knows an id as waiting from the click until Morph takes it", async () => {
+    const { handlers } = setup();
+    const click = handlers.onMenuClick({ menuItemId: "text-json", selectionText: "x" }, 7);
+    await click;
+    expect(await handlers.isWaiting("A".repeat(22))).toBe(true);
+    await handlers.onExternalMessage(take("A".repeat(22)), ORIGIN);
+    expect(await handlers.isWaiting("A".repeat(22))).toBe(false);
+  });
+
   it("reads the settings once when nothing is cached yet, then keeps them", async () => {
     const { handlers, deps } = setup();
     const load = vi.spyOn(deps, "loadSettings");
@@ -405,7 +486,7 @@ beforeEach(() => {
 describe("screenshots", () => {
   const region: Region = { x: 10, y: 20, w: 100, h: 50, vw: 800, vh: 600 };
   const picked = { type: "morph.region", ...region };
-  const tab = { id: 5, windowId: 2, url: "https://shop.example.com/cart?token=secret" };
+  const tab = { id: 5, windowId: 2, active: true, url: "https://shop.example.com/cart?token=secret" };
 
   it("captures the visible area from a page menu entry and hands it to Morph once", async () => {
     const { handlers, opened } = setup({ settings: { ...DEFAULT_SETTINGS, captureTool: "ocr" } });
@@ -497,7 +578,7 @@ describe("screenshots", () => {
   });
 
   it("answers 'blocked' when the picker cannot be injected", async () => {
-    const { handlers } = setup({ startPicker: () => Promise.reject(new Error("Cannot access a chrome:// URL")) });
+    const { handlers } = setup({ pickerBlocked: true });
     await handlers.capture("region", { id: 5, windowId: 2, url: "https://chromewebstore.google.com/" });
     expect(await handlers.onExternalMessage(take("A".repeat(22)), ORIGIN)).toEqual({
       ok: false,
@@ -555,36 +636,77 @@ describe("screenshots", () => {
   });
 
   it("arms a picker for the tab when it starts, and accepts the region message once", async () => {
-    const { handlers, armed, opened } = setup();
+    const { handlers, armed, opened, crops } = setup();
     await handlers.capture("region", tab);
     expect([...armed.keys()]).toEqual([5]);
     expect(armed.get(5)).toBeGreaterThan(Date.now());
     expect(await handlers.onRegionMessage(picked, { tab, frameId: 0 })).toBe(true);
     expect(opened).toHaveLength(1);
+    expect(crops).toHaveLength(1);
     expect(await handlers.onRegionMessage(picked, { tab, frameId: 0 })).toBe(false);
-    expect(opened).toHaveLength(1);
+    expect(crops).toHaveLength(1);
   });
 
-  it("ignores a region message from a tab with no live picker", async () => {
-    const { handlers, opened, crops } = setup();
-    expect(await handlers.onRegionMessage(picked, { tab, frameId: 0 })).toBe(false);
+  it("drops the picture and opens nothing for a region message from a tab with no live picker", async () => {
+    const { handlers, crops, opened } = setup();
     await handlers.capture("region", tab);
     expect(await handlers.onRegionMessage(picked, { tab: { ...tab, id: 9 }, frameId: 0 })).toBe(false);
-    expect(opened).toEqual([]);
     expect(crops).toEqual([]);
+    expect(opened).toEqual([]);
+  });
+
+  it("hands over no picture when the picker check is slower than the capture and fails", async () => {
+    const slow = () => new Promise<boolean>((resolve) => setTimeout(resolve, 20, false));
+    const { handlers, crops } = setup({ takePicker: slow });
+    expect(await handlers.onRegionMessage(picked, { tab, frameId: 0 })).toBe(false);
+    expect(crops).toEqual([]);
+    expect(await handlers.onExternalMessage(take("A".repeat(22)), ORIGIN)).toMatchObject({ error: "blocked" });
+  });
+
+  it("drops the picture when another tab is in front, before or after the capture", async () => {
+    const before = setup({ armed: true, activeTabId: () => 6 });
+    expect(await before.handlers.onRegionMessage(picked, { tab, frameId: 0 })).toBe(false);
+    expect(before.crops).toEqual([]);
+    expect(before.opened).toEqual([]);
+
+    let front = 5;
+    const after = setup({
+      armed: true,
+      activeTabId: () => front,
+      captureVisible: () => {
+        // The person switches tabs while the picture is taken: it may show the other tab.
+        front = 6;
+        return Promise.resolve(PNG);
+      },
+    });
+    expect(await after.handlers.onRegionMessage(picked, { tab, frameId: 0 })).toBe(false);
+    expect(after.crops).toEqual([]);
+    expect(await after.handlers.onExternalMessage(take("A".repeat(22)), ORIGIN)).toMatchObject({ error: "blocked" });
+  });
+
+  it("captures once at a time per tab, however many messages come", async () => {
+    let captures = 0;
+    const { handlers } = setup({
+      captureVisible: () => {
+        captures++;
+        return Promise.resolve(PNG);
+      },
+    });
+    const sent = Array.from({ length: 5 }, () => handlers.onRegionMessage(picked, { tab, frameId: 0 }));
+    expect(await Promise.all(sent)).toEqual([false, false, false, false, false]);
+    expect(captures).toBe(1);
   });
 
   it("does not capture when the tab is no longer the active one", async () => {
     let captured = false;
     const { handlers, opened } = setup({
       armed: true,
-      activeTabId: 6,
       captureVisible: () => {
         captured = true;
         return Promise.resolve(PNG);
       },
     });
-    expect(await handlers.onRegionMessage(picked, { tab, frameId: 0 })).toBe(false);
+    expect(await handlers.onRegionMessage(picked, { tab: { ...tab, active: false }, frameId: 0 })).toBe(false);
     expect(captured).toBe(false);
     expect(opened).toEqual([]);
   });

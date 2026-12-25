@@ -22,7 +22,6 @@ function setup(
   const order: string[] = [];
   const opened: { url: string; openIn: string; tabId: number | undefined }[] = [];
   const remembered: [Kind, string][] = [];
-  const resets: number[] = [];
   const deps: Deps = {
     localMorph: undefined,
     morphOrigin: ORIGIN,
@@ -54,16 +53,26 @@ function setup(
       remembered.push([kind, tool]);
       return Promise.resolve();
     },
-    captureVisible: () => Promise.reject(new Error("unused")),
+    captureVisible: (_windowId, then) => {
+      then(Promise.reject(new Error("unused")));
+    },
     render: () => Promise.resolve(undefined),
     activeTabId: () => Promise.resolve(7),
     armPicker: () => Promise.resolve(),
     takePicker: () => Promise.resolve(false),
-    startPicker: () => Promise.resolve(),
-    resetPanel: (tabId) => {
-      resets.push(tabId);
-      return Promise.resolve();
+    startPicker: (_tabId, then) => {
+      then(true);
     },
+    peekSettings: (then) => {
+      then(undefined);
+    },
+    panelHandover: (_tabId, then) => {
+      then(undefined);
+    },
+    noteFailed: () => Promise.resolve(),
+    handoverFailed: () => Promise.resolve(false),
+    dropHandover: () => Promise.resolve(),
+    sweepExpired: () => Promise.resolve(),
     markTarget: () => Promise.resolve(false),
     pageTab: () => Promise.resolve(undefined),
     applyPutback: () => Promise.resolve("gone"),
@@ -75,7 +84,7 @@ function setup(
     rebuildMenus: () => Promise.resolve(),
     newId: () => ID,
   };
-  return { deps, handlers: createHandlers(deps), order, opened, remembered, resets };
+  return { deps, handlers: createHandlers(deps), order, opened, remembered };
 }
 
 const tab = { id: 7, windowId: 1, url: "https://docs.example.com/page?secret=1" };
@@ -160,10 +169,9 @@ describe("open on the selection shortcut", () => {
   });
 
   it("opens a tab when the setting says so, and the panel is not touched", async () => {
-    const { handlers, opened, resets } = setup({ selection: text("x"), openIn: "tab" });
+    const { handlers, opened } = setup({ selection: text("x"), openIn: "tab" });
     await handlers.onCommand("open-selection", tab);
     expect(opened[0]).toMatchObject({ openIn: "tab" });
-    expect(resets).toEqual([]);
   });
 
   it("keeps nothing when nothing could be opened", async () => {

@@ -39,13 +39,26 @@ function setup(over: Over = {}) {
       readInPage: () => Promise.resolve(undefined),
     }),
     open: (_url, openIn) => Promise.resolve(openIn === "panel" ? "panel" : "tab"),
-    captureVisible: () => Promise.reject(new Error("unused")),
+    captureVisible: (_windowId, then) => {
+      then(Promise.reject(new Error("unused")));
+    },
     render: () => Promise.resolve(undefined),
     activeTabId: () => Promise.resolve("active" in over ? over.active : 7),
     armPicker: () => Promise.resolve(),
     takePicker: () => Promise.resolve(false),
-    startPicker: () => Promise.resolve(),
-    resetPanel: () => Promise.resolve(),
+    startPicker: (_tabId, then) => {
+      then(true);
+    },
+    peekSettings: (then) => {
+      then(undefined);
+    },
+    panelHandover: (_tabId, then) => {
+      then(undefined);
+    },
+    noteFailed: () => Promise.resolve(),
+    handoverFailed: () => Promise.resolve(false),
+    dropHandover: () => Promise.resolve(),
+    sweepExpired: () => Promise.resolve(),
     pageTab: (tabId) =>
       Promise.resolve(
         over.tabGone === true

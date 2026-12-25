@@ -12,7 +12,7 @@ Two new manifest `commands`, changeable at `chrome://extensions/shortcuts` (the 
   - No selection (or a page the browser blocks): that tool's page without content (the last tool used without content), or the home page.
 - **Open Morph's home page**, default **Alt+Shift+M**. Same as the toolbar button in its default mode.
 
-Chrome allows four suggested keys per extension; these are the third and fourth (with Alt+Shift+R and V for screenshots). Alt+M may already be taken by the browser, another extension or the keyboard layout (on some it types a character); then Chrome leaves it unassigned and the settings page shows "Not set". The settings page says so and links to the browser's shortcut page. Alt+Shift+R was also reported "Not set" in the headless Chrome used for testing.
+Chrome allows four suggested keys per extension; these are the third and fourth (with Alt+Shift+S and V for screenshots). Alt+M may already be taken by the browser, another extension or the keyboard layout (on some it types a character); then Chrome leaves it unassigned and the settings page shows "Not set". The settings page says so and links to the browser's shortcut page. Alt+Shift+R was also reported "Not set" in the headless Chrome used for testing.
 
 ## "Most recently used tool per kind"
 
@@ -24,9 +24,9 @@ Stored in the extension's IndexedDB (`kv` key `lastTools`): `{ text?: tool, imag
 
 1. `scripting.executeScript` for `readSelection` (`src/selection-page.ts`) is **queued first** (before the panel opens, which could move focus). `activeTab` is granted by the shortcut, so no host permission; frames the browser refuses are skipped. It runs in all frames and the focused frame with a selection wins.
 2. `sidePanel.open({ tabId })` is called in the same turn, **without waiting** for the selection.
-3. When the selection is known the worker stores a normal one-time payload (text or image, through the existing readers) with `tool` set to the remembered tool, and calls `sidePanel.setOptions({ tabId, path: <open#x=id> })`; the open panel follows. If `open` is refused (no gesture, no panel support, or "Open in" is Tab or app), a tab is created with the same address (creating a tab needs no gesture). The one-time store, the 2-minute lifetime, the panel reset and the origin checks are the existing ones; the address carries only the id (the protocol already lets the response's `tool` win over the address, so there is **no Morph change and no protocol change**).
+3. When the selection is known the worker stores a normal one-time payload (text or image, through the existing readers) with `tool` set to the remembered tool, and calls `sidePanel.setOptions({ tabId, path: <open#x=id> })`; the open panel follows. If `open` is refused (no gesture, no panel support, or "Open in" is Tab or app), a tab is created with the same address (creating a tab needs no gesture). The one-time store, the 2-minute lifetime, the panel reset (when it closes) and the origin checks are the existing ones; the address carries only the id (the protocol already lets the response's `tool` win over the address, so there is **no Morph change and no protocol change**).
 
-The panel therefore shows Morph's home for a moment before the selection arrives. A cold worker waits for the settings (one IndexedDB read) before `open` unless they are cached; Chrome's gesture lasts several seconds, and a refusal falls back to a tab.
+The panel therefore shows Morph's home for a moment before the selection arrives. A worker that just woke takes "Open in" from the copy the browser keeps (#282; waiting for IndexedDB there made Chrome refuse the panel). With nothing selected and no remembered tool, a panel that is already open on handed-over content is left as it is.
 
 `readSelection` reads the page's selection only (text, or the first image inside it), never a password field, registers no event listener and changes nothing; its source is tested for that. Text over 5 MB gives the existing "too large" state.
 
@@ -41,4 +41,4 @@ The panel therefore shows Morph's home for a moment before the selection arrives
 - Default keys Alt+M and Alt+Shift+M (delete `suggested_key` in `src/manifest.ts` to ship them unassigned).
 - The remembered tool follows only entries opened by the extension, not switches made inside Morph.
 - Put-back is not offered for a text opened by the shortcut (it would need the focused field marked after the panel opened); the right-click entries keep it.
-- Not tested: the real key press and a real gesture (headless Chrome cannot send accelerator keys; a DevTools "user gesture" evaluation was refused by `sidePanel.open`, for the existing menu path too).
+- Tested with real key presses in #282. Before that not tested: the real key press and a real gesture (headless Chrome cannot send accelerator keys; a DevTools "user gesture" evaluation was refused by `sidePanel.open`, for the existing menu path too).

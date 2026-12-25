@@ -43,11 +43,11 @@ describe("applyAll", () => {
     // Between two removeAll calls there is exactly one full set of creates, each parent created once.
     const between = log.slice(firstRemove, secondRemove).filter((entry) => entry.startsWith("create"));
     expect(new Set(between).size).toBe(between.length);
-    expect(between[0]).toBe("create morph");
+    expect(between[0]).toBe("create image-bgremove");
     // The toolbar-only run came first and finished before the first rebuild started.
     expect(log.indexOf("toolbar")).toBeLessThan(firstRemove);
     // Every menu created exactly twice overall (two rebuilds), none duplicated within a rebuild.
-    const creates = log.filter((entry) => entry === "create morph");
+    const creates = log.filter((entry) => entry === "create image-bgremove");
     expect(creates).toHaveLength(2);
   });
 

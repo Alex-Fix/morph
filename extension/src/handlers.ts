@@ -11,7 +11,7 @@ import {
 } from "./capture.ts";
 import { OPEN_HOME_COMMAND, OPEN_SELECTION_COMMAND } from "./commands.ts";
 import { readImage, type ImageReaders } from "./image-read.ts";
-import { findEntry } from "./menus.ts";
+import { findEntry, type MenuEntry } from "./menus.ts";
 import { buildQrPayload, isQrAddress } from "./qr.ts";
 import { parseInput } from "./omnibox.ts";
 import { isAllowedOrigin } from "./origins.ts";
@@ -34,6 +34,7 @@ import {
   type TakeResponse,
 } from "./protocol.ts";
 import type { ApplyOutcome } from "./putback-page.ts";
+import type { SettingsHint } from "./settings-hint.ts";
 import type { PutbackStore } from "./putback-store.ts";
 import type { PayloadStore } from "./store.ts";
 import { normalizeSynced, type Kind, type OpenIn, type Settings, type SyncedTools } from "./settings.ts";
@@ -53,10 +54,30 @@ export interface Deps {
   /** The one-time put-back records (a tab, a frame, an expiry; no content). */
   putbacks: PutbackStore;
   loadSettings(): Promise<Settings>;
+  /**
+   * Calls `then` with the copy of the settings that the browser keeps while the worker sleeps (settings-hint.ts;
+   * undefined when there is none), inside an extension API callback, where the click still counts for `sidePanel.open`.
+   */
+  peekSettings(then: (hint: SettingsHint | undefined) => void): void;
   readers(tabId: number | undefined, frameId: number | undefined): ImageReaders;
-  open(url: string, openIn: OpenIn, tabId: number | undefined): Promise<Opened>;
-  /** The visible area of the window's active tab as a PNG, taken once and not size-limited here; throws on a blocked page. */
-  captureVisible(windowId: number | undefined): Promise<Uint8Array>;
+  /** `keepPage`: a panel that is open stays on what it shows (no address is set). */
+  open(url: string, openIn: OpenIn, tabId: number | undefined, keepPage?: boolean): Promise<Opened>;
+  /**
+   * Calls `then`, inside an extension API callback (see peekSettings), with the one-time id the tab's side panel is open
+   * on; undefined when it is closed, shows something else, or the browser cannot tell.
+   */
+  panelHandover(tabId: number, then: (id: string | undefined) => void): void;
+  /** Remembers that Morph got nothing useful for an id, and tells it again (failed-store.ts). */
+  noteFailed(id: string): Promise<void>;
+  handoverFailed(id: string): Promise<boolean>;
+  /** Loads Morph's home in the tab's panel, if it is still on that id. */
+  dropHandover(tabId: number, id: string): Promise<void>;
+  /**
+   * Takes the visible area of the window's active tab, once, and then calls `then` inside the browser's callback: the
+   * picture exists, so a panel that opens now cannot change it, and the click still counts (see peekSettings). `shot`
+   * gives the PNG, not size-limited here, or rejects on a blocked page.
+   */
+  captureVisible(windowId: number | undefined, then: (shot: Promise<Uint8Array>) => void): void;
   /** Encodes that PNG in `format`, cut to `region` when given (cropBox does the maths); undefined if it cannot. */
   render(image: Uint8Array, region: Region | undefined, format: CaptureFormat): Promise<Uint8Array | undefined>;
   /**
@@ -80,10 +101,13 @@ export interface Deps {
   armPicker(tabId: number, until: number): Promise<void>;
   /** True once for a tab with a live picker, then forgets it. */
   takePicker(tabId: number): Promise<boolean>;
-  /** Injects the region picker into the tab (only after the person asked for it); throws on a page the browser blocks. */
-  startPicker(tabId: number): Promise<void>;
-  /** Puts the tab's side panel back on Morph's home once its one-time id is used up or expired. */
-  resetPanel(tabId: number): Promise<void>;
+  /**
+   * Injects the region picker into the tab (only after the person asked for it). `then` is called inside the browser's
+   * callback (see peekSettings) with false on a page the browser blocks.
+   */
+  startPicker(tabId: number, then: (started: boolean) => void): void;
+  /** Deletes expired payloads (background/index.ts). */
+  sweepExpired(): Promise<void>;
   /**
    * Only after the click on a Morph entry for a selection in an editable field: remembers that field in the page under
    * `id` (see putback-page.ts). True when the focused element was an editable field with a selection.
@@ -121,6 +145,8 @@ export interface MenuClick {
 
 /** The parts of a tab the capture needs. The address is only ever reduced to its host name. */
 export interface CaptureTab {
+  /** Whether it is the tab in front of its window. */
+  active?: boolean | undefined;
   id?: number | undefined;
   windowId?: number | undefined;
   url?: string | undefined;
@@ -132,16 +158,26 @@ export interface SenderTab {
   windowId?: number | undefined;
 }
 
+/** Whether a region may be captured. */
+interface CaptureCheck {
+  /** True once it is known that it may not. */
+  refused(): boolean;
+  /** Called when the picture was taken: looks once more and gives the verdict. */
+  afterShot(): Promise<boolean>;
+}
+
 export function createHandlers(deps: Deps) {
   /** Payloads still being read: Morph's take waits for them, so the panel can open inside the click. */
   const pending = new Map<string, Promise<void>>();
-  /** The tab whose side panel was pointed at a one-time id, until that id is taken or expires. */
-  const panelTabs = new Map<string, number>();
   /**
    * Settings kept in memory (filled by the first load and by `setSettings` when the settings page saves), so a click
    * can open Morph in the same turn as the click, without waiting for IndexedDB first.
    */
   let settingsCache: Settings | undefined;
+  /** The browser's copy of two settings, until the real ones are loaded (a click that woke the worker). */
+  let hint: SettingsHint | undefined;
+  /** Tabs with a region capture under way: one at a time, so repeated messages cannot pile up captures. */
+  const delivering = new Set<number>();
   /** The synced-tools messages, one after the other. */
   let toolsChain: Promise<void> = Promise.resolve();
 
@@ -154,16 +190,36 @@ export function createHandlers(deps: Deps) {
     return settingsCache;
   }
 
-  /** Back to Morph's home for a tab, unless a newer one-time id is still pointing that tab's panel elsewhere. */
-  function releasePanel(id: string, recorded?: number): void {
-    const tabId = panelTabs.get(id) ?? recorded;
-    if (tabId === undefined) return;
-    panelTabs.delete(id);
-    if ([...panelTabs.values()].includes(tabId)) return;
-    void deps.resetPanel(tabId).catch(() => undefined);
+  /**
+   * Asks for the browser's copy of the settings when they are not loaded yet. Called in the turn of the click, before
+   * another API call that also has to answer in a callback: the answers arrive in the order asked, so the copy is there
+   * when that callback runs. (Only one callback deep does a click still count.)
+   */
+  function primeSettings(): void {
+    if (settingsCache !== undefined || hint !== undefined) return;
+    deps.peekSettings((peeked) => {
+      hint = peeked;
+    });
   }
 
-  /** Keeps a payload for Morph's take, for its lifetime; the panel of that tab goes back to the home page afterwards. */
+  /**
+   * Runs `run` with the settings while `sidePanel.open` is still allowed: at once when they are known, else in the
+   * callback that brings the browser's copy. Only without a copy (the very first event after an install or a browser
+   * start) does it wait for IndexedDB; the browser may then refuse the panel and Morph opens in a tab.
+   */
+  function withSettings(run: (settings: SettingsHint) => Promise<void>): Promise<void> {
+    const known = settingsCache ?? hint;
+    if (known !== undefined) return run(known);
+    return new Promise((resolve, reject) => {
+      deps.peekSettings((peeked) => {
+        hint = peeked;
+        const now = settingsCache ?? peeked;
+        (now === undefined ? loadSettingsOnce().then(run) : run(now)).then(resolve, reject);
+      });
+    });
+  }
+
+  /** Keeps a payload for Morph's take, for its lifetime. */
   function stash(id: string, built: Promise<Stored>, panelTab: number | undefined): Promise<void> {
     return built
       .catch((): Stored => errorPayload("unreadable", {}))
@@ -172,8 +228,7 @@ export function createHandlers(deps: Deps) {
         // A worker that is still alive after the lifetime cleans up; one that went to sleep cleans up when it wakes
         // (background/index.ts sweeps at every start).
         setTimeout(() => {
-          void deps.store.sweep().catch(() => undefined);
-          releasePanel(id);
+          void deps.sweepExpired().catch(() => undefined);
         }, PAYLOAD_TTL_MS + 1000);
       })
       .catch(() => undefined);
@@ -194,7 +249,6 @@ export function createHandlers(deps: Deps) {
     const panelTab = openIn === "panel" ? tabId : undefined;
     const ready = stash(id, build(), panelTab);
     pending.set(id, ready);
-    if (panelTab !== undefined) panelTabs.set(id, panelTab);
     try {
       const remembered =
         toolId === undefined
@@ -203,13 +257,11 @@ export function createHandlers(deps: Deps) {
               deps.remember(toolId),
               kind === undefined ? undefined : deps.rememberKind(kind, toolId),
             ]).catch(() => undefined);
-      const opened = await deps.open(openUrl(deps.morphOrigin, id, toolId), openIn, tabId);
-      if (opened !== "panel") panelTabs.delete(id);
+      await deps.open(openUrl(deps.morphOrigin, id, toolId), openIn, tabId);
       await Promise.all([ready, remembered]);
     } catch (error) {
       // Nothing opened, so nobody will ever take this id: do not keep the content.
       await ready;
-      panelTabs.delete(id);
       await deps.store.discard(id).catch(() => undefined);
       throw error;
     } finally {
@@ -218,63 +270,114 @@ export function createHandlers(deps: Deps) {
   }
 
   /**
-   * Takes the picture first and only then opens Morph: a side panel that opened first would narrow the page and the
-   * capture would show a different layout. A page the browser blocks gives the "blocked" state, not an error.
+   * Takes the picture first and only then opens Morph, in the callback that says the picture is there: a side panel that
+   * opened first would narrow the page and the capture would show a different layout, and a panel that opened any later
+   * would be refused (the click no longer counts). The crop and the encoding go on while Morph loads.
+   * A page the browser blocks gives the "blocked" state, not an error. With a `check`, a refused picture is dropped:
+   * nothing opens when that is known by now, else (the check is slower than the capture) Morph shows "blocked".
    */
-  async function deliverCapture(tab: CaptureTab, region: Region | undefined): Promise<void> {
-    const settings = settingsCache ?? (await loadSettingsOnce());
-    const tool = settings.captureTool === "" ? undefined : settings.captureTool;
-    const ctx: Context = { tool, pageUrl: tab.url };
-    let stored: Stored;
-    try {
-      // One capture (the call is rate-limited and a second one could show another frame); JPEG is made from the same image.
-      const shot = await deps.captureVisible(tab.windowId);
-      const encoded = await encodeWithinLimit((format) => deps.render(shot, region, format));
-      stored =
-        encoded === undefined
-          ? errorPayload("blocked", ctx)
-          : buildImagePayload(encoded.bytes, "", ctx, captureName(encoded.format));
-    } catch {
-      stored = errorPayload("blocked", ctx);
-    }
-    await handoff(() => Promise.resolve(stored), tool, settings.openIn, tab.id);
+  function deliverCapture(tab: CaptureTab, region?: Region, check?: CaptureCheck): Promise<void> {
+    primeSettings();
+    return new Promise((resolve, reject) => {
+      deps.captureVisible(tab.windowId, (shot) => {
+        // Handled where it is read; the settings may have to load first.
+        shot.catch(() => undefined);
+        if (check?.refused() === true) {
+          resolve();
+          return;
+        }
+        withSettings((settings) => {
+          const tool = settings.captureTool === "" ? undefined : settings.captureTool;
+          const ctx: Context = { tool, pageUrl: tab.url };
+          const build = async (): Promise<Stored> => {
+            try {
+              if (check !== undefined && !(await check.afterShot())) return errorPayload("blocked", ctx);
+              // One capture (the call is rate-limited and a second one could show another frame); JPEG is made from the
+              // same image.
+              const image = await shot;
+              const encoded = await encodeWithinLimit((format) => deps.render(image, region, format));
+              return encoded === undefined
+                ? errorPayload("blocked", ctx)
+                : buildImagePayload(encoded.bytes, "", ctx, captureName(encoded.format));
+            } catch {
+              return errorPayload("blocked", ctx);
+            }
+          };
+          return handoff(build, tool, settings.openIn, tab.id);
+        }).then(resolve, reject);
+      });
+    });
   }
 
   /** "Capture visible area" or "Capture a region" from a menu entry, the popup or a shortcut. */
-  async function capture(mode: CaptureMode, tab: CaptureTab): Promise<void> {
-    if (tab.id === undefined) return;
-    if (mode === "visible") {
-      await deliverCapture(tab, undefined);
-      return;
-    }
-    try {
-      await deps.armPicker(tab.id, Date.now() + PICKER_TIMEOUT_MS + 5000);
-      await deps.startPicker(tab.id);
-    } catch {
-      const settings = settingsCache ?? (await loadSettingsOnce());
-      const tool = settings.captureTool === "" ? undefined : settings.captureTool;
-      await handoff(
-        () => Promise.resolve(errorPayload("blocked", { tool, pageUrl: tab.url })),
-        tool,
-        settings.openIn,
-        tab.id,
-      );
-    }
+  function capture(mode: CaptureMode, tab: CaptureTab): Promise<void> {
+    const tabId = tab.id;
+    if (tabId === undefined) return Promise.resolve();
+    if (mode === "visible") return deliverCapture(tab);
+    primeSettings();
+    return new Promise((resolve, reject) => {
+      // The drag takes far longer than this write, so the picker's message finds it.
+      const arming = deps.armPicker(tabId, Date.now() + PICKER_TIMEOUT_MS + 5000).catch(() => undefined);
+      deps.startPicker(tabId, (started) => {
+        if (started) {
+          arming.then(resolve, reject);
+          return;
+        }
+        void arming.then(() => deps.takePicker(tabId)).catch(() => undefined);
+        withSettings((settings) => {
+          const tool = settings.captureTool === "" ? undefined : settings.captureTool;
+          return handoff(
+            () => Promise.resolve(errorPayload("blocked", { tool, pageUrl: tab.url })),
+            tool,
+            settings.openIn,
+            tabId,
+          );
+        }).then(resolve, reject);
+      });
+    });
   }
 
-  /** The picker's message from the page: only from this extension's own script in a tab's top frame. */
+  /**
+   * The picker's message from the page: only from this extension's own script in the top frame of the tab in front. The
+   * capture starts in the same turn, because the drag counts as the click only now, so the checks run alongside: a
+   * picker was put into that tab (once), and the tab is in front both before and after the picture was taken (the
+   * browser photographs whatever tab is in front). The picture is kept only if all of them hold.
+   */
   async function onRegionMessage(
     message: unknown,
     sender: { tab?: CaptureTab | undefined; frameId?: number | undefined },
   ): Promise<boolean> {
     const region = parseRegionMessage(message);
-    if (region === undefined || sender.tab?.id === undefined) return false;
+    const tab = sender.tab;
+    const tabId = tab?.id;
+    if (region === undefined || tab === undefined || tabId === undefined) return false;
     if (sender.frameId !== undefined && sender.frameId !== 0) return false;
-    // Only a tab we put a picker into, once; and only if it is still the tab the person is looking at.
-    if (!(await deps.takePicker(sender.tab.id))) return false;
-    if ((await deps.activeTabId(sender.tab.windowId)) !== sender.tab.id) return false;
-    await deliverCapture(sender.tab, region);
-    return true;
+    if (tab.active !== true || delivering.has(tabId)) return false;
+    delivering.add(tabId);
+    try {
+      const inFront = () =>
+        deps.activeTabId(tab.windowId).then(
+          (active) => active === tabId,
+          () => false,
+        );
+      let allowed: boolean | undefined;
+      const before = Promise.all([inFront(), deps.takePicker(tabId).catch(() => false)]).then((checks) => {
+        allowed = checks.every(Boolean);
+        return allowed;
+      });
+      await deliverCapture(tab, region, {
+        refused: () => allowed === false,
+        afterShot: async () => {
+          const after = inFront();
+          allowed = (await before) && (await after);
+          return allowed;
+        },
+      });
+      await before;
+      return allowed === true;
+    } finally {
+      delivering.delete(tabId);
+    }
   }
 
   /**
@@ -286,11 +389,19 @@ export function createHandlers(deps: Deps) {
    *    no selection opens the tool last used without content, or the home page.
    * A page the browser blocks (chrome://, the Web Store) has no readable selection and opens the home page.
    */
-  async function openOnSelection(tab: CaptureTab): Promise<void> {
+  function openOnSelection(tab: CaptureTab): Promise<void> {
     const tabId = tab.id;
-    if (tabId === undefined) return;
+    if (tabId === undefined) return Promise.resolve();
     const reading = deps.readSelection(tabId).catch(() => undefined);
-    const settings = settingsCache ?? (await loadSettingsOnce());
+    return withSettings((settings) => openWhenRead(tab, tabId, reading, settings));
+  }
+
+  async function openWhenRead(
+    tab: CaptureTab,
+    tabId: number,
+    reading: ReturnType<Deps["readSelection"]>,
+    settings: SettingsHint,
+  ): Promise<void> {
     const id = deps.newId();
     const panelTab = settings.openIn === "panel" ? tabId : undefined;
     const held: { ready?: Promise<void> } = {};
@@ -313,14 +424,11 @@ export function createHandlers(deps: Deps) {
       }
     })();
     try {
-      const opened = await deps.openLater(address, settings.openIn, tabId);
-      if (opened !== "panel") panelTabs.delete(id);
-      else if (held.ready !== undefined) panelTabs.set(id, tabId);
+      await deps.openLater(address, settings.openIn, tabId);
       await held.ready;
     } catch (error) {
       await address;
       await held.ready;
-      panelTabs.delete(id);
       await deps.store.discard(id).catch(() => undefined);
       throw error;
     } finally {
@@ -393,14 +501,22 @@ export function createHandlers(deps: Deps) {
     }
   }
 
-  async function onMenuClick(info: MenuClick, tabId: number | undefined, tab?: CaptureTab): Promise<void> {
+  function onMenuClick(info: MenuClick, tabId: number | undefined, tab?: CaptureTab): Promise<void> {
     const entry = findEntry(info.menuItemId);
-    if (entry === undefined) return;
-    if (entry.capture !== undefined) {
-      await capture(entry.capture, { id: tabId, windowId: tab?.windowId, url: info.pageUrl ?? tab?.url });
-      return;
-    }
-    const settings = settingsCache ?? (await loadSettingsOnce());
+    if (entry === undefined) return Promise.resolve();
+    // A capture has its own API callback to open Morph in.
+    if (entry.capture !== undefined)
+      return capture(entry.capture, { id: tabId, windowId: tab?.windowId, url: info.pageUrl ?? tab?.url });
+    return withSettings((settings) => openEntry(entry, info, tabId, tab, settings));
+  }
+
+  async function openEntry(
+    entry: MenuEntry,
+    info: MenuClick,
+    tabId: number | undefined,
+    tab: CaptureTab | undefined,
+    settings: SettingsHint,
+  ): Promise<void> {
     if (entry.qr !== undefined) {
       // The address (nothing stripped) through the one-time handoff like any other text. Not remembered as "the tool last used
       // for text" (the keyboard shortcut would then open a selection in the QR tool).
@@ -437,25 +553,44 @@ export function createHandlers(deps: Deps) {
     await handoff(read, entry.tool, settings.openIn, tabId, "image");
   }
 
-  /** The toolbar button (no popup set): Morph's home. */
-  async function onActionClicked(tabId: number | undefined): Promise<void> {
-    const settings = settingsCache ?? (await loadSettingsOnce());
-    await deps.open(openUrl(deps.morphOrigin), settings.openIn, tabId);
+  /**
+   * The toolbar button (no popup set) and its shortcut: Morph's home. A panel that is open on handed-over content keeps
+   * it: loading the home page there would throw the person's work away. A panel on a hand-over that failed has none, so
+   * it goes to the home page; that is a database read, so it comes after the panel was opened.
+   */
+  function onActionClicked(tabId: number | undefined): Promise<void> {
+    const openHome = (shown?: string) =>
+      withSettings(async (settings) => {
+        const keep = shown !== undefined;
+        const opened = await deps.open(openUrl(deps.morphOrigin), settings.openIn, tabId, keep);
+        if (!keep || opened !== "panel" || tabId === undefined) return;
+        if (await deps.handoverFailed(shown).catch(() => false)) await deps.dropHandover(tabId, shown);
+      });
+    if (tabId === undefined) return openHome();
+    primeSettings();
+    return new Promise((resolve, reject) => {
+      deps.panelHandover(tabId, (shown) => {
+        openHome(shown).then(resolve, reject);
+      });
+    });
   }
 
   /** Opens a tool (popup, omnibox), with typed text when there is some. */
-  async function openTool(toolId: string | undefined, text: string, tabId: number | undefined, forceTab = false) {
-    const settings = settingsCache ?? (await loadSettingsOnce());
-    const openIn: OpenIn = forceTab ? "tab" : settings.openIn;
-    if (text === "") {
+  function openTool(toolId: string | undefined, text: string, tabId: number | undefined, forceTab = false) {
+    return withSettings(async (settings) => {
+      const openIn: OpenIn = forceTab ? "tab" : settings.openIn;
+      if (text !== "") {
+        await handoff(() => Promise.resolve(buildTextPayload(text, { tool: toolId })), toolId, openIn, tabId, "text");
+        return;
+      }
+      // Opened first: remembering the tool is a database write, and the panel must not wait for it.
+      const opened = deps.open(openUrl(deps.morphOrigin, undefined, toolId), openIn, tabId);
       if (toolId !== undefined) {
         await deps.remember(toolId).catch(() => undefined);
         await deps.rememberKind("none", toolId).catch(() => undefined);
       }
-      await deps.open(openUrl(deps.morphOrigin, undefined, toolId), openIn, tabId);
-      return;
-    }
-    await handoff(() => Promise.resolve(buildTextPayload(text, { tool: toolId })), toolId, openIn, tabId, "text");
+      await opened;
+    });
   }
 
   /** onInputEntered: `<tool> [text]`; a new-tab disposition (Shift or Alt+Enter) opens a tab. */
@@ -482,8 +617,16 @@ export function createHandlers(deps: Deps) {
     await pending.get(request.id);
     // Whoever sweeps first, an expired record is never handed out (take checks the age as well).
     const stored = await deps.store.take(request.id);
-    releasePanel(request.id, stored?.panelTabId);
-    return stored === undefined ? failure("gone") : toResponse(stored);
+    // The panel's address is left alone: changing it would reload the panel and lose what Morph just took (open.ts).
+    const response = stored === undefined ? failure("gone") : toResponse(stored);
+    // Not "unreadable": Morph asks for the image there, and the one the person gives it is work to keep.
+    if (!response.ok && response.error !== "unreadable") void deps.noteFailed(request.id).catch(() => undefined);
+    return response;
+  }
+
+  /** Whether Morph has yet to take this id. */
+  async function isWaiting(id: string): Promise<boolean> {
+    return pending.has(id) || (await deps.store.has(id));
   }
 
   /**
@@ -576,6 +719,8 @@ export function createHandlers(deps: Deps) {
     onOmniboxEntered,
     onExternalMessage,
     openTool,
+    isWaiting,
+    primeSettings,
     setSettings,
     onSettingsChanged,
   };

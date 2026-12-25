@@ -15,7 +15,7 @@ CHE COSA FA
 - Schermate: cattura l'area visibile di una scheda, oppure trascina un rettangolo, e apri l'immagine in Morph.
 - Codici QR: fai clic destro su una pagina o su un link, scegli «Codice QR di questa pagina» o «Codice QR di questo link» e scansionalo con il telefono.
 - Rimetti il risultato: seleziona del testo in un campo di testo, aprilo in Morph dal menu contestuale e fai clic su «Rimetti il risultato». Funziona con gli strumenti per JSON, codifica, hash e maiuscole/minuscole.
-- Scorciatoie: Alt+M apre la selezione, Alt+Maiusc+M la pagina iniziale di Morph, Alt+Maiusc+R cattura un'area e Alt+Maiusc+V l'area visibile. Puoi cambiarle nelle impostazioni del browser.
+- Scorciatoie: Alt+M apre la selezione, Alt+Maiusc+M la pagina iniziale di Morph, Alt+Maiusc+S cattura un'area e Alt+Maiusc+V l'area visibile. Puoi cambiarle nelle impostazioni del browser.
 - Barra degli indirizzi: scrivi «m», uno spazio e il nome di uno strumento.
 - Prima i tuoi strumenti: il menu contestuale inizia con un massimo di cinque strumenti fissati o usati di recente in Morph. Puoi disattivarlo.
 

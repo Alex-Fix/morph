@@ -15,7 +15,7 @@ WAS DIE ERWEITERUNG KANN
 - Screenshots: den sichtbaren Bereich eines Tabs aufnehmen oder ein Rechteck aufziehen und das Bild in Morph öffnen.
 - QR-Codes: Klicken Sie mit der rechten Maustaste auf eine Seite oder einen Link, wählen Sie „QR-Code dieser Seite“ oder „QR-Code dieses Links“ und scannen Sie den Code mit dem Handy.
 - Ergebnis zurückschreiben: Markieren Sie Text in einem Textfeld, öffnen Sie ihn über das Kontextmenü in Morph und klicken Sie auf „Ergebnis zurückschreiben“. Das geht mit den Werkzeugen für JSON, Kodierung, Hash und Groß-/Kleinschreibung.
-- Tastenkürzel: Alt+M öffnet die Auswahl, Alt+Umschalt+M die Startseite von Morph, Alt+Umschalt+R nimmt einen Bereich auf, Alt+Umschalt+V den sichtbaren Bereich. Sie können die Kürzel in den Einstellungen des Browsers ändern.
+- Tastenkürzel: Alt+M öffnet die Auswahl, Alt+Umschalt+M die Startseite von Morph, Alt+Umschalt+S nimmt einen Bereich auf, Alt+Umschalt+V den sichtbaren Bereich. Sie können die Kürzel in den Einstellungen des Browsers ändern.
 - Adressleiste: Geben Sie „m“, ein Leerzeichen und den Namen eines Werkzeugs ein.
 - Ihre Werkzeuge zuerst: Das Kontextmenü beginnt mit bis zu fünf Werkzeugen, die Sie in Morph angeheftet oder zuletzt benutzt haben. Sie können das ausschalten.
 
