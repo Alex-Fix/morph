@@ -131,4 +131,6 @@ export const dict: Dict = {
   'Length (seconds)': 'Länge (Sekunden)',
   'Note': 'Note',
   'The first {shown} of {all} notes are listed. The files have all of them.': 'Die ersten {shown} von {all} Noten sind aufgeführt. Die Dateien enthalten alle.',
+  'Tempo: {bpm} beats per minute': 'Tempo: {bpm} Schläge pro Minute',
+  'The table below has the same notes.': 'Die Tabelle darunter enthält dieselben Noten.',
 };

@@ -76,3 +76,6 @@ export async function getModel(cacheName: string, onBytes: (n: number) => void, 
   }
   return bytes;
 }
+
+/** What the worker reports for any error: one with a known kind stays as it is, everything else becomes a kind without its text. */
+export const toNotesFailure = (e: unknown): ToolError => (e instanceof ToolError ? e : notesFailure(looksLikeMemory(e) ? 'oom' : 'engine'));

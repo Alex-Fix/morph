@@ -1,3 +1,5 @@
 input[aria-invalid='true'] { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
 .engine { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
 .engine a { display: flex; align-items: center; width: fit-content; min-height: 44px; color: var(--link); }
+/* Three modes with long words (German, Ukrainian) stay on one line on a small phone. */
+@media (max-width: 420px) { .modes button { padding: 0 7px; } }

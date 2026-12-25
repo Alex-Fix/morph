@@ -80,6 +80,7 @@ describe('toMusicXml', () => {
   it('uses the bass clef for a low voice', () => {
     expect(text(parse(toMusicXml(melody([40, 0, 1]), 120).xml), 'sign')).toEqual(['F']);
     expect(text(parse(toMusicXml(melody([64, 0, 1]), 120).xml), 'sign')).toEqual(['G']);
+    expect(text(parse(toMusicXml(melody([55, 0, 1], [60, 1, 1], [62, 2, 1]), 120).xml), 'sign')).toEqual(['F']);
   });
   it('can stop after a number of bars and then ends without a final bar line', () => {
     const notes = melody(...Array.from({ length: 40 }, (_, i): [number, number, number] => [60, i, 1]));
@@ -99,6 +100,20 @@ describe('tempo', () => {
     const bpm = guessTempo(melody([60, 0, 1], [62, 1, 1], [64, 2, 0.5], [65, 2.5, 0.5], [67, 3, 2], [60, 5, 1]));
     expect([60, 120]).toContain(bpm);
     expect(guessTempo([])).toBe(100);
+    expect(guessTempo(melody([60, 0, 1]))).toBe(100);
+  });
+  it('does not take slow quarters for dotted notes of a faster tempo', () => {
+    let at = 0;
+    const slow = [1, 1, 0.5, 0.5, 2, 1, 1, 1].map((d) => ({ midi: 60, start: at, end: (at += d) }));
+    expect(guessTempo(slow)).toBe(60);
+  });
+  it('gives the tempo, its half or its double for plain and dotted rhythms from 60 to 170', () => {
+    const rhythms = [[1, 1, 0.5, 0.5, 2, 1, 1, 1], [1, 1, 1, 1, 1, 1, 2], [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1], [1.5, 0.5, 1, 1, 1.5, 0.5, 2], [0.5, 1, 0.5, 1, 1, 0.5, 0.5, 1], [2, 1, 2, 1, 1, 1, 1, 3]];
+    for (const rhythm of rhythms) for (let bpm = 60; bpm <= 170; bpm += 5) {
+      let at = 0;
+      const ratio = guessTempo([...rhythm, ...rhythm].map((d) => ({ midi: 60, start: at, end: (at += (d * 60) / bpm) }))) / bpm;
+      expect(Math.min(...[0.5, 1, 2].map((x) => Math.abs(ratio / x - 1))), `${rhythm} at ${bpm}: ${ratio}`).toBeLessThan(0.04);
+    }
   });
   it('reads whole tempos in the allowed range', () => {
     expect(['120', ' 90 ', 88.4, '30', '300'].map(readBpm)).toEqual([120, 90, 88, 30, 300]);

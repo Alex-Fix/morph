@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { errorKind } from '../../core/stats/error-kind';
 import { ToolError } from '../../core/tool-runner/tool-runner';
-import { NOTES_MODEL, NOTES_MODEL_URL, getModel, looksLikeMemory, readFile } from './notes-model';
+import { NOTES_MODEL, NOTES_MODEL_URL, getModel, looksLikeMemory, readFile, toNotesFailure } from './notes-model';
 
 type Fs = { readFileSync(p: string, enc: string): string };
 const node = 'node:fs';
@@ -70,6 +70,16 @@ describe('getModel', () => {
     checksum();
     await expect(getModel('c', () => undefined, undefined, async () => res(good))).resolves.toHaveLength(NOTES_MODEL.bytes);
   });
+});
+
+it('maps any error in the worker to a kind, without its text', () => {
+  const known = new ToolError('x', 'corrupt');
+  expect(toNotesFailure(known)).toBe(known);
+  expect(toNotesFailure(new RangeError('Array buffer allocation failed'))).toEqual(kind('oom'));
+  for (const e of [new Error('song.mp3 failed'), 'text', null]) {
+    expect(toNotesFailure(e)).toEqual(kind('engine'));
+    expect(toNotesFailure(e).message).not.toContain('song');
+  }
 });
 
 it('names only kinds that statistics know', () => {

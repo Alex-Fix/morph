@@ -59,7 +59,7 @@ export class NotesToolService {
         { samples, ortMjs: ORT_MJS_URL, ortWasm: ORT_WASM_URL, ortWasmBytes: ORT_WASM_BYTES, cacheName: NOTES_CACHE },
         { signal: o.signal, transfer: [samples.buffer], onProgress: o.onProgress, onEvent: (e) => { if (isNotesEvent(e)) { if (e.type === 'stage') o.onStage(e.stage); else o.onBytes(e.done, e.total); } } },
       );
-      void this.stats.record(report);
+      if (notes.length) void this.stats.record(report); // no notes: there is no list, so nothing to count
       return { notes, seconds, offset: r.start ?? 0 };
     } catch (error) {
       if (!(error instanceof ToolAbortedError)) {

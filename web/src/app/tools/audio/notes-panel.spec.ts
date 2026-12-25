@@ -109,6 +109,28 @@ describe('NotesPanel', () => {
     expect(p.el.querySelector('#np-error')!.textContent).toContain('No clear notes found');
     expect(p.el.querySelector('a[download]')).toBeNull();
     expect(p.button('Try again')).toBeTruthy();
+    expect(stats.record).not.toHaveBeenCalled();
+  });
+
+  it('names the size of the first download until everything is saved', async () => {
+    const saved = { all: false };
+    vi.stubGlobal('caches', { match: async () => (saved.all ? new Response('x') : undefined) });
+    const p = await setup();
+    await vi.waitFor(() => expect(p.el.textContent).toContain('The first time, the engine is downloaded from this site (about 14 MB)'));
+    saved.all = true;
+    await p.click('Find notes');
+    await vi.waitFor(() => expect(p.el.textContent).not.toContain('The first time'));
+  });
+
+  it('blames being offline for a failed download only', async () => {
+    online.set(false);
+    const p = await setup();
+    decode.mockRejectedValueOnce(new DOMException('x', 'EncodingError'));
+    await p.click('Find notes');
+    expect(p.el.querySelector('#np-error')!.textContent).toContain('could not be read');
+    runner.run.mockRejectedValueOnce(new ToolError('x', 'oom'));
+    await p.click('Try again');
+    expect(p.el.querySelector('#np-error')!.textContent).toContain('ran out of memory');
   });
 
   it('refuses more than ten minutes before reading, and after reading when the length was not known', async () => {
@@ -154,14 +176,33 @@ describe('NotesPanel', () => {
     const xml = async () => blobs.filter((b) => b.type.includes('musicxml')).at(-1)!.text();
     await type('120');
     expect(await xml()).toContain('<per-minute>120</per-minute>');
+    const done = async () => { input.dispatchEvent(new Event('change')); await p.f.whenStable(); };
     await type('5');
+    expect(p.el.querySelector('.err')).toBeNull();
+    await done();
     expect(p.el.textContent).toContain('Enter a tempo from 30 to 300.');
     expect(await xml()).toContain('<per-minute>120</per-minute>');
     await p.click('Half tempo');
     expect(input.value).toBe('60');
     expect(p.el.querySelector('.err')).toBeNull();
+    await type('');
+    await done();
+    expect(input.value).toBe('60');
+    expect(p.el.querySelector('.err')).toBeNull();
+    document.body.append(p.el);
+    p.button('Half tempo').focus();
     await p.click('Half tempo');
-    expect(p.button('Half tempo').disabled).toBe(true);
+    expect(input.value).toBe('30');
+    expect(p.el.querySelector('.tempo [role=status]')!.textContent).toBe('Tempo: 30 beats per minute');
+    expect(p.button('Half tempo').getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(p.button('Half tempo'));
+    await p.click('Half tempo');
+    expect(input.value).toBe('30');
+    await type('95');
+    await p.click('Half tempo');
+    expect(input.value).toBe('48');
+    await p.click('Double tempo');
+    expect(input.value).toBe('95');
     expect(URL.revokeObjectURL).toHaveBeenCalled();
   });
 

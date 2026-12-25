@@ -53,7 +53,8 @@ function toBars(notes: readonly DetectedNote[], bpm: number): Piece[][] {
 export function toMusicXml(notes: readonly DetectedNote[], bpm: number, maxBars = Infinity): { xml: string; bars: number } {
   const all = toBars(notes, bpm);
   const bars = all.slice(0, maxBars);
-  const bass = notes.length > 0 && notes.reduce((sum, n) => sum + n.midi, 0) / notes.length < 57;
+  // Mostly below middle C: bass clef.
+  const bass = notes.length > 0 && notes.reduce((sum, n) => sum + n.midi, 0) / notes.length < 60;
   const body = bars.map((bar, i) => {
     // The accidentals in force in this bar. They are written out, because some programs show no sharp from <alter> alone.
     const sharp = new Set<string>();

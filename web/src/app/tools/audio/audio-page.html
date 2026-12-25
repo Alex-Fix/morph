@@ -3,7 +3,7 @@
 @if (error(); as e) { <p class="err" role="alert">{{ i18n.t(e) }}</p> }
 
 <div class="controls">
-  <div class="segmented" role="group" [attr.aria-label]="i18n.t('What to do')">
+  <div class="segmented modes" role="group" [attr.aria-label]="i18n.t('What to do')">
     <button type="button" [attr.aria-pressed]="mode() === 'convert'" [disabled]="locked()" (click)="setMode('convert')">{{ i18n.t('Convert') }}</button>
     <button type="button" [attr.aria-pressed]="mode() === 'transcribe'" [disabled]="locked()" (click)="setMode('transcribe')">{{ i18n.t('Transcribe') }}</button>
     <button type="button" [attr.aria-pressed]="mode() === 'notes'" [disabled]="locked()" (click)="setMode('notes')">{{ i18n.t('Notes') }}</button>

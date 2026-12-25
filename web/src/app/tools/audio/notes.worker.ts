@@ -1,10 +1,9 @@
 /// <reference lib="webworker" />
 import * as ort from 'onnxruntime-web/wasm';
-import { ToolError } from '../../core/tool-runner/tool-runner';
 import { serveTool } from '../../core/tool-runner/worker-host';
 import { NotesOrt, NotesSession, loadNotesSession, trackPitch } from './notes-engine';
 import { NotesEvent, NotesJob, NotesResult } from './notes-job';
-import { NOTES_MODEL, getModel, looksLikeMemory, notesFailure, readFile } from './notes-model';
+import { NOTES_MODEL, getModel, readFile, toNotesFailure } from './notes-model';
 import { segmentNotes } from './notes-segment';
 
 let session: NotesSession | null = null;
@@ -35,6 +34,6 @@ serveTool<NotesJob, NotesResult>(async (job, progress, emit) => {
     const track = await trackPitch(ort as unknown as NotesOrt, session, job.samples, (f) => progress(f * 0.95));
     return { notes: segmentNotes(track) };
   } catch (e) {
-    throw e instanceof ToolError ? e : notesFailure(looksLikeMemory(e) ? 'oom' : 'engine');
+    throw toNotesFailure(e);
   }
 });

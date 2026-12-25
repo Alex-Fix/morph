@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, e
 import { I18n } from '../../core/i18n/i18n.service';
 import { formatBytes } from '../../core/offline/offline';
 import { OfflineService } from '../../core/offline/offline.service';
-import { ToolAbortedError } from '../../core/tool-runner/tool-runner';
+import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
 import { ResultArea, resultView } from '../../shared/result-view';
 import { NOTES_OFFLINE, notesErrorText } from './notes-errors';
 import { noteLength, noteName, noteTime, notesFileName, range, rollOf, rollX, toList, ROLL_ROW } from './notes-format';
@@ -72,8 +72,12 @@ export class NotesPanel {
   protected readonly bytes = signal({ done: 0, total: 1 });
   protected readonly error = signal<string | null>(null);
   protected readonly result = signal<FoundNotes | null>(null);
-  protected readonly bpm = signal(100);
+  /** The tempo before rounding, so that Half and then Double gives the same number again. */
+  private readonly exactBpm = signal(100);
+  protected readonly bpm = computed(() => Math.round(this.exactBpm()));
   protected readonly bpmBad = signal(false);
+  /** For screen readers: the tempo after Half or Double. */
+  protected readonly tempoSaid = signal('');
   protected readonly downloads = signal<Record<Ext, Download> | null>(null);
   protected readonly position = signal<number | null>(null);
   protected readonly staffShown = signal(false);
@@ -149,12 +153,12 @@ export class NotesPanel {
       });
       if (!found.notes.length) this.error.set('No clear notes found. Try a recording with one voice or instrument and less noise.');
       else {
-        this.bpm.set(guessTempo(found.notes));
+        this.exactBpm.set(guessTempo(found.notes));
         this.result.set(found);
         this.makeDownloads();
       }
     } catch (e) {
-      if (!(e instanceof ToolAbortedError)) this.error.set(!this.offline.online() && !(await this.tool.saved()) ? NOTES_OFFLINE : notesErrorText(e));
+      if (!(e instanceof ToolAbortedError)) this.error.set(await this.explain(e));
     } finally {
       this.phase.set('idle');
       this.abort = undefined;
@@ -166,6 +170,12 @@ export class NotesPanel {
         this.focusIfLost(this.error() ? 'np-error' : 'np-start');
       }
     }
+  }
+
+  /** Being offline explains a failed download only, not a file that cannot be read or a lack of memory. */
+  private async explain(e: unknown): Promise<string> {
+    const download = e instanceof ToolError && e.kind === 'interrupted';
+    return download && !this.offline.online() && !(await this.tool.saved()) ? NOTES_OFFLINE : notesErrorText(e);
   }
 
   /** Cancel is gone with the progress. A person who went on to something else keeps the focus there. */
@@ -191,19 +201,31 @@ export class NotesPanel {
     if (x < box.scrollLeft || x > box.scrollLeft + box.clientWidth - 24) box.scrollLeft = x - 24;
   }
 
+  /** While typing, a good tempo is used at once and a bad one is only the start of a number: "1" on the way to "120". */
   protected onBpm(ev: Event) {
     const v = readBpm((ev.target as HTMLInputElement).value);
-    this.bpmBad.set(v === null);
-    if (v !== null) this.setBpm(v);
-  }
-  protected scaleBpm(k: number) {
-    const v = readBpm(this.bpm() * k);
     if (v !== null) { this.bpmBad.set(false); this.setBpm(v); }
   }
-  protected canScale(k: number): boolean { return readBpm(this.bpm() * k) !== null; }
-  private setBpm(v: number) {
-    if (v === this.bpm()) return;
-    this.bpm.set(v);
+  /** Typing is over. An empty field gets the last good tempo back. */
+  protected onBpmDone(ev: Event) {
+    const el = ev.target as HTMLInputElement;
+    if (!el.value.trim() && !el.validity?.badInput) el.value = String(this.bpm());
+    this.bpmBad.set(readBpm(el.value) === null);
+  }
+  /** The buttons stay focusable at the end of the range (aria-disabled), so the keyboard does not lose its place. */
+  protected scaleBpm(k: number) {
+    const exact = this.exactBpm() * k;
+    const v = readBpm(exact);
+    if (v === null) return;
+    this.bpmBad.set(false);
+    this.setBpm(exact);
+    this.tempoSaid.set(this.i18n.t('Tempo: {bpm} beats per minute', { bpm: v }));
+  }
+  protected canScale(k: number): boolean { return readBpm(this.exactBpm() * k) !== null; }
+  private setBpm(exact: number) {
+    const before = this.bpm();
+    this.exactBpm.set(exact);
+    if (this.bpm() === before) return;
     this.makeDownloads();
     if (this.staffShown()) this.redraw(REDRAW_MS);
   }
@@ -275,6 +297,6 @@ export class NotesPanel {
     this.result.set(null);
     this.error.set(null);
     this.bpmBad.set(false);
+    this.tempoSaid.set('');
   }
-
 }
