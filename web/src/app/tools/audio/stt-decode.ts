@@ -36,6 +36,18 @@ export function prepareSelection(c: Channels, start: number | null, end: number 
   return (owned ? converted : converted.slice()) as Float32Array<ArrayBuffer>;
 }
 
+/** The whole file, decoded by the browser at `rate` (or, in a browser that cannot, at another one). */
+export async function decodeAt(file: File, rate: number, signal?: AbortSignal): Promise<AudioBuffer> {
+  const Ctx = offlineCtor();
+  if (!Ctx) throw new SttInputError('empty', 'This browser cannot read audio here. Try a current version of Chrome, Firefox or Safari.');
+  let ctx: OfflineAudioContext;
+  try { ctx = new Ctx(1, 1, rate); } catch { ctx = new Ctx(1, 1, 44100); }
+  // The browser resamples to the context rate while decoding; the caller converts if it did not.
+  const buffer = await abortable(file.arrayBuffer().then((data) => ctx.decodeAudioData(data)), signal);
+  checkDecoded(buffer.length, buffer.numberOfChannels, buffer.sampleRate);
+  return buffer;
+}
+
 /**
  * Reads the file with the browser's own decoder and returns the selected part as 16 kHz mono floats, ready for Whisper.
  * Lengths are checked before and right after decoding so a huge file is refused with a clear message instead of freezing the tab.
@@ -45,13 +57,7 @@ export async function decodeForSpeech(file: File, start: number | null, end: num
   const probed = await abortable(probeDuration(file), signal);
   // The whole file is decoded even for a selection, so the check is on the whole length.
   checkInput(file.size, probed);
-  const Ctx = offlineCtor();
-  if (!Ctx) throw new SttInputError('empty', 'This browser cannot read audio here. Try a current version of Chrome, Firefox or Safari.');
-  let ctx: OfflineAudioContext;
-  try { ctx = new Ctx(1, 1, WHISPER_RATE); } catch { ctx = new Ctx(1, 1, 44100); }
-  // The browser resamples to the context rate while decoding; prepareSelection converts if it did not.
-  const buffer = await abortable(file.arrayBuffer().then((data) => ctx.decodeAudioData(data)), signal);
-  checkDecoded(buffer.length, buffer.numberOfChannels, buffer.sampleRate);
+  const buffer = await decodeAt(file, WHISPER_RATE, signal);
   const out = prepareSelection({ data: Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i)), rate: buffer.sampleRate }, start, end);
   if (signal?.aborted) throw new ToolAbortedError();
   checkInput(file.size, out.length / WHISPER_RATE);

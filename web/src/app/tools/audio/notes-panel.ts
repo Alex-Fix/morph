@@ -13,11 +13,17 @@ import { toMusicXml } from './notes-musicxml';
 import { NotesPlayer } from './notes-player';
 import { STAFF, Staff } from './notes-staff';
 import { MAX_BPM, MIN_BPM, guessTempo, readBpm } from './notes-tempo';
-import { FoundNotes, NotesToolService } from './notes-tool.service';
+import { FoundNotes, NotesKind, NotesToolService } from './notes-tool.service';
+import { PIANO_BYTES, PIANO_MEMORY } from './piano-model';
+import { toPianoXml } from './piano-musicxml';
+import { PIANO_PDF } from './piano-pdf';
 import { ORT_WASM_BYTES } from './stt-assets';
+import { formatSpan } from './stt-audio';
+import { secondsLeft } from './stt-progress';
 
 type Phase = 'idle' | 'reading' | 'loading' | 'running';
-type Ext = 'txt' | 'mid' | 'musicxml';
+type Ext = 'txt' | 'mid' | 'musicxml' | 'pdf';
+type Link = Exclude<Ext, 'pdf'>;
 interface Download { url: string; name: string }
 
 /** Rows of the list on the page; the files have every note. */
@@ -25,6 +31,10 @@ const MAX_ROWS = 200;
 /** Bars drawn on the page. Drawing runs on the page itself, so a long piece would freeze it. */
 export const MAX_STAFF_BARS = 64;
 const REDRAW_MS = 300;
+/** The tempo in the MIDI file of a piano: it only says how time is counted. The recording keeps its own time. */
+const PIANO_MIDI_BPM = 120;
+/** Chords have many tones at once. */
+const PIANO_LEVEL = 0.12;
 
 @Component({
   selector: 'app-notes-panel',
@@ -40,6 +50,7 @@ export class NotesPanel {
   private readonly tool = inject(NotesToolService);
   private readonly doc = inject(DOCUMENT);
   private readonly makeStaff = inject(STAFF);
+  private readonly makePdf = inject(PIANO_PDF);
   protected readonly offline = inject(OfflineService);
   protected readonly i18n = inject(I18n);
 
@@ -63,7 +74,11 @@ export class NotesPanel {
   protected readonly row = ROLL_ROW;
   protected readonly name = noteName;
   protected readonly length = noteLength;
-  protected readonly firstSize = formatBytes(ORT_WASM_BYTES + NOTES_MODEL.bytes);
+  protected readonly kinds: readonly { id: NotesKind; name: string }[] = [{ id: 'melody', name: 'One voice' }, { id: 'piano', name: 'Piano (accurate)' }];
+  protected readonly kind = signal<NotesKind>('melody');
+  protected readonly firstSize = computed(() => formatBytes(ORT_WASM_BYTES + (this.kind() === 'piano' ? PIANO_BYTES : NOTES_MODEL.bytes)));
+  protected readonly memory = formatBytes(PIANO_MEMORY);
+  protected readonly tightMemory = this.tool.tightMemory;
 
   /** null until it is known. */
   protected readonly saved = signal<boolean | null>(null);
@@ -78,7 +93,10 @@ export class NotesPanel {
   protected readonly bpmBad = signal(false);
   /** For screen readers: the tempo after Half or Double. */
   protected readonly tempoSaid = signal('');
-  protected readonly downloads = signal<Record<Ext, Download> | null>(null);
+  protected readonly downloads = signal<Record<Link, Download> | null>(null);
+  protected readonly pdfState = signal<'idle' | 'making' | 'failed'>('idle');
+  /** When the search started, and how long it took up to the last sign of progress. */
+  private readonly elapsed = signal(0);
   protected readonly position = signal<number | null>(null);
   protected readonly staffShown = signal(false);
   protected readonly staffState = signal<'idle' | 'drawing' | 'done' | 'failed'>('idle');
@@ -93,6 +111,8 @@ export class NotesPanel {
   protected readonly playX = computed(() => { const p = this.position(); return p === null ? null : rollX(p); });
   protected readonly pct = computed(() => Math.round((this.phase() === 'loading' ? this.bytes().done / this.bytes().total : this.fraction()) * 100));
   protected readonly loadText = computed(() => this.i18n.t('{done} of {all}', { done: formatBytes(this.bytes().done), all: formatBytes(this.bytes().total) }));
+  protected readonly left = computed(() => { const s = this.kind() === 'piano' ? secondsLeft(this.fraction(), this.elapsed()) : null; return s ? formatSpan(s) : ''; });
+  protected readonly piano = computed(() => this.result()?.piano ?? null);
   protected readonly stage = computed(() => ({ idle: '', reading: 'Reading the sound…', loading: 'Getting the engine that finds notes…', running: 'Finding notes…' })[this.phase()]);
   protected readonly summary = computed(() => {
     const notes = this.notes();
@@ -127,7 +147,19 @@ export class NotesPanel {
     inject(DestroyRef).onDestroy(() => { this.abort?.abort(); this.tool.release(); this.player.dispose(); this.clear(); });
   }
 
-  private async checkSaved() { this.saved.set(await this.tool.saved()); }
+  private async checkSaved() {
+    const kind = this.kind();
+    const saved = await this.tool.saved(kind);
+    if (kind === this.kind()) this.saved.set(saved);
+  }
+
+  protected setKind(kind: NotesKind) {
+    if (this.busy() || kind === this.kind()) return;
+    this.kind.set(kind);
+    this.saved.set(null);
+    this.clear();
+    void this.checkSaved();
+  }
 
   /** For the page: the recording starts to play. */
   stopPlaying(): void { this.player.stop(); }
@@ -144,16 +176,18 @@ export class NotesPanel {
     this.phase.set('reading');
     setTimeout(() => this.doc.getElementById('np-progress')?.focus());
     const file = this.file();
+    let started = 0;
+    this.elapsed.set(0);
     try {
       const found = await this.tool.find({ file, start: this.start(), end: this.end(), duration: this.duration() }, {
         signal: ctrl.signal,
-        onStage: (s) => this.phase.set(s),
+        onStage: (s) => { this.phase.set(s); started = Date.now(); },
         onBytes: (done, total) => this.bytes.set({ done, total }),
-        onProgress: (f) => this.fraction.set(f),
-      });
-      if (!found.notes.length) this.error.set('No clear notes found. Try a recording with one voice or instrument and less noise.');
+        onProgress: (f) => { this.fraction.set(f); this.elapsed.set(Date.now() - started); },
+      }, this.kind());
+      if (!found.notes.length) this.error.set(this.kind() === 'piano' ? 'No clear notes found. Try a recording of a piano with less noise.' : 'No clear notes found. Try a recording with one voice or instrument and less noise.');
       else {
-        this.exactBpm.set(guessTempo(found.notes));
+        this.exactBpm.set(found.piano ? PIANO_MIDI_BPM : guessTempo(found.notes));
         this.result.set(found);
         this.makeDownloads();
       }
@@ -175,7 +209,7 @@ export class NotesPanel {
   /** Being offline explains a failed download only, not a file that cannot be read or a lack of memory. */
   private async explain(e: unknown): Promise<string> {
     const download = e instanceof ToolError && e.kind === 'interrupted';
-    return download && !this.offline.online() && !(await this.tool.saved()) ? NOTES_OFFLINE : notesErrorText(e);
+    return download && !this.offline.online() && !(await this.tool.saved(this.kind())) ? NOTES_OFFLINE : notesErrorText(e);
   }
 
   /** Cancel is gone with the progress. A person who went on to something else keeps the focus there. */
@@ -190,7 +224,7 @@ export class NotesPanel {
   protected togglePlay() {
     if (this.position() !== null) { this.player.stop(); return; }
     this.playStart.emit();
-    this.player.play(this.notes());
+    this.player.play(this.notes(), this.piano() ? PIANO_LEVEL : undefined);
   }
 
   /** Keeps the moving line in view, without moving the page. */
@@ -244,7 +278,7 @@ export class NotesPanel {
     const id = ++this.drawId;
     this.staffState.set('drawing');
     try {
-      const { xml, bars } = toMusicXml(notes, this.bpm(), MAX_STAFF_BARS);
+      const { xml, bars } = this.sheet(MAX_STAFF_BARS);
       if (this.staff?.host !== host) { const osmd = await this.makeStaff(host); if (id !== this.drawId) return; this.staff = { host, osmd }; }
       await this.staff.osmd.load(xml);
       if (id !== this.drawId) return;
@@ -257,22 +291,51 @@ export class NotesPanel {
     }
   }
 
+  private sheet(maxBars?: number): { xml: string; bars: number } {
+    const piano = this.piano();
+    return piano ? { xml: toPianoXml(piano.score, maxBars), bars: piano.score.bars.length } : toMusicXml(this.notes(), this.bpm(), maxBars);
+  }
+
+  /** The PDF is made when someone asks for it: it draws every bar once more, on paper. */
+  protected async savePdf() {
+    const result = this.result();
+    if (!result?.piano || this.pdfState() === 'making') return;
+    this.pdfState.set('making');
+    try {
+      const { xml } = this.sheet();
+      // The page shows the status before the drawing keeps it busy.
+      await new Promise((r) => setTimeout(r, 30));
+      const pdf = await this.makePdf(this.doc, async (host) => { const osmd = await this.makeStaff(host, 'A4'); await osmd.load(xml); osmd.render(); }, this.i18n.t('Draft made from a recording with Morph'));
+      if (this.result() !== result) return;
+      const url = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
+      const link = this.doc.createElement('a');
+      link.href = url;
+      link.download = notesFileName(this.file().name, 'pdf');
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      this.onDownload('pdf');
+      this.pdfState.set('idle');
+    } catch {
+      if (this.result() === result) this.pdfState.set('failed');
+    }
+  }
+
   private makeDownloads() {
     this.revoke();
     const r = this.result();
     if (!r) return;
     const name = this.file().name;
-    const mk = (body: BlobPart, type: string, ext: Ext): Download => ({ url: URL.createObjectURL(new Blob([body], { type })), name: notesFileName(name, ext) });
+    const mk = (body: BlobPart, type: string, ext: Link): Download => ({ url: URL.createObjectURL(new Blob([body], { type })), name: notesFileName(name, ext) });
     const head: [string, string, string] = [this.i18n.t('Start'), this.i18n.t('Length (seconds)'), this.i18n.t('Note')];
     this.downloads.set({
-      mid: mk(toMidi(r.notes, this.bpm()), 'audio/midi', 'mid'),
-      musicxml: mk(toMusicXml(r.notes, this.bpm()).xml, 'application/vnd.recordare.musicxml+xml', 'musicxml'),
+      mid: mk(toMidi(r.notes, this.bpm(), r.piano?.pedals), 'audio/midi', 'mid'),
+      musicxml: mk(this.sheet().xml, 'application/vnd.recordare.musicxml+xml', 'musicxml'),
       txt: mk(toList(r.notes, head, r.offset), 'text/plain;charset=utf-8', 'txt'),
     });
   }
 
   /** Counts a kind of file once per result. The list was counted when the notes were found. */
-  protected onDownload(ext: 'mid' | 'musicxml') {
+  protected onDownload(ext: 'mid' | 'musicxml' | 'pdf') {
     if (this.sent.has(ext)) return;
     this.sent.add(ext);
     this.tool.exported(this.file(), ext);
@@ -294,6 +357,7 @@ export class NotesPanel {
     this.drawnWidth = 0;
     this.staffShown.set(false);
     this.staffState.set('idle');
+    this.pdfState.set('idle');
     this.result.set(null);
     this.error.set(null);
     this.bpmBad.set(false);

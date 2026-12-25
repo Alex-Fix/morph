@@ -121,7 +121,7 @@ export const jobs: Readonly<Record<string, string>> = {
   'search:tool:javascript': 'exécuter lancer tester essayer code programme script en ligne',
   'search:tool:csharp': 'exécuter lancer tester essayer compiler compilateur code programme script',
   'search:tool:python': 'exécuter lancer tester essayer code programme script apprendre',
-  'Write down the notes of a melody': 'Noter une mélodie',
-  'search:audio-notes': 'trouver écrire noter transcrire convertir notes note mélodie musique chanson voix fredonner enregistrement audio mp3 wav en partition midi mid musicxml',
-  'search:audio-notes:must': 'notes note mélodie partition midi mid musicxml',
+  'Write down the notes of a melody or a piano': 'Noter une mélodie ou un piano',
+  'search:audio-notes': 'trouver écrire noter transcrire convertir notes note mélodie musique chanson voix fredonner enregistrement audio mp3 wav en partition midi mid musicxml piano accords',
+  'search:audio-notes:must': 'notes note mélodie partition midi mid musicxml piano',
 };

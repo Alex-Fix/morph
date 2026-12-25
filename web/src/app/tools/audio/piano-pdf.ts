@@ -1,0 +1,91 @@
+import type { PDFFont, PDFPage, RGB } from 'pdf-lib';
+import { InjectionToken } from '@angular/core';
+import { embedLiberation, fontFile, fontsUrl, useFontkit } from '../../shared/pdf/pdf-fonts';
+
+/** A4 in points. */
+const WIDTH = 595.28;
+const HEIGHT = 841.89;
+const FOOT_SIZE = 8;
+const FOOT_FROM_EDGE = 16;
+/** What the staff library draws with. */
+const SHAPES = 'path, rect, line, text';
+
+/** `rgb(1, 2, 3)` or `rgba(…)` from the browser, 0 to 1; null for "none" and for what cannot be seen. */
+export function parseColor(css: string): [number, number, number] | null {
+  const m = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(css);
+  return m && m[4] !== '0' ? [Number(m[1]) / 255, Number(m[2]) / 255, Number(m[3]) / 255] : null;
+}
+
+/** A shape as path data; null for text. */
+export function pathOf(el: Element): string | null {
+  const n = (name: string) => Number(el.getAttribute(name) ?? 0);
+  switch (el.tagName) {
+    case 'path': return el.getAttribute('d');
+    case 'rect': return `M${n('x')} ${n('y')}h${n('width')}v${n('height')}h${-n('width')}Z`;
+    case 'line': return `M${n('x1')} ${n('y1')}L${n('x2')} ${n('y2')}`;
+    default: return null;
+  }
+}
+
+/** Every page of sheet music (attached to the document, so that its styles are known) as a page of a PDF: lines and letters, not a picture. `foot` stands at the bottom of each. */
+export async function pagesToPdf(pages: readonly SVGSVGElement[], foot: string, readFont: () => Promise<Uint8Array>): Promise<Uint8Array<ArrayBuffer>> {
+  const { PDFDocument, rgb } = await import('pdf-lib');
+  const pdf = await PDFDocument.create();
+  await useFontkit(pdf);
+  const font = await embedLiberation(pdf, await readFont());
+  const color = (css: string): RGB | undefined => { const c = parseColor(css); return c ? rgb(...c) : undefined; };
+  pages.forEach((svg, i) => {
+    const page = pdf.addPage([WIDTH, HEIGHT]);
+    const box = svg.getBoundingClientRect();
+    const scale = Math.min(WIDTH / box.width, HEIGHT / box.height);
+    for (const el of svg.querySelectorAll<SVGGraphicsElement>(SHAPES)) draw(page, el, box, scale, font, color);
+    const text = `${foot}  ·  ${i + 1} / ${pages.length}`;
+    page.drawText(text, { x: (WIDTH - font.widthOfTextAtSize(text, FOOT_SIZE)) / 2, y: FOOT_FROM_EDGE, size: FOOT_SIZE, font, color: rgb(0.35, 0.35, 0.35) });
+  });
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
+}
+
+function draw(page: PDFPage, el: SVGGraphicsElement, box: DOMRect, scale: number, font: PDFFont, color: (css: string) => RGB | undefined): void {
+  const style = getComputedStyle(el);
+  if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) return;
+  // Where the shape's own zero point is on the page. The library moves and scales evenly, it never turns.
+  const m = el.getScreenCTM();
+  if (!m) return;
+  const x = (m.e - box.left) * scale;
+  const y = HEIGHT - (m.f - box.top) * scale;
+  const k = m.a * scale;
+  if (el.tagName === 'text') {
+    const text = el.textContent ?? '';
+    const size = parseFloat(style.fontSize) * k;
+    const width = font.widthOfTextAtSize(text, size);
+    const left = x + Number(el.getAttribute('x') ?? 0) * k - (style.textAnchor === 'middle' ? width / 2 : style.textAnchor === 'end' ? width : 0);
+    page.drawText(text, { x: left, y: y - Number(el.getAttribute('y') ?? 0) * k, size, font, color: color(style.fill) });
+    return;
+  }
+  const path = pathOf(el);
+  const fill = el.tagName === 'line' ? undefined : color(style.fill);
+  const stroke = color(style.stroke);
+  if (!path || /NaN|undefined/.test(path) || (!fill && !stroke)) return;
+  page.drawSvgPath(path, { x, y, scale: k, color: fill, borderColor: stroke, borderWidth: stroke ? parseFloat(style.strokeWidth) * k : 0 });
+}
+
+const readFont = async (): Promise<Uint8Array> => {
+  const res = await fetch(fontsUrl(document.baseURI) + fontFile('sans', 'regular'), { credentials: 'omit' });
+  if (!res.ok || (res.headers.get('content-type') ?? '').startsWith('text/html')) throw new Error('The font for the PDF is not there.');
+  return new Uint8Array(await res.arrayBuffer());
+};
+
+/** Draws the MusicXML on A4 pages outside the window and turns them into a PDF. */
+export type PianoPdf = (doc: Document, draw: (host: HTMLElement) => Promise<void>, foot: string) => Promise<Uint8Array<ArrayBuffer>>;
+export const PIANO_PDF = new InjectionToken<PianoPdf>('PIANO_PDF', {
+  factory: () => async (doc, drawPages, foot) => {
+    const host = doc.createElement('div');
+    host.setAttribute('aria-hidden', 'true');
+    host.style.cssText = 'position:fixed;left:-20000px;top:0;width:1000px;background:#fff;color:#000';
+    doc.body.append(host);
+    try {
+      await drawPages(host);
+      return await pagesToPdf([...host.querySelectorAll('svg')], foot, readFont);
+    } finally { host.remove(); }
+  },
+});

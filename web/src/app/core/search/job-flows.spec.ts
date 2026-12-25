@@ -158,7 +158,7 @@ describe('audio before a file is chosen', () => {
     await vi.waitFor(() => expect(first()).toContain('Convert to MP3'));
     expect(a.el.querySelectorAll('main app-file-drop .zone > .note').length).toBe(1);
     await a.via['Ctrl+K']('melody to sheet music');
-    await vi.waitFor(() => expect(first()).toContain('Write down the notes of a melody'));
+    await vi.waitFor(() => expect(first()).toContain('Write down the notes of a melody or a piano'));
     expect(a.pressed()).toContain('Notes');
   });
 });

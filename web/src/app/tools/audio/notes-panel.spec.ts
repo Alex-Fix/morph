@@ -9,6 +9,10 @@ import { NOTES_OFFLINE, NOTES_TOO_LONG } from './notes-errors';
 import { MAX_STAFF_BARS, NotesPanel } from './notes-panel';
 import { NOTES_RUNNER } from './notes-runner';
 import { STAFF } from './notes-staff';
+import { PIANO_DECODE } from './piano-decode';
+import { PianoJob, PianoResult } from './piano-job';
+import { PIANO_PDF } from './piano-pdf';
+import { PIANO_RUNNER } from './piano-runner';
 import { STT_DECODE } from './stt-tool.service';
 
 const NOTES = [{ start: 0.5, end: 1, midi: 60 }, { start: 1, end: 1.5, midi: 61 }, { start: 1.5, end: 2.5, midi: 72 }];
@@ -16,6 +20,9 @@ const NOTES = [{ start: 0.5, end: 1, midi: 60 }, { start: 1, end: 1.5, midi: 61 
 describe('NotesPanel', () => {
   const decode = vi.fn();
   const runner = { run: vi.fn<(job: NotesJob, o: RunOptions) => Promise<NotesResult>>(), dispose: vi.fn() };
+  const decodePiano = vi.fn();
+  const pianoRunner = { run: vi.fn<(job: PianoJob, o: RunOptions) => Promise<PianoResult>>(), dispose: vi.fn() };
+  const makePdf = vi.fn();
   const stats = { record: vi.fn(async () => undefined) };
   const online = signal(true);
   const staff = { load: vi.fn(async () => undefined), render: vi.fn(), clear: vi.fn() };
@@ -31,7 +38,11 @@ describe('NotesPanel', () => {
     vi.stubGlobal('Worker', class {});
     decode.mockResolvedValue(new Float32Array(16000 * 3));
     runner.run.mockResolvedValue({ notes: NOTES });
+    decodePiano.mockResolvedValue([new Float32Array(44100 * 3), new Float32Array(44100 * 3)]);
+    pianoRunner.run.mockResolvedValue({ notes: NOTES.map((n) => ({ ...n, velocity: 50 })), pedals: [{ start: 0.5, end: 2 }], curves: { beat: new Float32Array(150), downbeat: new Float32Array(150) } });
+    makePdf.mockImplementation(async (doc: Document, draw: (h: HTMLElement) => Promise<void>) => { await draw(doc.createElement('div')); return new Uint8Array(3); });
     TestBed.configureTestingModule({ providers: [
+      { provide: PIANO_DECODE, useValue: decodePiano }, { provide: PIANO_RUNNER, useValue: pianoRunner }, { provide: PIANO_PDF, useValue: makePdf },
       { provide: STT_DECODE, useValue: decode }, { provide: NOTES_RUNNER, useValue: runner }, { provide: StatsService, useValue: stats },
       { provide: OfflineService, useValue: { online } }, { provide: STAFF, useValue: makeStaff },
     ] });
@@ -236,5 +247,62 @@ describe('NotesPanel', () => {
   it('cannot start while the times are wrong', async () => {
     const p = await setup({ blocked: true });
     expect(p.button('Find notes').disabled).toBe(true);
+  });
+
+  describe('for a piano', () => {
+    async function piano(inputs: Record<string, unknown> = {}) {
+      const p = await setup(inputs);
+      expect(p.button('One voice').getAttribute('aria-pressed')).toBe('true');
+      await p.click('Piano (accurate)');
+      return p;
+    }
+    it('says what it needs', async () => {
+      const p = await piano();
+      expect(p.el.textContent).toContain('about 2.5 GB of free memory');
+      expect(p.el.textContent).toContain('about 83 MB');
+      expect(p.el.textContent).not.toContain('This device may not have enough memory');
+    });
+    it('warns a device with little memory', async () => {
+      const own = Object.getOwnPropertyDescriptor(navigator, 'deviceMemory');
+      Object.defineProperty(navigator, 'deviceMemory', { value: 4, configurable: true });
+      try { expect((await piano()).el.textContent).toContain('This device may not have enough memory'); }
+      finally { if (own) Object.defineProperty(navigator, 'deviceMemory', own); else delete (navigator as unknown as Record<string, unknown>)['deviceMemory']; }
+    });
+    it('uses the piano model with both channels, one thread on a page that is not isolated, and ends the worker', async () => {
+      const p = await piano();
+      await p.click('Find notes');
+      expect(runner.run).not.toHaveBeenCalled();
+      const [job] = pianoRunner.run.mock.calls[0];
+      expect(job.channels).toHaveLength(2);
+      expect(job.threads).toBe(1);
+      expect(job.ortMjs).toMatch(/^\/ort\/[^/]+\/threads\//);
+      expect(JSON.stringify({ ...job, channels: [] })).not.toMatch(/Smith|https?:/);
+      expect(pianoRunner.dispose).toHaveBeenCalled();
+      expect(p.el.querySelector('#np-result')!.textContent).toBe('Notes: 3, from C4 to C5');
+    });
+    it('marks the sheet as a draft, has no tempo field and offers a PDF', async () => {
+      const p = await piano();
+      await p.click('Find notes');
+      expect(p.el.querySelector('.draft')!.textContent).toContain('Draft');
+      expect(p.el.querySelector('.tempo')).toBeNull();
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { names.push(this.download); });
+      const names: string[] = [];
+      p.button('Download PDF').click();
+      await vi.waitFor(() => expect(names).toEqual(['Song for Mr.Smith.pdf']));
+      click.mockRestore();
+      expect(makeStaff).toHaveBeenCalledWith(expect.anything(), 'A4');
+      expect(staff.load).toHaveBeenCalledWith(expect.stringContaining('<staves>2</staves>'));
+      expect(makePdf.mock.calls[0][2]).toBe('Draft made from a recording with Morph');
+      expect(stats.record).toHaveBeenLastCalledWith({ tool: 'audio', converter: 'mp3-to-notes', inputExt: 'mp3', sizeBytes: 1234, outputExt: 'pdf' });
+    });
+    it('says so when the PDF fails, and forgets the result when the kind changes', async () => {
+      makePdf.mockRejectedValue(new Error('x'));
+      const p = await piano();
+      await p.click('Find notes');
+      p.button('Download PDF').click();
+      await vi.waitFor(() => expect(p.el.querySelector('[role=alert]')?.textContent).toContain('The PDF could not be made'));
+      await p.click('One voice');
+      expect(p.el.querySelector('#np-result')).toBeNull();
+    });
   });
 });

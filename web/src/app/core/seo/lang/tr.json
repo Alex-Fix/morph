@@ -122,7 +122,7 @@
     },
     "audio": {
       "name": "Sesi dönüştür",
-      "description": "Bir ses dosyasını MP3, M4A, OGG, FLAC veya WAV’a dönüştürün, kırpın, videodan sesi alın, konuşmayı metne dönüştürün ya da bir melodinin notalarını yazın."
+      "description": "Bir ses dosyasını MP3, M4A, OGG, FLAC veya WAV’a dönüştürün, kırpın, videodan sesi alın, konuşmayı metne dönüştürün ya da bir melodinin veya piyano kaydının notalarını yazın."
     },
     "crypto": {
       "name": "Metni kilitle, 2FA kodları al",

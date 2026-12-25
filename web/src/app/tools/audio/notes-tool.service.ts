@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
-import { NOTES_CACHE } from '../../core/offline/offline';
+import { NOTES_CACHE, PIANO_CACHE } from '../../core/offline/offline';
 import { knownExt } from '../../core/stats/known-ext';
 import { StatsService } from '../../core/stats/stats.service';
 import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
@@ -10,10 +10,19 @@ import { NotesStage, isNotesEvent } from './notes-job';
 import { NOTES_MODEL_URL } from './notes-model';
 import { NOTES_RUNNER } from './notes-runner';
 import { DetectedNote } from './notes-segment';
-import { ORT_MJS_URL, ORT_WASM_BYTES, ORT_WASM_URL } from './stt-assets';
+import { PIANO_DECODE } from './piano-decode';
+import { threadCount } from './piano-job';
+import { PIANO_URLS } from './piano-model';
+import { PedalPress, PianoNote } from './piano-notes';
+import { PIANO_RUNNER } from './piano-runner';
+import { PianoScore, makeScore } from './piano-score';
+import { PIANO_RATE } from './piano-transkun';
+import { ORT_MJS_URL, ORT_THREADS_MJS_URL, ORT_WASM_BYTES, ORT_WASM_URL } from './stt-assets';
 import { selectedSeconds } from './stt-audio';
 import { STT_DECODE } from './stt-tool.service';
 
+/** One voice with the small model, or a piano with all its notes. */
+export type NotesKind = 'melody' | 'piano';
 export interface NotesRequest { file: File; start: number | null; end: number | null; /** Length of the file when it is known. */ duration: number | null }
 export interface NotesOptions {
   signal: AbortSignal;
@@ -22,20 +31,33 @@ export interface NotesOptions {
   onProgress: (fraction: number) => void;
 }
 /** Notes in seconds from `offset`, which is where the analysed part starts in the file. */
-export interface FoundNotes { notes: DetectedNote[]; seconds: number; offset: number }
+export interface FoundNotes { notes: (DetectedNote | PianoNote)[]; seconds: number; offset: number; /** Only for a piano. */ piano?: { pedals: PedalPress[]; score: PianoScore } }
+
+const RUNTIME = { ortWasm: ORT_WASM_URL, ortWasmBytes: ORT_WASM_BYTES };
+const tooLong = () => new ToolError('The part is too long.', 'too-long');
+function checkLength(seconds: number, signal: AbortSignal): number {
+  if (signal.aborted) throw new ToolAbortedError();
+  if (seconds > MAX_NOTES_SECONDS + 1) throw tooLong();
+  return seconds;
+}
 
 @Injectable()
 export class NotesToolService {
   private readonly win = inject(DOCUMENT).defaultView!;
   private readonly decode = inject(STT_DECODE);
   private readonly runner = inject(NOTES_RUNNER);
+  private readonly decodePiano = inject(PIANO_DECODE);
+  private readonly pianoRunner = inject(PIANO_RUNNER);
   private readonly stats = inject(StatsService);
 
   readonly supported = typeof this.win.WebAssembly !== 'undefined' && typeof this.win.Worker !== 'undefined';
 
-  /** Whether the runtime and the model are saved in this browser, so that it works offline. */
-  async saved(): Promise<boolean> {
-    const files = await Promise.all([ORT_MJS_URL, ORT_WASM_URL, NOTES_MODEL_URL].map((u) => this.win.caches?.match(u).then(Boolean, () => false) ?? false));
+  /** The piano model needs more memory than this device seems to have. Browsers name at most 8 GB, and some name nothing. */
+  readonly tightMemory = ((this.win.navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) < 8 || /Android|iPhone|iPad|Mobile/.test(this.win.navigator.userAgent);
+
+  /** Whether the runtime and the models are saved in this browser, so that it works offline. */
+  async saved(kind: NotesKind = 'melody'): Promise<boolean> {
+    const files = await Promise.all([ORT_WASM_URL, ...(kind === 'piano' ? [ORT_THREADS_MJS_URL, ...PIANO_URLS] : [ORT_MJS_URL, NOTES_MODEL_URL])].map((u) => this.win.caches?.match(u).then(Boolean, () => false) ?? false));
     return files.every(Boolean);
   }
 
@@ -45,22 +67,14 @@ export class NotesToolService {
     return { tool: 'audio', converter: `${inputExt}-to-notes`, inputExt, sizeBytes: file.size };
   }
 
-  async find(r: NotesRequest, o: NotesOptions): Promise<FoundNotes> {
+  async find(r: NotesRequest, o: NotesOptions, kind: NotesKind = 'melody'): Promise<FoundNotes> {
     const report = { ...this.report(r.file), outputExt: 'txt' };
     try {
       o.onStage('reading');
-      const tooLong = () => new ToolError('The part is too long.', 'too-long');
       if (r.duration !== null && selectedSeconds(r.duration, r.start, r.end) > MAX_NOTES_SECONDS) throw tooLong();
-      const samples = await this.decode(r.file, r.start, r.end, o.signal);
-      if (o.signal.aborted) throw new ToolAbortedError();
-      const seconds = samples.length / NOTES_RATE;
-      if (seconds > MAX_NOTES_SECONDS + 1) throw tooLong();
-      const { notes } = await this.runner.run(
-        { samples, ortMjs: ORT_MJS_URL, ortWasm: ORT_WASM_URL, ortWasmBytes: ORT_WASM_BYTES, cacheName: NOTES_CACHE },
-        { signal: o.signal, transfer: [samples.buffer], onProgress: o.onProgress, onEvent: (e) => { if (isNotesEvent(e)) { if (e.type === 'stage') o.onStage(e.stage); else o.onBytes(e.done, e.total); } } },
-      );
-      if (notes.length) void this.stats.record(report); // no notes: there is no list, so nothing to count
-      return { notes, seconds, offset: r.start ?? 0 };
+      const found = await (kind === 'piano' ? this.findPiano(r, o) : this.findMelody(r, o));
+      if (found.notes.length) void this.stats.record(report); // no notes: there is no list, so nothing to count
+      return { ...found, offset: r.start ?? 0 };
     } catch (error) {
       if (!(error instanceof ToolAbortedError)) {
         this.release(); // a failed run may have left the engine in a bad state
@@ -70,11 +84,31 @@ export class NotesToolService {
     }
   }
 
-  /** The notes of this file were saved as MIDI or MusicXML. */
-  exported(file: File, outputExt: 'mid' | 'musicxml'): void {
+  private runOptions(o: NotesOptions, transfer: Transferable[]) {
+    return { signal: o.signal, transfer, onProgress: o.onProgress, onEvent: (e: unknown) => { if (isNotesEvent(e)) { if (e.type === 'stage') o.onStage(e.stage); else o.onBytes(e.done, e.total); } } };
+  }
+
+  private async findMelody(r: NotesRequest, o: NotesOptions): Promise<Omit<FoundNotes, 'offset'>> {
+    const samples = await this.decode(r.file, r.start, r.end, o.signal);
+    const seconds = checkLength(samples.length / NOTES_RATE, o.signal);
+    const { notes } = await this.runner.run({ samples, ortMjs: ORT_MJS_URL, ...RUNTIME, cacheName: NOTES_CACHE }, this.runOptions(o, [samples.buffer]));
+    return { notes, seconds };
+  }
+
+  private async findPiano(r: NotesRequest, o: NotesOptions): Promise<Omit<FoundNotes, 'offset'>> {
+    const channels = await this.decodePiano(r.file, r.start, r.end, o.signal);
+    const seconds = checkLength(channels[0].length / PIANO_RATE, o.signal);
+    const threads = threadCount(this.win.crossOriginIsolated === true, this.win.navigator.hardwareConcurrency || 1);
+    const { notes, pedals, curves } = await this.pianoRunner.run({ channels, ortMjs: ORT_THREADS_MJS_URL, ...RUNTIME, cacheName: PIANO_CACHE, threads }, this.runOptions(o, channels.map((c) => c.buffer)));
+    this.pianoRunner.dispose?.(); // gives back more than 2 GB
+    return notes.length ? { notes, seconds, piano: { pedals, score: makeScore(notes, pedals, curves) } } : { notes, seconds };
+  }
+
+  /** The notes of this file were saved as MIDI, MusicXML or PDF. */
+  exported(file: File, outputExt: 'mid' | 'musicxml' | 'pdf'): void {
     void this.stats.record({ ...this.report(file), outputExt });
   }
 
-  /** Ends the worker and gives its memory back. The next run starts it again from the saved files. */
-  release(): void { this.runner.dispose?.(); }
+  /** Ends the workers and gives their memory back. The next run starts them again from the saved files. */
+  release(): void { this.runner.dispose?.(); this.pianoRunner.dispose?.(); }
 }
