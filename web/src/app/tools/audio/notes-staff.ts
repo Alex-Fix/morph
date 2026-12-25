@@ -18,7 +18,7 @@ export const STAFF = new InjectionToken<StaffFactory>('STAFF', {
     });
     if (paper) {
       const rules = osmd.EngravingRules;
-      rules.PageTopMargin = 13;
+      rules.PageTopMargin = rules.PageTopMarginNarrow = 10; // the compact drawing uses the second
       rules.PageBottomMargin = 8;
       rules.PageLeftMargin = rules.PageRightMargin = 6;
     }
