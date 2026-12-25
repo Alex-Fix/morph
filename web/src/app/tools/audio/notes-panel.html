@@ -8,8 +8,8 @@
       </div>
     </div>
     @if (kind() === 'piano') {
-      <p class="hint">{{ i18n.t('Finds all the notes of a piano, with chords and pedal, and writes sheet music for both hands. It needs about {memory} of free memory and can take three times as long as the recording, so it works best on a computer. Other instruments give wrong notes.', { memory }) }}</p>
-      @if (tightMemory) { <p class="hint warn" role="note">{{ i18n.t('This device may not have enough memory for this. Select a short part first, and save your work in other tabs.') }}</p> }
+      <p class="hint">{{ i18n.t('Finds all the notes of a piano, with chords and pedal, and writes sheet music for both hands. It needs about {memory} of free memory and can take three times as long as the recording, so it works best on a computer. Other instruments give wrong notes.', { memory: memory() }) }}</p>
+      @if (tightMemory) { <p class="warn" role="note"><strong>{{ i18n.t('Warning') }}</strong> {{ i18n.t('This device may not have enough memory for this. Select a short part first, and save your work in other tabs.') }}</p> }
     } @else {
     <p class="hint">{{ i18n.t('Notes are a best guess. Clear recordings with one voice or instrument work best; chords are not recognized. Check the result before you use it.') }}</p>
     }
@@ -37,6 +37,7 @@
   @if (roll(); as r) {
     <section class="result" appResultArea aria-describedby="np-result" [attr.aria-label]="i18n.t('Result')">
       <h2 id="np-result" class="sub num">{{ summary() }}</h2>
+      @if (otherPart()) { <p class="hint" role="status">{{ i18n.t('These notes are from the part you selected before. For the new part, choose “Find notes” again.') }}</p> }
 
       <div class="roll">
         <div class="roll-names" aria-hidden="true" [style.height.px]="r.height">
@@ -63,12 +64,12 @@
           <a class="btn" [href]="d.musicxml.url" [download]="d.musicxml.name" (click)="onDownload('musicxml')">{{ i18n.t('Download MusicXML') }}</a>
           <a class="btn" [href]="d.txt.url" [download]="d.txt.name">{{ i18n.t('Download .txt') }}</a>
         }
+        @if (piano()) { <span class="hint making" role="status">@if (pdfState() === 'making') { {{ i18n.t('Making the PDF…') }} }</span> }
       </div>
 
       @if (piano()) {
-        <span class="hint" role="status">@if (pdfState() === 'making') { {{ i18n.t('Making the PDF…') }} }</span>
         @if (pdfState() === 'failed') { <p class="err" role="alert">{{ i18n.t('The PDF could not be made. The other files still work.') }}</p> }
-        <p class="draft"><strong>{{ i18n.t('Draft') }}</strong> {{ i18n.t('A program wrote this sheet music. The notes are mostly right, but bars, hands and note lengths can be wrong. To correct it, open the MusicXML file in a score editor such as MuseScore.') }}</p>
+        <p class="draft"><strong>{{ i18n.t('Draft') }}</strong> {{ i18n.t('A program wrote this sheet music. The notes are mostly right, but the tempo, bars, hands and note lengths can be wrong. To correct it, open the MusicXML file in a score editor such as MuseScore.') }}</p>
       } @else {
       <div class="controls tempo">
         <label class="field" for="np-bpm">{{ i18n.t('Tempo (beats per minute)') }}</label>

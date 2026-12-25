@@ -9,6 +9,9 @@ describe('offline helpers', () => {
     expect(formatBytes(31 * 1048576)).toBe('31 MB');
     expect(formatBytes(3 * 1073741824)).toBe('3.0 GB');
     expect(formatBytes(NaN)).toBe('0 B');
+    expect(formatBytes(2.5 * 1073741824, 'en')).toBe('2.5 GB');
+    expect(formatBytes(2.5 * 1073741824, 'de')).toBe('2,5 GB');
+    expect(formatBytes(1023 * 1048576, 'de')).toBe('1023 MB');
   });
   it('reads the file list and ignores bad entries', () => {
     const l = parseHeavyList({ files: [{ url: '/ffmpeg/a.wasm', size: 10 }, { url: 'http://x/y', size: 5 }, { url: '//evil.example/x', size: 5 }, { url: '/b', size: -1 }, null, { url: '/c', size: 2 }] });

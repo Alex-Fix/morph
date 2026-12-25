@@ -42,6 +42,11 @@ function checkLength(seconds: number, signal: AbortSignal): number {
   return seconds;
 }
 
+/** An iPad says that it is a Macintosh, but no Mac has a touch screen. */
+export function seemsTight(n: { deviceMemory?: number; userAgent: string; maxTouchPoints?: number }): boolean {
+  return (n.deviceMemory ?? 8) < 8 || /Android|iPhone|iPad|Mobile/.test(n.userAgent) || (n.userAgent.includes('Macintosh') && (n.maxTouchPoints ?? 0) > 1);
+}
+
 @Injectable()
 export class NotesToolService {
   private readonly win = inject(DOCUMENT).defaultView!;
@@ -55,7 +60,7 @@ export class NotesToolService {
   readonly supported = typeof this.win.WebAssembly !== 'undefined' && typeof this.win.Worker !== 'undefined';
 
   /** The piano model needs more memory than this device seems to have. Browsers name at most 8 GB, and some name nothing. */
-  readonly tightMemory = ((this.win.navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) < 8 || /Android|iPhone|iPad|Mobile/.test(this.win.navigator.userAgent);
+  readonly tightMemory = seemsTight(this.win.navigator);
 
   /** Whether the runtime and the models are saved in this browser, so that it works offline. */
   async saved(kind: NotesKind = 'melody'): Promise<boolean> {

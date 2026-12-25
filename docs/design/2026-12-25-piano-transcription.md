@@ -158,4 +158,6 @@ The place counts a bar written at double length as right, so it is a little mild
 
 **Speed** in Chrome with the CPU limited to two cores (three threads): 60 s of piano in 84 s, offline; the owner’s whole song (6.7 minutes, 6 PDF pages) in 7 minutes, against about 20 before. Without isolation (one thread), 20 s took 100 s, with the first download.
 
+**Results on the page.** The last result of each kind ("One voice", "Piano (accurate)") stays until the next search of that kind or another file. After a change of the times it stays with a note that it is from the earlier part. The PDF has the name of the recording as its title, or none when Liberation Sans lacks a letter of it.
+
 **Differences from the plan.** The MIDI file keeps the recorded time at a fixed 120 beats per minute, so it plays like the recording; the bars are in the MusicXML and PDF only. `PianoScore.bars` has the start of every bar in seconds, which #287 can use.

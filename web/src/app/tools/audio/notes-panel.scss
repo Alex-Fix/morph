@@ -15,8 +15,11 @@
 .note { fill: var(--link); }
 .play { stroke: var(--text); stroke-width: 2; }
 .draft { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); font-size: 14px; color: var(--text-2); }
-.draft strong { margin-inline-end: 4px; color: var(--text); }
-.warn { color: var(--text); }
+.draft strong, .warn strong { margin-inline-end: 4px; }
+.draft strong { color: var(--text); }
+.warn { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--warn-bg); color: var(--warn-text); font-size: 14px; }
+.making { align-self: center; }
+.making:empty { position: absolute; }
 .tempo { align-items: center; gap: 8px 12px; }
 .tempo label { flex: 1 0 100%; }
 .tempo input { width: 120px; }
