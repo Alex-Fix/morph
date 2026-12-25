@@ -34,6 +34,7 @@ function setup() {
       kinds.push(kind);
       return Promise.resolve();
     },
+    noteFailed: () => Promise.resolve(),
     peekSettings: (then: (hint: undefined) => void) => {
       then(undefined);
     },

@@ -341,6 +341,8 @@ What follows from it:
 - **Nothing is awaited before `sidePanel.open`.** The settings are in memory, or come from a copy the browser keeps while the worker sleeps: the badge colour of the toolbar button, never visible because no badge text is set. It holds two choices ("Open in", "Send the picture to"), no content, and needs no permission. Rejected: opening the panel first and closing it again when the setting is "New tab" (a flash on every such click).
 - **Screenshots** open the panel in the capture's own callback. The picture exists by then, so the panel cannot change it or the region's coordinates.
 - **The panel's address is reset when the panel closes**, not when Morph takes the payload. The reset exists so that a reopened panel does not load a used id. Without `onClosed` (Chrome 116 to 141) there is no reset after a take; a reopened panel can then say that the content is no longer available, but never shows it again.
+- **A newer hand-over is never reset.** `onClosed` names the tab but not the id (its path comes without the query and fragment), and can arrive while the next hand-over is opening. So the reset leaves an id that Morph has not taken yet, and gives way to an address set after its check began. An id that was never taken is reset when its payload expires.
+- **Region checks** run next to the capture: the picker was armed, and the tab is in front before and after the picture. Otherwise the picture is dropped.
 - **What cannot be fixed:** the first event before the settings copy is written (right after an install or a browser start) may still open a tab, as may a browser that refuses the panel for another reason. The content arrives there.
 
 ## Screenshot and region capture (#193)

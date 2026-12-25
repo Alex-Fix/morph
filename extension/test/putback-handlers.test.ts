@@ -52,9 +52,12 @@ function setup(over: Over = {}) {
     peekSettings: (then) => {
       then(undefined);
     },
-    panelShowsHandover: (_tabId, then) => {
-      then(false);
+    panelHandover: (_tabId, then) => {
+      then(undefined);
     },
+    noteFailed: () => Promise.resolve(),
+    handoverFailed: () => Promise.resolve(false),
+    dropHandover: () => Promise.resolve(),
     sweepExpired: () => Promise.resolve(),
     pageTab: (tabId) =>
       Promise.resolve(

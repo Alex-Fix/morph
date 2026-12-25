@@ -10,7 +10,7 @@ Take a picture of the current tab (the visible area, or a rectangle the person d
 
 - **Right-click menu, on the page** (not on an image or a selection): "Morph" has "Capture a region…" and "Capture visible area". They can be switched off on the settings page like the other entries.
 - **Toolbar popup** (the optional popup): a "Capture this page" section with "Select a region" and "Visible area" and a "Send the picture to" choice.
-- **Keyboard shortcuts** (manifest `commands`, changeable in the browser's shortcut settings): Alt+Shift+R region, Alt+Shift+V visible area. Chrome may leave a suggested key unassigned if another extension holds it. Alt+Shift+R turned out to be Chrome's own "Open in reading mode" (Chrome 159, Linux), so the region has no key by default (#282).
+- **Keyboard shortcuts** (manifest `commands`, changeable in the browser's shortcut settings): Alt+Shift+S region, Alt+Shift+V visible area. Chrome may leave a suggested key unassigned if another extension holds it. The region first had Alt+Shift+R, which is Chrome's own "Open in reading mode" (Chrome 159, Linux), so it was never assigned; the owner chose Alt+Shift+S (#282).
 - **Settings page**: "Screenshots" with the same "Send the picture to" choice and a button that opens the browser's shortcut page.
 
 "Send the picture to": Ask me in Morph (default, Morph's picker lists the image tools), Extract text (OCR), Remove background, Compress or convert (the Image toolkit). The choice is one tool name in the extension's settings; no content.

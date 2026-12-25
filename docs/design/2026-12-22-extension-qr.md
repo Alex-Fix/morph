@@ -37,7 +37,7 @@ Right-click an empty part of a page and choose Morph, then **QR code of this pag
 
 ## Decisions for the owner
 
-- Changed in #282: this first had two "Morph" parents (one for links) to keep the item off mailto: links. On a linked image Chrome showed both, inside a third. Leaving the grouping to the browser solves both; the price is that a plain link shows the entry without the word "Morph" (it has the Morph icon).
+- Changed in #282: this first had two "Morph" parents (one for links) to keep the item off mailto: links. On a linked image Chrome showed both, inside a third. Leaving the grouping to the browser solves both; the price is that a plain link shows the entry without the word "Morph" (it has the Morph icon), which the owner accepted.
 - Only web addresses. Offering mailto: or tel: links as codes would be useful but sends an address or a number; a one-line change in `qr.ts` and the patterns.
 - 8,192 character cap (a larger number still ends in "too long" in Morph).
 - The address is not cleaned. A "strip tracking parameters" choice could be added later; it would change the address the code points to.

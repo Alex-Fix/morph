@@ -15,7 +15,7 @@ CE QUE FAIT L'EXTENSION
 - Captures d'écran : capturez la zone visible d'un onglet, ou tracez un rectangle, et ouvrez l'image dans Morph.
 - Codes QR : faites un clic droit sur une page ou un lien, choisissez « Code QR de cette page » ou « Code QR de ce lien » et scannez-le avec votre téléphone.
 - Remettre le résultat : sélectionnez du texte dans un champ de texte, ouvrez-le dans Morph depuis le menu contextuel et cliquez sur « Remettre le résultat ». Cela fonctionne avec les outils JSON, encodage, hachage et majuscules/minuscules.
-- Raccourcis : Alt+M ouvre la sélection, Alt+Maj+M la page d'accueil de Morph, Alt+Maj+R capture une région et Alt+Maj+V la zone visible. Vous pouvez les modifier dans les réglages du navigateur.
+- Raccourcis : Alt+M ouvre la sélection, Alt+Maj+M la page d'accueil de Morph, Alt+Maj+S capture une région et Alt+Maj+V la zone visible. Vous pouvez les modifier dans les réglages du navigateur.
 - Barre d'adresse : tapez « m », une espace et le nom d'un outil.
 - Vos outils d'abord : le menu contextuel commence par cinq outils au plus, épinglés ou utilisés récemment dans Morph. Vous pouvez désactiver cette liste.
 

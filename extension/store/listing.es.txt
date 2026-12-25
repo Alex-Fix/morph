@@ -15,7 +15,7 @@ QUÉ HACE
 - Capturas de pantalla: captura el área visible de una pestaña, o arrastra un rectángulo, y abre la imagen en Morph.
 - Códigos QR: haz clic derecho en una página o en un enlace, elige «Código QR de esta página» o «Código QR de este enlace» y escanéalo con el móvil.
 - Devolver el resultado: selecciona texto en un campo de texto, ábrelo en Morph desde el menú contextual y haz clic en «Devolver el resultado». Funciona con las herramientas de JSON, codificación, hash y mayúsculas y minúsculas.
-- Atajos: Alt+M abre la selección, Alt+Mayús+M abre la página de inicio de Morph, Alt+Mayús+R captura una región y Alt+Mayús+V el área visible. Puedes cambiarlos en los ajustes del navegador.
+- Atajos: Alt+M abre la selección, Alt+Mayús+M abre la página de inicio de Morph, Alt+Mayús+S captura una región y Alt+Mayús+V el área visible. Puedes cambiarlos en los ajustes del navegador.
 - Barra de direcciones: escribe «m», un espacio y el nombre de una herramienta.
 - Tus herramientas primero: el menú contextual empieza con hasta cinco herramientas que fijaste o usaste hace poco en Morph. Puedes desactivarlo.
 

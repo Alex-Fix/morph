@@ -1,4 +1,5 @@
 import { t, translatePage } from "../i18n.ts";
+import { wasFailed } from "../failed-store.ts";
 import { openMorph, openUrl, showsHandover } from "../open.ts";
 import {
   CAPTURE_TOOLS,
@@ -64,19 +65,21 @@ async function open(tool: Tool | undefined, where: OpenIn): Promise<void> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   // "Open side panel" with the panel already open on handed-over content: it keeps that content. (In a page like this
   // one a click counts for some seconds, so these two answers can be waited for; nothing slow comes before the open.)
-  const keep = tool === undefined && tab?.id !== undefined && (await showsHandover(chrome, tab.id));
+  const keep = tool === undefined && tab?.id !== undefined && (await showsHandover(chrome, tab.id, wasFailed));
   const opened = openMorph(chrome, openUrl(__MORPH_ORIGIN__, undefined, tool?.id), where, tab?.id, keep);
   if (tool) await rememberTool(tool.id).catch(() => undefined);
   await opened;
   window.close();
 }
 
-/** The tab the popup was opened on, with the address cut to its origin (Morph is told the host name only). */
+const captureButtons = [el("capture-region", HTMLButtonElement), el("capture-visible", HTMLButtonElement)];
+/** The tab the popup was opened on, with the address cut to its origin (Morph is told the host name only). The capture buttons work once it is known. */
 let page: { id?: number | undefined; windowId: number; url?: string | undefined } | undefined;
 void chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
   if (tab === undefined) return;
   const url = tab.url !== undefined && URL.canParse(tab.url) ? new URL(tab.url).origin : undefined;
   page = { id: tab.id, windowId: tab.windowId, url };
+  for (const button of captureButtons) button.disabled = tab.id === undefined;
 });
 
 /** Takes the picture in the worker (the popup's click gave it activeTab for this tab), then closes the popup. */

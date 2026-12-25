@@ -15,7 +15,7 @@ CO ROBI ROZSZERZENIE
 - Zrzuty ekranu: przechwyć widoczny obszar karty albo zaznacz prostokąt i otwórz obraz w Morph.
 - Kody QR: kliknij prawym przyciskiem stronę lub link, wybierz „Kod QR tej strony” lub „Kod QR tego linku” i zeskanuj kod telefonem.
 - Wstawianie wyniku: zaznacz tekst w polu tekstowym, otwórz go w Morph z menu kontekstowego i kliknij „Wstaw wynik z powrotem”. Działa z narzędziami do JSON, kodowania, skrótów i zmiany wielkości liter.
-- Skróty: Alt+M otwiera zaznaczenie, Alt+Shift+M stronę główną Morph, Alt+Shift+R przechwytuje obszar, a Alt+Shift+V widoczny obszar. Możesz je zmienić w ustawieniach przeglądarki.
+- Skróty: Alt+M otwiera zaznaczenie, Alt+Shift+M stronę główną Morph, Alt+Shift+S przechwytuje obszar, a Alt+Shift+V widoczny obszar. Możesz je zmienić w ustawieniach przeglądarki.
 - Pasek adresu: wpisz „m”, spację i nazwę narzędzia.
 - Najpierw Twoje narzędzia: menu kontekstowe zaczyna się od maksymalnie pięciu narzędzi przypiętych lub ostatnio używanych w Morph. Możesz to wyłączyć.
 

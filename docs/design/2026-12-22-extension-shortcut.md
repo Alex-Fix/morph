@@ -12,7 +12,7 @@ Two new manifest `commands`, changeable at `chrome://extensions/shortcuts` (the 
   - No selection (or a page the browser blocks): that tool's page without content (the last tool used without content), or the home page.
 - **Open Morph's home page**, default **Alt+Shift+M**. Same as the toolbar button in its default mode.
 
-Chrome allows four suggested keys per extension; these are the third and fourth (with Alt+Shift+R and V for screenshots). Alt+M may already be taken by the browser, another extension or the keyboard layout (on some it types a character); then Chrome leaves it unassigned and the settings page shows "Not set". The settings page says so and links to the browser's shortcut page. Alt+Shift+R was also reported "Not set" in the headless Chrome used for testing.
+Chrome allows four suggested keys per extension; these are the third and fourth (with Alt+Shift+S and V for screenshots). Alt+M may already be taken by the browser, another extension or the keyboard layout (on some it types a character); then Chrome leaves it unassigned and the settings page shows "Not set". The settings page says so and links to the browser's shortcut page. Alt+Shift+R was also reported "Not set" in the headless Chrome used for testing.
 
 ## "Most recently used tool per kind"
 

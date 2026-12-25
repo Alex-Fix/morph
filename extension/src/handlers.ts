@@ -63,10 +63,15 @@ export interface Deps {
   /** `keepPage`: a panel that is open stays on what it shows (no address is set). */
   open(url: string, openIn: OpenIn, tabId: number | undefined, keepPage?: boolean): Promise<Opened>;
   /**
-   * Calls `then`, inside an extension API callback (see peekSettings), with whether the tab's side panel is open on
-   * content that was handed over.
+   * Calls `then`, inside an extension API callback (see peekSettings), with the one-time id the tab's side panel is open
+   * on; undefined when it is closed, shows something else, or the browser cannot tell.
    */
-  panelShowsHandover(tabId: number, then: (shows: boolean) => void): void;
+  panelHandover(tabId: number, then: (id: string | undefined) => void): void;
+  /** Remembers that Morph got nothing useful for an id, and tells it again (failed-store.ts). */
+  noteFailed(id: string): Promise<void>;
+  handoverFailed(id: string): Promise<boolean>;
+  /** Loads Morph's home in the tab's panel, if it is still on that id. */
+  dropHandover(tabId: number, id: string): Promise<void>;
   /**
    * Takes the visible area of the window's active tab, once, and then calls `then` inside the browser's callback: the
    * picture exists, so a panel that opens now cannot change it, and the click still counts (see peekSettings). `shot`
@@ -153,6 +158,14 @@ export interface SenderTab {
   windowId?: number | undefined;
 }
 
+/** Whether a region may be captured. */
+interface CaptureCheck {
+  /** True once it is known that it may not. */
+  refused(): boolean;
+  /** Called when the picture was taken: looks once more and gives the verdict. */
+  afterShot(): Promise<boolean>;
+}
+
 export function createHandlers(deps: Deps) {
   /** Payloads still being read: Morph's take waits for them, so the panel can open inside the click. */
   const pending = new Map<string, Promise<void>>();
@@ -163,6 +176,8 @@ export function createHandlers(deps: Deps) {
   let settingsCache: Settings | undefined;
   /** The browser's copy of two settings, until the real ones are loaded (a click that woke the worker). */
   let hint: SettingsHint | undefined;
+  /** Tabs with a region capture under way: one at a time, so repeated messages cannot pile up captures. */
+  const delivering = new Set<number>();
   /** The synced-tools messages, one after the other. */
   let toolsChain: Promise<void> = Promise.resolve();
 
@@ -258,20 +273,25 @@ export function createHandlers(deps: Deps) {
    * Takes the picture first and only then opens Morph, in the callback that says the picture is there: a side panel that
    * opened first would narrow the page and the capture would show a different layout, and a panel that opened any later
    * would be refused (the click no longer counts). The crop and the encoding go on while Morph loads.
-   * A page the browser blocks gives the "blocked" state, not an error; so does a picture that `allowed` refuses.
+   * A page the browser blocks gives the "blocked" state, not an error. With a `check`, a refused picture is dropped:
+   * nothing opens when that is known by now, else (the check is slower than the capture) Morph shows "blocked".
    */
-  function deliverCapture(tab: CaptureTab, region?: Region, allowed?: () => Promise<boolean>): Promise<void> {
+  function deliverCapture(tab: CaptureTab, region?: Region, check?: CaptureCheck): Promise<void> {
     primeSettings();
     return new Promise((resolve, reject) => {
       deps.captureVisible(tab.windowId, (shot) => {
         // Handled where it is read; the settings may have to load first.
         shot.catch(() => undefined);
+        if (check?.refused() === true) {
+          resolve();
+          return;
+        }
         withSettings((settings) => {
           const tool = settings.captureTool === "" ? undefined : settings.captureTool;
           const ctx: Context = { tool, pageUrl: tab.url };
           const build = async (): Promise<Stored> => {
             try {
-              if (allowed !== undefined && !(await allowed())) return errorPayload("blocked", ctx);
+              if (check !== undefined && !(await check.afterShot())) return errorPayload("blocked", ctx);
               // One capture (the call is rate-limited and a second one could show another frame); JPEG is made from the
               // same image.
               const image = await shot;
@@ -319,20 +339,45 @@ export function createHandlers(deps: Deps) {
 
   /**
    * The picker's message from the page: only from this extension's own script in the top frame of the tab in front. The
-   * capture starts in the same turn, because the drag counts as the click only now. Whether a picker was put into that
-   * tab (once) is a database read, so it runs alongside, and without one the picture is dropped.
+   * capture starts in the same turn, because the drag counts as the click only now, so the checks run alongside: a
+   * picker was put into that tab (once), and the tab is in front both before and after the picture was taken (the
+   * browser photographs whatever tab is in front). The picture is kept only if all of them hold.
    */
   async function onRegionMessage(
     message: unknown,
     sender: { tab?: CaptureTab | undefined; frameId?: number | undefined },
   ): Promise<boolean> {
     const region = parseRegionMessage(message);
-    if (region === undefined || sender.tab?.id === undefined) return false;
+    const tab = sender.tab;
+    const tabId = tab?.id;
+    if (region === undefined || tab === undefined || tabId === undefined) return false;
     if (sender.frameId !== undefined && sender.frameId !== 0) return false;
-    if (sender.tab.active !== true) return false;
-    const live = deps.takePicker(sender.tab.id).catch(() => false);
-    await deliverCapture(sender.tab, region, () => live);
-    return live;
+    if (tab.active !== true || delivering.has(tabId)) return false;
+    delivering.add(tabId);
+    try {
+      const inFront = () =>
+        deps.activeTabId(tab.windowId).then(
+          (active) => active === tabId,
+          () => false,
+        );
+      let allowed: boolean | undefined;
+      const before = Promise.all([inFront(), deps.takePicker(tabId).catch(() => false)]).then((checks) => {
+        allowed = checks.every(Boolean);
+        return allowed;
+      });
+      await deliverCapture(tab, region, {
+        refused: () => allowed === false,
+        afterShot: async () => {
+          const after = inFront();
+          allowed = (await before) && (await after);
+          return allowed;
+        },
+      });
+      await before;
+      return allowed === true;
+    } finally {
+      delivering.delete(tabId);
+    }
   }
 
   /**
@@ -510,18 +555,22 @@ export function createHandlers(deps: Deps) {
 
   /**
    * The toolbar button (no popup set) and its shortcut: Morph's home. A panel that is open on handed-over content keeps
-   * it: loading the home page there would throw the person's work away.
+   * it: loading the home page there would throw the person's work away. A panel on a hand-over that failed has none, so
+   * it goes to the home page; that is a database read, so it comes after the panel was opened.
    */
   function onActionClicked(tabId: number | undefined): Promise<void> {
-    const openHome = (keepPage: boolean) =>
+    const openHome = (shown?: string) =>
       withSettings(async (settings) => {
-        await deps.open(openUrl(deps.morphOrigin), settings.openIn, tabId, keepPage);
+        const keep = shown !== undefined;
+        const opened = await deps.open(openUrl(deps.morphOrigin), settings.openIn, tabId, keep);
+        if (!keep || opened !== "panel" || tabId === undefined) return;
+        if (await deps.handoverFailed(shown).catch(() => false)) await deps.dropHandover(tabId, shown);
       });
-    if (tabId === undefined) return openHome(false);
+    if (tabId === undefined) return openHome();
     primeSettings();
     return new Promise((resolve, reject) => {
-      deps.panelShowsHandover(tabId, (shows) => {
-        openHome(shows).then(resolve, reject);
+      deps.panelHandover(tabId, (shown) => {
+        openHome(shown).then(resolve, reject);
       });
     });
   }
@@ -569,7 +618,15 @@ export function createHandlers(deps: Deps) {
     // Whoever sweeps first, an expired record is never handed out (take checks the age as well).
     const stored = await deps.store.take(request.id);
     // The panel's address is left alone: changing it would reload the panel and lose what Morph just took (open.ts).
-    return stored === undefined ? failure("gone") : toResponse(stored);
+    const response = stored === undefined ? failure("gone") : toResponse(stored);
+    // Not "unreadable": Morph asks for the image there, and the one the person gives it is work to keep.
+    if (!response.ok && response.error !== "unreadable") void deps.noteFailed(request.id).catch(() => undefined);
+    return response;
+  }
+
+  /** Whether Morph has yet to take this id. */
+  async function isWaiting(id: string): Promise<boolean> {
+    return pending.has(id) || (await deps.store.has(id));
   }
 
   /**
@@ -662,6 +719,7 @@ export function createHandlers(deps: Deps) {
     onOmniboxEntered,
     onExternalMessage,
     openTool,
+    isWaiting,
     primeSettings,
     setSettings,
     onSettingsChanged,

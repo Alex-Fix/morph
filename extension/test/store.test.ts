@@ -21,6 +21,16 @@ describe("one-time payload store", () => {
     expect(await store.take("a")).toBeUndefined();
   });
 
+  it("says whether a payload still waits, without using it up", async () => {
+    await store.put("a", text);
+    expect(await store.has("a")).toBe(true);
+    clock += PAYLOAD_TTL_MS + 1;
+    expect(await store.has("a")).toBe(false);
+    clock -= 1;
+    expect(await store.take("a")).toEqual(text);
+    expect(await store.has("a")).toBe(false);
+  });
+
   it("does not know an id it never saw", async () => {
     expect(await store.take("nope")).toBeUndefined();
   });

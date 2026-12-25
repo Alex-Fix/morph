@@ -59,7 +59,7 @@ Test with a real mouse and keyboard; automated tests could not cover these:
 - [ ] Do one of these again with the panel still open: the new content replaces the old and stays.
 - [ ] Wait a minute (the extension goes to sleep), then use a menu entry or Alt+M: the side panel opens, not a tab.
 - [ ] Right-click a picture that is a link: one "Morph" item. Right-click a mail link: no Morph item.
-- [ ] Alt+M with text selected, Alt+Shift+M, Alt+Shift+V. Right-click the page, "Capture a region…", and drag a rectangle. (Alt+Shift+R belongs to Chrome's reading mode, so the region has no shortcut until you set one at `chrome://extensions/shortcuts`.)
+- [ ] Alt+M with text selected, Alt+Shift+M, Alt+Shift+V, and Alt+Shift+S (drag a rectangle). Also "Capture a region…" from the page's right-click menu.
 - [ ] Select text in a text field, right-click, "Hash (SHA-256)", then "Put result back".
 - [ ] `m`, a space and `json` in the address bar. `m edit` only suggests tools ("Edit a CSV file", "Markdown editor"); Enter opens the picker with the word as text.
 - [ ] Settings page: allow and stop "Allow reading images from other sites", hide a menu entry, switch the toolbar button to the popup.

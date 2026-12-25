@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  isHandoverUrl,
+  handoverId,
   openMorph,
   openMorphLater,
   panelUrl,
@@ -146,10 +146,9 @@ describe("an open panel", () => {
   it("loads a second hand-over: the address differs from /open in more than the fragment", () => {
     expect(panelUrl("https://m.test/open#x=1&tool=json")).toBe("https://m.test/open?#x=1&tool=json");
     expect(panelUrl("https://m.test/json")).toBe("https://m.test/json");
-    expect(isHandoverUrl(panelUrl("https://m.test/open#x=1"), "1")).toBe(true);
-    expect(isHandoverUrl(used, "2")).toBe(false);
-    expect(isHandoverUrl("https://m.test/")).toBe(false);
-    expect(isHandoverUrl(undefined)).toBe(false);
+    expect(handoverId(panelUrl("https://m.test/open#x=1&tool=json"))).toBe("1");
+    expect(handoverId("https://m.test/")).toBeUndefined();
+    expect(handoverId(undefined)).toBeUndefined();
   });
 
   it("is only opened, without a new address, when its page is kept", async () => {
@@ -180,10 +179,63 @@ describe("an open panel", () => {
       enabled: true,
     });
     const newer = api({ path: used });
-    await resetHandover(newer.impl, "https://m.test", 9, "2");
+    await resetHandover(newer.impl, "https://m.test", 9, { id: "2" });
     expect(newer.calls).toEqual([]);
     const home = api();
     await resetHandover(home.impl, "https://m.test", 9);
     expect(home.calls).toEqual([]);
+  });
+
+  it("loads the home page over a hand-over that failed", async () => {
+    const { impl, calls } = api({ path: used });
+    const failed = (id: string) => Promise.resolve(id === "1");
+    await openMorphLater(impl, Promise.resolve("https://m.test/"), "panel", 4, failed);
+    expect(calls).toEqual(["open", "setOptions"]);
+  });
+});
+
+describe("a closed panel and a newer hand-over", () => {
+  const next = "https://m.test/open#x=2";
+
+  it("leaves an address whose id Morph has not taken yet (the closing was reported late)", async () => {
+    const { impl, calls } = api({ path: panelUrl(next) });
+    await resetHandover(impl, "https://m.test", 9, { waiting: (id) => Promise.resolve(id === "2") });
+    expect(calls).toEqual([]);
+    await resetHandover(impl, "https://m.test", 9, { waiting: () => Promise.resolve(false) });
+    expect(calls).toEqual(["setOptions"]);
+  });
+
+  it("lets a hand-over win that lands while the reset is still asking", async () => {
+    const { impl, mocks } = api({ path: "https://m.test/open?#x=1" });
+    let answer: (waiting: boolean) => void = () => undefined;
+    const waiting = vi.fn(() => new Promise<boolean>((resolve) => (answer = resolve)));
+    const reset = resetHandover(impl, "https://m.test", 9, { waiting });
+    await vi.waitFor(() => {
+      expect(waiting).toHaveBeenCalled();
+    });
+    await openMorph(impl, next, "panel", 9);
+    answer(false);
+    await reset;
+    expect(mocks.sidePanel.setOptions).toHaveBeenCalledTimes(1);
+    expect(mocks.sidePanel.setOptions).toHaveBeenCalledWith({ tabId: 9, path: panelUrl(next), enabled: true });
+  });
+
+  it("lets a hand-over win that lands before the browser answered getOptions", async () => {
+    const { impl, mocks } = api({ path: "https://m.test/open?#x=1" });
+    const reset = resetHandover(impl, "https://m.test", 9);
+    await Promise.all([reset, openMorph(impl, next, "panel", 9)]);
+    expect(mocks.sidePanel.setOptions).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a browser without a side panel", () => {
+  it("opens tabs and has nothing to reset", async () => {
+    const { mocks } = api();
+    const impl = { tabs: mocks.tabs } as unknown as OpenApi;
+    expect(await openMorph(impl, "https://m.test/", "panel", 4)).toBe("tab");
+    expect(await openMorphLater(impl, Promise.resolve("https://m.test/"), "panel", 4)).toBe("tab");
+    expect(mocks.tabs.create).toHaveBeenCalledTimes(2);
+    await expect(resetHandover(impl, "https://m.test", 4)).resolves.toBeUndefined();
+    await expect(resetPanel(impl, "https://m.test", 4)).resolves.toBeUndefined();
   });
 });

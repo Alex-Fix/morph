@@ -5,11 +5,12 @@ import { pickRegion } from "../picker.ts";
 import { captureVisible, render } from "./capture-canvas.ts";
 import { armPicker, takePicker } from "../picker-state.ts";
 import { createHandlers, type CaptureTab, type Deps } from "../handlers.ts";
+import { noteFailed, wasFailed } from "../failed-store.ts";
 import { fetchBytes, pageReadImage, type ImageReaders, type ReadResult } from "../image-read.ts";
 import { newId } from "../ids.ts";
 import { buildSuggestions, escapeXml } from "../omnibox.ts";
 import { LOCAL_ORIGIN } from "../origins.ts";
-import { isHandoverUrl, openMorph, openMorphLater, resetHandover } from "../open.ts";
+import { handoverId, openMorph, openMorphLater, resetHandover } from "../open.ts";
 import { base64Decode } from "../payload.ts";
 import { MAX_IMAGE_BYTES, MAX_TEXT_BYTES, PUTBACK_TTL_MS } from "../protocol.ts";
 import {
@@ -35,8 +36,10 @@ import { t } from "../i18n.ts";
 declare const __DEV__: boolean;
 declare const __MORPH_ORIGIN__: string;
 
+/** Some Chromium browsers have no side panel: Morph then opens in tabs. */
+const sidePanel = chrome.sidePanel as typeof chrome.sidePanel | undefined;
 /** Chrome 142 and later report a closed side panel. */
-const reportsClosing = "onClosed" in chrome.sidePanel;
+const onPanelClosed = sidePanel?.onClosed;
 
 const store = createPayloadStore();
 const putbacks = createPutbackStore();
@@ -84,11 +87,15 @@ const deps: Deps = {
       then(decodeHint(color));
     });
   },
-  panelShowsHandover: (tabId, then) => {
-    chrome.sidePanel.getOptions({ tabId }, (options?: chrome.sidePanel.PanelOptions) => {
+  panelHandover: (tabId, then) => {
+    if (sidePanel === undefined || onPanelClosed === undefined) {
+      then(undefined);
+      return;
+    }
+    sidePanel.getOptions({ tabId }, (options?: chrome.sidePanel.PanelOptions) => {
       // Read, so that a tab that is gone leaves no unchecked error.
       const failed = chrome.runtime.lastError !== undefined;
-      then(!failed && reportsClosing && isHandoverUrl(options?.path));
+      then(failed ? undefined : handoverId(options?.path));
     });
   },
   readers,
@@ -148,7 +155,10 @@ const deps: Deps = {
     );
   },
   open: (url, openIn, tabId, keepPage) => openMorph(chrome, url, openIn, tabId, keepPage),
-  openLater: (address, openIn, tabId) => openMorphLater(chrome, address, openIn, tabId),
+  openLater: (address, openIn, tabId) => openMorphLater(chrome, address, openIn, tabId, wasFailed),
+  noteFailed,
+  handoverFailed: wasFailed,
+  dropHandover: (tabId, id) => resetHandover(chrome, __MORPH_ORIGIN__, tabId, { id }),
   // Only after the "open on the selection" shortcut (activeTab): one function that returns the selected text or the
   // address of a selected image, in every frame the browser allows. Frames it refuses are skipped.
   readSelection: async (tabId) => {
@@ -177,7 +187,7 @@ async function applyToolbar(settings: Settings): Promise<void> {
   await chrome.action.setBadgeBackgroundColor({ color: encodeHint(settings) });
   await chrome.action.setPopup({ popup: settings.toolbar === "popup" ? "popup.html" : "" });
   // The panel's default page is Morph's home; a menu click sets a per-tab page with the one-time id.
-  await chrome.sidePanel.setOptions({ path: `${__MORPH_ORIGIN__}/`, enabled: true }).catch(() => undefined);
+  await sidePanel?.setOptions({ path: `${__MORPH_ORIGIN__}/`, enabled: true }).catch(() => undefined);
 }
 
 const applier = createApplier({
@@ -206,22 +216,21 @@ async function refreshSettings(): Promise<void> {
 
 /**
  * Expired payloads are deleted. A worker that went to sleep cannot run the timer from handoff(), so this runs whenever
- * the worker wakes. Only expired rows are touched, so a click that woke the worker is not disturbed. Where the browser
- * does not report a closed panel, the panel of a payload that Morph never took goes back to the home page here.
+ * the worker wakes. Only expired rows are touched, so a click that woke the worker is not disturbed. Morph
+ * never took such a payload, so its panel shows nothing worth keeping: it goes back to the home page.
  */
 async function cleanUp(): Promise<void> {
   await store.sweep((stored, id) => {
-    if (!reportsClosing && stored.panelTabId !== undefined)
-      void resetHandover(chrome, __MORPH_ORIGIN__, stored.panelTabId, id);
+    if (stored.panelTabId !== undefined) void resetHandover(chrome, __MORPH_ORIGIN__, stored.panelTabId, { id });
   });
 }
 
 // A closed panel goes back to Morph's home, so that opening it again does not load an address with a used one-time id.
 // Not done earlier: changing the address reloads an open panel. Switching tabs hides a panel without closing it.
-if (reportsClosing)
-  chrome.sidePanel.onClosed.addListener((info) => {
-    if (info.tabId !== undefined) void resetHandover(chrome, __MORPH_ORIGIN__, info.tabId);
-  });
+onPanelClosed?.addListener((info) => {
+  if (info.tabId !== undefined)
+    void resetHandover(chrome, __MORPH_ORIGIN__, info.tabId, { waiting: handlers.isWaiting });
+});
 
 // Every worker start loads the settings, sweeps expired payloads and re-applies the toolbar setting (setPopup is not
 // kept across restarts). The queue in applyAll keeps this from interleaving with onInstalled's menu rebuild.

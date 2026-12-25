@@ -13,6 +13,8 @@ export interface PayloadStore {
   put(id: string, stored: Stored): Promise<void>;
   /** The payload, once. Deleted by the first take, expired or not, and also when the transaction fails. */
   take(id: string): Promise<Stored | undefined>;
+  /** Whether a payload is still waiting for Morph (not taken, not expired). */
+  has(id: string): Promise<boolean>;
   /** Deletes one payload (an open that failed), taken or not. */
   discard(id: string): Promise<void>;
   /** Deletes everything past its lifetime; returns how many. `onExpired` sees each deleted payload and its id. */
@@ -28,6 +30,12 @@ export function createPayloadStore(factory?: IDBFactory, now: () => number = Dat
     },
     async discard(id) {
       await transact(await db, PAYLOADS, "readwrite", (tx) => wrap(tx.objectStore(PAYLOADS).delete(id)));
+    },
+    async has(id) {
+      const record = (await transact(await db, PAYLOADS, "readonly", (tx) =>
+        wrap(tx.objectStore(PAYLOADS).get(id)),
+      )) as Record_ | undefined;
+      return record !== undefined && now() - record.at <= PAYLOAD_TTL_MS;
     },
     async take(id) {
       const database = await db;

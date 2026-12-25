@@ -45,8 +45,9 @@ export function buildManifest(version: string, options: { store: boolean; origin
         suggested_key: { default: "Alt+Shift+M" },
         description: "__MSG_commandOpenHome__",
       },
+      // Not Alt+Shift+R: that is Chrome's own "Open in reading mode", so Chrome leaves it unassigned.
       "capture-region": {
-        suggested_key: { default: "Alt+Shift+R" },
+        suggested_key: { default: "Alt+Shift+S" },
         description: "__MSG_commandCaptureRegion__",
       },
       "capture-visible": {

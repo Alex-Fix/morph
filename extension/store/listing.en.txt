@@ -15,7 +15,7 @@ WHAT IT DOES
 - Screenshots: capture the visible area of a tab, or drag a rectangle, and open the picture in Morph.
 - QR codes: right-click a page or a link, choose "QR code of this page" or "QR code of this link", and scan it with your phone.
 - Put the result back: select text in a text field, open it in Morph from the right-click menu, and click "Put result back". Works with the JSON, encoding, hash and upper/lower case tools.
-- Shortcuts: Alt+M opens the selection, Alt+Shift+M opens Morph's home page, Alt+Shift+R captures a region and Alt+Shift+V the visible area. You can change them in the browser's settings.
+- Shortcuts: Alt+M opens the selection, Alt+Shift+M opens Morph's home page, Alt+Shift+S captures a region and Alt+Shift+V the visible area. You can change them in the browser's settings.
 - Address bar: type "m", a space and the name of a tool.
 - Your tools first: the right-click menu starts with up to five tools you pinned or used lately in Morph. You can turn this off.
 
