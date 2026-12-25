@@ -137,7 +137,7 @@ Issue #287 (playback by bar) builds on the same note and bar data.
 
 Built in one PR (2026-12-25), slices 1 to 5 and the isolation of decision 6. Code: `web/src/app/tools/audio/piano-*.ts`; overview in the README ("Piano models", "Cross-origin isolation").
 
-**Models.** The ONNX files are the release `piano-models-1` of this repository, taken by `deploy/fetch-models.sh` with pinned SHA-256. `deploy/export-piano-models.py` is the spike's export in one file; it was not run again.
+**Models.** The ONNX files are the release `piano-models-1` of this repository, taken by `deploy/fetch-models.sh` with pinned SHA-256. `deploy/export-piano-models.py` is the spike's export in one file; it was not run again. It checks the SHA-256 of both weight files before it loads them, as tensors only.
 
 **Score code**, rewritten from the spike:
 
@@ -147,7 +147,7 @@ Built in one PR (2026-12-25), slices 1 to 5 and the isolation of decision 6. Cod
 | Engraver's staff, 23 ASAP scores not used for tuning | 89.8% | 92.8% |
 | Key signature, 46 ASAP scores | 36 | 43 |
 
-The place counts a bar written at double length as right, so it is a little milder than the spike's measure. The beats come from the model's curves by dynamic programming instead of a threshold, bars keep their length unless many first beats say otherwise, and the hands are chosen for a whole phrase. The stray 5/4 bar and the swapped opening are gone. The time signature of the owner's song still changes: 26 bars of 12/8, one of 6/4 and 15 of 4/4 in the free middle part, then 12/8 to the end with one bar of 6/8. Other pieces can still get single odd bars.
+The place counts a bar written at double length as right, so it is a little milder than the spike's measure. Measured before the review fixes (no note is lost at the end, and no note is shorter than one part of its beat); they were not measured again. The beats come from the model's curves by dynamic programming instead of a threshold, bars keep their length unless many first beats say otherwise, and the hands are chosen for a whole phrase. The stray 5/4 bar and the swapped opening are gone. The time signature of the owner's song still changes: 26 bars of 12/8, one of 6/4 and 15 of 4/4 in the free middle part, then 12/8 to the end with one bar of 6/8. Other pieces can still get single odd bars.
 
 **Isolation.** `Cross-Origin-Embedder-Policy: require-corp` joined the opener policy that was already sent. `credentialless` was not used: everything is from our own origin, and Safari does not have it. Findings from Chrome 159:
 

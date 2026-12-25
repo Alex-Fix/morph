@@ -106,6 +106,7 @@ Every response carries `Cross-Origin-Opener-Policy: same-origin` and `Cross-Orig
 
 - A host that serves Morph must send both headers with **every file, worker scripts above all**: on an isolated page a worker whose script came without the embedder policy does not start.
 - Browsers and the service worker keep hashed files with the headers they came with. When a header that workers need changes, raise `REVISION` in `core/tool-runner/worker-revision.ts` and the folders named there, so that all worker scripts get new addresses.
+- **Such a change drops what people saved for offline use.** The worker scripts of FFmpeg, OCR and the threaded ONNX runtime, and the whole C# engine (about 8 MB), then have new addresses, so these tools need a connection once more, or "Make available offline" again on `/offline`. Speech, notes and background models and the large FFmpeg, OCR and ONNX files stay saved. The first release with isolation (#286) does this. Wording for its release notes: "If you made Morph available offline, open Offline use once while connected and do it again. Video, audio, OCR and C# do not work offline until then."
 - Nothing from another origin can be shown or loaded (the Content-Security-Policy forbids it anyway).
 
 ## Other pages

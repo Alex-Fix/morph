@@ -122,4 +122,4 @@ Pure (no Angular, no DOM): `python-model.ts` (the shared limits plus Python's ow
 
 ## Not done
 
-Packages (numpy, pandas, pure wheels), saving snippets, a REPL mode with history, interrupting with `KeyboardInterrupt` (needs `SharedArrayBuffer` and cross-origin isolation, which the CSP and `COOP: same-origin` could allow later), a CPU or memory quota.
+Packages (numpy, pandas, pure wheels), saving snippets, a REPL mode with history, interrupting with `KeyboardInterrupt` (needs `SharedArrayBuffer` and cross-origin isolation, which the CSP and `COOP: same-origin` could allow later; the pages are isolated since #286, but this is still not built), a CPU or memory quota.
