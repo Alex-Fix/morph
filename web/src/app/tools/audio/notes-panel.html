@@ -2,12 +2,22 @@
   <p class="err" role="alert">{{ i18n.t('This browser cannot find notes. It needs WebAssembly.') }}</p>
 } @else {
   <section [attr.aria-label]="i18n.t('Notes')">
+    <div class="controls">
+      <div class="segmented" role="group" [attr.aria-label]="i18n.t('What is played')">
+        @for (k of kinds; track k.id) { <button type="button" [attr.aria-pressed]="kind() === k.id" [disabled]="busy()" (click)="setKind(k.id)">{{ i18n.t(k.name) }}</button> }
+      </div>
+    </div>
+    @if (kind() === 'piano') {
+      <p class="hint">{{ i18n.t('Finds all the notes of a piano, with chords and pedal, and writes sheet music for both hands. It needs about {memory} of free memory and can take three times as long as the recording, so it works best on a computer. Other instruments give wrong notes.', { memory: memory() }) }}</p>
+      @if (tightMemory) { <p class="warn" role="note"><strong>{{ i18n.t('Warning') }}</strong> {{ i18n.t('This device may not have enough memory for this. Select a short part first, and save your work in other tabs.') }}</p> }
+    } @else {
     <p class="hint">{{ i18n.t('Notes are a best guess. Clear recordings with one voice or instrument work best; chords are not recognized. Check the result before you use it.') }}</p>
+    }
     @if (!busy()) {
       <div class="controls">
         <button type="button" id="np-start" class="btn primary" [disabled]="blocked()" (click)="run()">{{ error() ? i18n.t('Try again') : i18n.t('Find notes') }}</button>
       </div>
-      @if (saved() === false) { <p class="hint">{{ i18n.t('The first time, the engine is downloaded from this site (about {size}). Your sound is not uploaded.', { size: firstSize }) }}</p> }
+      @if (saved() === false) { <p class="hint">{{ i18n.t('The first time, the engine is downloaded from this site (about {size}). Your sound is not uploaded.', { size: firstSize() }) }}</p> }
     }
   </section>
 
@@ -17,7 +27,7 @@
       @if (phase() === 'reading') { <progress [attr.aria-label]="i18n.t(stage())"></progress> }
       @else { <progress max="100" [value]="pct()" [attr.aria-label]="i18n.t(stage())"></progress> }
       @if (phase() === 'loading') { <p class="hint num">{{ loadText() }}</p> }
-      @if (phase() === 'running') { <p class="hint num">{{ pct() }}%</p> }
+      @if (phase() === 'running') { <p class="hint num">{{ pct() }}%@if (left()) { · {{ i18n.t('About {time} left.', { time: left() }) }} }</p> }
       <div class="controls"><button type="button" class="btn" (click)="cancel()">{{ i18n.t('Cancel') }}</button></div>
     </section>
   }
@@ -27,6 +37,7 @@
   @if (roll(); as r) {
     <section class="result" appResultArea aria-describedby="np-result" [attr.aria-label]="i18n.t('Result')">
       <h2 id="np-result" class="sub num">{{ summary() }}</h2>
+      @if (otherPart()) { <p class="hint" role="status">{{ i18n.t('These notes are from the part you selected before. For the new part, choose “Find notes” again.') }}</p> }
 
       <div class="roll">
         <div class="roll-names" aria-hidden="true" [style.height.px]="r.height">
@@ -39,7 +50,7 @@
               <line class="grid" [attr.x1]="m.x" [attr.x2]="m.x" y1="0" [attr.y2]="r.height" />
               <text class="mark" [attr.x]="m.x + 4" [attr.y]="r.height - 5">{{ m.label }}</text>
             }
-            @for (b of r.bars; track b.x) { <rect class="note" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="row" rx="2" /> }
+            @for (b of r.bars; track $index) { <rect class="note" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="row" rx="2" /> }
             @if (playX() !== null) { <line class="play" [attr.x1]="playX()" [attr.x2]="playX()" y1="0" [attr.y2]="r.height" /> }
           </svg>
         </div>
@@ -49,11 +60,17 @@
         <button type="button" class="btn" (click)="togglePlay()">{{ position() !== null ? i18n.t('Stop') : i18n.t('Play notes') }}</button>
         @if (downloads(); as d) {
           <a class="btn primary" [href]="d.mid.url" [download]="d.mid.name" (click)="onDownload('mid')">{{ i18n.t('Download MIDI') }}</a>
+          @if (piano()) { <button type="button" class="btn" [attr.aria-disabled]="pdfState() === 'making' ? true : null" (click)="savePdf()">{{ i18n.t('Download PDF') }}</button> }
           <a class="btn" [href]="d.musicxml.url" [download]="d.musicxml.name" (click)="onDownload('musicxml')">{{ i18n.t('Download MusicXML') }}</a>
           <a class="btn" [href]="d.txt.url" [download]="d.txt.name">{{ i18n.t('Download .txt') }}</a>
         }
+        @if (piano()) { <span class="hint making" role="status">@if (pdfState() === 'making') { {{ i18n.t('Making the PDF…') }} }</span> }
       </div>
 
+      @if (piano()) {
+        @if (pdfState() === 'failed') { <p class="err" role="alert">{{ i18n.t('The PDF could not be made. The other files still work.') }}</p> }
+        <p class="draft"><strong>{{ i18n.t('Draft') }}</strong> {{ i18n.t('A program wrote this sheet music. The notes are mostly right, but the tempo, bars, hands and note lengths can be wrong. To correct it, open the MusicXML file in a score editor such as MuseScore.') }}</p>
+      } @else {
       <div class="controls tempo">
         <label class="field" for="np-bpm">{{ i18n.t('Tempo (beats per minute)') }}</label>
         <input id="np-bpm" type="number" inputmode="numeric" [min]="minBpm" [max]="maxBpm" [value]="bpm()" [attr.aria-invalid]="bpmBad() ? true : null" aria-describedby="np-tempo-hint" (input)="onBpm($event)" (change)="onBpmDone($event)" />
@@ -63,6 +80,7 @@
       </div>
       @if (bpmBad()) { <p class="err" role="alert">{{ i18n.t('Enter a tempo from {min} to {max}.', { min: minBpm, max: maxBpm }) }}</p> }
       <p class="hint" id="np-tempo-hint">{{ i18n.t('The tempo is a guess and often half or double. It decides how long the notes look in the sheet music, not how they sound here. The sheet music is always in 4/4 and starts with the first note.') }}</p>
+      }
 
       <div class="controls">
         <button type="button" class="btn" aria-controls="np-staff" [attr.aria-expanded]="staffShown()" (click)="toggleStaff()">{{ staffShown() ? i18n.t('Hide sheet music') : i18n.t('Show sheet music') }}</button>
@@ -78,7 +96,7 @@
       <div class="list-box" tabindex="0" role="group" [attr.aria-label]="i18n.t('Table of notes')">
         <table class="num">
           <thead><tr><th scope="col">{{ i18n.t('Start') }}</th><th scope="col">{{ i18n.t('Length (seconds)') }}</th><th scope="col">{{ i18n.t('Note') }}</th></tr></thead>
-          <tbody>@for (n of rows(); track n.start) { <tr><td>{{ n.at }}</td><td>{{ length(n) }}</td><td>{{ name(n.midi) }}</td></tr> }</tbody>
+          <tbody>@for (n of rows(); track $index) { <tr><td>{{ n.at }}</td><td>{{ length(n) }}</td><td>{{ name(n.midi) }}</td></tr> }</tbody>
         </table>
       </div>
       @if (notes().length > maxRows) { <p class="hint">{{ i18n.t('The first {shown} of {all} notes are listed. The files have all of them.', { shown: maxRows, all: notes().length }) }}</p> }

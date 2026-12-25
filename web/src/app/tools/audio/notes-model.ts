@@ -52,26 +52,35 @@ export async function readFile(url: string, onBytes: (n: number) => void, fetchF
   }
 }
 
-async function intact(bytes: Uint8Array<ArrayBuffer>): Promise<boolean> {
-  if (bytes.length !== NOTES_MODEL.bytes) return false;
+/** A file of a model on this site, with what it must be. */
+export interface ModelFile { url: string; bytes: number; sha256: string }
+
+async function intact(bytes: Uint8Array<ArrayBuffer>, file: ModelFile): Promise<boolean> {
+  if (bytes.length !== file.bytes) return false;
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-  return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('') === NOTES_MODEL.sha256;
+  return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('') === file.sha256;
 }
 
-/** The checked model: the copy saved in this browser, or else a download that is then saved. Works without a cache too, but then every run downloads it. */
-export async function getModel(cacheName: string, onBytes: (n: number) => void, storage: Pick<CacheStorage, 'open'> | undefined = globalThis.caches, fetchFn?: Fetch): Promise<Uint8Array<ArrayBuffer>> {
+type Storage = Pick<CacheStorage, 'open'> | undefined;
+
+/** The checked model: the copy saved in this browser, or else a download that is then saved. */
+export const getModel = (cacheName: string, onBytes: (n: number) => void, storage: Storage = globalThis.caches, fetchFn?: Fetch): Promise<Uint8Array<ArrayBuffer>> =>
+  getModelFile({ url: NOTES_MODEL_URL, bytes: NOTES_MODEL.bytes, sha256: NOTES_MODEL.sha256 }, cacheName, [NOTES_MODEL_URL], onBytes, storage, fetchFn);
+
+/** One file of a model. Everything in the cache that is not in `keep` is of an older version and goes. Works without a cache too, but then every run downloads it. */
+export async function getModelFile(file: ModelFile, cacheName: string, keep: readonly string[], onBytes: (n: number) => void, storage: Storage = globalThis.caches, fetchFn?: Fetch): Promise<Uint8Array<ArrayBuffer>> {
   const cache = await storage?.open(cacheName).catch(() => undefined);
-  const hit = await cache?.match(NOTES_MODEL_URL).catch(() => undefined);
+  const hit = await cache?.match(file.url).catch(() => undefined);
   if (hit) {
     const saved = new Uint8Array(await hit.arrayBuffer());
-    if (await intact(saved)) { onBytes(saved.length); return saved; }
+    if (await intact(saved, file)) { onBytes(saved.length); return saved; }
   }
-  const bytes = await readFile(NOTES_MODEL_URL, onBytes, fetchFn);
-  if (!(await intact(bytes))) throw notesFailure('corrupt');
+  const bytes = await readFile(file.url, onBytes, fetchFn);
+  if (!(await intact(bytes, file))) throw notesFailure('corrupt');
   if (cache) {
     try {
-      for (const old of await cache.keys()) await cache.delete(old); // an older model, or a damaged copy
-      await cache.put(NOTES_MODEL_URL, new Response(bytes, { headers: { 'content-type': 'application/octet-stream', 'content-length': String(bytes.length) } }));
+      for (const old of await cache.keys()) { const path = typeof old === 'string' ? old : new URL(old.url).pathname; if (path === file.url || !keep.includes(path)) await cache.delete(old); }
+      await cache.put(file.url, new Response(bytes, { headers: { 'content-type': 'application/octet-stream', 'content-length': String(bytes.length) } }));
     } catch { /* no room: this run works, and the next one downloads it again */ }
   }
   return bytes;

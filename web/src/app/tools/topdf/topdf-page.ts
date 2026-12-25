@@ -126,7 +126,7 @@ export class ToPdfPage {
       void this.stats.record(report);
     } catch (e) {
       if (job.signal.aborted || e instanceof ToolAbortedError) return;
-      const expected = e instanceof ToolError && e.kind !== 'unexpected' && e.kind !== 'worker_crash';
+      const expected = e instanceof ToolError && e.kind !== 'unexpected' && e.kind !== 'worker_crash' && e.kind !== 'load_failed';
       this.error.set(expected ? e.message : 'Could not make this PDF.'); // the messages of the libraries can quote the text
       this.view.error();
       if (!expected) void this.stats.record({ ...report, error: e });

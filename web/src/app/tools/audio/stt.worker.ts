@@ -36,7 +36,7 @@ async function load(job: SttJob): Promise<Loaded> {
   const wasm = env.backends.onnx.wasm!;
   const origin = self.location.origin;
   wasm.wasmPaths = { mjs: new URL(job.ortMjs, origin).href, wasm: new URL(job.ortWasm, origin).href };
-  wasm.numThreads = 1; // no SharedArrayBuffer without cross-origin isolation
+  wasm.numThreads = 1; // threads would need the address of ORT_THREADS_MJS_URL
   wasm.proxy = false;
   const transcriber = (await pipeline('automatic-speech-recognition', job.folder, { dtype: 'q8', device: 'wasm' })) as unknown as Transcriber;
   loaded = { folder: job.folder, transcriber, Tensor: Tensor as unknown as Loaded['Tensor'] };

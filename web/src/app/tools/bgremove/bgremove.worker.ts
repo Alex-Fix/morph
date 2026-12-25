@@ -15,7 +15,7 @@ function engineFor(job: BgJob): Promise<BgEngine> {
     const wasm = ort.env.wasm;
     const origin = self.location.origin;
     wasm.wasmPaths = { mjs: new URL(job.ortMjs, origin).href, wasm: new URL(job.ortWasm, origin).href };
-    wasm.numThreads = 1; // no SharedArrayBuffer needed
+    wasm.numThreads = 1; // threads would need the address of ORT_THREADS_MJS_URL
     wasm.proxy = false;
     return BgEngine.load(ort as unknown as OrtLike, job.modelBytes, job.model);
   });

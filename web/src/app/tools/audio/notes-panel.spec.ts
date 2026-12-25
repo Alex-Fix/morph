@@ -7,8 +7,13 @@ import { RunOptions, ToolAbortedError, ToolError } from '../../core/tool-runner/
 import { NotesJob, NotesResult } from './notes-job';
 import { NOTES_OFFLINE, NOTES_TOO_LONG } from './notes-errors';
 import { MAX_STAFF_BARS, NotesPanel } from './notes-panel';
+import { NotesToolService, seemsTight } from './notes-tool.service';
 import { NOTES_RUNNER } from './notes-runner';
 import { STAFF } from './notes-staff';
+import { PIANO_DECODE } from './piano-decode';
+import { PianoJob, PianoResult } from './piano-job';
+import { PIANO_FONT, PIANO_PDF } from './piano-pdf';
+import { PIANO_RUNNER } from './piano-runner';
 import { STT_DECODE } from './stt-tool.service';
 
 const NOTES = [{ start: 0.5, end: 1, midi: 60 }, { start: 1, end: 1.5, midi: 61 }, { start: 1.5, end: 2.5, midi: 72 }];
@@ -16,6 +21,10 @@ const NOTES = [{ start: 0.5, end: 1, midi: 60 }, { start: 1, end: 1.5, midi: 61 
 describe('NotesPanel', () => {
   const decode = vi.fn();
   const runner = { run: vi.fn<(job: NotesJob, o: RunOptions) => Promise<NotesResult>>(), dispose: vi.fn() };
+  const decodePiano = vi.fn();
+  const pianoRunner = { run: vi.fn<(job: PianoJob, o: RunOptions) => Promise<PianoResult>>(), dispose: vi.fn() };
+  const makePdf = vi.fn();
+  const font = { url: 'https://morph.example/fonts/x.ttf', read: vi.fn(async () => new Uint8Array(1)) };
   const stats = { record: vi.fn(async () => undefined) };
   const online = signal(true);
   const staff = { load: vi.fn(async () => undefined), render: vi.fn(), clear: vi.fn() };
@@ -31,7 +40,11 @@ describe('NotesPanel', () => {
     vi.stubGlobal('Worker', class {});
     decode.mockResolvedValue(new Float32Array(16000 * 3));
     runner.run.mockResolvedValue({ notes: NOTES });
+    decodePiano.mockResolvedValue([new Float32Array(44100 * 3), new Float32Array(44100 * 3)]);
+    pianoRunner.run.mockResolvedValue({ notes: NOTES.map((n) => ({ ...n, velocity: 50 })), pedals: [{ start: 0.5, end: 2 }], curves: { beat: new Float32Array(150), downbeat: new Float32Array(150) } });
+    makePdf.mockImplementation(async (doc: Document, draw: (h: HTMLElement) => Promise<void>) => { await draw(doc.createElement('div')); return new Uint8Array(3); });
     TestBed.configureTestingModule({ providers: [
+      { provide: PIANO_DECODE, useValue: decodePiano }, { provide: PIANO_RUNNER, useValue: pianoRunner }, { provide: PIANO_PDF, useValue: makePdf }, { provide: PIANO_FONT, useValue: font },
       { provide: STT_DECODE, useValue: decode }, { provide: NOTES_RUNNER, useValue: runner }, { provide: StatsService, useValue: stats },
       { provide: OfflineService, useValue: { online } }, { provide: STAFF, useValue: makeStaff },
     ] });
@@ -153,7 +166,7 @@ describe('NotesPanel', () => {
   it('explains failures and stops the engine after one', async () => {
     const cases: [unknown, string][] = [
       [new ToolError('x', 'not-installed'), 'not installed on this server'], [new ToolError('x', 'interrupted'), 'download was interrupted'],
-      [new ToolError('x', 'worker_crash'), 'ran out of memory'], [new ToolError('secret', 'engine'), 'Finding notes did not work'], [new DOMException('x', 'EncodingError'), 'could not be read'],
+      [new ToolError('x', 'worker_crash'), 'ran out of memory'], [new ToolError('x', 'load_failed'), 'download was interrupted'], [new ToolError('secret', 'engine'), 'Finding notes did not work'], [new DOMException('x', 'EncodingError'), 'could not be read'],
     ];
     const p = await setup();
     for (const [error, text] of cases) {
@@ -164,6 +177,9 @@ describe('NotesPanel', () => {
     expect(runner.dispose).toHaveBeenCalledTimes(cases.length);
     online.set(false);
     runner.run.mockRejectedValueOnce(new ToolError('x', 'interrupted'));
+    await p.click('Try again');
+    expect(p.el.querySelector('#np-error')!.textContent).toBe(NOTES_OFFLINE);
+    runner.run.mockRejectedValueOnce(new ToolError('x', 'load_failed'));
     await p.click('Try again');
     expect(p.el.querySelector('#np-error')!.textContent).toBe(NOTES_OFFLINE);
   });
@@ -225,16 +241,172 @@ describe('NotesPanel', () => {
     await vi.waitFor(() => expect(p.el.textContent).toContain('could not be drawn'));
   });
 
-  it('drops the result when the file or the part changes', async () => {
-    const p = await setup();
+  it('keeps the result for another part until the next search, and drops it for another file', async () => {
+    const p = await setup({ duration: 60 });
     await p.click('Find notes');
-    p.f.componentRef.setInput('start', 2);
-    await p.f.whenStable();
+    const older = 'from the part you selected before';
+    const change = async (name: string, v: unknown) => { p.f.componentRef.setInput(name, v); await p.f.whenStable(); };
+    expect(p.el.textContent).not.toContain(older);
+    await change('start', 2);
+    expect(p.el.querySelector('#np-result')).not.toBeNull();
+    expect(p.el.textContent).toContain(older);
+    expect(p.el.querySelectorAll('a[download]')).toHaveLength(3);
+    // The same part, written in another way.
+    await change('start', 0);
+    await change('end', 60);
+    expect(p.el.textContent).not.toContain(older);
+    await change('end', 30);
+    let end!: (r: NotesResult) => void;
+    runner.run.mockReturnValueOnce(new Promise((r) => (end = r)));
+    await p.click('Find notes');
+    expect(p.el.querySelector('#np-result')).toBeNull();
+    end({ notes: NOTES.slice(1) });
+    await vi.waitFor(async () => { await p.f.whenStable(); expect(p.el.querySelector('#np-result')!.textContent).toContain('Notes: 2'); });
+    expect(p.el.textContent).not.toContain(older);
+    await change('file', new File(['x'], 'other.mp3'));
+    expect(p.el.querySelector('#np-result')).toBeNull();
+    await p.click('Piano (accurate)');
+    await p.click('One voice');
     expect(p.el.querySelector('#np-result')).toBeNull();
   });
 
   it('cannot start while the times are wrong', async () => {
     const p = await setup({ blocked: true });
     expect(p.button('Find notes').disabled).toBe(true);
+  });
+
+  describe('for a piano', () => {
+    async function piano(inputs: Record<string, unknown> = {}) {
+      const p = await setup(inputs);
+      expect(p.button('One voice').getAttribute('aria-pressed')).toBe('true');
+      await p.click('Piano (accurate)');
+      return p;
+    }
+    it('says what it needs', async () => {
+      const p = await piano();
+      expect(p.el.textContent).toContain('about 2.5 GB of free memory');
+      expect(p.el.textContent).toContain('about 83 MB');
+      expect(p.el.textContent).not.toContain('This device may not have enough memory');
+    });
+    it('warns a device with little memory', async () => {
+      const own = Object.getOwnPropertyDescriptor(navigator, 'deviceMemory');
+      Object.defineProperty(navigator, 'deviceMemory', { value: 4, configurable: true });
+      try { expect((await piano()).el.textContent).toContain('This device may not have enough memory'); }
+      finally { if (own) Object.defineProperty(navigator, 'deviceMemory', own); else delete (navigator as unknown as Record<string, unknown>)['deviceMemory']; }
+    });
+    it('takes an iPad that says it is a Mac for a device with little memory', () => {
+      const userAgent = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15';
+      expect(seemsTight({ userAgent, maxTouchPoints: 5 })).toBe(true);
+      expect(seemsTight({ userAgent, maxTouchPoints: 0 })).toBe(false);
+      expect(seemsTight({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', maxTouchPoints: 10, deviceMemory: 8 })).toBe(false);
+      expect(seemsTight({ userAgent: 'Mozilla/5.0 (Linux; Android 16)' })).toBe(true);
+    });
+    it('says how long it takes only after a tenth of the work', async () => {
+      pianoRunner.run.mockImplementation((_j, o) => new Promise((_r, reject) => { o.onEvent!({ type: 'stage', stage: 'running' }); o.signal!.addEventListener('abort', () => reject(new ToolAbortedError())); }));
+      const p = await piano();
+      await p.click('Find notes');
+      const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 30_000);
+      const at = async (f: number) => { pianoRunner.run.mock.calls[0][1].onProgress!(f); await p.f.whenStable(); return p.el.textContent; };
+      expect(await at(0.09)).not.toContain('left.');
+      expect(await at(0.1)).toMatch(/About .+ left\./);
+      now.mockRestore();
+      await p.click('Cancel');
+    });
+    it('uses the piano model with both channels, one thread on a page that is not isolated, and ends the worker', async () => {
+      const p = await piano();
+      await p.click('Find notes');
+      expect(runner.run).not.toHaveBeenCalled();
+      const [job] = pianoRunner.run.mock.calls[0];
+      expect(job.channels).toHaveLength(2);
+      expect(job.threads).toBe(1);
+      expect(job.ortMjs).toMatch(/^\/ort\/[^/]+\/threads\//);
+      expect(JSON.stringify({ ...job, channels: [] })).not.toMatch(/Smith|https?:/);
+      expect(pianoRunner.dispose).toHaveBeenCalled();
+      expect(p.el.querySelector('#np-result')!.textContent).toBe('Notes: 3, from C4 to C5');
+    });
+    it('loads the font of the PDF with the first search, works without it, and counts it as part of what is saved', async () => {
+      font.read.mockRejectedValueOnce(new Error('offline'));
+      const p = await piano();
+      expect(font.read).not.toHaveBeenCalled();
+      await p.click('Find notes');
+      expect(font.read).toHaveBeenCalledTimes(1);
+      expect(p.el.querySelector('#np-result')).not.toBeNull();
+      const service = p.f.debugElement.injector.get(NotesToolService);
+      let missing = font.url;
+      vi.stubGlobal('caches', { match: async (u: string) => (u === missing ? undefined : new Response('')) });
+      expect(await service.saved('piano')).toBe(false);
+      expect(await service.saved('melody')).toBe(true);
+      missing = '';
+      expect(await service.saved('piano')).toBe(true);
+    });
+    it('marks the sheet as a draft, has no tempo field and offers a PDF', async () => {
+      const p = await piano();
+      await p.click('Find notes');
+      expect(p.el.querySelector('.draft')!.textContent).toContain('Draft');
+      expect(p.el.querySelector('.tempo')).toBeNull();
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { names.push(this.download); });
+      const names: string[] = [];
+      p.button('Download PDF').click();
+      await vi.waitFor(() => expect(names).toEqual(['Song for Mr.Smith.pdf']));
+      click.mockRestore();
+      expect(makeStaff).toHaveBeenCalledWith(expect.anything(), 'A4');
+      expect(staff.load).toHaveBeenCalledWith(expect.stringContaining('<staves>2</staves>'));
+      expect(makePdf.mock.calls[0][2]).toBe('Draft made from a recording with Morph');
+      expect(makePdf.mock.calls[0][3]).toBe('Song for Mr.Smith');
+      expect(stats.record).toHaveBeenLastCalledWith({ tool: 'audio', converter: 'mp3-to-notes', inputExt: 'mp3', sizeBytes: 1234, outputExt: 'pdf' });
+    });
+    it('says so when the PDF fails, and that is over when the kind changes', async () => {
+      makePdf.mockRejectedValue(new Error('x'));
+      const p = await piano();
+      await p.click('Find notes');
+      p.button('Download PDF').click();
+      await vi.waitFor(() => expect(p.el.querySelector('[role=alert]')?.textContent).toContain('The PDF could not be made'));
+      await p.click('One voice');
+      expect(p.el.querySelector('#np-result')).toBeNull();
+      await p.click('Piano (accurate)');
+      expect(p.el.querySelector('[role=alert]')).toBeNull();
+    });
+    it('keeps the last result of each kind, with its tempo and what was counted', async () => {
+      const p = await piano();
+      const result = () => p.el.querySelector('#np-result')?.textContent;
+      const saveMidi = () => { const a = p.el.querySelector<HTMLAnchorElement>('a[download$=".mid"]')!; a.addEventListener('click', (e) => e.preventDefault()); a.click(); };
+      await p.click('Find notes');
+      saveMidi();
+      await p.click('One voice');
+      expect(result()).toBeUndefined();
+      runner.run.mockResolvedValue({ notes: NOTES.slice(1) });
+      await p.click('Find notes');
+      const bpm = () => p.el.querySelector<HTMLInputElement>('#np-bpm')!.value;
+      const before = bpm();
+      await p.click('Half tempo');
+      const half = bpm();
+      expect(half).not.toBe(before);
+      await p.click('Piano (accurate)');
+      expect(result()).toContain('Notes: 3');
+      expect(p.el.querySelector('.draft')).not.toBeNull();
+      const counted = stats.record.mock.calls.length;
+      saveMidi();
+      expect(stats.record).toHaveBeenCalledTimes(counted);
+      await p.click('One voice');
+      expect(result()).toContain('Notes: 2');
+      expect(bpm()).toBe(half);
+      expect(pianoRunner.run).toHaveBeenCalledTimes(1);
+    });
+    it('still saves a PDF that was asked for before a look at the other kind', async () => {
+      let end!: () => void;
+      makePdf.mockReturnValueOnce(new Promise((r) => (end = () => r(new Uint8Array(3)))));
+      const names: string[] = [];
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { names.push(this.download); });
+      const p = await piano();
+      await p.click('Find notes');
+      p.button('Download PDF').click();
+      await vi.waitFor(() => expect(makePdf).toHaveBeenCalled());
+      await p.click('One voice');
+      end();
+      await vi.waitFor(() => expect(names).toEqual(['Song for Mr.Smith.pdf']));
+      click.mockRestore();
+      await p.click('Piano (accurate)');
+      expect(p.el.textContent).not.toContain('Making the PDF');
+    });
   });
 });

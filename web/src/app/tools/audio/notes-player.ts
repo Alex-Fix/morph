@@ -14,18 +14,19 @@ export class NotesPlayer {
 
   constructor(private readonly onPosition: (seconds: number | null) => void, private readonly makeContext: () => AudioContext = () => new AudioContext()) {}
 
-  play(notes: readonly DetectedNote[]): void {
+  /** `level` is the loudness of one tone: chords need less. */
+  play(notes: readonly (DetectedNote & { velocity?: number })[], level = 0.35): void {
     this.stop();
     if (!notes.length) return;
     const ctx = (this.ctx ??= this.makeContext());
     void ctx.resume();
     const out = (this.out = ctx.createGain());
-    out.gain.value = 0.35;
+    out.gain.value = level;
     out.connect(ctx.destination);
     // The silence before the first note is skipped.
     const first = Math.max(0, notes[0].start - 0.1);
     const zero = ctx.currentTime + 0.1 - first;
-    const end = notes[notes.length - 1].end;
+    const end = notes.reduce((t, n) => Math.max(t, n.end), 0);
     let next = 0;
     const plan = () => {
       for (; next < notes.length && zero + notes[next].start < ctx.currentTime + AHEAD; next++) this.tone(ctx, out, notes[next], zero);
@@ -41,16 +42,17 @@ export class NotesPlayer {
     tick();
   }
 
-  private tone(ctx: AudioContext, out: GainNode, n: DetectedNote, zero: number): void {
+  private tone(ctx: AudioContext, out: GainNode, n: DetectedNote & { velocity?: number }, zero: number): void {
     const from = Math.max(ctx.currentTime, zero + n.start);
     const to = Math.max(from + 0.05, zero + n.end);
     const osc = ctx.createOscillator();
     const env = ctx.createGain();
+    const loud = n.velocity === undefined ? 1 : 0.2 + (0.8 * n.velocity) / 127;
     osc.type = 'triangle';
     osc.frequency.value = hz(n.midi);
     env.gain.setValueAtTime(0, from);
-    env.gain.linearRampToValueAtTime(1, from + 0.01);
-    env.gain.setValueAtTime(1, to - 0.03);
+    env.gain.linearRampToValueAtTime(loud, from + 0.01);
+    env.gain.setValueAtTime(loud, to - 0.03);
     env.gain.linearRampToValueAtTime(0, to);
     osc.connect(env).connect(out);
     osc.start(from);

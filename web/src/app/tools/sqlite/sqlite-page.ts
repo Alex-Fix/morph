@@ -373,7 +373,7 @@ export class SqlitePage {
       const kind = e instanceof ToolError ? e.kind : 'unexpected';
       // Only the kind goes into statistics: SQL messages can contain names from the database.
       if (track) void this.stats.record({ ...report, error: Object.assign(new Error(kind), { kind }) });
-      if (kind === 'engine_crash' || kind === 'worker_crash') {
+      if (kind === 'engine_crash' || kind === 'worker_crash' || kind === 'load_failed') {
         this.runner.dispose();
         if (this.open()) await this.recover(job);
         this.error.set(this.i18n.t(ERR.crash));

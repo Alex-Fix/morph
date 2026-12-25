@@ -122,7 +122,7 @@
   },
   "audio": {
    "name": "Audio umwandeln",
-   "description": "Eine Tondatei in MP3, M4A, OGG, FLAC oder WAV umwandeln, kürzen, den Ton aus einem Video holen, Sprache in Text umwandeln oder die Noten einer Melodie aufschreiben."
+   "description": "Eine Tondatei in MP3, M4A, OGG, FLAC oder WAV umwandeln, kürzen, den Ton aus einem Video holen, Sprache in Text umwandeln oder die Noten einer Melodie oder eines Klavierstücks aufschreiben."
   },
   "crypto": {
    "name": "Text verschlüsseln, 2FA-Codes abrufen",

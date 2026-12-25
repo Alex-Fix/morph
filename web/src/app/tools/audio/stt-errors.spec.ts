@@ -27,6 +27,7 @@ describe('sttErrorText', () => {
     expect(sttErrorText(new SttInputError('too-long', 'This sound is longer than 2 hours.'))).toBe('This sound is longer than 2 hours.');
     expect(sttErrorText(new ToolError('x', 'not-installed'))).toBe('The speech model is not installed on this server.');
     expect(sttErrorText(new ToolError('The tool stopped unexpectedly.', 'worker_crash'))).toBe(sttErrorTexts.oom);
+    expect(sttErrorText(new ToolError('The tool stopped unexpectedly.', 'load_failed'))).toBe(sttErrorTexts.engine);
     expect(sttErrorText(new ToolError('weird', 'unknown'))).toBe(sttErrorTexts.failed);
     expect(sttErrorText(null)).toBe(sttErrorTexts.failed);
     expect(sttErrorText(new DOMException('Unable to decode audio data', 'EncodingError'))).toBe(sttErrorTexts.decode);

@@ -122,7 +122,7 @@
     },
     "audio": {
       "name": "Convertir audio",
-      "description": "Convierte un archivo de sonido a MP3, M4A, OGG, FLAC o WAV, recórtalo, saca el sonido de un vídeo, convierte la voz en texto o escribe las notas de una melodía."
+      "description": "Convierte un archivo de sonido a MP3, M4A, OGG, FLAC o WAV, recórtalo, saca el sonido de un vídeo, convierte la voz en texto o escribe las notas de una melodía o de un piano."
     },
     "crypto": {
       "name": "Cifrar texto y obtener códigos 2FA",

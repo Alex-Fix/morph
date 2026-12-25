@@ -40,6 +40,20 @@ describe('WorkerToolRunner', () => {
     expect(transferred).toEqual([buf]);
   });
 
+  it('tells a worker that failed from one whose script did not arrive, and starts a new one afterwards', async () => {
+    const made: FakeWorker[] = [];
+    const replies: ((id: number, w: FakeWorker) => void)[] = [
+      (_id, w) => w.dispatchEvent(new ErrorEvent('error', { message: 'x' })),
+      (_id, w) => w.dispatchEvent(new Event('error')),
+      (id, w) => w.emit({ id, type: 'result', output: 5 }),
+    ];
+    const runner = new WorkerToolRunner<number, number>(() => { const reply = replies[made.length]; const w = new FakeWorker((id, _i, self) => reply(id, self)); made.push(w); return w as unknown as Worker; });
+    await expect(runner.run(1)).rejects.toMatchObject({ kind: 'worker_crash' });
+    await expect(runner.run(1)).rejects.toMatchObject({ kind: 'load_failed' });
+    expect(await runner.run(1)).toBe(5);
+    expect(made.map((w) => w.terminated)).toEqual([true, true, false]);
+  });
+
   it('terminates the worker on abort', async () => {
     let worker!: FakeWorker;
     const runner = new WorkerToolRunner<number, number>(() => (worker = new FakeWorker(() => undefined)) as unknown as Worker);

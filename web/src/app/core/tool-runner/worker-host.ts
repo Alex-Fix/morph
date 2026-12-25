@@ -1,3 +1,4 @@
+import './worker-revision';
 import { WorkerRequest, WorkerResponse } from './worker-protocol';
 
 /** Call from a tool's `*.worker.ts` to expose a handler through the worker protocol. */

@@ -20,6 +20,7 @@ function serveEngine(req, res) {
   }
   res.setHeader('Content-Type', TYPES[extname(file)] ?? 'application/octet-stream');
   res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp'); // the pages are isolated, so their workers must be too (angular.json has it for the rest)
   if (file.endsWith('.worker.js')) res.setHeader('Content-Security-Policy', buildSandboxCsp());
   res.end(readFileSync(file));
   return req.url;

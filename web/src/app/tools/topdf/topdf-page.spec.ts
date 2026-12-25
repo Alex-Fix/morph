@@ -162,6 +162,19 @@ describe('Text to PDF page', () => {
     expect(record).toHaveBeenCalledTimes(1);
     p.f.destroy();
   });
+  it('shows its own words and counts the failure when the worker did not load, and works on the next try', async () => {
+    const p = await open();
+    const failure = new ToolError('The tool stopped unexpectedly.', 'load_failed');
+    run.mockRejectedValueOnce(failure);
+    await p.click('Make PDF');
+    expect(p.alert()).toBe('Could not make this PDF.');
+    expect(record.mock.calls).toEqual([[expect.objectContaining({ tool: 'topdf', error: failure })]]);
+    run.mockResolvedValue(result({ pages: 1 }));
+    await p.click('Make PDF');
+    expect(p.alert()).toBeUndefined();
+    expect(p.text()).toContain('1 page ·');
+    p.f.destroy();
+  });
   it('has the messages that reach the page through a variable in every language', () => {
     for (const [code, d] of Object.entries(DICTS)) if (code !== 'en') for (const t of [NO_FONTS, 'Could not make this PDF.', 'This would be more than 500 pages. Try less text.']) expect(d![t], `${code}: ${t}`).toBeTruthy();
   });

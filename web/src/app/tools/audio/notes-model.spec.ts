@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { errorKind } from '../../core/stats/error-kind';
 import { ToolError } from '../../core/tool-runner/tool-runner';
-import { NOTES_MODEL, NOTES_MODEL_URL, getModel, looksLikeMemory, readFile, toNotesFailure } from './notes-model';
+import { PIANO_FILES, PIANO_URLS } from './piano-model';
+import { NOTES_MODEL, NOTES_MODEL_URL, getModel, getModelFile, looksLikeMemory, readFile, toNotesFailure } from './notes-model';
 
 type Fs = { readFileSync(p: string, enc: string): string };
 const node = 'node:fs';
@@ -70,6 +71,18 @@ describe('getModel', () => {
     checksum();
     await expect(getModel('c', () => undefined, undefined, async () => res(good))).resolves.toHaveLength(NOTES_MODEL.bytes);
   });
+});
+
+it('getModelFile keeps the other files of the piano and drops those of an older version', async () => {
+  const { heads } = PIANO_FILES;
+  vi.spyOn(crypto.subtle, 'digest').mockResolvedValue(Uint8Array.from(heads.sha256.match(/../g)!, (h) => parseInt(h, 16)).buffer);
+  const old = '/models/piano-models-0/transkun.onnx';
+  const others = PIANO_URLS.filter((u) => u !== heads.url);
+  // As in a browser: the keys are requests with whole addresses.
+  const store = new Set([...others, old]);
+  const cache = { match: async () => undefined, keys: async () => [...store].map((u) => ({ url: `https://morph.example${u}` })), delete: async (r: { url: string }) => store.delete(new URL(r.url).pathname), put: async (u: string) => { store.add(u); } };
+  await getModelFile(heads, 'c', PIANO_URLS, () => undefined, { open: async () => cache as unknown as Cache }, async () => res(new Uint8Array(heads.bytes)));
+  expect([...store].sort()).toEqual([...PIANO_URLS].sort());
 });
 
 it('maps any error in the worker to a kind, without its text', () => {

@@ -88,6 +88,6 @@ export const dict: Dict = {
   'Pick a tool: compare, regex, case, count, Unicode or test data.': 'Bir araç seçin: karşılaştırma, regex, büyük/küçük harf, sayma, Unicode veya test verileri.',
   'Paste your text.': 'Metninizi yapıştırın.',
   'Read the result and copy it.': 'Sonucu okuyun ve kopyalayın.',
-  'Pick the format and quality, or switch to Transcribe for speech or to Notes for a melody. To use only part, drag the handles on the waveform.': 'Biçimi ve kaliteyi seçin ya da konuşma için Yazıya dök’e, melodi için Notalar’a geçin. Yalnızca bir bölümü kullanmak için dalga biçimindeki tutamaçları sürükleyin.',
+  'Pick the format and quality, or switch to Transcribe for speech or to Notes for a melody or a piano. To use only part, drag the handles on the waveform.': 'Biçimi ve kaliteyi seçin ya da konuşma için Yazıya dök’e, melodi veya piyano için Notalar’a geçin. Yalnızca bir bölümü kullanmak için dalga biçimindeki tutamaçları sürükleyin.',
   'Convert it, find the notes, or download the speech model once and transcribe. Then download the result.': 'Dönüştürün, notaları bulun ya da konuşma modelini bir kez indirip yazıya dökün. Ardından sonucu indirin.',
 };

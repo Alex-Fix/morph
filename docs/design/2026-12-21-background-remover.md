@@ -42,7 +42,7 @@ Quality trade-off: u2netp works on a 320 x 320 picture, so the mask is soft (hai
 
 `onnxruntime-web` 1.31.0-dev.20260914-8d85527a0 (MIT, checked in its `package.json`), added to `web/package.json` as an exact version. It was already installed as the dependency of `@huggingface/transformers` (speech); the tool reuses the same self-hosted files: `angular.json` copies `ort-wasm-simd-threaded.{mjs,wasm}` to `/ort/<version>/`, the `ort-wasm` service worker group caches them lazily, nginx serves `/ort/` immutable, and `scripts/check-ffmpeg-version.mjs` fails the build when `ORT_VERSION` in `tools/bgremove/bg-assets.ts` (or the speech copy) differs from the installed package.
 
-The worker imports `onnxruntime-web/wasm` (CPU, WebAssembly SIMD), sets `wasmPaths` to our own `/ort/<version>/` files, `numThreads = 1` and `proxy = false`. The page is not cross-origin isolated, so there is no `SharedArrayBuffer`, no threads and no proxy worker. The CSP is unchanged: `'wasm-unsafe-eval'` was already in `script-src`, `worker-src 'self' blob:` covers the worker, `connect-src 'self'` covers the model, and `'unsafe-eval'` is not needed (checked in Chrome against the generated CSP).
+The worker imports `onnxruntime-web/wasm` (CPU, WebAssembly SIMD), sets `wasmPaths` to our own `/ort/<version>/` files, `numThreads = 1` and `proxy = false`. The page is not cross-origin isolated, so there is no `SharedArrayBuffer`, no threads and no proxy worker. (Since #286 the pages are isolated; this tool stays on one thread.) The CSP is unchanged: `'wasm-unsafe-eval'` was already in `script-src`, `worker-src 'self' blob:` covers the worker, `connect-src 'self'` covers the model, and `'unsafe-eval'` is not needed (checked in Chrome against the generated CSP).
 
 WebGPU is not used. The WebGPU runtime (`ort-wasm-simd-threaded.jsep.wasm`) is 28 MB more to host and cache, while u2netp at 320 x 320 takes about a second on the CPU build. If a larger model is added later, that is the time to add a WebGPU path (with a fallback to wasm) and the "device lost" message.
 
@@ -83,4 +83,4 @@ Tests: all the maths and the manifest agreement run in Vitest. `bg-engine.spec.t
 | Output size | 4096 px on the longest side |
 | Preview | 1024 px on the longest side |
 | Model input | 320 x 320 |
-| Threads | 1 (no cross-origin isolation) |
+| Threads | 1 (measured without cross-origin isolation; since #286 the pages are isolated, but this tool still uses one thread) |

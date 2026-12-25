@@ -30,10 +30,11 @@ export class WorkerToolRunner<TIn, TOut> implements ToolRunner<TIn, TOut> {
         if (msg.type === 'result') resolve(msg.output);
         else reject(new ToolError(msg.message, msg.kind, msg.detail));
       };
-      const onError = () => {
+      const onError = (ev: Event) => {
         cleanup();
         this.dispose();
-        reject(new ToolError('The tool stopped unexpectedly.', 'worker_crash'));
+        // A script that throws gives an ErrorEvent. A plain event means that the script did not arrive: offline, or refused.
+        reject(new ToolError('The tool stopped unexpectedly.', ev instanceof ErrorEvent ? 'worker_crash' : 'load_failed'));
       };
       const onAbort = () => {
         cleanup();

@@ -5,12 +5,14 @@ export interface Connection { saveData?: boolean; effectiveType?: string }
 
 export type Blocker = 'saver' | 'storage' | null;
 
-export function formatBytes(n: number): string {
+/** With a language, the decimal separator is the one of that language. */
+export function formatBytes(n: number, lang?: string): string {
+  const fixed = (x: number, digits: number) => (lang ? x.toLocaleString(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false }) : x.toFixed(digits));
   if (!Number.isFinite(n) || n < 0) return '0 B';
   if (n < 1024) return `${Math.round(n)} B`;
-  if (n < 1048576) return `${(n / 1024).toFixed(0)} KB`;
-  if (n < 1073741824) return `${(n / 1048576).toFixed(n < 10485760 ? 1 : 0)} MB`;
-  return `${(n / 1073741824).toFixed(1)} GB`;
+  if (n < 1048576) return `${fixed(n / 1024, 0)} KB`;
+  if (n < 1073741824) return `${fixed(n / 1048576, n < 10485760 ? 1 : 0)} MB`;
+  return `${fixed(n / 1073741824, 1)} GB`;
 }
 
 /** Reads the list written by scripts/offline.mjs. Anything unexpected becomes an empty list, never an exception. */
@@ -54,6 +56,8 @@ export const isSwCache = (name: string): boolean => name.startsWith('ngsw:');
 export const BGREMOVE_CACHE = 'morph-bgremove-model-v1';
 /** The browser cache that holds the model of the Notes tab of the Audio tool, for the same reasons. */
 export const NOTES_CACHE = 'morph-notes-model-v1';
+/** The browser cache that holds the models for piano recordings (Notes tab too). They are large, so they are kept apart from the small one. */
+export const PIANO_CACHE = 'morph-piano-models-v1';
 
 /** The large engines that are saved on request: ffmpeg (video and audio) and the speech runtime. */
 export const isEngineCache = (name: string): boolean => isSwCache(name) && /:assets:(ffmpeg-core|ort-wasm):/.test(name);

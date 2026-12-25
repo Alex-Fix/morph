@@ -3,7 +3,7 @@ import { DICTS } from '../../core/i18n/test-dicts';
 import { ToolError } from '../../core/tool-runner/tool-runner';
 import { NOTES_FAILED, NOTES_OFFLINE, NOTES_TOO_LONG, notesErrorText } from './notes-errors';
 
-const KINDS = ['not-installed', 'interrupted', 'corrupt', 'oom', 'worker_crash', 'unsupported', 'too-large', 'too-long'];
+const KINDS = ['not-installed', 'interrupted', 'corrupt', 'oom', 'worker_crash', 'load_failed', 'unsupported', 'too-large', 'too-long'];
 
 describe('notesErrorText', () => {
   it('never shows the text of an unknown error', () => {

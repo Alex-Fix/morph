@@ -19,9 +19,14 @@ export function toList(notes: readonly DetectedNote[], head: readonly [string, s
   return [head.join('\t'), ...notes.map((n) => [noteTime(n.start + offset), noteLength(n), noteName(n.midi)].join('\t'))].join('\n') + '\n';
 }
 
-export function notesFileName(inputName: string, ext: 'txt' | 'mid' | 'musicxml'): string {
+export function notesFileName(inputName: string, ext: 'txt' | 'mid' | 'musicxml' | 'pdf'): string {
+  return `${notesTitle(inputName) || 'audio'}.${ext}`;
+}
+
+/** The name of the recording, for the top of the PDF. */
+export function notesTitle(inputName: string): string {
   const dot = inputName.lastIndexOf('.');
-  return `${(dot > 0 ? inputName.slice(0, dot) : inputName).trim() || 'audio'}.${ext}`;
+  return (dot > 0 ? inputName.slice(0, dot) : inputName).trim();
 }
 
 export interface Roll {

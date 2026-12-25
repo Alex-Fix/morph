@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Signal, effect, inject, signal } from '@angular/core';
 import { OfflineService } from '../../core/offline/offline.service';
-import { ffmpegBaseUrl } from './ffmpeg-assets';
+import { FFMPEG_WORKER_FOLDER, ffmpegBaseUrl } from './ffmpeg-assets';
 
 /**
  * True while offline when ffmpeg itself is not saved. The offline page counts every large engine, which would be wrong for someone who only used
@@ -13,7 +13,7 @@ export function ffmpegMissing(): Signal<boolean> {
   const missing = signal(false);
   const saved = async (): Promise<boolean> => {
     try {
-      const files = ['worker/worker.js', 'ffmpeg-core.js', 'ffmpeg-core.wasm'].map((f) => ffmpegBaseUrl() + f);
+      const files = [`${FFMPEG_WORKER_FOLDER}/worker.js`, 'ffmpeg-core.js', 'ffmpeg-core.wasm'].map((f) => ffmpegBaseUrl() + f);
       return (await Promise.all(files.map((f) => win!.caches.match(f)))).every(Boolean);
     } catch {
       return false;

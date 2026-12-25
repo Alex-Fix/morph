@@ -12,7 +12,7 @@ export const ALIASES: Readonly<Record<string, string>> = {
   image: 'convert image photo picture to png jpg jpeg webp converter',
   photo: 'resize compress shrink exif gps metadata ocr text recognition image to text toolkit camera combine',
   video: 'convert make compress shrink reduce resize smaller size video mp4 webm mov ffmpeg converter',
-  audio: 'mp3 wav ogg ffmpeg transcribe transcription speech to text subtitles srt vtt whisper stt dictation converter notes melody sheet music score midi musicxml',
+  audio: 'mp3 wav ogg ffmpeg transcribe transcription speech to text subtitles srt vtt whisper stt dictation converter notes melody sheet music score midi musicxml piano',
   markdown: 'md editor html toolbar',
   utils: 'units calculator percent everyday utilities length weight volume area time pressure energy power angle fuel economy generate',
   query: 'jq jsonpath filter extract select',

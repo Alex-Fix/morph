@@ -32,7 +32,7 @@ Licences were read from the packages and repositories on 2026-12-25.
 | PESTO | LGPL-3.0 | | 2025-10 | Not tried |
 | `pitchfinder` | GPL-3.0 | | | Rejected (licence) |
 | `essentia.js` | AGPL-3.0 | | 2022 | Rejected (licence) |
-| Piano models: Transkun; Kong et al. | Transkun MIT; Kong weights CC BY 4.0 on Zenodo | 56 MB; 172 MB | | Piano only, too large, not measured |
+| Piano models: Transkun; Kong et al. | Transkun MIT; Kong weights CC BY 4.0 on Zenodo | 56 MB; 172 MB | | Piano only, too large, not measured (built later as a second choice: [piano transcription](2026-12-25-piano-transcription.md)) |
 | YourMT3 | GPL-3.0 | | | Rejected (licence) |
 | Magenta.js (Onsets and Frames) | Apache-2.0 | needs TensorFlow.js | npm last 2022 | Not tried |
 

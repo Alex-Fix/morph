@@ -114,7 +114,7 @@ export class AudioPage {
   });
   /** What the tool does, with the open tab first. */
   protected readonly hint = computed(() => {
-    if (this.mode() === 'notes') return this.i18n.t('Write down the notes of a melody that is sung or played, as sheet music or MIDI. A small model runs on this device and nothing is uploaded.');
+    if (this.mode() === 'notes') return this.i18n.t('Write down the notes of a melody or a piano recording, as sheet music or MIDI. The model runs on this device and nothing is uploaded.');
     const parts = [this.i18n.t('Convert to MP3, M4A, OGG, FLAC or WAV, trim it, or pull the sound out of a video. It all happens on this device and nothing is uploaded.'), this.i18n.t('You can also turn speech into text, with subtitles. A small model runs on this device and nothing is uploaded.')];
     return (this.mode() === 'transcribe' ? parts.reverse() : parts).join(' ');
   });
