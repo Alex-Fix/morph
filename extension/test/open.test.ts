@@ -1,10 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
-import { openMorph, openMorphLater, resetPanel, type OpenApi } from "../src/open.ts";
+import {
+  isHandoverUrl,
+  openMorph,
+  openMorphLater,
+  panelUrl,
+  resetHandover,
+  resetPanel,
+  type OpenApi,
+} from "../src/open.ts";
 
-function api(over: { setOptions?: () => Promise<void>; open?: () => Promise<void> } = {}) {
+function api(
+  over: { setOptions?: () => Promise<void>; open?: () => Promise<void>; path?: string; closing?: boolean } = {},
+) {
   const calls: string[] = [];
   const impl = {
     sidePanel: {
+      ...(over.closing === false ? {} : { onClosed: {} }),
+      getOptions: vi.fn(() => Promise.resolve({ path: over.path ?? "https://m.test/" })),
       setOptions: vi.fn((options: unknown) => {
         options satisfies unknown;
         calls.push("setOptions");
@@ -30,7 +42,7 @@ describe("openMorph", () => {
     expect(await result).toBe("panel");
     expect(mocks.sidePanel.setOptions).toHaveBeenCalledWith({
       tabId: 4,
-      path: "https://m.test/open#x=1",
+      path: "https://m.test/open?#x=1",
       enabled: true,
     });
     expect(mocks.sidePanel.open).toHaveBeenCalledWith({ tabId: 4 });
@@ -49,6 +61,8 @@ describe("openMorph", () => {
     });
     expect(await openMorph(impl, "https://m.test/", "panel", 4)).toBe("tab");
     expect(mocks.tabs.create).toHaveBeenCalledTimes(1);
+    // The tab gets the id, so the panel's address must not keep it.
+    expect(mocks.sidePanel.setOptions).toHaveBeenLastCalledWith({ tabId: 4, path: "https://m.test/", enabled: true });
   });
 
   it("falls back to a tab when open throws at once", async () => {
@@ -91,7 +105,7 @@ describe("openMorphLater", () => {
     expect(calls).toEqual(["open", "setOptions"]);
     expect(mocks.sidePanel.setOptions).toHaveBeenCalledWith({
       tabId: 4,
-      path: "https://m.test/open#x=1",
+      path: "https://m.test/open?#x=1",
       enabled: true,
     });
   });
@@ -123,5 +137,53 @@ describe("openMorphLater, a failing setOptions", () => {
     });
     expect(await openMorphLater(impl, Promise.resolve("https://m.test/y"), "panel", 4)).toBe("tab");
     expect(mocks.tabs.create).toHaveBeenCalledWith({ url: "https://m.test/y" });
+  });
+});
+
+describe("an open panel", () => {
+  const used = "https://m.test/open?#x=1";
+
+  it("loads a second hand-over: the address differs from /open in more than the fragment", () => {
+    expect(panelUrl("https://m.test/open#x=1&tool=json")).toBe("https://m.test/open?#x=1&tool=json");
+    expect(panelUrl("https://m.test/json")).toBe("https://m.test/json");
+    expect(isHandoverUrl(panelUrl("https://m.test/open#x=1"), "1")).toBe(true);
+    expect(isHandoverUrl(used, "2")).toBe(false);
+    expect(isHandoverUrl("https://m.test/")).toBe(false);
+    expect(isHandoverUrl(undefined)).toBe(false);
+  });
+
+  it("is only opened, without a new address, when its page is kept", async () => {
+    const { impl, calls } = api();
+    expect(await openMorph(impl, "https://m.test/", "panel", 4, true)).toBe("panel");
+    expect(calls).toEqual(["open"]);
+  });
+
+  it("keeps handed-over content when the shortcut has nothing but the home page to show", async () => {
+    const kept = api({ path: used });
+    expect(await openMorphLater(kept.impl, Promise.resolve("https://m.test/"), "panel", 4)).toBe("panel");
+    expect(kept.calls).toEqual(["open"]);
+    // A tool, or a browser that does not report closing (the address may be an old one): loaded as before.
+    const tool = api({ path: used });
+    await openMorphLater(tool.impl, Promise.resolve("https://m.test/json"), "panel", 4);
+    expect(tool.calls).toEqual(["open", "setOptions"]);
+    const old = api({ path: used, closing: false });
+    await openMorphLater(old.impl, Promise.resolve("https://m.test/"), "panel", 4);
+    expect(old.calls).toEqual(["open", "setOptions"]);
+  });
+
+  it("goes back to the home page only from an address with an id, and only from that id", async () => {
+    const closed = api({ path: used });
+    await resetHandover(closed.impl, "https://m.test", 9);
+    expect(closed.mocks.sidePanel.setOptions).toHaveBeenCalledWith({
+      tabId: 9,
+      path: "https://m.test/",
+      enabled: true,
+    });
+    const newer = api({ path: used });
+    await resetHandover(newer.impl, "https://m.test", 9, "2");
+    expect(newer.calls).toEqual([]);
+    const home = api();
+    await resetHandover(home.impl, "https://m.test", 9);
+    expect(home.calls).toEqual([]);
   });
 });

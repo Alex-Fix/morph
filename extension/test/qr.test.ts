@@ -2,7 +2,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createHandlers, type Deps, type MenuClick } from "../src/handlers.ts";
-import { buildMenu, findEntry, LINK_PARENT_ID, MAX_SYNCED_ENTRIES, MENU_ENTRIES, PARENT_ID } from "../src/menus.ts";
+import { buildMenu, findEntry, MAX_SYNCED_ENTRIES, MENU_ENTRIES } from "../src/menus.ts";
 import { isQrAddress, MAX_QR_ADDRESS } from "../src/qr.ts";
 import { DEFAULT_SETTINGS } from "../src/settings.ts";
 import { createPutbackStore } from "../src/putback-store.ts";
@@ -34,7 +34,9 @@ function setup() {
       kinds.push(kind);
       return Promise.resolve();
     },
-    resetPanel: () => Promise.resolve(),
+    peekSettings: (then: (hint: undefined) => void) => {
+      then(undefined);
+    },
     newId: () => ID,
   } as unknown as Deps;
   return { handlers: createHandlers(deps), opened, remembered, kinds };
@@ -75,17 +77,12 @@ describe("QR menu entries", () => {
     const items = buildMenu(DEFAULT_SETTINGS, t);
     const page = items.find((i) => i.id === "page-qr");
     const link = items.find((i) => i.id === "link-qr");
-    expect(page).toMatchObject({ contexts: ["page"], title: "[menuQrPage]", parentId: PARENT_ID });
+    expect(page).toMatchObject({ contexts: ["page"], title: "[menuQrPage]" });
     expect(page?.documentUrlPatterns).toEqual(["http://*/*", "https://*/*"]);
-    expect(link).toMatchObject({ contexts: ["link"], title: "[menuQrLink]", parentId: LINK_PARENT_ID });
+    expect(link).toMatchObject({ contexts: ["link"], title: "[menuQrLink]" });
     expect(link?.targetUrlPatterns).toEqual(["http://*/*", "https://*/*"]);
-    // The main parent is never offered on a link; the link parent only for web addresses (no empty item on mailto: links).
-    expect(items[0]?.contexts).not.toContain("link");
-    expect(items.find((i) => i.id === LINK_PARENT_ID)).toMatchObject({
-      contexts: ["link"],
-      targetUrlPatterns: ["http://*/*", "https://*/*"],
-    });
-    expect(items.find((i) => i.id === LINK_PARENT_ID)?.parentId).toBeUndefined();
+    // Nothing else is offered on a link, so mailto:, tel: and javascript: links get no Morph item at all.
+    expect(items.filter((i) => i.contexts.includes("link"))).toEqual([link]);
     const ids = items.map((i) => i.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
@@ -108,8 +105,8 @@ describe("QR menu entries", () => {
     const ids = buildMenu(off, t).map((i) => i.id);
     expect(ids).not.toContain("page-qr");
     expect(ids).not.toContain("link-qr");
-    // With the link entry off there is no link parent either (no dead "Morph" item on links).
-    expect(ids).not.toContain(LINK_PARENT_ID);
+    // With the link entry off nothing is left on links (no dead "Morph" item).
+    expect(buildMenu(off, t).some((i) => i.contexts.includes("link"))).toBe(false);
     expect(ids).toContain("page-capture-region");
     expect(MENU_ENTRIES.filter((e) => e.qr !== undefined).every((e) => e.always !== true)).toBe(true);
   });

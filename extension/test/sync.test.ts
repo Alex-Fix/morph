@@ -7,7 +7,6 @@ import {
   findEntry,
   IMAGE_TOOLS,
   MAX_SYNCED_ENTRIES,
-  PARENT_ID,
   syncedEntryId,
   syncedKinds,
   syncedTools,
@@ -92,22 +91,16 @@ describe("synced menu", () => {
     expect(syncedTools(synced)).toHaveLength(MAX_SYNCED_ENTRIES);
   });
 
-  it("puts them right after the parent, before the fixed list, with the tool name in the title", () => {
+  it("puts them first, before the fixed list, with the tool name in the title", () => {
     const items = buildMenu(DEFAULT_SETTINGS, t, synced);
-    expect(items[0]?.id).toBe(PARENT_ID);
-    expect(items.slice(1, 6).map((i) => [i.id, i.contexts[0], i.title])).toEqual([
+    expect(items.slice(0, 5).map((i) => [i.id, i.contexts[0], i.title])).toEqual([
       ["tool:pdf:page", "page", "[menuOpenTool:PDF tools]"],
       ["tool:json:text", "selection", "[menuOpenTool:JSON formatter]"],
       ["tool:photo:image", "image", "[menuOpenTool:Resize a photo]"],
-      ["tool:hash:text", "selection", "[menuOpenTool:Hash, Base64 & JWT]"],
+      ["tool:hash:text", "selection", "[menuOpenTool:Hash, Base64 && JWT]"],
       ["tool:qr:text", "selection", "[menuOpenTool:Make a QR code]"],
     ]);
-    expect(items[6]?.id).toBe("image-bgremove");
-    expect(
-      items.every(
-        (i) => i.id === PARENT_ID || i.id === "morph-link" || i.parentId === PARENT_ID || i.parentId === "morph-link",
-      ),
-    ).toBe(true);
+    expect(items[5]?.id).toBe("image-bgremove");
   });
 
   it("never repeats an id", () => {
@@ -184,6 +177,9 @@ function handlers(over: { settings?: Settings; stored?: SyncedTools } = {}) {
     store: createPayloadStore(new IDBFactory()),
     putbacks: createPutbackStore(new IDBFactory()),
     loadSettings: () => Promise.resolve(settings),
+    peekSettings: (then: (hint: undefined) => void) => {
+      then(undefined);
+    },
     clearSynced: () => {
       stored = { pinned: [], recent: [] };
       return Promise.resolve();
@@ -359,7 +355,7 @@ describe("rebuild queue with synced tools", () => {
     for (const run of runs) {
       const ids = run.split(",").filter(Boolean);
       expect(new Set(ids).size).toBe(ids.length);
-      expect(ids.slice(0, 4)).toEqual(["morph", "tool:json:text", "tool:pdf:page", "tool:photo:image"]);
+      expect(ids.slice(0, 3)).toEqual(["tool:json:text", "tool:pdf:page", "tool:photo:image"]);
     }
   });
 });

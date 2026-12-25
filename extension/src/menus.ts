@@ -1,13 +1,12 @@
-// The right-click menu: one parent "Morph" with a fixed list per kind. Chrome has no "menu is about to open" event, so
-// the list cannot adapt to the selection; Morph checks the fit after the click.
+// The right-click menu: a fixed list per kind. Chrome has no "menu is about to open" event, so the list cannot adapt to
+// the selection; Morph checks the fit after the click.
+// The items have no parent of our own: the browser puts them under one "Morph" item (the extension's name) when two or
+// more fit the click, shows a single one directly, and shows nothing when none fits. A parent we create ourselves is
+// shown even when it is empty (on a mailto: link), and a second one for links doubled "Morph" on a linked image.
 import type { CaptureMode } from "./capture.ts";
 import type { Settings, SyncedTools } from "./settings.ts";
 import { QR_TOOL, WEB_PATTERNS } from "./qr.ts";
 import { findTool } from "./tools.ts";
-
-export const PARENT_ID = "morph";
-/** The parent of the link entry only: it carries the web-address pattern, so mailto:, tel: and javascript: links get no empty "Morph" item. */
-export const LINK_PARENT_ID = "morph-link";
 
 export type MenuKind = "image" | "text" | "page" | "link";
 
@@ -108,7 +107,6 @@ export interface MenuItem {
   id: string;
   title: string;
   contexts: [MenuContext, ...MenuContext[]];
-  parentId?: string;
   /** Only on pages with these addresses (the QR entry of a page is not offered on chrome:// or file:// pages). */
   documentUrlPatterns?: string[];
   /** Only for links to these addresses. */
@@ -119,44 +117,35 @@ export function isEntryShown(entry: MenuEntry, settings: Settings): boolean {
   return entry.always === true || settings.entries[entry.id] !== false;
 }
 
+/** In a menu title "&" marks the next letter as the access key and is not shown; "&&" is a plain "&". */
+const escapeTitle = (title: string): string => title.replaceAll("&", "&&");
+
 /**
- * The items to create, parent first, then the synced tools (when the setting is on), then the fixed list. `t` looks a
- * title up (chrome.i18n.getMessage, with one substitution). An id is created at most once.
+ * The items to create: first the synced tools (when the setting is on), then the fixed list. `t` looks a title up
+ * (chrome.i18n.getMessage, with one substitution). An id is created at most once.
  */
 export function buildMenu(
   settings: Settings,
   t: (key: string, substitution?: string) => string,
   synced?: SyncedTools,
 ): MenuItem[] {
-  const items: MenuItem[] = [{ id: PARENT_ID, title: t("menuParent"), contexts: ["image", "selection", "page"] }];
+  const items: MenuItem[] = [];
   if (settings.syncTools && synced !== undefined) {
     for (const id of syncedTools(synced)) {
       const name = findTool(id)?.name ?? id;
       for (const kind of syncedKinds(id))
         items.push({
           id: syncedEntryId(id, kind),
-          title: t("menuOpenTool", name),
+          title: escapeTitle(t("menuOpenTool", name)),
           contexts: [CONTEXT[kind]],
-          parentId: PARENT_ID,
         });
     }
   }
   for (const entry of MENU_ENTRIES) {
     if (!isEntryShown(entry, settings)) continue;
-    if (entry.kind === "link" && !items.some((item) => item.id === LINK_PARENT_ID))
-      items.push({
-        id: LINK_PARENT_ID,
-        title: t("menuParent"),
-        contexts: ["link"],
-        targetUrlPatterns: [...WEB_PATTERNS],
-      });
-    const item: MenuItem = {
-      id: entry.id,
-      title: t(entry.title),
-      contexts: [CONTEXT[entry.kind]],
-      parentId: entry.kind === "link" ? LINK_PARENT_ID : PARENT_ID,
-    };
+    const item: MenuItem = { id: entry.id, title: escapeTitle(t(entry.title)), contexts: [CONTEXT[entry.kind]] };
     if (entry.qr === "page") item.documentUrlPatterns = [...WEB_PATTERNS];
+    // Also keeps mailto:, tel: and javascript: links free of any Morph item.
     if (entry.qr === "link") item.targetUrlPatterns = [...WEB_PATTERNS];
     items.push(item);
   }

@@ -1,15 +1,15 @@
 // The service worker: registers the listeners and builds the real browser dependencies for handlers.ts.
 import { createApplier } from "../apply.ts";
-import { MIN_REGION_PX, PICKER_TIMEOUT_MS, REGION_MESSAGE, type CaptureMode } from "../capture.ts";
+import { MIN_REGION_PX, PICKER_TIMEOUT_MS, REGION_MESSAGE } from "../capture.ts";
 import { pickRegion } from "../picker.ts";
 import { captureVisible, render } from "./capture-canvas.ts";
 import { armPicker, takePicker } from "../picker-state.ts";
-import { createHandlers, type Deps } from "../handlers.ts";
+import { createHandlers, type CaptureTab, type Deps } from "../handlers.ts";
 import { fetchBytes, pageReadImage, type ImageReaders, type ReadResult } from "../image-read.ts";
 import { newId } from "../ids.ts";
 import { buildSuggestions, escapeXml } from "../omnibox.ts";
 import { LOCAL_ORIGIN } from "../origins.ts";
-import { openMorph, openMorphLater, resetPanel } from "../open.ts";
+import { isHandoverUrl, openMorph, openMorphLater, resetHandover } from "../open.ts";
 import { base64Decode } from "../payload.ts";
 import { MAX_IMAGE_BYTES, MAX_TEXT_BYTES, PUTBACK_TTL_MS } from "../protocol.ts";
 import {
@@ -23,6 +23,7 @@ import {
   clearSynced,
   type Settings,
 } from "../settings.ts";
+import { decodeHint, encodeHint } from "../settings-hint.ts";
 import { readSelection } from "../selection-page.ts";
 import { applyPutback, markTarget } from "../putback-page.ts";
 import { createPutbackStore, MAX_PUTBACKS } from "../putback-store.ts";
@@ -33,6 +34,9 @@ import { t } from "../i18n.ts";
 // Replaced by esbuild (build.mjs): the development build accepts a local Morph and carries the test hook below.
 declare const __DEV__: boolean;
 declare const __MORPH_ORIGIN__: string;
+
+/** Chrome 142 and later report a closed side panel. */
+const reportsClosing = "onClosed" in chrome.sidePanel;
 
 const store = createPayloadStore();
 const putbacks = createPutbackStore();
@@ -73,6 +77,20 @@ const deps: Deps = {
   store,
   putbacks,
   loadSettings,
+  // Callbacks, not promises, here and below: a click still counts for sidePanel.open inside an extension API callback
+  // (one deep), and no longer after a promise.
+  peekSettings: (then) => {
+    chrome.action.getBadgeBackgroundColor({}, (color) => {
+      then(decodeHint(color));
+    });
+  },
+  panelShowsHandover: (tabId, then) => {
+    chrome.sidePanel.getOptions({ tabId }, (options?: chrome.sidePanel.PanelOptions) => {
+      // Read, so that a tab that is gone leaves no unchecked error.
+      const failed = chrome.runtime.lastError !== undefined;
+      then(!failed && reportsClosing && isHandoverUrl(options?.path));
+    });
+  },
   readers,
   // Only after the click on a Morph entry for a selection in an editable field: activeTab (granted by that click) lets
   // one function run in the clicked frame. It looks at the focused field only and returns true or false.
@@ -117,14 +135,19 @@ const deps: Deps = {
   takePicker,
   // Only after the person chose "Capture a region": activeTab (granted by that click) lets one function run in the top
   // frame of that tab. It reads nothing; it draws the overlay and reports six numbers.
-  startPicker: async (tabId) => {
-    await chrome.scripting.executeScript({
-      target: { tabId },
-      func: pickRegion,
-      args: [{ hint: t("pickerHint"), label: t("pickerLabel") }, MIN_REGION_PX, PICKER_TIMEOUT_MS, REGION_MESSAGE],
-    });
+  startPicker: (tabId, then) => {
+    chrome.scripting.executeScript(
+      {
+        target: { tabId },
+        func: pickRegion,
+        args: [{ hint: t("pickerHint"), label: t("pickerLabel") }, MIN_REGION_PX, PICKER_TIMEOUT_MS, REGION_MESSAGE],
+      },
+      () => {
+        then(chrome.runtime.lastError === undefined);
+      },
+    );
   },
-  open: (url, openIn, tabId) => openMorph(chrome, url, openIn, tabId),
+  open: (url, openIn, tabId, keepPage) => openMorph(chrome, url, openIn, tabId, keepPage),
   openLater: (address, openIn, tabId) => openMorphLater(chrome, address, openIn, tabId),
   // Only after the "open on the selection" shortcut (activeTab): one function that returns the selected text or the
   // address of a selected image, in every frame the browser allows. Frames it refuses are skipped.
@@ -139,7 +162,7 @@ const deps: Deps = {
   },
   lastTool: async (kind) => (await loadLastTools())[kind],
   rememberKind,
-  resetPanel: (tabId) => resetPanel(chrome, __MORPH_ORIGIN__, tabId),
+  sweepExpired: () => cleanUp(),
   remember: rememberTool,
   loadSynced,
   saveSynced,
@@ -151,6 +174,7 @@ const handlers = createHandlers(deps);
 
 /** The toolbar button opens Morph (no popup), or the popup when the settings say so. Set at every start. */
 async function applyToolbar(settings: Settings): Promise<void> {
+  await chrome.action.setBadgeBackgroundColor({ color: encodeHint(settings) });
   await chrome.action.setPopup({ popup: settings.toolbar === "popup" ? "popup.html" : "" });
   // The panel's default page is Morph's home; a menu click sets a per-tab page with the one-time id.
   await chrome.sidePanel.setOptions({ path: `${__MORPH_ORIGIN__}/`, enabled: true }).catch(() => undefined);
@@ -181,15 +205,23 @@ async function refreshSettings(): Promise<void> {
 }
 
 /**
- * Expired payloads are deleted, and the side panel of each goes back to Morph's home (its one-time id is dead). A
- * worker that went to sleep cannot run the timer from handoff(), so this runs whenever the worker wakes. Only expired
- * rows are touched, so a click that woke the worker is not disturbed.
+ * Expired payloads are deleted. A worker that went to sleep cannot run the timer from handoff(), so this runs whenever
+ * the worker wakes. Only expired rows are touched, so a click that woke the worker is not disturbed. Where the browser
+ * does not report a closed panel, the panel of a payload that Morph never took goes back to the home page here.
  */
 async function cleanUp(): Promise<void> {
-  await store.sweep((stored) => {
-    if (stored.panelTabId !== undefined) void resetPanel(chrome, __MORPH_ORIGIN__, stored.panelTabId);
+  await store.sweep((stored, id) => {
+    if (!reportsClosing && stored.panelTabId !== undefined)
+      void resetHandover(chrome, __MORPH_ORIGIN__, stored.panelTabId, id);
   });
 }
+
+// A closed panel goes back to Morph's home, so that opening it again does not load an address with a used one-time id.
+// Not done earlier: changing the address reloads an open panel. Switching tabs hides a panel without closing it.
+if (reportsClosing)
+  chrome.sidePanel.onClosed.addListener((info) => {
+    if (info.tabId !== undefined) void resetHandover(chrome, __MORPH_ORIGIN__, info.tabId);
+  });
 
 // Every worker start loads the settings, sweeps expired payloads and re-applies the toolbar setting (setPopup is not
 // kept across restarts). The queue in applyAll keeps this from interleaving with onInstalled's menu rebuild.
@@ -214,10 +246,12 @@ chrome.runtime.onMessage.addListener((message: unknown, sender) => {
     void handlers.onRegionMessage(message, { tab: sender.tab, frameId: sender.frameId }).catch(() => undefined);
     return false;
   }
-  // From the popup (an extension page, so no tab): capture the active tab.
+  // From the popup (an extension page, so no tab): capture the tab it was opened on. The popup names the tab, because
+  // looking it up here would use up the one callback in which its click still counts.
   if (type === "capture" && sender.tab === undefined) {
-    const mode = (message as { mode?: unknown }).mode;
-    if (mode === "visible" || mode === "region") void captureActive(mode).catch(() => undefined);
+    const { mode, tab } = message as { mode?: unknown; tab?: CaptureTab };
+    if ((mode === "visible" || mode === "region") && typeof tab?.id === "number")
+      void handlers.capture(mode, tab).catch(() => undefined);
     return false;
   }
   if (typeof message === "object" && message !== null && (message as { type?: unknown }).type === "settings-changed") {
@@ -231,26 +265,27 @@ chrome.runtime.onMessage.addListener((message: unknown, sender) => {
   return false;
 });
 
-/** The tab the person is looking at (activeTab was granted to it by the popup or the shortcut). */
-async function captureActive(mode: CaptureMode): Promise<void> {
-  const [active] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-  if (active !== undefined) await handlers.capture(mode, active);
-}
-
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-  void handlers.onMenuClick(info, tab?.id, tab);
+  void handlers.onMenuClick(info, tab?.id, tab).catch(() => undefined);
 });
 
 // Keyboard shortcuts (manifest `commands`): a shortcut grants activeTab like a click does.
 chrome.commands.onCommand.addListener((command, tab) => {
-  void (async () => {
-    const target = tab ?? (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
-    await handlers.onCommand(command, target);
-  })().catch(() => undefined);
+  const run = (target: chrome.tabs.Tab | undefined) => {
+    void handlers.onCommand(command, target).catch(() => undefined);
+  };
+  if (tab !== undefined) {
+    run(tab);
+    return;
+  }
+  handlers.primeSettings();
+  chrome.tabs.query({ active: true, lastFocusedWindow: true }, ([active]) => {
+    run(active);
+  });
 });
 
 chrome.action.onClicked.addListener((tab) => {
-  void handlers.onActionClicked(tab.id);
+  void handlers.onActionClicked(tab.id).catch(() => undefined);
 });
 
 // Morph asks for its payload: `chrome.runtime.sendMessage(<this extension's id>, { v: 1, type: 'morph.take', id })`.
@@ -285,20 +320,21 @@ chrome.omnibox.onInputChanged.addListener((text, suggest) => {
     });
 });
 chrome.omnibox.onInputEntered.addListener((text, disposition) => {
-  // The omnibox event names no tab. The active tab was looked up when the person started typing (onInputStarted), so
-  // Enter can call sidePanel.open in the same turn. Only if that did not happen (a late answer, a restart in between)
-  // the lookup is awaited here, and the panel may then be refused for lack of a gesture: openMorph falls back to a tab.
+  // The omnibox event names no tab. The active tab was looked up when the person started typing (onInputStarted). If the
+  // worker slept in between, it is looked up here, in a callback, where Enter still counts for sidePanel.open.
   const cached = omniboxTabId;
   omniboxTabId = undefined;
-  const newTab = disposition !== "currentTab";
+  const enter = (tabId: number | undefined) => {
+    void handlers.onOmniboxEntered(text, disposition !== "currentTab", tabId).catch(() => undefined);
+  };
   if (cached !== undefined) {
-    void handlers.onOmniboxEntered(text, newTab, cached);
+    enter(cached);
     return;
   }
-  void (async () => {
-    const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
-    await handlers.onOmniboxEntered(text, newTab, active?.id);
-  })();
+  handlers.primeSettings();
+  chrome.tabs.query({ active: true, currentWindow: true }, ([active]) => {
+    enter(active?.id);
+  });
 });
 chrome.omnibox.onInputCancelled.addListener(() => {
   omniboxTabId = undefined;
