@@ -1,30 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NotesPlayer } from './notes-player';
+import { FakeContext } from './notes-player.testing';
+import { NotesPlayer, tone } from './notes-player';
 
-/** Enough of the Web Audio API to see when tones are planned. */
-class FakeContext {
-  currentTime = 0;
-  destination = {};
-  tones: { from: number; to: number; hz: number }[] = [];
-  resume = async () => undefined;
-  close = vi.fn(async () => undefined);
-  createGain() { return { gain: { value: 1, setValueAtTime: () => undefined, linearRampToValueAtTime: () => undefined }, connect: (x: unknown) => x, disconnect: vi.fn() }; }
-  createOscillator() {
-    const tone = { from: 0, to: 0, hz: 0 };
-    this.tones.push(tone);
-    return { type: '', frequency: { set value(v: number) { tone.hz = v; } }, connect: (x: unknown) => x, start: (t: number) => { tone.from = t; }, stop: (t: number) => { tone.to = t; } };
-  }
-}
+const note = (midi: number, start: number, end: number, velocity = 80) => ({ midi, start, end, velocity });
+const OPTIONS = { voice: tone, level: 0.3 };
 
 describe('NotesPlayer', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
-
-  it('plans tones a little ahead, skips the silence before the first note and ends by itself', () => {
+  function setup() {
     const ctx = new FakeContext();
     const at: (number | null)[] = [];
-    const player = new NotesPlayer((s) => at.push(s), () => ctx as unknown as AudioContext);
-    player.play([{ start: 10, end: 11, midi: 69 }, { start: 11, end: 12, midi: 57 }, { start: 20, end: 21, midi: 60 }]);
+    return { ctx, at, player: new NotesPlayer((s) => at.push(s), () => ctx.asContext()) };
+  }
+
+  it('plans tones a little ahead, skips the silence before the first note and ends by itself', () => {
+    const { ctx, at, player } = setup();
+    player.play([note(69, 10, 11), note(57, 11, 12), note(60, 20, 21)], OPTIONS);
     expect(ctx.tones).toHaveLength(2);
     expect(ctx.tones[0].from).toBeCloseTo(0.2);
     expect(ctx.tones[0].hz).toBeCloseTo(440);
@@ -39,11 +31,39 @@ describe('NotesPlayer', () => {
     player.dispose();
     expect(ctx.close).toHaveBeenCalled();
   });
+  it('starts in the middle, with the notes that are still held', () => {
+    const { ctx, at, player } = setup();
+    const voice = vi.fn();
+    player.play([note(40, 0, 6), note(50, 1, 2), note(60, 5, 6), note(62, 5.5, 6)], { voice, level: 1, from: 5 });
+    expect(at[0]).toBe(5);
+    expect(voice.mock.calls.map((c) => c[2].midi)).toEqual([40, 60, 62]);
+    const [held, next] = voice.mock.calls.map((c) => c[3]);
+    expect(held.from).toBeCloseTo(0.1);
+    expect(held.into).toBeCloseTo(5);
+    expect(held.to).toBeCloseTo(1.1);
+    expect(next.from).toBeCloseTo(0.1);
+    expect(next.into).toBeCloseTo(0);
+    ctx.currentTime = 0;
+  });
+  it('plays faster with the same pitch', () => {
+    const { ctx, at, player } = setup();
+    player.play([note(69, 0, 1), note(69, 4, 6)], { ...OPTIONS, rate: 2 });
+    expect(ctx.tones.map((t) => t.hz)).toEqual([440, 440]);
+    expect(ctx.tones[1].from - ctx.tones[0].from).toBeCloseTo(2);
+    expect(ctx.tones[1].to - ctx.tones[1].from).toBeCloseTo(1);
+    ctx.currentTime = 1.1;
+    vi.advanceTimersByTime(20);
+    expect(at.at(-1)).toBeCloseTo(2);
+  });
+  it('plays a strong key louder', () => {
+    const { ctx, player } = setup();
+    player.play([note(60, 0, 1, 20), note(60, 1, 2, 120)], OPTIONS);
+    const [soft, loud] = ctx.gains.slice(1).map((g) => Math.max(...g.map((x) => x[1])));
+    expect(loud).toBeGreaterThan(2 * soft);
+  });
   it('stops at once and does not plan more', () => {
-    const ctx = new FakeContext();
-    const at: (number | null)[] = [];
-    const player = new NotesPlayer((s) => at.push(s), () => ctx as unknown as AudioContext);
-    player.play([{ start: 0, end: 1, midi: 60 }, { start: 8, end: 9, midi: 60 }]);
+    const { ctx, at, player } = setup();
+    player.play([note(60, 0, 1), note(60, 8, 9)], OPTIONS);
     player.stop();
     ctx.currentTime = 8;
     vi.advanceTimersByTime(1000);
@@ -52,7 +72,7 @@ describe('NotesPlayer', () => {
   });
   it('does nothing without notes', () => {
     const make = vi.fn();
-    new NotesPlayer(() => undefined, make).play([]);
+    new NotesPlayer(() => undefined, make).play([], OPTIONS);
     expect(make).not.toHaveBeenCalled();
   });
 });

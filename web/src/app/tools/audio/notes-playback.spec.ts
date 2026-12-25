@@ -1,0 +1,145 @@
+import { TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SampledPiano } from './notes-piano';
+import { NOTES_PLAYER, NotesPlayback, PIANO_SOURCE } from './notes-playback';
+import { PlayOptions, tone } from './notes-player';
+
+const NOTES = [{ midi: 60, start: 1, end: 2, velocity: 76 }, { midi: 62, start: 2, end: 3, velocity: 76 }];
+const flush = () => new Promise((r) => setTimeout(r));
+
+describe('NotesPlayback', () => {
+  const piano = { prepare: vi.fn(async () => undefined), voice: vi.fn() };
+  const source = { saved: vi.fn(async () => false), load: vi.fn<(onBytes: (n: number) => void, signal: AbortSignal) => Promise<SampledPiano>>() };
+  let done!: () => void;
+  let fail!: () => void;
+  let at!: (s: number | null) => void;
+  const played: PlayOptions[] = [];
+  const player = { wake: vi.fn(), play: vi.fn((_n: unknown, o: PlayOptions) => { played.push(o); at(o.from ?? 0.9); }), stop: vi.fn(() => at(null)), dispose: vi.fn() };
+  let playback: NotesPlayback;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    played.length = 0;
+    source.saved.mockResolvedValue(false);
+    piano.prepare.mockResolvedValue(undefined);
+    source.load.mockImplementation((_b, signal) => new Promise((resolve, reject) => { done = () => resolve(piano as unknown as SampledPiano); fail = () => reject(new Error('x')); signal.addEventListener('abort', fail); }));
+    TestBed.configureTestingModule({ providers: [NotesPlayback, { provide: PIANO_SOURCE, useValue: source }, { provide: NOTES_PLAYER, useValue: (f: typeof at) => { at = f; return player; } }] });
+    playback = TestBed.inject(NotesPlayback);
+  });
+  afterEach(() => { delete (navigator as unknown as Record<string, unknown>)['connection']; });
+
+  it('plays a tone while the piano is downloaded, then goes on with the piano from the same place', async () => {
+    void playback.play({ notes: NOTES, rate: 1 });
+    expect(player.wake).toHaveBeenCalled(); // before anything is waited for, or browsers keep it silent
+    await flush();
+    expect(playback.sound()).toBe('loading');
+    expect(played).toHaveLength(1);
+    expect(played[0].voice).toBe(tone);
+    source.load.mock.calls[0][0](500);
+    expect(playback.bytes()).toBe(500);
+    at(1.7);
+    done();
+    await flush();
+    expect(playback.sound()).toBe('ready');
+    expect(played[1].voice).toBe(piano.voice);
+    expect(played[1].from).toBe(1.7);
+    playback.stop();
+    await playback.play({ notes: NOTES, rate: 1 }, 2);
+    expect(source.load).toHaveBeenCalledTimes(1);
+    expect(played[2]).toMatchObject({ from: 2, voice: piano.voice });
+  });
+  it('waits for a saved piano instead of starting with the tone', async () => {
+    source.saved.mockResolvedValue(true);
+    void playback.play({ notes: NOTES, rate: 1 });
+    await flush();
+    expect(played).toHaveLength(0);
+    expect(playback.playing()).toBe(true);
+    done();
+    await flush();
+    expect(played.map((o) => o.voice)).toEqual([piano.voice]);
+  });
+  it('stays silent when it was stopped before the piano was ready', async () => {
+    source.saved.mockResolvedValue(true);
+    void playback.play({ notes: NOTES, rate: 1 });
+    await flush();
+    playback.stop();
+    done();
+    await flush();
+    expect(played).toHaveLength(0);
+    expect(playback.playing()).toBe(false);
+    expect(playback.sound()).toBe('ready');
+  });
+  it('does not download again after Cancel until it is asked to', async () => {
+    void playback.play({ notes: NOTES, rate: 1 });
+    await flush();
+    playback.cancelLoad();
+    await flush();
+    expect(playback.sound()).toBe('off');
+    expect(source.load.mock.calls[0][1].aborted).toBe(true);
+    expect(playback.playing()).toBe(true);
+    await playback.play({ notes: NOTES, rate: 1 });
+    expect(source.load).toHaveBeenCalledTimes(1);
+    void playback.load();
+    done();
+    await flush();
+    expect(playback.sound()).toBe('ready');
+  });
+  it('plays the tone when the download fails, and tries again with the next play', async () => {
+    void playback.play({ notes: NOTES, rate: 1 });
+    await flush();
+    fail();
+    await flush();
+    expect(playback.sound()).toBe('failed');
+    expect(playback.playing()).toBe(true);
+    void playback.play({ notes: NOTES, rate: 1 });
+    await flush();
+    expect(source.load).toHaveBeenCalledTimes(2);
+  });
+  it('plays the tone when the recordings cannot be decoded', async () => {
+    source.saved.mockResolvedValue(true);
+    piano.prepare.mockRejectedValue(new Error('x'));
+    void playback.play({ notes: NOTES, rate: 1 });
+    await flush();
+    done();
+    await flush();
+    expect(played.map((o) => o.voice)).toEqual([tone]);
+    expect(playback.sound()).toBe('failed');
+  });
+  it('asks a person who saves data first', async () => {
+    Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
+    await playback.play({ notes: NOTES, rate: 1 });
+    expect(source.load).not.toHaveBeenCalled();
+    expect(playback.sound()).toBe('off');
+    expect(played).toHaveLength(1);
+  });
+  it('uses new settings at once, from the same place, and only while it plays', async () => {
+    await playback.play({ notes: NOTES, rate: 1 });
+    at(2.2);
+    playback.change({ notes: NOTES, rate: 2 });
+    await flush();
+    expect(played.at(-1)).toMatchObject({ from: 2.2, rate: 2 });
+    playback.stop();
+    playback.change({ notes: NOTES, rate: 3 });
+    await flush();
+    expect(played).toHaveLength(2);
+  });
+  it('starts with the settings that were changed while the recordings were decoded', async () => {
+    source.saved.mockResolvedValue(true);
+    let ready!: () => void;
+    piano.prepare.mockReturnValueOnce(new Promise((r) => (ready = () => r(undefined))));
+    void playback.play({ notes: NOTES, rate: 1 });
+    await flush();
+    done();
+    await flush();
+    playback.change({ notes: NOTES, rate: 2 });
+    ready();
+    await flush();
+    expect(played.map((o) => o.rate)).toEqual([2]);
+    expect(playback.playing()).toBe(true);
+  });
+  it('plays one voice louder than chords while it has only the tone', async () => {
+    await playback.play({ notes: NOTES, rate: 1 });
+    await playback.play({ notes: [{ ...NOTES[0], end: 3 }, NOTES[1]], rate: 1 });
+    expect(played[0].level).toBeGreaterThan(played[1].level);
+  });
+});

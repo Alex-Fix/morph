@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { noteName, noteTime, notesFileName, range, rollOf, toList } from './notes-format';
 import { toMidi } from './notes-midi';
+import { PLAIN_NOTATION } from './notes-bars';
 import { toMusicXml } from './notes-musicxml';
 import { DetectedNote } from './notes-segment';
 import { guessTempo, readBpm } from './notes-tempo';
@@ -84,11 +85,22 @@ describe('toMusicXml', () => {
   });
   it('can stop after a number of bars and then ends without a final bar line', () => {
     const notes = melody(...Array.from({ length: 40 }, (_, i): [number, number, number] => [60, i, 1]));
-    const part = toMusicXml(notes, 120, 3);
+    const part = toMusicXml(notes, 120, PLAIN_NOTATION, 3);
     expect(part.bars).toBe(10);
     expect(all(parse(part.xml), 'measure')).toHaveLength(3);
     expect(all(parse(part.xml), 'barline')).toHaveLength(0);
     expect(all(parse(toMusicXml(notes, 120).xml), 'barline')).toHaveLength(1);
+  });
+  it('writes the time signature with whole bars, and an upbeat after rests', () => {
+    const d = parse(toMusicXml(melody(...Array.from({ length: 9 }, (_, i): [number, number, number] => [60, i, 1])), 120, { time: '6/8', upbeat: 1, fifths: 0 }).xml);
+    expect([text(d, 'beats'), text(d, 'beat-type')]).toEqual([['6'], ['8']]);
+    for (const b of all(d, 'measure')) expect(text(b, 'duration').reduce((s, x) => s + Number(x), 0)).toBe(12);
+    expect(all(d, 'note').slice(0, 2).map((n) => [!!n.querySelector('rest'), n.querySelector('duration')!.textContent])).toEqual([[true, '8'], [false, '4']]);
+  });
+  it('spells the notes for the key and leaves out what the key signature says', () => {
+    const flats = parse(toMusicXml(melody([63, 0, 1], [70, 1, 1], [64, 2, 1], [66, 3, 1]), 120, { ...PLAIN_NOTATION, fifths: -3 }).xml);
+    expect(text(flats, 'fifths')).toEqual(['-3']);
+    expect(all(flats, 'note').map((n) => n.querySelector('step')!.textContent + (n.querySelector('alter')?.textContent ?? '') + (n.querySelector('accidental') ? '!' : ''))).toEqual(['E-1', 'B-1', 'E!', 'G-1!']);
   });
   it('writes a bar of rest for no notes', () => {
     expect(all(parse(toMusicXml([], 100).xml), 'rest[measure=yes]')).toHaveLength(1);

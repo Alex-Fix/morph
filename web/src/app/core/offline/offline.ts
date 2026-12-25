@@ -58,6 +58,8 @@ export const BGREMOVE_CACHE = 'morph-bgremove-model-v1';
 export const NOTES_CACHE = 'morph-notes-model-v1';
 /** The browser cache that holds the models for piano recordings (Notes tab too). They are large, so they are kept apart from the small one. */
 export const PIANO_CACHE = 'morph-piano-models-v1';
+/** The browser cache that holds the piano sound the notes are played with. */
+export const SAMPLES_CACHE = 'morph-piano-samples-v1';
 
 /** The large engines that are saved on request: ffmpeg (video and audio) and the speech runtime. */
 export const isEngineCache = (name: string): boolean => isSwCache(name) && /:assets:(ffmpeg-core|ort-wasm):/.test(name);

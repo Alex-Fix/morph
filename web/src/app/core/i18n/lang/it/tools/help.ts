@@ -89,5 +89,5 @@ export const dict: Dict = {
   'Paste your text.': 'Incolla il tuo testo.',
   'Read the result and copy it.': 'Leggi il risultato e copialo.',
   'Pick the format and quality, or switch to Transcribe for speech or to Notes for a melody or a piano. To use only part, drag the handles on the waveform.': 'Scegli formato e qualità, oppure passa a Trascrivi per il parlato o a Note per una melodia o un pianoforte. Per usare solo una parte, trascina le maniglie sulla forma d’onda.',
-  'Convert it, find the notes, or download the speech model once and transcribe. Then download the result.': 'Convertilo, trova le note, oppure scarica una volta il modello vocale e trascrivi. Poi scarica il risultato.',
+  'Convert it, find the notes, or download the speech model once and transcribe. Then download the result. Found notes can be played on a piano from any bar.': 'Convertilo, trova le note, oppure scarica una volta il modello vocale e trascrivi. Poi scarica il risultato. Le note trovate si possono ascoltare al pianoforte da qualsiasi battuta.',
 };
