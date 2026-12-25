@@ -12,8 +12,8 @@ describe('loadFfmpeg', () => {
     const get = vi.fn(async (_url: string) => new Response('x'));
     vi.stubGlobal('fetch', get);
     await loadFfmpeg(engine, 'https://morph.example/ffmpeg/1', 'No engine.');
-    expect(load).toHaveBeenCalledWith({ classWorkerURL: 'https://morph.example/ffmpeg/1/worker/worker.js', coreURL: 'https://morph.example/ffmpeg/1/ffmpeg-core.js', wasmURL: 'https://morph.example/ffmpeg/1/ffmpeg-core.wasm' });
-    for (const [url] of get.mock.calls) expect(url).toMatch(/^https:\/\/morph\.example\/ffmpeg\/1\/worker\//);
+    expect(load).toHaveBeenCalledWith({ classWorkerURL: 'https://morph.example/ffmpeg/1/worker-2/worker.js', coreURL: 'https://morph.example/ffmpeg/1/ffmpeg-core.js', wasmURL: 'https://morph.example/ffmpeg/1/ffmpeg-core.wasm' });
+    for (const [url] of get.mock.calls) expect(url).toMatch(/^https:\/\/morph\.example\/ffmpeg\/1\/worker-2\//);
   });
   it('fails at once instead of waiting for ever when the worker files are missing', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));

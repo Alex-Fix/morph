@@ -14,7 +14,7 @@ export interface OrtLike {
   Tensor: new (type: 'float32', data: Float32Array, dims: number[]) => unknown;
 }
 
-/** One loaded model. Runs on the CPU with WebAssembly (single thread: the page is not cross-origin isolated). */
+/** One loaded model. Runs on the CPU with WebAssembly (single thread). */
 export class BgEngine {
   private constructor(private readonly ort: OrtLike, private readonly session: OrtSessionLike, readonly model: BgModel) {}
 

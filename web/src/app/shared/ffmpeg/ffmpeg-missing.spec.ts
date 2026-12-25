@@ -5,7 +5,7 @@ import { OfflineService } from '../../core/offline/offline.service';
 import { ffmpegBaseUrl } from './ffmpeg-assets';
 import { ffmpegMissing } from './ffmpeg-missing';
 
-const ALL = ['worker/worker.js', 'ffmpeg-core.js', 'ffmpeg-core.wasm'];
+const ALL = ['worker-2/worker.js', 'ffmpeg-core.js', 'ffmpeg-core.wasm'];
 
 function setup(isOnline: boolean, saved: string[]) {
   const online = signal(isOnline);

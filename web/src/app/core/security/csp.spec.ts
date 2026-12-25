@@ -39,6 +39,15 @@ describe('csp-lib', () => {
     // web/csharp/worker/seal.ts compares the policy it runs under with exactly these directives.
     expect(csp.buildSandboxCsp()).toBe("default-src 'none'; script-src 'wasm-unsafe-eval'");
   });
+  it('makes the pages cross-origin isolated, in the build and in ng serve', async () => {
+    const pair = [['Cross-Origin-Opener-Policy', 'same-origin'], ['Cross-Origin-Embedder-Policy', 'require-corp']];
+    for (const h of pair) expect(csp.OTHER_HEADERS).toContainEqual(h);
+    const name = 'node:fs';
+    const fs = (await import(/* @vite-ignore */ name)) as { readFileSync(p: string, enc: string): string };
+    const serve = JSON.parse(fs.readFileSync('angular.json', 'utf8')).projects.web.architect.serve;
+    expect(serve.options.headers).toEqual(Object.fromEntries(pair));
+    expect(fs.readFileSync('proxy.conf.mjs', 'utf8')).toContain("'Cross-Origin-Embedder-Policy', 'require-corp'");
+  });
   it('writes nginx and _headers output with every header', () => {
     const p = csp.buildCsp([]);
     const nginx = csp.nginxSnippet(p);

@@ -51,10 +51,15 @@ export function buildSandboxCsp() {
   return ["default-src 'none'", "script-src 'wasm-unsafe-eval'"].join('; ');
 }
 
+/**
+ * Opener and embedder policy together make the pages cross-origin isolated, which gives WebAssembly several threads. The embedder policy
+ * must be on worker scripts too, so it stands here for everything (see src/app/core/tool-runner/worker-revision.ts).
+ */
 export const OTHER_HEADERS = [
   ['X-Content-Type-Options', 'nosniff'],
   ['Referrer-Policy', 'no-referrer'],
   ['Cross-Origin-Opener-Policy', 'same-origin'],
+  ['Cross-Origin-Embedder-Policy', 'require-corp'],
   ['Cross-Origin-Resource-Policy', 'same-origin'],
   ['X-Frame-Options', 'DENY'],
   ['Permissions-Policy', 'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()'],

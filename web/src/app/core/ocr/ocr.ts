@@ -61,7 +61,7 @@ export async function createOcrEngine(code: string, signal?: AbortSignal, timeou
   const failure = new Promise<never>((_, reject) => { failed = reject; });
   failure.catch(() => undefined);
   const starting = createWorker(code, 1, {
-    workerPath: `${OCR_PATH}/worker.min.js`,
+    workerPath: `${OCR_PATH}/worker-2/worker.min.js`,
     corePath: OCR_PATH,
     langPath: ocrLangUrl(code).replace(/\/[^/]+$/, ''),
     workerBlobURL: false,

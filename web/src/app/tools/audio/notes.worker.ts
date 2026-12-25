@@ -19,7 +19,7 @@ async function load(job: NotesJob, post: (e: NotesEvent) => void): Promise<Notes
   const origin = self.location.origin;
   wasm.wasmBinary = await readFile(new URL(job.ortWasm, origin).href, (n) => { runtime = n; report(); });
   wasm.wasmPaths = { mjs: new URL(job.ortMjs, origin).href, wasm: new URL(job.ortWasm, origin).href };
-  wasm.numThreads = 1; // no SharedArrayBuffer without cross-origin isolation
+  wasm.numThreads = 1; // fast enough, and threads would need the address of ORT_THREADS_MJS_URL
   wasm.proxy = false;
   const made = await loadNotesSession(ort as unknown as NotesOrt, bytes);
   wasm.wasmBinary = undefined; // the runtime is running; its file need not stay in memory

@@ -9,8 +9,10 @@ const angularJson = readFileSync('angular.json', 'utf8');
 
 const errors = [];
 if (!source.includes(`FFMPEG_CORE_VERSION = '${expected}'`)) errors.push(`ffmpeg-assets.ts: FFMPEG_CORE_VERSION must be '${expected}'`);
-for (const out of [`"output": "ffmpeg/${expected}"`, `"output": "ffmpeg/${expected}/worker"`])
+for (const out of [`"output": "ffmpeg/${expected}"`, `"output": "ffmpeg/${expected}/worker-2"`])
   if (!angularJson.includes(out)) errors.push(`angular.json: missing ${out}`);
+
+if (!source.includes("FFMPEG_WORKER_FOLDER = 'worker-2'")) errors.push("ffmpeg-assets.ts: FFMPEG_WORKER_FOLDER must be 'worker-2', the folder in angular.json");
 
 const jqVersion = version('jq-wasm');
 if (!angularJson.includes(`"output": "jq/${jqVersion}"`)) errors.push(`angular.json: missing "output": "jq/${jqVersion}"`);
@@ -39,6 +41,7 @@ if (!readFileSync('src/app/tools/pdf/pdf-assets.ts', 'utf8').includes(`PDFJS_VER
 const ortVersion = version('onnxruntime-web');
 if (!angularJson.includes(`"output": "ort/${ortVersion}"`)) errors.push(`angular.json: missing "output": "ort/${ortVersion}"`);
 if (!readFileSync('src/app/tools/audio/stt-assets.ts', 'utf8').includes(`ORT_VERSION = '${ortVersion}'`)) errors.push(`stt-assets.ts: ORT_VERSION must be '${ortVersion}'`);
+if (!angularJson.includes(`"output": "ort/${ortVersion}/threads"`)) errors.push(`angular.json: missing "output": "ort/${ortVersion}/threads"`);
 const ortBytes = statSync('node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm').size;
 if (!readFileSync('src/app/tools/audio/stt-assets.ts', 'utf8').includes(`ORT_WASM_BYTES = ${ortBytes};`)) errors.push(`stt-assets.ts: ORT_WASM_BYTES must be ${ortBytes}`);
 if (!readFileSync('src/app/tools/bgremove/bg-assets.ts', 'utf8').includes(`ORT_VERSION = '${ortVersion}'`)) errors.push(`bg-assets.ts: ORT_VERSION must be '${ortVersion}'`);
@@ -47,6 +50,7 @@ if (!angularJson.includes('"models/**"')) errors.push('angular.json: the public 
 const ocrVersion = version('tesseract.js');
 if (version('tesseract.js-core') !== ocrVersion) errors.push(`tesseract.js-core must have the same version as tesseract.js (${ocrVersion}); the OCR folder is versioned by it`);
 if (!angularJson.includes(`"output": "ocr/${ocrVersion}"`)) errors.push(`angular.json: missing "output": "ocr/${ocrVersion}"`);
+if (!angularJson.includes(`"output": "ocr/${ocrVersion}/worker-2"`)) errors.push(`angular.json: missing "output": "ocr/${ocrVersion}/worker-2"`);
 if (!readFileSync('src/app/core/ocr/ocr-assets.ts', 'utf8').includes(`OCR_VERSION = '${ocrVersion}'`)) errors.push(`ocr-assets.ts: OCR_VERSION must be '${ocrVersion}'`);
 if (!angularJson.includes('"ocr-lang/**"')) errors.push('angular.json: the public assets must ignore ocr-lang/** (the OCR language data is served by the host, not built into the app)');
 

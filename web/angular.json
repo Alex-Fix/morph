@@ -108,6 +108,11 @@
                 "output": "ort/1.31.0-dev.20260914-8d85527a0"
               },
               {
+                "glob": "ort-wasm-simd-threaded.mjs",
+                "input": "node_modules/onnxruntime-web/dist",
+                "output": "ort/1.31.0-dev.20260914-8d85527a0/threads"
+              },
+              {
                 "glob": "{tesseract-core-lstm,tesseract-core-simd-lstm,tesseract-core-relaxedsimd-lstm}.wasm.js",
                 "input": "node_modules/tesseract.js-core",
                 "output": "ocr/7.0.0"
@@ -115,12 +120,12 @@
               {
                 "glob": "worker.min.js",
                 "input": "node_modules/tesseract.js/dist",
-                "output": "ocr/7.0.0"
+                "output": "ocr/7.0.0/worker-2"
               },
               {
                 "glob": "{worker,const,errors}.js",
                 "input": "node_modules/@ffmpeg/ffmpeg/dist/esm",
-                "output": "ffmpeg/0.12.10-0.12.15/worker"
+                "output": "ffmpeg/0.12.10-0.12.15/worker-2"
               }
             ],
             "styles": [
@@ -221,6 +226,11 @@
                   "output": "ort/1.31.0-dev.20260914-8d85527a0"
                 },
                 {
+                  "glob": "ort-wasm-simd-threaded.mjs",
+                  "input": "node_modules/onnxruntime-web/dist",
+                  "output": "ort/1.31.0-dev.20260914-8d85527a0/threads"
+                },
+                {
                   "glob": "{tesseract-core-lstm,tesseract-core-simd-lstm,tesseract-core-relaxedsimd-lstm}.wasm.js",
                   "input": "node_modules/tesseract.js-core",
                   "output": "ocr/7.0.0"
@@ -228,12 +238,12 @@
                 {
                   "glob": "worker.min.js",
                   "input": "node_modules/tesseract.js/dist",
-                  "output": "ocr/7.0.0"
+                  "output": "ocr/7.0.0/worker-2"
                 },
                 {
                   "glob": "{worker,const,errors}.js",
                   "input": "node_modules/@ffmpeg/ffmpeg/dist/esm",
-                  "output": "ffmpeg/0.12.10-0.12.15/worker"
+                  "output": "ffmpeg/0.12.10-0.12.15/worker-2"
                 }
               ],
               "optimization": false,
@@ -255,7 +265,11 @@
           },
           "defaultConfiguration": "development",
           "options": {
-            "proxyConfig": "proxy.conf.mjs"
+            "proxyConfig": "proxy.conf.mjs",
+            "headers": {
+              "Cross-Origin-Opener-Policy": "same-origin",
+              "Cross-Origin-Embedder-Policy": "require-corp"
+            }
           }
         },
         "test": {

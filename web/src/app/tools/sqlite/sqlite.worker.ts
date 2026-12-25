@@ -8,6 +8,9 @@ import { runSqliteJob, SqliteJob, SqliteResult } from './sqlite-job';
 /** The package types the start function without options, but it passes them on to the Emscripten module. */
 const init = sqlite3InitModule as unknown as (options: object) => Promise<Sqlite3>;
 
+// Databases stay in memory. On a cross-origin isolated page the library would otherwise start workers for storage that Morph does not use or serve.
+(globalThis as unknown as { sqlite3ApiConfig?: object }).sqlite3ApiConfig = { disable: { vfs: { opfs: true, 'opfs-vfs': true, 'opfs-wl': true, 'opfs-sahpool': true, kvvfs: true } } };
+
 let engine: Promise<SqliteEngine> | undefined;
 const getEngine = () =>
   (engine ??= init({

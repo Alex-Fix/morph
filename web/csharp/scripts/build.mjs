@@ -222,6 +222,7 @@ function notice() {
   }
   const others = { 'NOTICE.txt': Buffer.from(notice()), 'compile.worker.js': fs.readFileSync(path.join(dist, 'compile.worker.js')), 'run.worker.js': fs.readFileSync(path.join(dist, 'run.worker.js')) };
   const hash = createHash('sha256');
+  hash.update('headers 2'); // see src/app/core/tool-runner/worker-revision.ts
   for (const f of [...files.keys()].sort()) hash.update(f).update(files.get(f).integrity);
   for (const f of Object.keys(others)) hash.update(f).update(others[f]);
   const version = hash.digest('hex').slice(0, 16);
