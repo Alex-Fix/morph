@@ -1,8 +1,10 @@
 # Audio tool: music notes from audio
 
-Date: 2026-12-25 · Status: proposed · Issue #239
+Date: 2026-12-25 · Status: approved, slices 1 and 2 built · Issue #239
 
-Spike code: `spike/audio-notes/` (not part of the app). Not legal advice.
+Approved by the owner on 2026-12-25: "Make step 1/2 in one pr". Slices 1 (melody) and 2 (sheet music) are one PR; chords (slice 3) are not in it. Decisions 1 to 9 follow the recommendations below. What was built, and where it differs, is in [Implementation](#implementation).
+
+The spike code (`spike/audio-notes/`) is only in the git history (commit `2431d2c`). Not legal advice.
 
 ## What it is
 
@@ -210,9 +212,11 @@ Brotli sizes are what I compressed here, not what our server sends.
 | 2. Sheet music | MusicXML, tempo field, OpenSheetMusicDisplay | web-developer, i18n-docs | M |
 | 3. Chords | Basic Pitch, faster note step, mode choice | web-developer, i18n-docs | M |
 
-Each slice is its own PR with code, security, UI review and tests.
+Planned as one PR per slice; the owner chose one PR for slices 1 and 2.
 
 ## Not verified
+
+This was the state after the spike. For what has been checked since, see [Implementation](#implementation).
 
 - Accuracy on any real recording. All numbers come from synthetic audio.
 - Speed and memory on phones; memory anywhere.
@@ -235,6 +239,31 @@ Each slice is its own PR with code, security, UI review and tests.
 8. Keep recording from the microphone out of this ticket (files only)? (yes/no, recommended: **yes**, open a Backlog ticket)
 9. Delete `spike/audio-notes/` before merging, keeping only this note? (yes/no, recommended: **yes**)
 
-## Running the spike
+## Implementation
 
-In `spike/audio-notes/`: `./fetch.sh`, `npm install --ignore-scripts`, then `node src/bench.mjs` (accuracy, about 8 minutes), `node src/fastcheck.mjs` and `node src/browser.mjs` (speed, renderers, sizes; needs Google Chrome). Models, `node_modules` and results are gitignored.
+Built on 2026-12-25: slices 1 and 2, in `web/src/app/tools/audio/notes-*.ts`.
+
+- **From pitch to notes** is a TypeScript port of `segment_notes` from swift-f0 0.3.0 (MIT, `notes-segment.ts`, with its default settings), instead of the spike's own rules: it splits the frames into notes and gaps with the smallest total cost (dynamic programming), and a dip in the sound costs extra, so repeated notes are split. The sound goes through the model in windows of 30 s that overlap a little; silent frames never count, and very quiet recordings are made louder first.
+- **Limit:** 10 minutes at a time. The staff shows the first 64 bars and the table the first 200 notes; the files have everything.
+- **Sheet music** is always 4/4, starts with the first note, has no key signature and writes black keys as sharps. The clef is treble or bass by the average pitch. The tempo is a guess with a field, "Half tempo" and "Double tempo".
+- **OpenSheetMusicDisplay** 3.0.0 is one npm file with VexFlow 1.2.93 (patched, with the Gonville glyphs; no Bravura or Petaluma), JSZip 3.10.2 (with pako, lie, immediate and setimmediate), loglevel and typescript-collections inside. All are on the licences page. It is a CommonJS file: in the production build it must be read through the default export (`notes-staff.ts`), otherwise the bundler drops the export and only the production build fails.
+- **Offline:** its chunk (1.5 MB, about 324 KB with brotli) is fetched in the background by the service worker for every visitor, because the build check requires every script to be there offline. The page itself loads it only on "Show sheet music". The model and the runtime are saved on first use.
+- **Statistics:** converter `<ext>-to-notes`, output `txt` when notes are found, then `mid` and `musicxml` once each per result when they are downloaded. The server change is only these two extensions in the allowlist.
+- **No model for chords** is downloaded, and `<ext>-to-notes-poly` does not exist yet.
+
+### Real recordings
+
+Run with the shipped code and model in Node, against recordings that are free to use. They are not in the repository.
+
+| Recordings | Result |
+|---|---|
+| vocadito (40 clips of solo singing, CC BY 4.0, Zenodo 5578807), against the first annotator | Mean F1 76.7% (start within 50 ms, pitch within 0.6 half tone); 79.7% (100 ms); 83.1% (100 ms, one half tone); 63.7% when the end must fit too. The two human annotators agree with each other at 75.3%. 1768 notes found, 2237 annotated: short and repeated notes are the ones that get joined |
+| University of Iowa instrument samples (free for any use), 7 files of single notes: trumpet, flute, violin, 2 clarinet, 2 guitar | Every played pitch was found. One clarinet note was split with two false high notes; some guitar notes were split or ended before the sound had faded |
+
+These numbers are for clean solo recordings. The settings are the defaults of swift-f0 and were not tuned on these recordings. Whether vocadito was in the training data of SwiftF0 was not checked. Whole instrument melodies, noisy rooms and phone recordings were not measured.
+
+### Browser (headless Chrome, production build with the real Content-Security-Policy)
+
+No policy violations or console errors; statistics carried only the listed fields; works offline after first use; the library writes nothing to `localStorage`; the staff follows the text color in all five themes; no sideways scrolling at 390 and 320 px (English, German, Ukrainian, French). A 19 s clip took 3.3 s the first time, 9 min 38 s of singing 17 s, and 64 bars of staff 1 s. On a 320 px screen a crowded bar can reach a little past the end of its staff lines.
+
+Still not checked: phones, Firefox, Safari, the MusicXML schema, MuseScore, and the MIDI file in a music program.
