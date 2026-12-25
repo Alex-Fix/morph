@@ -6,6 +6,11 @@ libraries below, compiled to WebAssembly. FFmpeg is configured with --enable-gpl
 and is under the GNU GPL, version 2 or later. Each library keeps its own licence.
 The licence texts are in NOTICE.txt next to the engine.
 
+Everything below in one archive:
+
+    https://github.com/Alex-Fix/morph/releases/download/ffmpeg-core-0.12.10-source/morph-ffmpeg-core-0.12.10-source.tar.xz
+    sha256 a19bc2b2677770672697b113099bca34fd779acd7d2bacc99afb74156e1d1130
+
 The exact sources
 -----------------
 

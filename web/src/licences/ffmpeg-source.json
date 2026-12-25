@@ -1,6 +1,6 @@
 {
   "version": "0.12.10",
-  "archive": { "name": "morph-ffmpeg-core-0.12.10-source.tar.xz", "sha256": "a19bc2b2677770672697b113099bca34fd779acd7d2bacc99afb74156e1d1130", "url": null },
+  "archive": { "name": "morph-ffmpeg-core-0.12.10-source.tar.xz", "sha256": "a19bc2b2677770672697b113099bca34fd779acd7d2bacc99afb74156e1d1130", "url": "https://github.com/Alex-Fix/morph/releases/download/ffmpeg-core-0.12.10-source/morph-ffmpeg-core-0.12.10-source.tar.xz" },
   "recipe": "ffmpeg.wasm",
   "parts": [
     { "dir": "ffmpeg.wasm", "name": "ffmpeg.wasm (build recipe, bindings and changed fftools)", "ref": "v12.15", "repo": "https://github.com/ffmpegwasm/ffmpeg.wasm", "commit": "71aa99d37c02a7b4c435275ca9ef50e612f6efa1", "licence": "MIT; src/fftools is FFmpeg code", "skippedSubmodules": ["testdata"] },

@@ -33,7 +33,7 @@ A new `@ffmpeg/core` needs a new `ffmpeg-source.json`: take the tag of `ffmpegwa
 
 ### Publishing it (only when the owner says so)
 
-Until then `archive.url` is `null`, and the "Source code" link on `/licences` opens `/licences/ffmpeg-source.txt`, which lists the commits at the upstream repositories.
+The archive for 0.12.10 was published on 2026-12-25 and `archive.url` points to it, so `/licences/ffmpeg-source.txt` (the "Source code" link on `/licences`) starts with it. For a new version, follow these steps with its number; until then `archive.url` is `null` and the page lists only the commits at the upstream repositories.
 
 1. `npm run source:ffmpeg`. It must report the hash in `ffmpeg-source.json`.
 2. Create the release with the archive as an asset. The tag must not start with `v`, because a `v*` tag publishes images:
