@@ -2,7 +2,7 @@
 //   node scripts/offline.mjs           writes dist/offline.json: the heavy files that are not cached on first load, with sizes
 //   node scripts/offline.mjs --verify  reads dist/ngsw.json and fails when a page could not open offline
 // The heavy files are everything the service worker caches lazily: the ffmpeg core, the speech engine's WebAssembly runtime (ort) and the PDF font files the OCR engine (worker and WebAssembly, /ocr/) the SQLite engine (WebAssembly, /sqlite/) the Python runtime (Pyodide, /pyodide/) the JavaScript engine (QuickJS-ng, /quickjs/) the C# engine (.NET and Roslyn, /csharp/) and the fonts Word to PDF, Text to PDF and PDF forms put into a PDF (Liberation, /fonts/). The OCR language data is not part of the build (the host serves /ocr-lang/) and the engine keeps each language in the browser after its first use.
-// The speech models themselves are not part of the build (nginx serves /models/) and are saved by the page when the visitor asks.
+// The speech, background and notes models themselves are not part of the build (nginx serves /models/) and are saved by the page when the visitor asks.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';

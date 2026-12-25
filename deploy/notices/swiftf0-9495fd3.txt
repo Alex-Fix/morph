@@ -1,0 +1,44 @@
+Model that finds notes: SwiftF0
+===============================
+
+The file is model.onnx of swift-f0 0.3.0 by Lars Nieradzik. Morph did not change it.
+
+  https://github.com/lars76/swift-f0/tree/9495fd31a532c28aa799fb24b93df77dd8bd7d31
+
+Morph's own scripts contain a port of the parts of the same project that run the model and
+turn its result into notes (core.py and music.py), under the same licence.
+
+Parts and licences
+------------------
+
+SwiftF0
+    Licence: MIT
+    Source:  https://github.com/lars76/swift-f0
+
+The licence texts follow.
+
+----------------------------------------------------------------------------
+SwiftF0 (swift-f0-LICENSE.txt)
+----------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025-2026 Lars Nieradzik
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
