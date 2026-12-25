@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n.service';
 import { formatBytes } from '../../core/offline/offline';
@@ -69,7 +69,7 @@ function startSettings(found: FoundNotes): NotesSettings {
 
 @Component({
   selector: 'app-notes-panel',
-  imports: [ResultArea, NotesBarRow],
+  imports: [NgTemplateOutlet, ResultArea, NotesBarRow],
   providers: [NotesToolService, NotesPlayback],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './notes-panel.html',
@@ -176,12 +176,16 @@ export class NotesPanel {
   protected readonly plan = computed((): Plan => { const p = this.piano(); return { notes: this.sounds(), rate: p ? this.exactBpm() / p.score.bpm : this.speed() }; });
   protected readonly times = computed(() => (this.piano() ? (['heard', ...TIME_SIGNATURES] as const) : TIME_SIGNATURES).map((id) => ({ id, name: id === 'heard' ? this.i18n.t('As in the recording') : id })));
   /** An upbeat can be moved only when the bars are not those of the recording. */
+  /** Whether the chosen time signature counts in eighths, like 6/8. */
+  protected readonly compound = computed(() => { const time = this.time(); return time !== 'heard' && metreOf(time).compound; });
+  /** The ids are quarter notes of a melody or beats of a piano. The names count what the time signature counts: in 6/8, eighths. */
   protected readonly upbeats = computed(() => {
     const time = this.time();
     if (time === 'heard') return [];
     const m = metreOf(time);
     const step = this.piano() ? 1 : 0.5;
-    return Array.from({ length: (this.piano() ? m.beats : m.sixteenths / 4) / step }, (_, i) => ({ id: i * step, name: (i * step).toLocaleString(this.i18n.shown()) }));
+    const named = !m.compound ? step : this.piano() ? 3 : 1;
+    return Array.from({ length: (this.piano() ? m.beats : m.sixteenths / 4) / step }, (_, i) => ({ id: i * step, name: (i * named).toLocaleString(this.i18n.shown()) }));
   });
   protected readonly keys = KEY_CHOICES.map((id) => ({ id, name: keyLabel(id) }));
   protected readonly dynamics = computed(() => [...(this.piano() ? [{ id: 'recorded' as const, name: 'As in the recording' }] : []), { id: 'p' as const, name: 'Soft (p)' }, { id: 'mp' as const, name: 'Rather soft (mp)' }, { id: 'mf' as const, name: 'Rather loud (mf)' }, { id: 'f' as const, name: 'Loud (f)' }]);

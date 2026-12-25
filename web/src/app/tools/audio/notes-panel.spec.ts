@@ -376,10 +376,41 @@ describe('NotesPanel', () => {
       await p.click('Play notes');
       await settle(p);
       expect(p.el.querySelector('#np-sound')!.textContent).toContain('you hear a plain tone');
-      await p.click('Cancel the piano sound');
+      expect(p.el.querySelector('#np-tone')).toBeNull();
+      await p.click('Cancel download');
       expect(p.el.querySelector('#np-sound')).toBeNull();
+      expect(p.el.querySelector('#np-tone')!.textContent).toBe('You hear a plain tone. To hear a piano, get the piano sound.');
+      expect(p.button('Get the piano sound (6.9 MB)').getAttribute('aria-describedby')).toBe('np-tone');
       await p.click('Get the piano sound (6.9 MB)');
       expect(sound.load).toHaveBeenCalledTimes(2);
+    });
+    it('groups the settings by what they change, the sound right after Play and the files last', async () => {
+      const p = await found();
+      const order = (sel: string) => [...p.el.querySelectorAll(sel)].map((e) => e.id || e.className);
+      const all = '#np-play, h3, #np-speed, #np-dynamics, #np-pedal, #np-bpm, #np-time, #np-upbeat, #np-key, a[download$=".mid"]';
+      expect(order(all)).toEqual(['np-play', 'np-sound-title', 'np-speed', 'np-dynamics', 'np-pedal', 'np-bars-title', 'np-bpm', 'np-time', 'np-upbeat', 'np-key', 'btn primary']);
+      expect([...p.el.querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['Sound', 'Sheet music and bars']);
+      await p.click('Piano (accurate)');
+      await p.click('Find notes');
+      expect(order(all)).toEqual(['np-play', 'np-sound-title', 'np-bpm', 'np-dynamics', 'np-pedal', 'np-bars-title', 'np-time', 'np-key', 'btn primary']);
+    });
+    it('counts the upbeat in eighths when the time signature does', async () => {
+      const p = await found();
+      const names = () => [...p.el.querySelector<HTMLSelectElement>('#np-upbeat')!.options].map((o) => o.text.trim());
+      const label = () => p.el.querySelector('#np-upbeat')!.closest('label')!.textContent;
+      expect(label()).toContain('Beats before the first whole bar');
+      expect(names()).toEqual(['0', '0.5', '1', '1.5', '2', '2.5', '3', '3.5']);
+      await pick(p, '#np-time', '6/8');
+      expect(label()).toContain('Eighth notes before the first whole bar');
+      expect(names()).toEqual(['0', '1', '2', '3', '4', '5']);
+      await pick(p, '#np-upbeat', '2'); // two eighths are one quarter
+      bars(p.el)[1].click();
+      await settle(p);
+      expect(lastPlay()[1].from).toBe(1);
+      await p.click('Piano (accurate)');
+      await p.click('Find notes');
+      await pick(p, '#np-time', '12/8');
+      expect(names()).toEqual(['0', '3', '6', '9']);
     });
     it('says nothing about a download when the piano sound is saved', async () => {
       sound.saved.mockResolvedValue(true);
@@ -417,8 +448,8 @@ describe('NotesPanel', () => {
       const later = async () => { await settle(p); await new Promise((r) => setTimeout(r, 5)); };
       await p.click('Play notes');
       await later();
-      p.button('Cancel the piano sound').focus();
-      await p.click('Cancel the piano sound');
+      p.button('Cancel download').focus();
+      await p.click('Cancel download');
       await later();
       expect(document.activeElement?.id).toBe('np-get-sound');
       p.button('Get the piano sound (6.9 MB)').click();

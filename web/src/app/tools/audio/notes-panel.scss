@@ -1,6 +1,8 @@
 :host { display: contents; }
 .result { gap: 12px; }
 .sub { margin: 0; font-size: 17px; font-weight: 600; }
+h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.group { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 #np-progress { margin: 0; }
 #np-progress:focus-visible, #np-sound:focus-visible, #np-error:focus-visible, .roll-box:focus-visible, .staff:focus-visible, .list-box:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .roll, .staff, .list-box { border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }

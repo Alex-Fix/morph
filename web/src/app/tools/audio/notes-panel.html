@@ -61,21 +61,69 @@
         </div>
       </div>
 
+      <p class="hint">{{ i18n.t('Choose a bar to play from there.') }}</p>
       <app-notes-bar-row [count]="timeBars().length" [current]="playingBar()" (chosen)="playBar($event)" />
-      <p class="hint">{{ i18n.t('Choose a bar to play from there.') }}@if (playback.needsDownload()) { {{ i18n.t('The first time, a piano sound (about {size}) is downloaded from this site. After that it works offline.', { size: soundSize() }) }} }</p>
 
       <div class="controls">
         <button type="button" id="np-play" class="btn" (click)="togglePlay()">{{ playback.playing() ? i18n.t('Stop') : i18n.t('Play notes') }}</button>
-        @if (playback.sound() === 'off' || playback.sound() === 'failed') { <button type="button" id="np-get-sound" class="btn" (click)="getSound()">{{ i18n.t('Get the piano sound ({size})', { size: soundSize() }) }}</button> }
+        @if (playback.sound() === 'off' || playback.sound() === 'failed') { <button type="button" id="np-get-sound" class="btn" [attr.aria-describedby]="playback.sound() === 'off' ? 'np-tone' : null" (click)="getSound()">{{ i18n.t('Get the piano sound ({size})', { size: soundSize() }) }}</button> }
       </div>
+      @if (playback.needsDownload()) { <p class="hint">{{ i18n.t('The first time, a piano sound (about {size}) is downloaded from this site. After that it works offline.', { size: soundSize() }) }}</p> }
+      @if (playback.sound() === 'off') { <p class="hint" id="np-tone" role="status">{{ i18n.t('You hear a plain tone. To hear a piano, get the piano sound.') }}</p> }
       @if (playback.sound() === 'loading') {
         <div class="sound">
           <p id="np-sound" class="hint" tabindex="-1" role="status">{{ i18n.t('Getting the piano sound. Until it is here, you hear a plain tone.') }}</p>
           <progress max="100" [value]="soundPct()" [attr.aria-label]="i18n.t('Piano sound')"></progress>
-          <button type="button" class="btn" (click)="playback.cancelLoad()">{{ i18n.t('Cancel the piano sound') }}</button>
+          <button type="button" class="btn" (click)="playback.cancelLoad()">{{ i18n.t('Cancel download') }}</button>
         </div>
       }
       @if (playback.sound() === 'failed') { <p class="err" role="alert">{{ i18n.t('The piano sound could not be loaded, so you hear a plain tone. Check your connection and try again.') }}</p> }
+
+      <ng-template #tempo>
+        <div class="controls tempo">
+          <label class="field" for="np-bpm">{{ i18n.t('Tempo (beats per minute)') }}</label>
+          <input id="np-bpm" type="number" inputmode="numeric" [min]="minBpm" [max]="maxBpm" [value]="bpm()" [attr.aria-invalid]="bpmBad() ? true : null" aria-describedby="np-tempo-hint" (input)="onBpm($event)" (change)="onBpmDone($event)" />
+          <button type="button" class="btn" [attr.aria-disabled]="canScale(0.5) ? null : true" (click)="scaleBpm(0.5)">{{ i18n.t('Half tempo') }}</button>
+          <button type="button" class="btn" [attr.aria-disabled]="canScale(2) ? null : true" (click)="scaleBpm(2)">{{ i18n.t('Double tempo') }}</button>
+          <span class="sr-only" role="status">{{ tempoSaid() }}</span>
+        </div>
+        @if (bpmBad()) { <p class="err" role="alert">{{ i18n.t('Enter a tempo from {min} to {max}.', { min: minBpm, max: maxBpm }) }}</p> }
+        <p class="hint" id="np-tempo-hint">{{ piano() ? i18n.t('The tempo changes how fast the notes play here. The bars follow the recording, and the files keep its timing.') : i18n.t('The tempo and the bars are a guess, and the tempo is often half or double. They decide how the sheet music looks and where the bars are, not how fast the notes play.') }}</p>
+      </ng-template>
+
+      @if (settings(); as s) {
+        <div class="group" role="group" aria-labelledby="np-sound-title">
+          <h3 id="np-sound-title">{{ i18n.t('Sound') }}</h3>
+          <p class="hint">{{ i18n.t('These settings change what you hear on this page, not the files.') }}</p>
+          @if (piano()) { <ng-container [ngTemplateOutlet]="tempo" /> }
+          <div class="settings">
+            @if (!piano()) {
+              <label class="field">{{ i18n.t('Playback speed') }}
+                <select id="np-speed" (change)="choose('speed', speeds(), $event)">@for (o of speeds(); track o.id) { <option [selected]="o.id === s.speed">{{ o.name }}</option> }</select></label>
+            }
+            <label class="field">{{ i18n.t('Loudness') }}
+              <select id="np-dynamics" (change)="choose('dynamics', dynamics(), $event)">@for (o of dynamics(); track o.id) { <option [selected]="o.id === s.dynamics">{{ i18n.t(o.name) }}</option> }</select></label>
+            <label class="field">{{ i18n.t('Sustain pedal') }}
+              <select id="np-pedal" (change)="choose('pedal', pedals(), $event)">@for (o of pedals(); track o.id) { <option [selected]="o.id === s.pedal">{{ i18n.t(o.name) }}</option> }</select></label>
+          </div>
+        </div>
+
+        <div class="group" role="group" aria-labelledby="np-bars-title">
+          <h3 id="np-bars-title">{{ i18n.t('Sheet music and bars') }}</h3>
+          <p class="hint">{{ i18n.t('A bar is a short group of beats. The key changes only how the notes are written, not how they sound.') }}</p>
+          @if (!piano()) { <ng-container [ngTemplateOutlet]="tempo" /> }
+          <div class="settings">
+            <label class="field">{{ i18n.t('Time signature') }}
+              <select id="np-time" (change)="choose('time', times(), $event)">@for (o of times(); track o.id) { <option [selected]="o.id === s.time">{{ o.name }}</option> }</select></label>
+            @if (upbeats().length) {
+              <label class="field">{{ compound() ? i18n.t('Eighth notes before the first whole bar') : i18n.t('Beats before the first whole bar') }}
+                <select id="np-upbeat" (change)="choose('upbeat', upbeats(), $event)">@for (o of upbeats(); track o.id) { <option [selected]="o.id === s.upbeat">{{ o.name }}</option> }</select></label>
+            }
+            <label class="field">{{ i18n.t('Key signature') }}
+              <select id="np-key" (change)="choose('fifths', keys, $event)">@for (o of keys; track o.id) { <option [selected]="o.id === s.fifths">{{ o.name }}</option> }</select></label>
+          </div>
+        </div>
+      }
 
       <div class="controls">
         @if (downloads(); as d) {
@@ -91,37 +139,6 @@
         @if (pdfState() === 'failed') { <p class="err" role="alert">{{ i18n.t('The PDF could not be made. The other files still work.') }}</p> }
         <p class="draft"><strong>{{ i18n.t('Draft') }}</strong> {{ i18n.t('A program wrote this sheet music. The notes are mostly right, but the tempo, bars, hands and note lengths can be wrong. To correct it, open the MusicXML file in a score editor such as MuseScore.') }}</p>
       }
-      <div class="controls tempo">
-        <label class="field" for="np-bpm">{{ i18n.t('Tempo (beats per minute)') }}</label>
-        <input id="np-bpm" type="number" inputmode="numeric" [min]="minBpm" [max]="maxBpm" [value]="bpm()" [attr.aria-invalid]="bpmBad() ? true : null" aria-describedby="np-tempo-hint" (input)="onBpm($event)" (change)="onBpmDone($event)" />
-        <button type="button" class="btn" [attr.aria-disabled]="canScale(0.5) ? null : true" (click)="scaleBpm(0.5)">{{ i18n.t('Half tempo') }}</button>
-        <button type="button" class="btn" [attr.aria-disabled]="canScale(2) ? null : true" (click)="scaleBpm(2)">{{ i18n.t('Double tempo') }}</button>
-        <span class="sr-only" role="status">{{ tempoSaid() }}</span>
-      </div>
-      @if (bpmBad()) { <p class="err" role="alert">{{ i18n.t('Enter a tempo from {min} to {max}.', { min: minBpm, max: maxBpm }) }}</p> }
-      <p class="hint" id="np-tempo-hint">{{ piano() ? i18n.t('The tempo changes how fast the notes play here. The bars follow the recording, and the files keep its timing.') : i18n.t('The tempo and the bars are a guess, and the tempo is often half or double. They decide how the sheet music looks and where the bars are, not how fast the notes play.') }}</p>
-
-      @if (settings(); as s) {
-        <div class="settings" role="group" [attr.aria-label]="i18n.t('Bars and sound')">
-          <label class="field">{{ i18n.t('Time signature') }}
-            <select id="np-time" (change)="choose('time', times(), $event)">@for (o of times(); track o.id) { <option [selected]="o.id === s.time">{{ o.name }}</option> }</select></label>
-          @if (upbeats().length) {
-            <label class="field">{{ i18n.t('Beats before the first whole bar') }}
-              <select id="np-upbeat" (change)="choose('upbeat', upbeats(), $event)">@for (o of upbeats(); track o.id) { <option [selected]="o.id === s.upbeat">{{ o.name }}</option> }</select></label>
-          }
-          <label class="field">{{ i18n.t('Key signature') }}
-            <select id="np-key" (change)="choose('fifths', keys, $event)">@for (o of keys; track o.id) { <option [selected]="o.id === s.fifths">{{ o.name }}</option> }</select></label>
-          @if (!piano()) {
-            <label class="field">{{ i18n.t('Playback speed') }}
-              <select id="np-speed" (change)="choose('speed', speeds(), $event)">@for (o of speeds(); track o.id) { <option [selected]="o.id === s.speed">{{ o.name }}</option> }</select></label>
-          }
-          <label class="field">{{ i18n.t('Loudness') }}
-            <select id="np-dynamics" (change)="choose('dynamics', dynamics(), $event)">@for (o of dynamics(); track o.id) { <option [selected]="o.id === s.dynamics">{{ i18n.t(o.name) }}</option> }</select></label>
-          <label class="field">{{ i18n.t('Sustain pedal') }}
-            <select id="np-pedal" (change)="choose('pedal', pedals(), $event)">@for (o of pedals(); track o.id) { <option [selected]="o.id === s.pedal">{{ i18n.t(o.name) }}</option> }</select></label>
-        </div>
-      }
-
       <div class="controls">
         <button type="button" class="btn" aria-controls="np-staff" [attr.aria-expanded]="staffShown()" (click)="toggleStaff()">{{ staffShown() ? i18n.t('Hide sheet music') : i18n.t('Show sheet music') }}</button>
         <span class="hint" role="status">@if (staffShown() && staffState() === 'drawing') { {{ i18n.t('Drawing the sheet music…') }} }</span>
