@@ -56,9 +56,12 @@ Test with a real mouse and keyboard; automated tests could not cover these:
 
 - [ ] Right-click selected text, an image, an empty part of the page, and a link. The side panel opens with the content.
 - [ ] "QR code of this page" and "QR code of this link"; scan one with a phone.
-- [ ] Alt+M with text selected, Alt+Shift+M, Alt+Shift+R (drag a rectangle), Alt+Shift+V.
+- [ ] Do one of these again with the panel still open: the new content replaces the old and stays.
+- [ ] Wait a minute (the extension goes to sleep), then use a menu entry or Alt+M: the side panel opens, not a tab.
+- [ ] Right-click a picture that is a link: one "Morph" item. Right-click a mail link: no Morph item.
+- [ ] Alt+M with text selected, Alt+Shift+M, Alt+Shift+V. Right-click the page, "Capture a region…", and drag a rectangle. (Alt+Shift+R belongs to Chrome's reading mode, so the region has no shortcut until you set one at `chrome://extensions/shortcuts`.)
 - [ ] Select text in a text field, right-click, "Hash (SHA-256)", then "Put result back".
-- [ ] `m`, a space and `json` in the address bar. `m edit` only suggests "Edit a CSV file" and opens the picker.
+- [ ] `m`, a space and `json` in the address bar. `m edit` only suggests tools ("Edit a CSV file", "Markdown editor"); Enter opens the picker with the word as text.
 - [ ] Settings page: allow and stop "Allow reading images from other sites", hide a menu entry, switch the toolbar button to the popup.
 
 ## 4. Account
@@ -75,7 +78,7 @@ In the [developer dashboard](https://chrome.google.com/webstore/devconsole), sig
 
 Open the item in the dashboard.
 
-**Package**: upload the inner store zip. Do this even if the draft already has a package, because that one is older. A new package needs a higher version than the last one; this is why the version went from 0.1.0 to 0.1.1. If the dashboard still refuses it, see "Updates".
+**Package**: upload the inner store zip. Do this even if the draft already has a package, because that one is older. A new package needs a higher version than the last one; this is why the version went from 0.1.0 to 0.1.1. The current version is 0.1.2 (#282). If the dashboard still refuses it, see "Updates".
 
 **Store listing**
 

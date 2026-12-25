@@ -9,6 +9,9 @@ Shared contract between the extension (`extension/`) and the Morph page (`/open`
    under a random one-time id (128-bit, base64url) in the worker's IndexedDB (never `storage.session` above 9 MB), and opens Morph:
    `<morphOrigin>/open#x=<id>` (also with `&tool=<toolId>` when the entry names a tool, e.g. `&tool=json`). In the side panel it uses
    `chrome.sidePanel.setOptions({ path: '<morphOrigin>/open#x=<id>' })` then `chrome.sidePanel.open({ tabId })`; if that is refused it opens a tab.
+   In the side panel the address has an empty query, `<morphOrigin>/open?#x=<id>`, so that a panel that is still on `/open` loads it again (a change of
+   the fragment alone would load nothing). Morph treats both forms the same and removes the fragment and the bare `?`. The extension does not change the
+   panel's address when the payload is taken, because that would reload the panel; the address goes back to `<morphOrigin>/` when the panel closes.
 2. `/open` reads the fragment, **immediately removes it** with `history.replaceState`, and asks the extension for the payload with
    `chrome.runtime.sendMessage(EXTENSION_ID, { v: 1, type: 'morph.take', id })`.
 3. The service worker checks `sender.origin` against the Morph origins it allows, returns the payload **once** and deletes it.

@@ -322,6 +322,27 @@ The extension is in `extension/` (TypeScript, esbuild, vitest; see `extension/RE
 - **Mode is carried by the tool name.** Entries that differ only by mode have their own `tool` name (`ocr`, `photo`; `base64`, `jwt`, `hash`), which Morph's tool-map turns into tool and mode (`base64` opens Base64 decode). The table is in protocol.md; a test in `extension/test/tool-ids.test.ts` checks the names against `web/.../tool-map.ts`.
 - **Integrated and run in Chrome 159 (headless, real dev id)**: text to JSON, Base64 decode, JWT, Hash, Compare (text on the left), URL, no tool (picker), image to Background remover and Image toolkit (OCR and default), unreadable image (drop zone), second use ("already used or expired"), and the side panel path (`sidePanel.setOptions` + `open` inside a gesture): the panel page loaded Morph, the handoff completed there. No fragment in the address or history, no content in localStorage or any network request.
 
+## Side panel, checked with real input (#282)
+
+Real mouse and keyboard in headed Chrome 159 (Linux) showed that content was lost and that a tab often opened instead of the panel. Measured with a small probe extension:
+
+| `sidePanel.open` called | Result |
+| --- | --- |
+| in the event's own turn (menu, shortcut, address-bar Enter, a page's message after a drag, the popup's message) | opens |
+| in the callback of one extension API call made in that turn, also when the call failed (`captureVisibleTab`, `executeScript`, `tabs.query`, `action.getBadgeBackgroundColor`), and when the event woke the worker | opens |
+| after the **promise** of such a call | refused |
+| after IndexedDB | refused |
+| in a second, nested callback | refused |
+
+`sidePanel.setOptions` with another address reloads a panel that is open; with the same address it does nothing; with only another fragment it is a jump inside the page. `sidePanel.onClosed` (Chrome 142) fires when the panel is closed, not when the person switches tabs.
+
+What follows from it:
+
+- **Nothing is awaited before `sidePanel.open`.** The settings are in memory, or come from a copy the browser keeps while the worker sleeps: the badge colour of the toolbar button, never visible because no badge text is set. It holds two choices ("Open in", "Send the picture to"), no content, and needs no permission. Rejected: opening the panel first and closing it again when the setting is "New tab" (a flash on every such click).
+- **Screenshots** open the panel in the capture's own callback. The picture exists by then, so the panel cannot change it or the region's coordinates.
+- **The panel's address is reset when the panel closes**, not when Morph takes the payload. The reset exists so that a reopened panel does not load a used id. Without `onClosed` (Chrome 116 to 141) there is no reset after a take; a reopened panel can then say that the content is no longer available, but never shows it again.
+- **What cannot be fixed:** the first event before the settings copy is written (right after an install or a browser start) may still open a tab, as may a browser that refuses the panel for another reason. The content arrives there.
+
 ## Screenshot and region capture (#193)
 
 A tab screenshot or a dragged region goes to OCR, the Background remover or the Image toolkit through the same one-time handoff. No new permission (`activeTab`, `scripting`, and the `commands` manifest key). Details, privacy and open points: `docs/design/2026-12-22-extension-capture.md`. The non-goal "screenshots; select an area of the page" above is superseded by it.

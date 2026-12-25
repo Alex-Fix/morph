@@ -4,7 +4,7 @@ Date: 2026-12-22 · Issue #196 · Builds on `2026-12-21-browser-extension.md`, `
 
 ## What it is
 
-The right-click menu shows up to five "Open in <tool>" entries first, taken from the tools the person pinned (starred) in Morph and then the tools used recently, instead of only the fixed list. The fixed entries stay below them.
+The right-click menu shows up to five "Open in <tool>" entries first, taken from the tools the person pinned (starred) in Morph and then the tools used recently, instead of only the fixed list. The fixed entries stay below them. A "&" in a tool name is doubled in the title, or the menu would drop it (#282).
 
 - A tool that takes text (`json`, `yaml`, `data`, `query`, `format`, `types`, `encode`, `hash`, `qr`, `text`) is offered when text is selected, and opens it with the selection.
 - A tool that takes a picture (`image`, `photo`, `bgremove`) is offered on an image, and opens it with that image.

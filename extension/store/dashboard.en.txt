@@ -44,5 +44,5 @@ No account needed.
 2. In the extension's options, press "Allow reading images from other sites". Then right-click an image: Morph, "Remove background".
 3. Right-click empty page space: Morph, "QR code of this page".
 4. Select text in a text field, right-click: Morph, "Hash (SHA-256)", then "Put result back" in the panel.
-5. Press Alt+Shift+R and drag a rectangle.
+5. Right-click the page: Morph, "Capture a region…", drag.
 Browser pages and the Web Store cannot be read.

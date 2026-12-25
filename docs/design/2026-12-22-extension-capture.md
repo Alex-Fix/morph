@@ -10,7 +10,7 @@ Take a picture of the current tab (the visible area, or a rectangle the person d
 
 - **Right-click menu, on the page** (not on an image or a selection): "Morph" has "Capture a region…" and "Capture visible area". They can be switched off on the settings page like the other entries.
 - **Toolbar popup** (the optional popup): a "Capture this page" section with "Select a region" and "Visible area" and a "Send the picture to" choice.
-- **Keyboard shortcuts** (manifest `commands`, changeable in the browser's shortcut settings): Alt+Shift+R region, Alt+Shift+V visible area. Chrome may leave a suggested key unassigned if another extension holds it.
+- **Keyboard shortcuts** (manifest `commands`, changeable in the browser's shortcut settings): Alt+Shift+R region, Alt+Shift+V visible area. Chrome may leave a suggested key unassigned if another extension holds it. Alt+Shift+R turned out to be Chrome's own "Open in reading mode" (Chrome 159, Linux), so the region has no key by default (#282).
 - **Settings page**: "Screenshots" with the same "Send the picture to" choice and a button that opens the browser's shortcut page.
 
 "Send the picture to": Ask me in Morph (default, Morph's picker lists the image tools), Extract text (OCR), Remove background, Compress or convert (the Image toolkit). The choice is one tool name in the extension's settings; no content.
@@ -19,10 +19,10 @@ Take a picture of the current tab (the visible area, or a rectangle the person d
 
 1. The click, the shortcut or the popup button gives `activeTab` for that tab. No new permission: `activeTab` lets `tabs.captureVisibleTab` take the picture and `scripting` (already there) inject the picker, both only for that tab and only now.
 2. **Visible area**: the worker calls `captureVisibleTab`. **Region**: the worker injects the picker (`src/picker.ts`) into the top frame. The picker dims the page, shows "Drag to select an area. Press Esc to cancel.", and lets the person drag. Escape, the same shortcut again, leaving the page or 2 minutes with no drag all remove it and send nothing. A drag under 8 px is a stray click and is ignored. When the person lets go the overlay is removed, two frames later it sends six numbers (the rectangle in CSS pixels and the viewport size) and the worker takes the picture and crops it. The picker reads nothing from the page and sends no content.
-3. **The picture is taken before Morph opens.** A side panel that opened first would narrow the page and change the layout under the rectangle.
+3. **The picture is taken before Morph opens.** A side panel that opened first would narrow the page and change the layout under the rectangle. Morph opens inside the callback that delivers the picture, the last moment at which the browser still allows the panel (#282, "Side panel, checked with real input" in `2026-12-21-browser-extension.md`).
 4. The crop scales by bitmap size over viewport size, so display scaling and browser zoom need no special case. It is done in the service worker with `createImageBitmap` and `OffscreenCanvas` (no offscreen document, no permission).
 5. The PNG goes into the one-time store like any image and Morph takes it once. Over 25 MB the capture is encoded again as JPEG once; if that is still over, Morph shows "too large".
-6. If the browser refuses (chrome:// pages, the Web Store, other extensions' pages, the built-in PDF viewer, a tab that has lost `activeTab`), the worker stores a `blocked` marker. Morph opens with "Morph could not capture this page" and the image drop zone, so the person can still drop a file. This is a new failure reason in the protocol (`blocked`); an older Morph shows its message for `unsupported`.
+6. If the browser refuses (chrome:// pages, the Web Store, other extensions' pages, the built-in PDF viewer, a tab that has lost `activeTab`; with a real shortcut or menu click Chrome 159 did capture the visible area of a chrome:// page, but not a region), the worker stores a `blocked` marker. Morph opens with "Morph could not capture this page" and the image drop zone, so the person can still drop a file. This is a new failure reason in the protocol (`blocked`); an older Morph shows its message for `unsupported`.
 
 ## Privacy
 
