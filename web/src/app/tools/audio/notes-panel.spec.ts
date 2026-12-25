@@ -7,11 +7,12 @@ import { RunOptions, ToolAbortedError, ToolError } from '../../core/tool-runner/
 import { NotesJob, NotesResult } from './notes-job';
 import { NOTES_OFFLINE, NOTES_TOO_LONG } from './notes-errors';
 import { MAX_STAFF_BARS, NotesPanel } from './notes-panel';
+import { NotesToolService } from './notes-tool.service';
 import { NOTES_RUNNER } from './notes-runner';
 import { STAFF } from './notes-staff';
 import { PIANO_DECODE } from './piano-decode';
 import { PianoJob, PianoResult } from './piano-job';
-import { PIANO_PDF } from './piano-pdf';
+import { PIANO_FONT, PIANO_PDF } from './piano-pdf';
 import { PIANO_RUNNER } from './piano-runner';
 import { STT_DECODE } from './stt-tool.service';
 
@@ -23,6 +24,7 @@ describe('NotesPanel', () => {
   const decodePiano = vi.fn();
   const pianoRunner = { run: vi.fn<(job: PianoJob, o: RunOptions) => Promise<PianoResult>>(), dispose: vi.fn() };
   const makePdf = vi.fn();
+  const font = { url: 'https://morph.example/fonts/x.ttf', read: vi.fn(async () => new Uint8Array(1)) };
   const stats = { record: vi.fn(async () => undefined) };
   const online = signal(true);
   const staff = { load: vi.fn(async () => undefined), render: vi.fn(), clear: vi.fn() };
@@ -42,7 +44,7 @@ describe('NotesPanel', () => {
     pianoRunner.run.mockResolvedValue({ notes: NOTES.map((n) => ({ ...n, velocity: 50 })), pedals: [{ start: 0.5, end: 2 }], curves: { beat: new Float32Array(150), downbeat: new Float32Array(150) } });
     makePdf.mockImplementation(async (doc: Document, draw: (h: HTMLElement) => Promise<void>) => { await draw(doc.createElement('div')); return new Uint8Array(3); });
     TestBed.configureTestingModule({ providers: [
-      { provide: PIANO_DECODE, useValue: decodePiano }, { provide: PIANO_RUNNER, useValue: pianoRunner }, { provide: PIANO_PDF, useValue: makePdf },
+      { provide: PIANO_DECODE, useValue: decodePiano }, { provide: PIANO_RUNNER, useValue: pianoRunner }, { provide: PIANO_PDF, useValue: makePdf }, { provide: PIANO_FONT, useValue: font },
       { provide: STT_DECODE, useValue: decode }, { provide: NOTES_RUNNER, useValue: runner }, { provide: StatsService, useValue: stats },
       { provide: OfflineService, useValue: { online } }, { provide: STAFF, useValue: makeStaff },
     ] });
@@ -279,6 +281,21 @@ describe('NotesPanel', () => {
       expect(JSON.stringify({ ...job, channels: [] })).not.toMatch(/Smith|https?:/);
       expect(pianoRunner.dispose).toHaveBeenCalled();
       expect(p.el.querySelector('#np-result')!.textContent).toBe('Notes: 3, from C4 to C5');
+    });
+    it('loads the font of the PDF with the first search, works without it, and counts it as part of what is saved', async () => {
+      font.read.mockRejectedValueOnce(new Error('offline'));
+      const p = await piano();
+      expect(font.read).not.toHaveBeenCalled();
+      await p.click('Find notes');
+      expect(font.read).toHaveBeenCalledTimes(1);
+      expect(p.el.querySelector('#np-result')).not.toBeNull();
+      const service = p.f.debugElement.injector.get(NotesToolService);
+      let missing = font.url;
+      vi.stubGlobal('caches', { match: async (u: string) => (u === missing ? undefined : new Response('')) });
+      expect(await service.saved('piano')).toBe(false);
+      expect(await service.saved('melody')).toBe(true);
+      missing = '';
+      expect(await service.saved('piano')).toBe(true);
     });
     it('marks the sheet as a draft, has no tempo field and offers a PDF', async () => {
       const p = await piano();

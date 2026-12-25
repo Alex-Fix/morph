@@ -118,4 +118,12 @@ describe('Beat This!', () => {
     expect(Math.min(...r.beat)).toBeCloseTo(0.88, 2);
     expect(Math.max(...r.downbeat)).toBeCloseTo(0.12, 2);
   });
+  it('takes what is not a number as no beat', async () => {
+    const odd = new Float32Array(BEAT_FRAMES).fill(1);
+    odd.set([NaN, Infinity, -Infinity], 10);
+    const r = await trackBeats(new Float32Array(BEATS_RATE), new Float32Array(513 * 128), async () => ({ beat: odd, downbeat: odd.slice().fill(NaN) }));
+    expect(Array.from(r.beat.slice(4, 8), (v) => Math.round(v * 100) / 100)).toEqual([0, 0, 0, 0.73]);
+    expect(r.beat.every(Number.isFinite)).toBe(true);
+    expect(r.downbeat.every((v) => v === 0)).toBe(true);
+  });
 });

@@ -36,15 +36,15 @@ export function prepareSelection(c: Channels, start: number | null, end: number 
   return (owned ? converted : converted.slice()) as Float32Array<ArrayBuffer>;
 }
 
-/** The whole file, decoded by the browser at `rate` (or, in a browser that cannot, at another one). */
-export async function decodeAt(file: File, rate: number, signal?: AbortSignal): Promise<AudioBuffer> {
+/** The whole file, decoded by the browser at `rate` (or, in a browser that cannot, at another one). `check` refuses what is too large to work with. */
+export async function decodeAt(file: File, rate: number, signal?: AbortSignal, check = checkDecoded): Promise<AudioBuffer> {
   const Ctx = offlineCtor();
   if (!Ctx) throw new SttInputError('empty', 'This browser cannot read audio here. Try a current version of Chrome, Firefox or Safari.');
   let ctx: OfflineAudioContext;
   try { ctx = new Ctx(1, 1, rate); } catch { ctx = new Ctx(1, 1, 44100); }
   // The browser resamples to the context rate while decoding; the caller converts if it did not.
   const buffer = await abortable(file.arrayBuffer().then((data) => ctx.decodeAudioData(data)), signal);
-  checkDecoded(buffer.length, buffer.numberOfChannels, buffer.sampleRate);
+  check(buffer.length, buffer.numberOfChannels, buffer.sampleRate);
   return buffer;
 }
 

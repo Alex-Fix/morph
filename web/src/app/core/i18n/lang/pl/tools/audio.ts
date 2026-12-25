@@ -121,6 +121,7 @@ export const dict: Dict = {
   'Draft': 'Szkic',
   'A program wrote this sheet music. The notes are mostly right, but bars, hands and note lengths can be wrong. To correct it, open the MusicXML file in a score editor such as MuseScore.': 'Ten zapis nutowy utworzył program. Dźwięki są zwykle poprawne, ale takty, podział na ręce i długości nut mogą być błędne. Aby go poprawić, otwórz plik MusicXML w edytorze nut, na przykład MuseScore.',
   'Draft made from a recording with Morph': 'Szkic utworzony z nagrania w Morph',
+  'This recording has too many channels to open here. Save it in stereo, or cut it into shorter parts first.': 'To nagranie ma za dużo kanałów, aby je tu otworzyć. Zapisz je w stereo albo najpierw podziel na krótsze części.',
   'Finding notes did not work. Nothing was uploaded. Try again.': 'Nie udało się znaleźć nut. Nic nie zostało wysłane. Spróbuj ponownie.',
   'Notes: {count}, from {low} to {high}': 'Nuty: {count}, od {low} do {high}',
   'Picture of the notes': 'Obraz nut',

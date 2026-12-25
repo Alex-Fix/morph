@@ -121,6 +121,7 @@ export const dict: Dict = {
   'Draft': 'Brouillon',
   'A program wrote this sheet music. The notes are mostly right, but bars, hands and note lengths can be wrong. To correct it, open the MusicXML file in a score editor such as MuseScore.': 'Cette partition a été écrite par un programme. Les notes sont le plus souvent justes, mais les mesures, les mains et les durées peuvent être fausses. Pour la corriger, ouvrez le fichier MusicXML dans un éditeur de partitions comme MuseScore.',
   'Draft made from a recording with Morph': 'Brouillon réalisé avec Morph à partir d’un enregistrement',
+  'This recording has too many channels to open here. Save it in stereo, or cut it into shorter parts first.': 'Cet enregistrement a trop de canaux pour être ouvert ici. Enregistrez-le en stéréo ou découpez-le d’abord en parties plus courtes.',
   'Finding notes did not work. Nothing was uploaded. Try again.': 'La recherche des notes a échoué. Rien n’a été envoyé. Réessayez.',
   'Notes: {count}, from {low} to {high}': 'Notes : {count}, de {low} à {high}',
   'Picture of the notes': 'Image des notes',

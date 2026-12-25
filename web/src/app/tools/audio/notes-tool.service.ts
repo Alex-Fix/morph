@@ -13,6 +13,7 @@ import { DetectedNote } from './notes-segment';
 import { PIANO_DECODE } from './piano-decode';
 import { threadCount } from './piano-job';
 import { PIANO_URLS } from './piano-model';
+import { PIANO_FONT } from './piano-pdf';
 import { PedalPress, PianoNote } from './piano-notes';
 import { PIANO_RUNNER } from './piano-runner';
 import { PianoScore, makeScore } from './piano-score';
@@ -48,6 +49,7 @@ export class NotesToolService {
   private readonly runner = inject(NOTES_RUNNER);
   private readonly decodePiano = inject(PIANO_DECODE);
   private readonly pianoRunner = inject(PIANO_RUNNER);
+  private readonly pianoFont = inject(PIANO_FONT);
   private readonly stats = inject(StatsService);
 
   readonly supported = typeof this.win.WebAssembly !== 'undefined' && typeof this.win.Worker !== 'undefined';
@@ -57,7 +59,7 @@ export class NotesToolService {
 
   /** Whether the runtime and the models are saved in this browser, so that it works offline. */
   async saved(kind: NotesKind = 'melody'): Promise<boolean> {
-    const files = await Promise.all([ORT_WASM_URL, ...(kind === 'piano' ? [ORT_THREADS_MJS_URL, ...PIANO_URLS] : [ORT_MJS_URL, NOTES_MODEL_URL])].map((u) => this.win.caches?.match(u).then(Boolean, () => false) ?? false));
+    const files = await Promise.all([ORT_WASM_URL, ...(kind === 'piano' ? [ORT_THREADS_MJS_URL, this.pianoFont.url, ...PIANO_URLS] : [ORT_MJS_URL, NOTES_MODEL_URL])].map((u) => this.win.caches?.match(u).then(Boolean, () => false) ?? false));
     return files.every(Boolean);
   }
 
@@ -98,6 +100,8 @@ export class NotesToolService {
   private async findPiano(r: NotesRequest, o: NotesOptions): Promise<Omit<FoundNotes, 'offset'>> {
     const channels = await this.decodePiano(r.file, r.start, r.end, o.signal);
     const seconds = checkLength(channels[0].length / PIANO_RATE, o.signal);
+    // For the PDF. The notes do not need it, so a failure here waits until someone asks for the PDF.
+    this.pianoFont.read().catch(() => undefined);
     const threads = threadCount(this.win.crossOriginIsolated === true, this.win.navigator.hardwareConcurrency || 1);
     const { notes, pedals, curves } = await this.pianoRunner.run({ channels, ortMjs: ORT_THREADS_MJS_URL, ...RUNTIME, cacheName: PIANO_CACHE, threads }, this.runOptions(o, channels.map((c) => c.buffer)));
     this.pianoRunner.dispose?.(); // gives back more than 2 GB

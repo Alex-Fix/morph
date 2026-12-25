@@ -54,7 +54,8 @@ export function logMel(x: Float32Array, mel: Float32Array): Float32Array {
   return out;
 }
 
-const sure = (logits: Float32Array) => logits.map((x) => 1 / (1 + Math.exp(-x)));
+/** Logits to 0 to 1. What is not a number says nothing about a beat; one such value would spoil the whole grid. */
+const sure = (logits: Float32Array) => logits.map((x) => { const y = 1 / (1 + Math.exp(-x)); return Number.isFinite(x) && Number.isFinite(y) ? y : 0; });
 
 /** Both curves over the whole recording, `BEAT_FPS` values a second. */
 export async function trackBeats(x: Float32Array, mel: Float32Array, model: BeatModel, progress: (fraction: number) => void = () => undefined): Promise<BeatCurves> {

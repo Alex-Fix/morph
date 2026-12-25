@@ -121,6 +121,7 @@ export const dict: Dict = {
   'Draft': 'Taslak',
   'A program wrote this sheet music. The notes are mostly right, but bars, hands and note lengths can be wrong. To correct it, open the MusicXML file in a score editor such as MuseScore.': 'Bu nota kâğıdını bir program yazdı. Notalar çoğunlukla doğrudur, ancak ölçüler, eller ve nota süreleri yanlış olabilir. Düzeltmek için MusicXML dosyasını MuseScore gibi bir nota düzenleyicide açın.',
   'Draft made from a recording with Morph': 'Morph ile bir kayıttan yapılan taslak',
+  'This recording has too many channels to open here. Save it in stereo, or cut it into shorter parts first.': 'Bu kayıtta burada açılamayacak kadar çok kanal var. Stereo olarak kaydedin ya da önce daha kısa parçalara bölün.',
   'Finding notes did not work. Nothing was uploaded. Try again.': 'Notalar bulunamadı. Hiçbir şey yüklenmedi. Tekrar deneyin.',
   'Notes: {count}, from {low} to {high}': 'Notalar: {count}, {low} ile {high} arası',
   'Picture of the notes': 'Notaların resmi',

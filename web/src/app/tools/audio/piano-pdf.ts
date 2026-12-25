@@ -1,5 +1,5 @@
 import type { PDFFont, PDFPage, RGB } from 'pdf-lib';
-import { InjectionToken } from '@angular/core';
+import { InjectionToken, inject } from '@angular/core';
 import { embedLiberation, fontFile, fontsUrl, useFontkit } from '../../shared/pdf/pdf-fonts';
 
 /** A4 in points. */
@@ -69,8 +69,12 @@ function draw(page: PDFPage, el: SVGGraphicsElement, box: DOMRect, scale: number
   page.drawSvgPath(path, { x, y, scale: k, color: fill, borderColor: stroke, borderWidth: stroke ? parseFloat(style.strokeWidth) * k : 0 });
 }
 
-const readFont = async (): Promise<Uint8Array> => {
-  const res = await fetch(fontsUrl(document.baseURI) + fontFile('sans', 'regular'), { credentials: 'omit' });
+/** The font of the numbers and words in the PDF. A search for notes loads it too, so that the PDF can be made offline afterwards. */
+export interface PianoFont { url: string; read(): Promise<Uint8Array> }
+export const PIANO_FONT = new InjectionToken<PianoFont>('PIANO_FONT', { factory: () => { const url = fontsUrl(document.baseURI) + fontFile('sans', 'regular'); return { url, read: () => readFont(url) }; } });
+
+const readFont = async (url: string): Promise<Uint8Array> => {
+  const res = await fetch(url, { credentials: 'omit' });
   if (!res.ok || (res.headers.get('content-type') ?? '').startsWith('text/html')) throw new Error('The font for the PDF is not there.');
   return new Uint8Array(await res.arrayBuffer());
 };
@@ -78,14 +82,17 @@ const readFont = async (): Promise<Uint8Array> => {
 /** Draws the MusicXML on A4 pages outside the window and turns them into a PDF. */
 export type PianoPdf = (doc: Document, draw: (host: HTMLElement) => Promise<void>, foot: string) => Promise<Uint8Array<ArrayBuffer>>;
 export const PIANO_PDF = new InjectionToken<PianoPdf>('PIANO_PDF', {
-  factory: () => async (doc, drawPages, foot) => {
-    const host = doc.createElement('div');
-    host.setAttribute('aria-hidden', 'true');
-    host.style.cssText = 'position:fixed;left:-20000px;top:0;width:1000px;background:#fff;color:#000';
-    doc.body.append(host);
-    try {
-      await drawPages(host);
-      return await pagesToPdf([...host.querySelectorAll('svg')], foot, readFont);
-    } finally { host.remove(); }
+  factory: () => {
+    const font = inject(PIANO_FONT);
+    return async (doc, drawPages, foot) => {
+      const host = doc.createElement('div');
+      host.setAttribute('aria-hidden', 'true');
+      host.style.cssText = 'position:fixed;left:-20000px;top:0;width:1000px;background:#fff;color:#000';
+      doc.body.append(host);
+      try {
+        await drawPages(host);
+        return await pagesToPdf([...host.querySelectorAll('svg')], foot, font.read);
+      } finally { host.remove(); }
+    };
   },
 });

@@ -37,6 +37,34 @@ function wrongBars(xml: string): string[] {
   return wrong;
 }
 
+const LENGTHS: Record<string, number> = { whole: 96, half: 48, quarter: 24, eighth: 12, '16th': 6, '32nd': 3 };
+/** Notes whose duration is not what the written note says. */
+function wrongLengths(xml: string): string[] {
+  return [...new DOMParser().parseFromString(xml, 'application/xml').querySelectorAll('note')].flatMap((n) => {
+    const type = n.querySelector('type')?.textContent;
+    if (!type) return []; // a rest for a whole bar
+    const written = LENGTHS[type] * (n.querySelector('dot') ? 1.5 : 1) * (n.querySelector('time-modification') ? 2 / 3 : 1);
+    const real = Number(n.querySelector('duration')!.textContent);
+    return written === real ? [] : [`${type}: ${real}`];
+  });
+}
+const STEPS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+/** The pitch of every note that starts in the MusicXML (not of the notes that go on with a tie). */
+const written = (xml: string) => [...new DOMParser().parseFromString(xml, 'application/xml').querySelectorAll('note')]
+  .filter((n) => n.querySelector('pitch') && !n.querySelector('tie[type="stop"]'))
+  .map((n) => STEPS[n.querySelector('step')!.textContent!] + Number(n.querySelector('alter')?.textContent ?? 0) + 12 * (Number(n.querySelector('octave')!.textContent) + 1));
+const sorted = (x: readonly number[]) => [...x].sort((a, b) => a - b);
+/** Every note is in the score and in the MusicXML once, every bar is full, and every length is what it says. */
+function expectAll(notes: PianoNote[], c: BeatCurves): PianoScore {
+  const score = makeScore(notes, [], c);
+  const xml = toPianoXml(score);
+  expect(sorted(score.staves.flat(2).flatMap((x) => x.midis))).toEqual(sorted(notes.map((n) => n.midi)));
+  expect(sorted(written(xml))).toEqual(sorted(notes.map((n) => n.midi)));
+  expect(wrongBars(xml)).toEqual([]);
+  expect(wrongLengths(xml)).toEqual([]);
+  return score;
+}
+
 describe('beats', () => {
   it('finds the usual beat, also when some stretches are heard twice as fast', () => {
     expect(usualBeat(curves(40, steps(50, 0.7), []).beat)).toBeCloseTo(0.7, 1);
@@ -169,6 +197,44 @@ describe('the whole way to sheet music', () => {
     expect(xml.match(/<tuplet type="stop"/g)).toHaveLength(1);
     expect(s.staves[0][1]).toMatchObject([{ midis: [65] }]);
     expect(xml).toContain('<voice>2</voice>');
+  });
+  it('keeps a short last note on the first beat of a bar, or just before or after it', () => {
+    const all = beats.slice(0, 9).map((t, i) => note(t, t + 0.5, 60 + i));
+    for (const length of [0.03, 0.1, 0.14, 0.5]) for (const shift of [-0.04, -0.02, 0, 0.03]) {
+      const last = note(beats[8] + shift, beats[8] + shift + length, 79);
+      const s = expectAll([...all.slice(0, 8), last], curves(12, beats.slice(0, 10), down.slice(0, 3)));
+      expect(s.bars).toHaveLength(3);
+    }
+    // At the very end of the last beat there is no later place.
+    expectAll([...all, note(beats[8] + 0.57, beats[8] + 0.6, 84)], curves(8, beats.slice(0, 10), down.slice(0, 3)));
+  });
+  it('gives the same key a place of its own when it is pressed again at once', () => {
+    expectAll([...beats.slice(0, 8).map((t) => note(t, t + 0.5, 60)), note(beats[3] + 0.06, beats[3] + 0.09, 60)], curves(8, beats.slice(0, 10), down.slice(0, 3)));
+  });
+  it('writes short notes as one part of the beat, also in triplets', () => {
+    const c = curves(24, beats, down);
+    const parts = (n: number) => beats.flatMap((t) => Array.from({ length: n }, (_, k) => note(t + (k * 0.6) / n, t + (k * 0.6) / n + 0.03, 60 + k)));
+    // Some beats of three among plain ones, so that they are triplets and not 12/8.
+    const mixed = beats.flatMap((t, i) => (i % 4 === 1 ? [0, 0.2, 0.4] : [0, 0.3]).map((d, k) => note(t + d, t + d + 0.03, 62 + k)));
+    for (const notes of [parts(1), parts(2), parts(3), parts(4), mixed]) {
+      const xml = toPianoXml(expectAll(notes, c));
+      expect(xml).not.toContain('<type>32nd</type>');
+    }
+    expect(toPianoXml(expectAll(mixed, c))).toContain('<actual-notes>3</actual-notes>');
+  });
+  it('writes lengths that fit for held keys, triplets and any other mix', () => {
+    let seed = 11;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let run = 0; run < 25; run++) {
+      const notes = beats.flatMap((t) => {
+        const n = 1 + Math.floor(random() * 4);
+        return Array.from({ length: n }, (_, k) => note(t + (k * 0.6) / n, t + (k * 0.6) / n + 0.03 + random() ** 3 * 3, 36 + Math.floor(random() * 50)));
+      });
+      const xml = toPianoXml(makeScore(notes, [], curves(24, beats, down)));
+      expect(wrongBars(xml)).toEqual([]);
+      expect(wrongLengths(xml)).toEqual([]);
+      expect(written(xml)).toHaveLength(notes.length);
+    }
   });
   it('survives a single note, random notes and no beats at all', () => {
     let seed = 7;

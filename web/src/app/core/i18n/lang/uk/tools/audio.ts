@@ -121,6 +121,7 @@ export const dict: Dict = {
   'Draft': 'Чернетка',
   'A program wrote this sheet music. The notes are mostly right, but bars, hands and note lengths can be wrong. To correct it, open the MusicXML file in a score editor such as MuseScore.': 'Ці ноти записала програма. Висота звуків здебільшого правильна, але такти, розподіл між руками й тривалості можуть бути хибними. Щоб виправити їх, відкрийте файл MusicXML у нотному редакторі, наприклад MuseScore.',
   'Draft made from a recording with Morph': 'Чернетка, створена з запису в Morph',
+  'This recording has too many channels to open here. Save it in stereo, or cut it into shorter parts first.': 'У цьому записі забагато каналів, щоб відкрити його тут. Збережіть його у стерео або спершу розділіть на коротші частини.',
   'Finding notes did not work. Nothing was uploaded. Try again.': 'Не вдалося знайти ноти. Нічого не було надіслано. Спробуйте ще раз.',
   'Notes: {count}, from {low} to {high}': 'Ноти: {count}, від {low} до {high}',
   'Picture of the notes': 'Зображення нот',

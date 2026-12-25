@@ -39,10 +39,13 @@ function placer(beats: readonly number[]): (time: number) => number {
 
 const miss = (parts: readonly number[], n: number) => parts.reduce((s, f) => s + Math.abs(f * n - Math.round(f * n)) / n, 0);
 
+/** A note this part of a beat before a beat belongs to it. */
+const EARLY = 0.08;
+
 /** Where notes start within each beat, 0 to 1. A note just before a beat belongs to it. */
 function partsOf(positions: readonly number[], beats: number): number[][] {
   const parts: number[][] = Array.from({ length: beats }, () => []);
-  for (const p of positions) { const i = Math.floor(p + 0.08); parts[i]?.push(Math.max(0, p - i)); }
+  for (const p of positions) { const i = Math.floor(p + EARLY); parts[i]?.push(Math.max(0, p - i)); }
   return parts;
 }
 
@@ -85,13 +88,14 @@ export function makeScore(notes: readonly PianoNote[], pedals: readonly PedalPre
   const groups = groupOnsets(notes);
   const onsets = groups.map((g) => g.time);
   const end = Math.max(...notes.map((n) => n.end));
-  const grid = steadyBeats(curves, onsets, onsets[0], Math.max(end, onsets[onsets.length - 1] + 0.3));
+  const heard = steadyBeats(curves, onsets, onsets[0], Math.max(end, onsets[onsets.length - 1] + 0.3));
   // The model may hear beats in the noise before the music.
-  const raw = grid.slice(Math.max(0, grid.findIndex((t) => t > onsets[0] + 0.05) - 1));
+  const raw = heard.slice(Math.max(0, heard.findIndex((t) => t > onsets[0] + 0.05) - 1));
   // `raw` has one beat after the last note; it is the end of the last bar.
   const found = evenBars(raw.slice(0, -1), findBars(raw.slice(0, -1), curves), onsets);
-  // Nothing sounds in a bar that starts with or after the end of the last note.
-  while (found.bars.length > 1 && found.beats[found.bars[found.bars.length - 1].first] > Math.max(end, onsets[onsets.length - 1] + 0.05) - 0.15) found.beats.length = found.bars.pop()!.first;
+  // No note starts in the last bars, and what is held into them has ended: they would be empty.
+  const empty = (first: number) => found.beats[first] - EARLY * (found.beats[first] - found.beats[first - 1]) > onsets[onsets.length - 1] && found.beats[first] > end - 0.15;
+  while (found.bars.length > 1 && empty(found.bars[found.bars.length - 1].first)) found.beats.length = found.bars.pop()!.first;
   const after = raw.find((t) => t > found.beats[found.beats.length - 1] + 0.05);
   const beats = [...found.beats, after ?? 2 * found.beats[found.beats.length - 1] - found.beats[found.beats.length - 2]];
 
@@ -103,10 +107,17 @@ export function makeScore(notes: readonly PianoNote[], pedals: readonly PedalPre
   found.bars.forEach((b, i) => { for (let k = b.first; k < b.first + b.count; k++) { units.push(compound[i] ? DOTTED : QUARTER); divisions.push(divide(parts[k], compound[i])); } });
   const starts = [0];
   for (const u of units) starts.push(starts[starts.length - 1] + u);
-  const snap = (time: number) => {
-    const p = place(time);
-    const i = Math.max(0, Math.min(units.length - 1, Math.floor(p + 0.08)));
-    return starts[i] + (Math.min(divisions[i], Math.max(0, Math.round((p - i) * divisions[i]))) * units[i]) / divisions[i];
+  const beatAt = (at: number) => { const i = starts.findIndex((s) => s > at) - 1; return i < 0 ? units.length - 1 : i; };
+  const grid: Grid = {
+    snap: (time) => {
+      const p = place(time);
+      const i = Math.max(0, Math.min(units.length - 1, Math.floor(p + EARLY)));
+      return starts[i] + (Math.min(divisions[i], Math.max(0, Math.round((p - i) * divisions[i]))) * units[i]) / divisions[i];
+    },
+    unit: (at) => units[beatAt(at)],
+    step: (at) => { const i = beatAt(at); return units[i] / divisions[i]; },
+    beat: (at, after) => starts.reduce((best, s) => (s > after && (best <= after || Math.abs(s - at) < Math.abs(best - at)) ? s : best), 0),
+    end: starts[starts.length - 1],
   };
   const bars = found.bars.map((b, i): Bar => ({
     from: starts[b.first], to: starts[b.first + b.count], time: beats[b.first], compound: compound[i],
@@ -114,25 +125,42 @@ export function makeScore(notes: readonly PianoNote[], pedals: readonly PedalPre
   }));
 
   const splits = splitHands(groups);
-  const unitAt = (at: number) => { let i = starts.findIndex((s) => s > at) - 1; if (i < 0) i = units.length - 1; return units[i]; };
-  const hand = (left: boolean) => voices(groups.map((g, i): Onset<PianoNote> => ({ time: g.time, notes: left ? g.notes.slice(0, splits[i]) : g.notes.slice(splits[i]) })).filter((g) => g.notes.length), snap, unitAt, pedals);
+  const hand = (left: boolean) => voices(groups.map((g, i): Onset<PianoNote> => ({ time: g.time, notes: left ? g.notes.slice(0, splits[i]) : g.notes.slice(splits[i]) })).filter((g) => g.notes.length), grid, pedals);
   return { bars, staves: [hand(false), hand(true)], key: findKey(notes), bpm: Math.round(60 / median(beats.slice(1).map((t, i) => t - beats[i]))) };
 }
 
+/** The places where notes can start and end. All of them can be written as notes of the length that they have. */
+interface Grid {
+  /** The place nearest to a time in the recording. */
+  snap(time: number): number;
+  /** The length of the beat at a place. */
+  unit(at: number): number;
+  /** The shortest note there: one of the equal parts of its beat. */
+  step(at: number): number;
+  /** The start of a beat nearest to `at`, but after `after`. */
+  beat(at: number, after: number): number;
+  end: number;
+}
+
 /** Splits one hand into the notes that move and the keys that stay down while others move. */
-function voices(groups: readonly Onset<PianoNote>[], snap: (time: number) => number, unitAt: (at: number) => number, pedals: readonly PedalPress[]): [Chord[], Chord[]] {
+function voices(groups: readonly Onset<PianoNote>[], { snap, unit: unitAt, step, beat, end }: Grid, pedals: readonly PedalPress[]): [Chord[], Chord[]] {
   // Onsets that fall on the same place become one chord.
   const places: { at: number; notes: PianoNote[] }[] = [];
   for (const g of groups) {
-    const at = snap(g.time);
+    // The end of the piece is no place to start.
+    const at = Math.min(snap(g.time), end - step(end - 1));
     const last = places[places.length - 1];
-    if (last && at <= last.at) last.notes.push(...g.notes.filter((n) => !last.notes.some((m) => m.midi === n.midi)));
-    else places.push({ at, notes: [...g.notes] });
+    if (!last || at > last.at) { places.push({ at, notes: [...g.notes] }); continue; }
+    // The same key again: it needs a place of its own, the next one.
+    const again = g.notes.filter((n) => last.notes.some((m) => m.midi === n.midi));
+    last.notes.push(...g.notes.filter((n) => !again.includes(n)));
+    const next = last.at + step(last.at);
+    if (again.length && next < end) places.push({ at: next, notes: again });
   }
   const down = (t: number) => pedals.some((p) => p.start <= t && t < p.end);
   const moving: Chord[] = [];
   const held: Chord[] = [];
-  const chord = (at: number, to: number, notes: readonly PianoNote[]): Chord => { const s = [...notes].sort((a, b) => a.midi - b.midi); return { at, to: Math.max(at + 3, to), midis: s.map((n) => n.midi), times: s.map((n) => n.start) }; };
+  const chord = (at: number, to: number, notes: readonly PianoNote[]): Chord => { const s = [...notes].sort((a, b) => a.midi - b.midi); return { at, to: Math.max(at + step(at), to), midis: s.map((n) => n.midi), times: s.map((n) => n.start) }; };
   places.forEach((g, i) => {
     const next = places[i + 1]?.at;
     const unit = unitAt(g.at);
@@ -144,8 +172,7 @@ function voices(groups: readonly Onset<PianoNote>[], snap: (time: number) => num
     const move = g.notes.filter((n) => !stay.includes(n));
     if (stay.length) {
       // Whole beats: nobody can tell from the sound when exactly a held key was let go.
-      const from = Math.max(...stay.map(release));
-      held.push(chord(g.at, Math.max(g.at + unit, g.at + Math.round((from - g.at) / unit) * unit), stay));
+      held.push(chord(g.at, beat(Math.max(...stay.map(release)), g.at + unit / 2), stay));
     }
     if (!move.length) return;
     const last = Math.max(...move.map((n) => n.end));

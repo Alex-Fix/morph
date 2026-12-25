@@ -121,6 +121,7 @@ export const dict: Dict = {
   'Draft': 'Bozza',
   'A program wrote this sheet music. The notes are mostly right, but bars, hands and note lengths can be wrong. To correct it, open the MusicXML file in a score editor such as MuseScore.': 'Questo spartito è stato scritto da un programma. Le note sono quasi sempre giuste, ma battute, mani e durate possono essere sbagliate. Per correggerlo, apri il file MusicXML in un editor di spartiti come MuseScore.',
   'Draft made from a recording with Morph': 'Bozza creata con Morph da una registrazione',
+  'This recording has too many channels to open here. Save it in stereo, or cut it into shorter parts first.': 'Questa registrazione ha troppi canali per aprirla qui. Salvala in stereo o dividila prima in parti più brevi.',
   'Finding notes did not work. Nothing was uploaded. Try again.': 'La ricerca delle note non è riuscita. Nulla è stato caricato. Riprova.',
   'Notes: {count}, from {low} to {high}': 'Note: {count}, da {low} a {high}',
   'Picture of the notes': 'Immagine delle note',
