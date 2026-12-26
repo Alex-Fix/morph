@@ -1,0 +1,67 @@
+# Monthly version updates. Patch and minor updates come grouped; majors come one by one.
+# Many web packages ship engines or files under a versioned folder: CI (check:assets, specs) fails until
+# the version constants, angular.json and notices are updated too. See "Notes for contributors" in README.md.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: monthly }
+    commit-message: { prefix: Deps }
+    groups:
+      angular:
+        patterns: ['@angular/*']
+      codemirror:
+        patterns: ['@codemirror/*', '@lezer/*']
+        update-types: [minor, patch]
+      web-minor:
+        patterns: ['*']
+        exclude-patterns: ['@angular/*', '@codemirror/*', '@lezer/*']
+        update-types: [minor, patch]
+    ignore:
+      # Must match what @huggingface/transformers brings.
+      - dependency-name: onnxruntime-web
+      # Follows Angular's supported TypeScript range.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # Angular majors need `ng update` with its migrations.
+      - dependency-name: '@angular/*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: npm
+    directory: /extension
+    schedule: { interval: monthly }
+    commit-message: { prefix: Deps }
+    groups:
+      extension-minor:
+        patterns: ['*']
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: nuget
+    directories: [/server, /web/csharp/compiler, /web/csharp/runner]
+    schedule: { interval: monthly }
+    commit-message: { prefix: Deps }
+    groups:
+      nuget-minor:
+        patterns: ['*']
+        update-types: [minor, patch]
+
+  - package-ecosystem: dotnet-sdk
+    directories: [/, /web/csharp]
+    schedule: { interval: monthly }
+    commit-message: { prefix: Deps }
+
+  - package-ecosystem: docker
+    directories: [/web, /server]
+    schedule: { interval: monthly }
+    commit-message: { prefix: Deps }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    commit-message: { prefix: Deps }
+    groups:
+      actions:
+        patterns: ['*']

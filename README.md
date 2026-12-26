@@ -258,6 +258,8 @@ Read feedback in the Grafana dashboard's last panel, or `SELECT * FROM feedback 
 
 ## Notes for contributors
 
+- **Dependency updates:** `.github/dependabot.yml` opens update pull requests monthly (npm, NuGet, .NET SDK, Docker images, GitHub Actions). A red check on one usually means a versioned engine folder, constant or notice has to be updated with it (see the notes below); do not merge it as it is.
+
 - Layout, per tool: one flat folder `src/app/tools/<tool>/` (page, services, workers, pure logic and specs side by side); heavy work runs in a Web Worker behind a `ToolRunner`.
 - Add a tool in three places: the tool slice, `core/tools/tool-registry.ts` and `app.routes.ts`.
 - Stats must stay content-free. Run the `security-privacy-review` checklist (`.claude/skills`) before changing the stats pipeline, API, file handling or deploy config.
