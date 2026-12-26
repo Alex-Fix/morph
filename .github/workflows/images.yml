@@ -22,7 +22,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Require SITE_URL for a release
@@ -31,14 +31,14 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL }}
         run: |
           test -n "$SITE_URL" || { echo "Set the repository variable SITE_URL (the public address) before tagging a release."; exit 1; }
-      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-qemu-action@v4
         if: ${{ vars.IMAGE_PLATFORMS != '' }}
       # BuildKit comes from Google's mirror: Docker Hub rate-limits shared runners (429).
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
         with:
           driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
       - id: api
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ github.repository_owner }}/morph-api
           tags: |
@@ -46,7 +46,7 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
       - id: web
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ github.repository_owner }}/morph-web
           tags: |
@@ -54,7 +54,7 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
       - id: sources
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ github.repository_owner }}/morph-sources
           flavor: latest=false
@@ -70,7 +70,7 @@ jobs:
 
       # The licence lists have to be in the images and the notices of the web app have to be served
       # (docs/design/2026-12-23-third-party-licences.md). Checked before anything is published; the builds that push come from the cache.
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: server
           file: server/Dockerfile
@@ -82,7 +82,7 @@ jobs:
             SOURCE_IMAGE=${{ env.SOURCE_IMAGE }}
           cache-from: type=gha,scope=morph-api
       - run: scripts/check-image-licences.sh morph-api:check "$SOURCE_IMAGE"
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .  # repository root: the web image copies deploy/ scripts
           file: web/Dockerfile
@@ -98,7 +98,7 @@ jobs:
       - run: web/docker/check-notices.sh morph-web:check
 
       # The sources of what these two images hold, read from their package lists.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Collect the sources
@@ -111,14 +111,14 @@ jobs:
           done
           node scripts/image-sources.mjs "$RUNNER_TEMP/sources" "$RUNNER_TEMP"/lists/*.txt
       # Signed in only now, so the steps before have no access to the registry.
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         if: github.event_name == 'push'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       # The first of the three pushes: an app image is never published without its source.
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: ${{ runner.temp }}/sources
           file: scripts/image-sources.Dockerfile
@@ -128,7 +128,7 @@ jobs:
           tags: ${{ steps.sources.outputs.tags }}
           build-args: |
             VERSION=${{ github.ref_name }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: server
           file: server/Dockerfile
@@ -141,7 +141,7 @@ jobs:
             SOURCE_IMAGE=${{ env.SOURCE_IMAGE }}
           cache-from: type=gha,scope=morph-api
           cache-to: type=gha,mode=max,scope=morph-api
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           file: web/Dockerfile
