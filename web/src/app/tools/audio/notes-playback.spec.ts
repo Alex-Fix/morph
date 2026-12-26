@@ -199,6 +199,55 @@ describe('NotesPlayback', () => {
     expect(playback.playing()).toBe(false);
     expect(playback.sound()).toBe('ready');
   });
+  it('pauses with the place kept, and goes on from there with the settings of that moment', async () => {
+    await playback.play({ notes: NOTES, rate: 1 });
+    clock = 1.8;
+    playback.pause();
+    expect(playback.playing()).toBe(false);
+    expect(playback.position()).toBe(1.8);
+    playback.change({ notes: NOTES, rate: 2 });
+    expect(played).toHaveLength(1);
+    await playback.play({ notes: NOTES, rate: 2 });
+    expect(played[1]).toMatchObject({ from: 1.8, rate: 2 });
+  });
+  it('goes to another place, playing or not', async () => {
+    const plan = { notes: NOTES, rate: 0.5 };
+    playback.seek(plan, 2);
+    expect(playback.position()).toBe(2);
+    expect(played).toHaveLength(0);
+    await playback.play(plan);
+    expect(played[0]).toMatchObject({ from: 2, rate: 0.5 });
+    playback.seek(plan, 1);
+    expect(playback.playing()).toBe(true);
+    await flush();
+    expect(played[1].from).toBe(1);
+  });
+  it('is back at the start after a stop and after the last note', async () => {
+    await playback.play({ notes: NOTES, rate: 1 }, 2);
+    playback.stop();
+    expect(playback.position()).toBeNull();
+    await playback.play({ notes: NOTES, rate: 1 }, 2);
+    tell(null);
+    expect(playback.position()).toBeNull();
+    await playback.play({ notes: NOTES, rate: 1 });
+    expect(played.at(-1)!.from).toBeUndefined();
+  });
+  it('marks the place while the sound is still on its way, and keeps it when it is paused then', async () => {
+    source.saved.mockResolvedValue(true);
+    void playback.play({ notes: NOTES, rate: 1 }, 2);
+    expect(playback.position()).toBe(2);
+    await flush();
+    playback.pause();
+    done();
+    await flush();
+    expect(played).toHaveLength(0);
+    expect(playback.position()).toBe(2);
+  });
+  it('hands on what is repeated', async () => {
+    const loop = { start: 1, end: 2, from: 1, to: 2 };
+    await playback.play({ notes: NOTES, rate: 1, loop });
+    expect(played[0].loop).toBe(loop);
+  });
   it('plays one voice louder than chords while it has only the tone', async () => {
     await playback.play({ notes: NOTES, rate: 1 });
     await playback.play({ notes: [{ ...NOTES[0], end: 3 }, NOTES[1]], rate: 1 });

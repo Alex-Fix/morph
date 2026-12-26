@@ -8,6 +8,11 @@ const EVERY_MS = 400;
 export interface VoiceTimes { from: number; to: number; into: number }
 /** Plans one note. Everything it makes must end by itself. Returns when it is silent, in seconds of the audio context. */
 export type Voice = (ctx: BaseAudioContext, out: AudioNode, note: SoundNote, at: VoiceTimes) => number;
+/**
+ * Seconds in the notes that are played over and over. A pass lasts from `start` to `end`, the bar lines, so the beat goes on. The notes that belong to
+ * it start from `from` up to `to`: each a little before its bar line when the first note there was played early.
+ */
+export interface Loop { start: number; end: number; from: number; to: number }
 export interface PlayOptions {
   voice: Voice;
   /** The loudness of the whole. */
@@ -16,7 +21,11 @@ export interface PlayOptions {
   from?: number;
   /** 2 is twice as fast. The pitch stays. */
   rate?: number;
+  loop?: Loop | null;
 }
+
+/** Where a loop is entered: at a place in it, or else at its start. */
+const firstIn = (loop: Loop, at: number): number => (at >= loop.from && at < loop.end ? at : loop.from);
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 /** A plain synthesised tone, for when the piano sound is not there. */
@@ -67,32 +76,48 @@ export class NotesPlayer {
   }
 
   /** `notes` are in the order they start. */
-  play(notes: readonly SoundNote[], { voice, level, from, rate = 1 }: PlayOptions): void {
+  play(all: readonly SoundNote[], { voice, level, from, rate = 1, loop = null }: PlayOptions): void {
     this.stop();
-    if (!notes.length) return;
+    if (!all.length) return;
+    // What is held into the repeated bars sounds there each time, as when the playing starts from them.
+    const notes = loop ? all.filter((n) => n.start < loop.to && (n.start >= loop.from || n.end > loop.start)) : all;
+    const pass = loop ? (loop.end - loop.start) / rate : 0;
     const ctx = this.wake();
     const out = (this.out = ctx.createGain());
     out.gain.value = level;
     out.connect(this.limiter!);
-    const first = Math.max(0, from ?? notes[0].start - 0.1);
+    const first = loop ? firstIn(loop, from ?? all[0].start - 0.1) : Math.max(0, from ?? all[0].start - 0.1);
     const zero = ctx.currentTime + 0.1 - first / rate;
-    const end = notes.reduce((t, n) => Math.max(t, n.end), 0);
+    const end = loop?.end ?? notes.reduce((t, n) => Math.max(t, n.end), 0);
     let silent = 0;
-    const plan = (n: SoundNote) => {
-      const nominal = zero + n.start / rate;
-      const at = Math.max(ctx.currentTime, first > n.start ? zero + first / rate : 0, nominal);
-      const to = zero + n.end / rate;
+    /** `turn` counts the passes of a loop. Only the first can start in the middle. */
+    const plan = (n: SoundNote, turn = 0) => {
+      const begin = turn ? loop!.from : first;
+      const base = zero + turn * pass;
+      const nominal = base + n.start / rate;
+      const at = Math.max(ctx.currentTime, begin > n.start ? base + begin / rate : 0, nominal);
+      const to = base + Math.min(n.end, end) / rate;
       if (to > at + 0.03) silent = Math.max(silent, voice(ctx, out, n, { from: at, to, into: at - nominal }));
     };
     // Keys that are still down, or held by the pedal, when it starts in the middle.
     let next = notes.findIndex((n) => n.start >= first - 1e-6);
     if (next < 0) next = notes.length;
     for (let i = 0; i < next; i++) plan(notes[i]);
+    let turn = 0;
     const ahead = () => {
-      for (; next < notes.length && zero + notes[next].start / rate < ctx.currentTime + AHEAD; next++) plan(notes[next]);
-      if ((ctx.currentTime - zero) * rate > end) this.finish(silent - ctx.currentTime);
+      const until = ctx.currentTime + AHEAD;
+      for (;;) {
+        for (; next < notes.length && zero + turn * pass + Math.max(notes[next].start, turn ? loop!.from : first) / rate < until; next++) plan(notes[next], turn);
+        if (!loop || next < notes.length || zero + (turn + 1) * pass + loop.from / rate >= until) break;
+        turn++;
+        next = 0;
+      }
+      if (!loop && (ctx.currentTime - zero) * rate > end) this.finish(silent - ctx.currentTime);
     };
-    this.clock = () => Math.min(end, Math.max(first, (ctx.currentTime - zero) * rate));
+    this.clock = () => {
+      const at = Math.max(first, (ctx.currentTime - zero) * rate);
+      return !loop ? Math.min(end, at) : at < end ? at : loop.start + ((at - loop.start) % (end - loop.start));
+    };
     ahead();
     if (!this.clock) return; // over already
     this.timer = setInterval(ahead, EVERY_MS);

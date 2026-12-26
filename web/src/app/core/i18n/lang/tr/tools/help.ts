@@ -89,5 +89,5 @@ export const dict: Dict = {
   'Paste your text.': 'Metninizi yapıştırın.',
   'Read the result and copy it.': 'Sonucu okuyun ve kopyalayın.',
   'Pick the format and quality, or switch to Transcribe for speech or to Notes for a melody or a piano. To use only part, drag the handles on the waveform.': 'Biçimi ve kaliteyi seçin ya da konuşma için Yazıya dök’e, melodi veya piyano için Notalar’a geçin. Yalnızca bir bölümü kullanmak için dalga biçimindeki tutamaçları sürükleyin.',
-  'Convert it, find the notes, or download the speech model once and transcribe. Then download the result. Found notes can be played on a piano from any bar.': 'Dönüştürün, notaları bulun ya da konuşma modelini bir kez indirip yazıya dökün. Ardından sonucu indirin. Bulunan notalar, istediğiniz ölçüden başlayarak piyano sesiyle çalınabilir.',
+  'Convert it, find the notes, or download the speech model once and transcribe. Then download the result. Found notes can be played on a piano from any bar, and the sheet music follows along.': 'Dönüştürün, notaları bulun ya da konuşma modelini bir kez indirip yazıya dökün. Ardından sonucu indirin. Bulunan notalar, istediğiniz ölçüden başlayarak piyano sesiyle çalınabilir ve nota kâğıdı müziği takip eder.',
 };

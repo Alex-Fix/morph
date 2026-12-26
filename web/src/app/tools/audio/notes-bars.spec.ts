@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KEY_CHOICES, TIME_SIGNATURES, barAt, chosenKey, heardBar, heardBars, keyLabel, leadIn, metreOf, placeMelody, startOfBar, steadyBars } from './notes-bars';
+import { KEY_CHOICES, TIME_SIGNATURES, barAt, chosenKey, heardBar, heardBars, keyLabel, leadIn, loopOf, metreOf, placeMelody, placeOfBar, startOfBar, steadyBars } from './notes-bars';
 import { toMusicXml } from './notes-musicxml';
 
 /** Quarters at 120: half a second each. */
@@ -65,6 +65,18 @@ describe('bars', () => {
     expect([1.9, 99].map((t) => heardBar(bars, t))).toEqual([0, 2]);
     // In a short bar the note before is not an early one.
     expect(startOfBar({ start: 2, end: 2.5 }, [1.94, 2.06])).toBe(2);
+  });
+  it('starts the first bar with its first note, not with the rests before it', () => {
+    expect(placeOfBar(bars, 0, [1.5, 1.95])).toBeCloseTo(1.4);
+    expect(placeOfBar(bars, 1, [1.5, 1.95])).toBe(1.95);
+  });
+  it('repeats from bar line to bar line, with the notes that came a little early', () => {
+    const starts = [0.5, 1.95, 2.5, 4.05];
+    expect(loopOf(bars, { first: 1, last: 1 }, starts)).toEqual({ start: 2, end: 4.1, from: 1.95, to: 4.05 });
+    expect(loopOf(bars, { first: 0, last: 2 }, starts)).toEqual({ start: 0.5, end: 6, from: 0.5, to: Infinity });
+    // The rests before an upbeat belong to the beat, also when they are before the recording.
+    expect(loopOf([{ start: -1, end: 1 }, { start: 1, end: 3 }], { first: 0, last: 0 }, [0.5, 1])).toEqual({ start: -1, end: 1, from: -1, to: 1 });
+    expect(loopOf([{ start: 1, end: 1 }], { first: 0, last: 0 }, [1])).toBeNull();
   });
 });
 

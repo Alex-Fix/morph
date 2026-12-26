@@ -207,7 +207,7 @@ export class AudioPage {
   protected togglePlay() {
     if (this.playing()) { this.player?.stop(); return; }
     const s = this.selection();
-    this.notesPanel()?.stopPlaying();
+    this.notesPanel()?.pausePlaying();
     if (s) void this.player?.play(s.start, s.end).catch(() => this.playhead.set(null));
   }
 

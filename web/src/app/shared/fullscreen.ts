@@ -26,7 +26,7 @@ const KEEP = 'app-palette, app-tour, app-welcome';
   `,
   styles: `
     :host { display: inline-flex; margin-right: auto; }
-    .fs { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+    .fs { display: inline-grid; place-items: center; width: var(--fs-size, 30px); height: var(--fs-size, 30px); padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
     .fs:hover { background: var(--hover); color: var(--text); }
     .fs:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
     @media (hover: none) and (pointer: coarse) { .fs { width: 44px; height: 44px; } }

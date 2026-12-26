@@ -62,6 +62,8 @@ It can ship before #286; recorded dynamics and pedal start to apply when #286 la
 
 ## Implementation
 
+Since [the sheet music view](2026-12-26-sheet-music-view.md) (#290) the Play / Stop button is a player with pause, a slider and repeated bars.
+
 Built 2026-12-25, slices 1 to 4. #286 was finished first, so recorded loudness and pedal apply from the start. Overview in the README ("Piano sound").
 
 **Samples.** `piano.bin`, 7,286,092 bytes: the 30 recorded notes (A0 to C8, every third semitone) in layers 4, 8, 12 and 15 of 16, as stereo MP3 at 32 kHz with a variable bit rate (about 80 kbit/s), 2 to 10 seconds each with a fade. One file with an index instead of 120, so there is one checksum, one download with progress and one entry in the cache. `deploy/make-piano-samples.py` makes it from a pinned commit; two runs gave the same bytes. It is meant for a release `piano-samples-1` of this repository, like the models.

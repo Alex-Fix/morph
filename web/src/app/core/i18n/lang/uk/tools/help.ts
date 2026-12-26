@@ -89,5 +89,5 @@ export const dict: Dict = {
   'Paste your text.': 'Вставте свій текст.',
   'Read the result and copy it.': 'Прочитайте результат і скопіюйте його.',
   'Pick the format and quality, or switch to Transcribe for speech or to Notes for a melody or a piano. To use only part, drag the handles on the waveform.': 'Виберіть формат і якість або перейдіть на «Транскрибувати» для мовлення чи на «Ноти» для мелодії чи фортепіано. Щоб використати лише частину, перетягніть маркери на хвилі звуку.',
-  'Convert it, find the notes, or download the speech model once and transcribe. Then download the result. Found notes can be played on a piano from any bar.': 'Перетворіть файл, знайдіть ноти або один раз завантажте модель мовлення й транскрибуйте. Потім завантажте результат. Знайдені ноти можна відтворити на фортепіано з будь-якого такту.',
+  'Convert it, find the notes, or download the speech model once and transcribe. Then download the result. Found notes can be played on a piano from any bar, and the sheet music follows along.': 'Перетворіть файл, знайдіть ноти або один раз завантажте модель мовлення й транскрибуйте. Потім завантажте результат. Знайдені ноти можна відтворити на фортепіано з будь-якого такту, а нотний запис рухається разом із музикою.',
 };
