@@ -39,45 +39,69 @@
       <h2 id="np-result" class="sub num">{{ summary() }}</h2>
       @if (otherPart()) { <p class="hint" role="status">{{ i18n.t('These notes are from the part you selected before. For the new part, choose “Find notes” again.') }}</p> }
 
-      <div class="roll">
-        <div class="roll-names" aria-hidden="true" [style.height.px]="r.height">
-          @for (l of r.lines; track l.y) { <span [style.top.px]="l.y - row">{{ l.name }}</span> }
-        </div>
-        <div #rollBox class="roll-box" tabindex="0" role="group" [attr.aria-label]="i18n.t('Picture of the notes')">
-          <svg [attr.width]="r.width" [attr.height]="r.height" role="img" [attr.aria-label]="i18n.t('The notes over time, higher notes further up. The table below has the same notes.')">
-            @for (l of r.lines; track l.y) { <line class="grid" x1="0" x2="100%" [attr.y1]="l.y" [attr.y2]="l.y" /> }
-            @for (m of r.marks; track m.x) {
-              <line class="grid" [attr.x1]="m.x" [attr.x2]="m.x" y1="0" [attr.y2]="r.height" />
-              <text class="mark" [attr.x]="m.x + 4" [attr.y]="r.height - 5">{{ m.label }}</text>
+      <section class="view" [attr.aria-label]="i18n.t('Notes and player')">
+        <div class="view-head">
+          <div class="segmented" role="group" [attr.aria-label]="i18n.t('How the notes are shown')">
+            @for (l of looks; track l.id) { <button type="button" [attr.aria-pressed]="look() === l.id" (click)="setLook(l.id)">{{ i18n.t(l.name) }}</button> }
+          </div>
+          <div class="view-tools">
+            @if (look() === 'sheet') {
+              <div class="zoom" role="group" [attr.aria-label]="i18n.t('Size of the sheet music')">
+                <button type="button" [attr.aria-label]="i18n.t('Smaller')" [title]="i18n.t('Smaller')" [attr.aria-disabled]="canZoom(-1) ? null : true" (click)="zoomBy(-1)"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10" /></svg></button>
+                <span class="num" role="status">{{ zoomText() }}</span>
+                <button type="button" [attr.aria-label]="i18n.t('Larger')" [title]="i18n.t('Larger')" [attr.aria-disabled]="canZoom(1) ? null : true" (click)="zoomBy(1)"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10M8 3v10" /></svg></button>
+              </div>
             }
-            @for (b of barLines(); track $index) {
-              @if ($index === playingBar()) { <rect class="bar-now" [attr.x]="b.x" y="0" [attr.width]="b.w" [attr.height]="r.height" /> }
-              <line class="bar-line" [attr.x1]="b.x" [attr.x2]="b.x" y1="0" [attr.y2]="r.height" />
-              @if (b.label) { <text class="mark" [attr.x]="b.x + 4" y="12">{{ b.label }}</text> }
-            }
-            @for (b of r.bars; track $index) { <rect class="note" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="row" rx="2" /> }
-            @if (playX() !== null) { <line class="play" [attr.x1]="playX()" [attr.x2]="playX()" y1="0" [attr.y2]="r.height" /> }
-          </svg>
+            <app-fullscreen />
+          </div>
         </div>
-      </div>
-
-      <p class="hint">{{ i18n.t('Choose a bar to play from there.') }}</p>
-      <app-notes-bar-row [count]="timeBars().length" [current]="playingBar()" (chosen)="playBar($event)" />
-
-      <div class="controls">
-        <button type="button" id="np-play" class="btn" (click)="togglePlay()">{{ playback.playing() ? i18n.t('Stop') : i18n.t('Play notes') }}</button>
-        @if (playback.sound() === 'off' || playback.sound() === 'failed') { <button type="button" id="np-get-sound" class="btn" [attr.aria-describedby]="playback.sound() === 'off' ? 'np-tone' : null" (click)="getSound()">{{ i18n.t('Get the piano sound ({size})', { size: soundSize() }) }}</button> }
-      </div>
-      @if (playback.needsDownload()) { <p class="hint">{{ i18n.t('The first time, a piano sound (about {size}) is downloaded from this site. After that it works offline.', { size: soundSize() }) }}</p> }
-      @if (playback.sound() === 'off') { <p class="hint" id="np-tone" role="status">{{ i18n.t('You hear a plain tone. To hear a piano, get the piano sound.') }}</p> }
-      @if (playback.sound() === 'loading') {
-        <div class="sound">
-          <p id="np-sound" class="hint" tabindex="-1" role="status">{{ i18n.t('Getting the piano sound. Until it is here, you hear a plain tone.') }}</p>
-          <progress max="100" [value]="soundPct()" [attr.aria-label]="i18n.t('Piano sound')"></progress>
-          <button type="button" class="btn" (click)="playback.cancelLoad()">{{ i18n.t('Cancel download') }}</button>
-        </div>
-      }
-      @if (playback.sound() === 'failed') { <p class="err" role="alert">{{ i18n.t('The piano sound could not be loaded, so you hear a plain tone. Check your connection and try again.') }}</p> }
+        <p class="hint choose">{{ i18n.t('Choose a bar to play from there.') }}</p>
+        @if (look() === 'bars') {
+          <div class="roll">
+            <div class="roll-names" aria-hidden="true" [style.height.px]="r.height">
+              @for (l of r.lines; track l.y) { <span [style.top.px]="l.y - row">{{ l.name }}</span> }
+            </div>
+            <div #rollBox class="roll-box" tabindex="0" role="group" [attr.aria-label]="i18n.t('Picture of the notes')">
+              <svg [attr.width]="r.width" [attr.height]="r.height" role="img" [attr.aria-label]="i18n.t('The notes over time, higher notes further up. The table below has the same notes.')">
+                @for (l of r.lines; track l.y) { <line class="grid" x1="0" x2="100%" [attr.y1]="l.y" [attr.y2]="l.y" /> }
+                @for (m of r.marks; track m.x) {
+                  <line class="grid" [attr.x1]="m.x" [attr.x2]="m.x" y1="0" [attr.y2]="r.height" />
+                  <text class="mark" [attr.x]="m.x + 4" [attr.y]="r.height - 5">{{ m.label }}</text>
+                }
+                @for (b of barLines(); track $index) {
+                  @if ($index === playingBar()) { <rect class="bar-now" [attr.x]="b.x" y="0" [attr.width]="b.w" [attr.height]="r.height" /> }
+                  <line class="bar-line" [attr.x1]="b.x" [attr.x2]="b.x" y1="0" [attr.y2]="r.height" />
+                  @if (b.label) { <text class="mark" [attr.x]="b.x + 4" y="12">{{ b.label }}</text> }
+                }
+                @for (b of r.bars; track $index) { <rect class="note" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="row" rx="2" /> }
+                @if (repeatX(); as x) { <rect class="again" [attr.x]="x.x" [attr.y]="r.height - 20" [attr.width]="x.w" height="4" /> }
+                @if (playX() !== null) { <line class="play" [attr.x1]="playX()" [attr.x2]="playX()" y1="0" [attr.y2]="r.height" /> }
+              </svg>
+            </div>
+          </div>
+          <app-notes-bar-row [count]="timeBars().length" [current]="playingBar()" [repeat]="repeat()" [jump]="jump()" (chosen)="playBar($event)" />
+        }
+        @if (sheetMade()) {
+          <app-notes-sheet [hidden]="look() !== 'sheet'" [shown]="look() === 'sheet'" [music]="music()" [zoom]="zoom()" [position]="position()" [current]="playingBar()" [repeat]="repeat()" [jump]="jump()" (chosen)="playBar($event)" />
+          @if (look() === 'sheet' && timeBars().length > maxBars()) {
+            <div class="controls more"><p class="hint">{{ i18n.t('The first {shown} of {all} bars are shown. The MusicXML file has all of them.', { shown: maxBars(), all: timeBars().length }) }}</p>
+              <button type="button" class="btn" (click)="showAllBars()">{{ i18n.t('Show all bars') }}</button></div>
+          }
+        }
+        <app-notes-transport [starts]="places()" [length]="notesEnd()" [offset]="offset()" [position]="position()" [current]="playingBar()" [playing]="playback.playing()" [repeat]="repeat()" [left]="repeatLeft()"
+          (toggle)="togglePlay()" (step)="step($event)" (seek)="seekBar($event)" (repeatToggle)="toggleRepeat()" (repeatChange)="changeRepeat($event)" />
+        @if (playback.sound() === 'off' || playback.sound() === 'failed') { <div class="controls"><button type="button" id="np-get-sound" class="btn" [attr.aria-describedby]="playback.sound() === 'off' ? 'np-tone' : null" (click)="getSound()">{{ i18n.t('Get the piano sound ({size})', { size: soundSize() }) }}</button></div> }
+        @if (playback.needsDownload()) { <p class="hint">{{ i18n.t('The first time, a piano sound (about {size}) is downloaded from this site. After that it works offline.', { size: soundSize() }) }}</p> }
+        @if (playback.sound() === 'off') { <p class="hint" id="np-tone" role="status">{{ i18n.t('You hear a plain tone. To hear a piano, get the piano sound.') }}</p> }
+        @if (playback.sound() === 'loading') {
+          <div class="sound">
+            <p id="np-sound" class="hint" tabindex="-1" role="status">{{ i18n.t('Getting the piano sound. Until it is here, you hear a plain tone.') }}</p>
+            <progress max="100" [value]="soundPct()" [attr.aria-label]="i18n.t('Piano sound')"></progress>
+            <button type="button" class="btn" (click)="playback.cancelLoad()">{{ i18n.t('Cancel download') }}</button>
+          </div>
+        }
+        @if (playback.sound() === 'failed') { <p class="err" role="alert">{{ i18n.t('The piano sound could not be loaded, so you hear a plain tone. Check your connection and try again.') }}</p> }
+      </section>
 
       <ng-template #tempo>
         <div class="controls tempo">
@@ -139,17 +163,6 @@
         @if (pdfState() === 'failed') { <p class="err" role="alert">{{ i18n.t('The PDF could not be made. The other files still work.') }}</p> }
         <p class="draft"><strong>{{ i18n.t('Draft') }}</strong> {{ i18n.t('A program wrote this sheet music. The notes are mostly right, but the tempo, bars, hands and note lengths can be wrong. To correct it, open the MusicXML file in a score editor such as MuseScore.') }}</p>
       }
-      <div class="controls">
-        <button type="button" class="btn" aria-controls="np-staff" [attr.aria-expanded]="staffShown()" (click)="toggleStaff()">{{ staffShown() ? i18n.t('Hide sheet music') : i18n.t('Show sheet music') }}</button>
-        <span class="hint" role="status">@if (staffShown() && staffState() === 'drawing') { {{ i18n.t('Drawing the sheet music…') }} }</span>
-      </div>
-      @if (staffShown()) {
-        @if (staffState() === 'failed') { <p class="err" role="alert">{{ i18n.t('The sheet music could not be drawn. The files above still work.') }}</p> }
-        <div id="np-staff" class="staff" tabindex="0" role="group" aria-describedby="np-staff-hint" [attr.aria-label]="i18n.t('Sheet music')"><div #staff aria-hidden="true"></div></div>
-        <p class="sr-only" id="np-staff-hint">{{ i18n.t('The table below has the same notes.') }}</p>
-        @if (staffState() === 'done' && bars() > maxBars) { <p class="hint">{{ i18n.t('The first {shown} of {all} bars are shown. The MusicXML file has all of them.', { shown: maxBars, all: bars() }) }}</p> }
-      }
-
       <div class="list-box" tabindex="0" role="group" [attr.aria-label]="i18n.t('Table of notes')">
         <table class="num">
           <thead><tr><th scope="col">{{ i18n.t('Start') }}</th><th scope="col">{{ i18n.t('Length (seconds)') }}</th><th scope="col">{{ i18n.t('Note') }}</th></tr></thead>

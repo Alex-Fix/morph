@@ -105,6 +105,49 @@ describe('NotesPlayer', () => {
     expect(ctx.tones).toHaveLength(1);
     expect(at.at(-1)).toBeNull();
   });
+  describe('repeating', () => {
+    const loop = { start: 2, end: 4, from: 2, to: 4 };
+    /** When each note starts, by its pitch, over ten seconds. */
+    function run(notes: ReturnType<typeof note>[], options: Partial<Parameters<NotesPlayer['play']>[1]>, seconds = 10) {
+      const { ctx, at, player } = setup();
+      const starts: [midi: number, from: number, to: number, into: number][] = [];
+      player.play(notes, { voice: (_c, _o, n, t) => { starts.push([n.midi, +t.from.toFixed(3), +t.to.toFixed(3), +t.into.toFixed(3)]); return t.to; }, level: 1, ...options });
+      const places: number[] = [];
+      for (let t = 0.1; t < seconds; t += 0.1) { ctx.currentTime = t; places.push(player.now()!); vi.advanceTimersByTime(400); }
+      return { ctx, at, player, starts, places };
+    }
+    const four = [note(1, 1, 2), note(60, 2, 3), note(62, 3, 4), note(99, 4, 5)];
+
+    it('goes on without a gap: the same beat across the end of the repeated part', () => {
+      const { starts, places, at } = run(four, { from: 2, loop });
+      expect(starts.slice(0, 5)).toEqual([[60, 0.1, 1.1, 0], [62, 1.1, 2.1, 0], [60, 2.1, 3.1, 0], [62, 3.1, 4.1, 0], [60, 4.1, 5.1, 0]]);
+      expect(starts.every(([midi]) => midi !== 1 && midi !== 99)).toBe(true);
+      expect(places.every((p) => p >= 2 && p < 4)).toBe(true);
+      expect(places[29]).toBeCloseTo(2.9);
+      expect(at).not.toContain(null);
+    });
+    it('keeps the beat at another speed', () => {
+      const { starts } = run(four, { from: 2, loop, rate: 2 });
+      expect(starts.slice(0, 4).map((s) => s[1])).toEqual([0.1, 0.6, 1.1, 1.6]);
+    });
+    it('plays a note that comes a little before its bar line at that distance, also over the end', () => {
+      const { starts } = run([note(60, 1.95, 3), note(62, 3, 4), note(99, 3.96, 5)], { from: 1.95, loop: { ...loop, from: 1.95, to: 3.96 } });
+      expect(starts.slice(0, 4).map((s) => [s[0], s[1]])).toEqual([[60, 0.1], [62, 1.15], [60, 2.1], [62, 3.15]]);
+    });
+    it('cuts what sounds over the end, and has what is held into the start each time', () => {
+      const { starts } = run([note(40, 0, 2.5), note(60, 3, 9)], { from: 2, loop });
+      expect(starts.slice(0, 4)).toEqual([[40, 0.1, 0.6, 2], [60, 1.1, 2.1, 0], [40, 2.1, 2.6, 2], [60, 3.1, 4.1, 0]]);
+    });
+    it('starts in the middle, and at the beginning when the place is outside', () => {
+      expect(run(four, { from: 3.5, loop }).starts.slice(0, 2)).toEqual([[62, 0.1, 0.6, 0.5], [60, 0.6, 1.6, 0]]);
+      for (const from of [undefined, 0.5, 7]) expect(run(four, { from, loop }).starts[0]).toEqual([60, 0.1, 1.1, 0]);
+    });
+    it('goes round through silent bars too', () => {
+      const { starts, places } = run([note(1, 0, 1), note(99, 8, 9)], { loop });
+      expect(starts).toEqual([]);
+      expect(places.at(-1)).toBeLessThan(4);
+    });
+  });
   it('does nothing without notes', () => {
     const make = vi.fn();
     new NotesPlayer(() => undefined, make).play([], OPTIONS);

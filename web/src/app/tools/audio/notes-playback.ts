@@ -3,7 +3,7 @@ import { Injectable, InjectionToken, computed, inject, signal } from '@angular/c
 import { SAMPLES_CACHE } from '../../core/offline/offline';
 import { getModelFile } from './notes-model';
 import { DecodeSample, SampledPiano } from './notes-piano';
-import { NotesPlayer, tone } from './notes-player';
+import { Loop, NotesPlayer, tone } from './notes-player';
 import { SoundNote } from './notes-sound';
 import { SAMPLES_FILE, readPack } from './piano-samples';
 
@@ -39,8 +39,8 @@ export const PIANO_SOURCE = new InjectionToken<PianoSource>('PIANO_SOURCE', {
 });
 export const NOTES_PLAYER = new InjectionToken<(onPosition: (s: number | null) => void) => NotesPlayer>('NOTES_PLAYER', { factory: () => (onPosition) => new NotesPlayer(onPosition) });
 
-/** What to play: the notes with their sound, and how fast. */
-export interface Plan { notes: readonly SoundNote[]; rate: number }
+/** What to play: the notes with their sound, how fast, and what part of them again and again. */
+export interface Plan { notes: readonly SoundNote[]; rate: number; loop?: Loop | null }
 
 /** absent: not asked for yet; off: the person stopped the download, or saves data, so only they start it. */
 export type SoundState = 'absent' | 'off' | 'loading' | 'ready' | 'failed';
@@ -55,17 +55,18 @@ const PIANO_LEVEL = 0.56;
 export class NotesPlayback {
   private readonly win = inject(DOCUMENT).defaultView!;
   private readonly source = inject(PIANO_SOURCE);
-  private readonly player = inject(NOTES_PLAYER)((s) => this.position.set(s));
+  private readonly player = inject(NOTES_PLAYER)((s) => { this.running.set(s !== null); this.position.set(s); });
   private piano: SampledPiano | null = null;
   private plan: Plan | null = null;
   private abort?: AbortController;
   /** A play or stop makes everything that an earlier one still waits for useless. */
   private turn = 0;
 
-  /** Seconds in the notes while something plays. */
+  /** Seconds in the notes, while they play and while they are paused; null at the start and after the end. */
   readonly position = signal<number | null>(null);
   private readonly starting = signal(false);
-  readonly playing = computed(() => this.starting() || this.position() !== null);
+  private readonly running = signal(false);
+  readonly playing = computed(() => this.starting() || this.running());
   readonly sound = signal<SoundState>('absent');
   readonly bytes = signal(0);
   /** The first play will download the sound. False until that is known. */
@@ -75,11 +76,12 @@ export class NotesPlayback {
     this.needsDownload.set(this.sound() === 'absent' && !(await this.source.saved()));
   }
 
-  /** From a click. Without `from` it starts with the first note. */
-  async play(plan: Plan, from?: number): Promise<void> {
+  /** From a click. It goes on from the place that is marked, or else starts with the first note. */
+  async play(plan: Plan, from = this.position() ?? undefined): Promise<void> {
     const turn = ++this.turn;
     this.plan = plan;
     this.player.stop();
+    this.position.set(from ?? null); // marked already while the sound is still on its way
     if (!plan.notes.length) return;
     this.player.wake();
     this.starting.set(true);
@@ -107,10 +109,25 @@ export class NotesPlayback {
     void this.begin(++this.turn, at);
   }
 
+  /** Silent, with the place kept. */
+  pause(): void {
+    const at = this.player.now() ?? this.position();
+    this.stop();
+    this.position.set(at);
+  }
+
+  /** Another place: goes on from there when it plays, and only marks it when it does not. */
+  seek(plan: Plan, to: number): void {
+    if (this.playing()) void this.play(plan, to);
+    else this.position.set(to);
+  }
+
+  /** Silent, and back at the start. */
   stop(): void {
     this.turn++;
     this.starting.set(false);
     this.player.stop();
+    this.position.set(null);
   }
 
   /** Gets the piano sound. While a plain tone plays, the piano takes over. */
@@ -163,7 +180,8 @@ export class NotesPlayback {
     if (plan !== this.plan) return this.begin(turn, from);
     // The old sound went on while the recordings were decoded.
     const at = now ?? from;
-    this.player.play(plan.notes, piano ? { voice: piano.voice, level: PIANO_LEVEL, from: at, rate: plan.rate } : { voice: tone, level: many ? TONE_LEVEL.many : TONE_LEVEL.one, from: at, rate: plan.rate });
+    const how = { from: at, rate: plan.rate, loop: plan.loop };
+    this.player.play(plan.notes, piano ? { voice: piano.voice, level: PIANO_LEVEL, ...how } : { voice: tone, level: many ? TONE_LEVEL.many : TONE_LEVEL.one, ...how });
   }
 
   private savesData(): boolean {

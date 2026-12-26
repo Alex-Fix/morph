@@ -1,3 +1,4 @@
+import { Loop } from './notes-player';
 import { DetectedNote } from './notes-segment';
 import { Key } from './piano-key';
 
@@ -115,4 +116,20 @@ export function heardBar(bars: readonly TimeBar[], seconds: number): number {
   const i = barAt(bars, seconds);
   const next = bars[i + 1];
   return next && seconds >= next.start - earlyIn(next) ? i + 1 : i;
+}
+
+/** Where playing from bar `i` starts. The first bar starts with its first note: what is before it is rest. */
+export const placeOfBar = (bars: readonly TimeBar[], i: number, starts: readonly number[]): number => (i ? startOfBar(bars[i], starts) : Math.max(0, (starts[0] ?? 0) - 0.1));
+
+/** The first and the last bar that are repeated, from 0. */
+export interface BarRange { first: number; last: number }
+/** Shorter than this nothing can be heard. Only bars with no room of their own are. */
+const MIN_LOOP = 0.05;
+/** The bars as a loop: from bar line to bar line, so that the beat goes on, with the notes that were played a little early for each. */
+export function loopOf(bars: readonly TimeBar[], { first, last }: BarRange, starts: readonly number[]): Loop | null {
+  const { start } = bars[first];
+  const { end } = bars[last];
+  const next = bars[last + 1];
+  if (end - start < MIN_LOOP) return null;
+  return { start, end, from: first ? Math.min(start, startOfBar(bars[first], starts)) : Math.min(start, starts[0] ?? start), to: next ? startOfBar(next, starts) : Infinity };
 }

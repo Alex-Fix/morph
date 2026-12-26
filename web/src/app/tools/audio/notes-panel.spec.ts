@@ -7,7 +7,7 @@ import { RunOptions, ToolAbortedError, ToolError } from '../../core/tool-runner/
 import { NotesJob, NotesResult } from './notes-job';
 import { SampledPiano } from './notes-piano';
 import { NOTES_OFFLINE, NOTES_TOO_LONG } from './notes-errors';
-import { MAX_STAFF_BARS, NotesPanel } from './notes-panel';
+import { MAX_SHEET_BARS, NotesPanel } from './notes-panel';
 import { NotesToolService, seemsTight } from './notes-tool.service';
 import { PIANO_SOURCE, NOTES_PLAYER } from './notes-playback';
 import { PlayOptions } from './notes-player';
@@ -31,7 +31,7 @@ describe('NotesPanel', () => {
   const font = { url: 'https://morph.example/fonts/x.ttf', read: vi.fn(async () => new Uint8Array(1)) };
   const stats = { record: vi.fn(async () => undefined) };
   const online = signal(true);
-  const staff = { load: vi.fn(async () => undefined), render: vi.fn(), clear: vi.fn() };
+  const staff = { load: vi.fn(async () => undefined), render: vi.fn(), clear: vi.fn(), drawn: vi.fn(() => ({ bars: Array.from({ length: 4 }, (_, i) => ({ x: i * 100, y: 0, width: 100, height: 50, line: 0 })), notes: [] })) };
   const makeStaff = vi.fn(async () => staff);
   const blobs: Blob[] = [];
   let at!: (s: number | null) => void;
@@ -232,23 +232,30 @@ describe('NotesPanel', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalled();
   });
 
-  it('loads the staff only when it is asked for, and shows the start of a long piece', async () => {
-    runner.run.mockResolvedValue({ notes: Array.from({ length: 400 }, (_, i) => ({ start: i * 0.6, end: i * 0.6 + 0.5, midi: 60 })) });
+  it('draws the sheet only when it is asked for, first the start of a very long piece and then all of it', async () => {
+    runner.run.mockResolvedValue({ notes: Array.from({ length: 2400 }, (_, i) => ({ start: i * 0.6, end: i * 0.6 + 0.5, midi: 60 })) });
     const p = await setup();
     await p.click('Find notes');
     expect(makeStaff).not.toHaveBeenCalled();
+    expect(p.button('Bars').getAttribute('aria-pressed')).toBe('true');
     expect(p.el.querySelectorAll('tbody tr')).toHaveLength(200);
-    await p.click('Show sheet music');
+    await p.click('Sheet music');
+    expect(p.el.querySelector('.roll')).toBeNull();
     await vi.waitFor(() => expect(staff.render).toHaveBeenCalledTimes(1));
-    expect(makeStaff).toHaveBeenCalledTimes(1);
     await p.f.whenStable();
-    expect((staff.load.mock.calls as unknown as [string][])[0][0].match(/<measure /g)).toHaveLength(MAX_STAFF_BARS);
-    expect(p.el.textContent).toContain(`The first ${MAX_STAFF_BARS} of`);
-    await p.click('Hide sheet music');
-    expect(p.el.querySelector('.staff')).toBeNull();
-    staff.load.mockRejectedValueOnce(new Error('x'));
-    await p.click('Show sheet music');
-    await vi.waitFor(() => expect(p.el.textContent).toContain('could not be drawn'));
+    const bars = (call: number) => (staff.load.mock.calls as unknown as [string][])[call][0].match(/<measure /g)!.length;
+    expect(bars(0)).toBe(MAX_SHEET_BARS);
+    expect(p.el.textContent).toContain(`The first ${MAX_SHEET_BARS} of`);
+    await p.click('Show all bars');
+    await vi.waitFor(() => expect(staff.render).toHaveBeenCalledTimes(2));
+    expect(bars(1)).toBeGreaterThan(MAX_SHEET_BARS);
+    await p.f.whenStable();
+    expect(p.button('Show all bars')).toBeUndefined();
+    await p.click('Bars');
+    expect(p.el.querySelector('.roll')).not.toBeNull();
+    await p.click('Sheet music');
+    expect(makeStaff).toHaveBeenCalledTimes(1);
+    expect(staff.render).toHaveBeenCalledTimes(2);
   });
 
   it('keeps the result for another part until the next search, and drops it for another file', async () => {
@@ -318,11 +325,120 @@ describe('NotesPanel', () => {
       tell(6.6);
       await p.f.whenStable();
       expect(bars(p.el)[3].getAttribute('aria-current')).toBe('true');
-      await p.click('Stop');
-      expect(p.el.querySelector('[aria-current]')).toBeNull();
+      await p.click('Pause');
+      expect(bars(p.el)[3].getAttribute('aria-current')).toBe('true');
+      await p.click('Play');
+      await settle(p);
+      expect(lastPlay()[1].from).toBe(6.6);
       bars(p.el)[0].click();
       await settle(p);
-      expect(lastPlay()[1].from).toBeUndefined();
+      expect(lastPlay()[1].from).toBeCloseTo(0.4); // the first note
+    });
+    it('keeps the place and goes on playing when the view changes, and plays from a bar of the sheet', async () => {
+      const p = await found();
+      await p.click('Play');
+      await settle(p);
+      tell(3);
+      await p.click('Sheet music');
+      await vi.waitFor(() => { p.f.detectChanges(); expect(p.el.querySelector('app-notes-sheet .now')).not.toBeNull(); });
+      expect(player.play).toHaveBeenCalledTimes(1);
+      expect(p.el.querySelector('.bar')!.textContent).toBe('Bar 2 of 4');
+      p.el.querySelector('.page')!.dispatchEvent(new MouseEvent('click', { clientX: 350, clientY: 10, bubbles: true }));
+      await settle(p);
+      expect(lastPlay()[1].from).toBe(6.5);
+      await p.click('Bars');
+      expect(bars(p.el)[3].getAttribute('aria-current')).toBe('true');
+    });
+    it('pauses for the recording, and forgets the place with another result', async () => {
+      const p = await found();
+      bars(p.el)[2].click();
+      await settle(p);
+      p.f.componentInstance.pausePlaying();
+      await p.f.whenStable();
+      expect(p.button('Play')).toBeTruthy();
+      expect(p.el.querySelector('.bar')!.textContent).toBe('Bar 3 of 4');
+      await p.click('Piano (accurate)');
+      await p.click('One voice');
+      expect(p.el.querySelector('.bar')!.textContent).toBe('Bar 1 of 4');
+      expect(p.el.querySelector('[aria-current]')).toBeNull();
+    });
+    it('goes from bar to bar, and plays from there when it plays', async () => {
+      const p = await found();
+      const next = () => p.el.querySelectorAll<HTMLButtonElement>('.step')[1].click();
+      next();
+      next();
+      await settle(p);
+      expect(player.play).not.toHaveBeenCalled();
+      expect(bars(p.el)[2].getAttribute('aria-current')).toBe('true');
+      await p.click('Play');
+      await settle(p);
+      expect(lastPlay()[1].from).toBe(4.5);
+      next();
+      await settle(p);
+      expect(lastPlay()[1].from).toBe(6.5);
+    });
+    describe('repeating bars', () => {
+      const loop = () => lastPlay()[1].loop;
+      const repeatOn = (p: Awaited<ReturnType<typeof setup>>) => p.button('Repeat bars').getAttribute('aria-pressed');
+      it('starts with the bars from here on, and its ends can be moved', async () => {
+        const p = await found();
+        bars(p.el)[1].click();
+        await settle(p);
+        expect(loop()).toBeNull();
+        await p.click('Repeat bars');
+        await settle(p);
+        expect(loop()).toMatchObject({ start: 2.5, end: 8.5 });
+        expect(lastPlay()[1].from).toBe(2.5);
+        expect(p.el.querySelectorAll('app-notes-bar-row .again')).toHaveLength(3);
+        await pick(p, '#np-last', '2');
+        await settle(p);
+        expect(loop()).toMatchObject({ start: 2.5, end: 4.5 });
+        await pick(p, '#np-first', '4'); // the last bar comes along, and so does the place
+        await settle(p);
+        expect(loop()).toMatchObject({ start: 6.5, end: 8.5 });
+        expect(lastPlay()[1].from).toBe(6.5);
+        expect(p.el.querySelector<HTMLSelectElement>('#np-last')!.selectedIndex).toBe(3);
+        await p.click('Repeat bars');
+        await settle(p);
+        expect(loop()).toBeNull();
+        expect(p.el.querySelector('#np-first')).toBeNull();
+      });
+      it('goes round with the buttons, and ends when a bar outside is chosen', async () => {
+        const p = await found();
+        await p.click('Repeat bars');
+        await pick(p, '#np-last', '2');
+        const [before, next] = p.el.querySelectorAll<HTMLButtonElement>('.step');
+        const bar = () => p.el.querySelector('.bar')!.textContent;
+        before.click();
+        await p.f.whenStable();
+        expect(bar()).toBe('Bar 2 of 4');
+        next.click();
+        await p.f.whenStable();
+        expect(bar()).toBe('Bar 1 of 4');
+        bars(p.el)[1].click();
+        await settle(p);
+        expect(repeatOn(p)).toBe('true');
+        bars(p.el)[3].click();
+        await settle(p);
+        expect(repeatOn(p)).toBe('false');
+        expect(loop()).toBeNull();
+        expect(p.el.querySelector('.off')!.textContent).toContain('Repeating is off');
+        // The same bars again, when the place is in them.
+        bars(p.el)[0].click();
+        await settle(p);
+        await p.click('Repeat bars');
+        expect(p.el.querySelector<HTMLSelectElement>('#np-last')!.selectedIndex).toBe(1);
+      });
+      it('stays within the bars that are left after another time signature', async () => {
+        const p = await found();
+        bars(p.el)[3].click();
+        await settle(p);
+        await p.click('Repeat bars');
+        await pick(p, '#np-time', '12/8');
+        await settle(p);
+        expect(bars(p.el)).toHaveLength(3);
+        expect(loop()).toMatchObject({ start: 6.5, to: Infinity });
+      });
     });
     it('moves through the bars with the arrow keys, as one stop for Tab', async () => {
       const p = await found();
@@ -355,7 +471,7 @@ describe('NotesPanel', () => {
     it('plays a melody rather loud and without pedal, and changes that while it plays', async () => {
       const p = await found();
       expect([...p.el.querySelector<HTMLSelectElement>('#np-dynamics')!.options].map((o) => o.text)).not.toContain('As in the recording');
-      await p.click('Play notes');
+      await p.click('Play');
       await settle(p);
       expect(lastPlay()[0][0]).toEqual({ midi: 60, start: 0.5, end: 0.95, velocity: 76 });
       tell(3);
@@ -373,7 +489,7 @@ describe('NotesPanel', () => {
     it('says how large the piano sound is, shows the download and lets the person stop it', async () => {
       const p = await found();
       expect(p.el.textContent).toContain('a piano sound (about 6.9 MB) is downloaded from this site');
-      await p.click('Play notes');
+      await p.click('Play');
       await settle(p);
       expect(p.el.querySelector('#np-sound')!.textContent).toContain('you hear a plain tone');
       expect(p.el.querySelector('#np-tone')).toBeNull();
@@ -421,7 +537,7 @@ describe('NotesPanel', () => {
     });
     it('does not start the sound again for what is only seen', async () => {
       const p = await found();
-      await p.click('Play notes');
+      await p.click('Play');
       await settle(p);
       for (const [id, name] of [['#np-key', 'E♭ / Cm (3♭)'], ['#np-time', '3/4'], ['#np-upbeat', '1']]) await pick(p, id, name);
       await p.click('Half tempo');
@@ -446,7 +562,7 @@ describe('NotesPanel', () => {
       const p = await found();
       document.body.append(p.el);
       const later = async () => { await settle(p); await new Promise((r) => setTimeout(r, 5)); };
-      await p.click('Play notes');
+      await p.click('Play');
       await later();
       p.button('Cancel download').focus();
       await p.click('Cancel download');
@@ -470,7 +586,7 @@ describe('NotesPanel', () => {
       const p = await setup();
       await p.click('Piano (accurate)');
       await p.click('Find notes');
-      await p.click('Play notes');
+      await p.click('Play');
       await settle(p);
       const [notes, options] = lastPlay();
       expect(notes.map((n) => n.velocity)).toEqual([50, 50, 50]);
