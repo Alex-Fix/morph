@@ -39,7 +39,7 @@
       <h2 id="np-result" class="sub num">{{ summary() }}</h2>
       @if (otherPart()) { <p class="hint" role="status">{{ i18n.t('These notes are from the part you selected before. For the new part, choose “Find notes” again.') }}</p> }
 
-      <section class="view" [attr.aria-label]="i18n.t('Notes and player')">
+      <section class="view" [style.--player.px]="playerHeight()" [attr.aria-label]="i18n.t('Notes and player')">
         <div class="view-head">
           <div class="segmented" role="group" [attr.aria-label]="i18n.t('How the notes are shown')">
             @for (l of looks; track l.id) { <button type="button" [attr.aria-pressed]="look() === l.id" (click)="setLook(l.id)">{{ i18n.t(l.name) }}</button> }
@@ -82,7 +82,7 @@
           <app-notes-bar-row [count]="timeBars().length" [current]="playingBar()" [repeat]="repeat()" [jump]="jump()" (chosen)="playBar($event)" />
         }
         @if (sheetMade()) {
-          <app-notes-sheet [hidden]="look() !== 'sheet'" [shown]="look() === 'sheet'" [music]="music()" [zoom]="zoom()" [position]="position()" [current]="playingBar()" [repeat]="repeat()" [jump]="jump()" (chosen)="playBar($event)" />
+          <app-notes-sheet [hidden]="look() !== 'sheet'" [shown]="look() === 'sheet'" [music]="music()" [zoom]="zoom()" [position]="position()" [current]="playingBar()" [repeat]="repeat()" [until]="until()" [jump]="jump()" (chosen)="playBar($event)" />
           @if (look() === 'sheet' && timeBars().length > maxBars()) {
             <div class="controls more"><p class="hint">{{ i18n.t('The first {shown} of {all} bars are shown. The MusicXML file has all of them.', { shown: maxBars(), all: timeBars().length }) }}</p>
               <button type="button" class="btn" (click)="showAllBars()">{{ i18n.t('Show all bars') }}</button></div>

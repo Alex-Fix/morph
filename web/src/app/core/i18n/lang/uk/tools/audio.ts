@@ -151,6 +151,7 @@ export const dict: Dict = {
   'Size of the sheet music': 'Розмір нотного запису',
   'Smaller': 'Менший',
   'Larger': 'Більший',
+  'Show the playing bar': 'Показати такт, що звучить',
   'Show all bars': 'Показати всі такти',
   'Player': 'Програвач',
   'Play': 'Відтворити',

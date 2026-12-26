@@ -151,6 +151,7 @@ export const dict: Dict = {
   'Size of the sheet music': 'Nota kâğıdının boyutu',
   'Smaller': 'Daha küçük',
   'Larger': 'Daha büyük',
+  'Show the playing bar': 'Çalan ölçüyü göster',
   'Show all bars': 'Tüm ölçüleri göster',
   'Player': 'Oynatıcı',
   'Play': 'Çal',

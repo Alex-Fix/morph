@@ -142,6 +142,10 @@ describe('NotesPlayer', () => {
       expect(run(four, { from: 3.5, loop }).starts.slice(0, 2)).toEqual([[62, 0.1, 0.6, 0.5], [60, 0.6, 1.6, 0]]);
       for (const from of [undefined, 0.5, 7]) expect(run(four, { from, loop }).starts[0]).toEqual([60, 0.1, 1.1, 0]);
     });
+    it('starts with the first note, but goes round with the rests before it', () => {
+      const { starts } = run([note(60, 3, 4)], { loop });
+      expect(starts.slice(0, 3).map((s) => s[1])).toEqual([0.2, 2.2, 4.2]);
+    });
     it('goes round through silent bars too', () => {
       const { starts, places } = run([note(1, 0, 1), note(99, 8, 9)], { loop });
       expect(starts).toEqual([]);

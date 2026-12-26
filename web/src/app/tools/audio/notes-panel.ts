@@ -56,9 +56,9 @@ interface Kept { found: FoundNotes; /** The part it is from, as it was asked for
 const MAX_ROWS = 200;
 /** Bars drawn on the page until someone asks for all. Drawing runs on the page itself, so a very long piece would freeze it for seconds. */
 export const MAX_SHEET_BARS = 300;
-/** How large the sheet is drawn. On a phone it starts smaller, so that more than one bar fits in a line. */
+/** How large the sheet is drawn. On a phone, upright or on its side, it starts smaller, so that more than one bar fits in a line. */
 const ZOOMS = [0.5, 0.7, 0.85, 1, 1.25, 1.5, 2] as const;
-const PHONE = '(max-width: 600px)';
+const SMALL = '(max-width: 600px), (max-height: 499px)';
 /** The bars that are repeated at first, counted from the one that is marked. */
 const REPEATED = 4;
 /** The start says little about the speed, so there is no estimate of the time before this. */
@@ -151,13 +151,16 @@ export class NotesPanel {
   protected readonly look = signal<'bars' | 'sheet'>('bars');
   /** The sheet is made when someone first looks at it, and then kept. */
   protected readonly sheetMade = signal(false);
-  private readonly zoomAt = signal<number>(ZOOMS.indexOf(inject(DOCUMENT).defaultView?.matchMedia?.(PHONE).matches ? 0.7 : 1));
+  private readonly zoomAt = signal<number>(ZOOMS.indexOf(inject(DOCUMENT).defaultView?.matchMedia?.(SMALL).matches ? 0.7 : 1));
   protected readonly zoom = computed(() => ZOOMS[this.zoomAt()]);
   protected readonly zoomText = computed(() => this.zoom().toLocaleString(this.i18n.shown(), { style: 'percent' }));
   protected readonly maxBars = signal(MAX_SHEET_BARS);
   /** Counts the times that the person chose a place or started to play: the views go there. */
   protected readonly jump = signal(0);
   private readonly rollBox = viewChild<ElementRef<HTMLElement>>('rollBox');
+  private readonly transport = viewChild(NotesTransport, { read: ElementRef<HTMLElement> });
+  /** The player stays at the bottom of the window, so the sheet leaves room for it. */
+  protected readonly playerHeight = signal(180);
 
   protected readonly busy = computed(() => this.phase() !== 'idle');
   protected readonly notes = computed(() => this.result()?.notes ?? []);
@@ -185,7 +188,8 @@ export class NotesPanel {
   /** Where playing starts for each bar. */
   protected readonly places = computed(() => { const bars = this.timeBars(); const starts = this.noteStarts(); return bars.map((_, i) => placeOfBar(bars, i, starts)); });
   protected readonly offset = computed(() => this.result()?.offset ?? 0);
-  protected readonly notesEnd = computed(() => this.notes().reduce((t, n) => Math.max(t, n.end), 0));
+  /** With the pedal, a sound can last longer than its key. */
+  protected readonly notesEnd = computed(() => [...this.notes(), ...this.sounds()].reduce((t, n) => Math.max(t, n.end), 0));
   /** The repeated bars as they were asked for. Another time signature can leave fewer bars than that. */
   private readonly asked = signal<BarRange | null>(null);
   protected readonly repeat = computed((): BarRange | null => { const r = this.asked(); const end = this.timeBars().length - 1; return r && end >= 0 ? { first: Math.min(r.first, end), last: Math.min(r.last, end) } : null; }, { equal: (a, b) => a?.first === b?.first && a?.last === b?.last });
@@ -194,11 +198,20 @@ export class NotesPanel {
   protected readonly repeatX = computed(() => { const r = this.repeat(); const lines = this.barLines(); if (!r) return null; const x = lines[r.first].x; return { x, w: lines[r.last].x + lines[r.last].w - x }; });
   private readonly loop = computed(() => { const r = this.repeat(); return r && loopOf(this.timeBars(), r, this.noteStarts()); }, { equal: (a, b) => a === b || (!!a && !!b && a.start === b.start && a.end === b.end && a.from === b.from && a.to === b.to) });
   protected readonly music = computed((): SheetMusic => {
-    const { xml } = this.sheet(this.maxBars());
+    const { xml, bars } = this.sheet(this.maxBars());
     const score = this.score();
-    return { xml, of: this.result()!, written: score ? writtenPiano(score, this.notes()) : writtenMelody(placeMelody(this.notes(), this.bpm(), this.notation()), this.notes()) };
+    return { xml, bars: Math.min(bars, this.maxBars()), of: this.result()!, written: score ? writtenPiano(score, this.notes()) : writtenMelody(placeMelody(this.notes(), this.bpm(), this.notation()), this.notes()) };
   });
-  protected readonly playingBar = computed(() => { const p = this.position(); return p === null ? null : heardBar(this.timeBars(), p); });
+  protected readonly playingBar = computed(() => {
+    const p = this.position();
+    if (p === null) return null;
+    const bar = heardBar(this.timeBars(), p);
+    const loop = this.loop();
+    // The bar after the repeated ones can start early, but it is not played.
+    return loop && p >= loop.from && p < loop.end ? Math.min(bar, this.repeat()!.last) : bar;
+  });
+  /** Notes that start from here on are not played while bars are repeated. */
+  protected readonly until = computed(() => { const loop = this.loop(); const p = this.position(); return loop && p !== null && p < loop.end ? loop.to : Infinity; });
   // One value each, so that a setting that is not heard (the key, or the bars without their pedal) does not start the sound again.
   private readonly loudness = computed(() => this.settings()?.dynamics ?? 'mf');
   private readonly pedal = computed(() => this.settings()?.pedal ?? 'off');
@@ -254,6 +267,13 @@ export class NotesPanel {
       const state = this.playback.sound();
       if (state === 'loading' || !this.doc.activeElement?.closest('.sound')) return;
       this.focusIfLost(state === 'ready' ? 'np-play' : 'np-get-sound');
+    });
+    effect((onCleanup) => {
+      const player: HTMLElement | undefined = this.transport()?.nativeElement;
+      if (!player || typeof ResizeObserver === 'undefined') return;
+      const watch = new ResizeObserver(() => this.playerHeight.set(player.offsetHeight));
+      watch.observe(player);
+      onCleanup(() => watch.disconnect());
     });
     inject(DestroyRef).onDestroy(() => { this.abort?.abort(); this.tool.release(); this.playback.dispose(); this.kept.clear(); this.show(null); });
   }
@@ -379,6 +399,7 @@ export class NotesPanel {
     const count = this.timeBars().length;
     const same = old && old.last < count && (at === null || (at >= old.first && at <= old.last));
     this.setRepeat(same ? old : { first: at ?? 0, last: Math.min(count - 1, (at ?? 0) + REPEATED - 1) });
+    if (at === null) this.seekBar(this.repeat()!.first);
   }
 
   /** The other end moves along when the two would cross. */

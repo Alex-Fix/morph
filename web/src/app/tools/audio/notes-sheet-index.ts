@@ -9,7 +9,7 @@ const SIXTEENTH = WHOLE / 16;
 /** Where a note stands on the sheet, and when it sounds in the recording. */
 export interface WrittenNote { voice: number; at: number; to: number; midi: number; start: number; end: number }
 /** One drawn note. A long note that was cut into tied parts has several. */
-export interface DrawnNote { voice: number; at: number; midi: number; heads: () => readonly Element[] }
+export interface DrawnNote { voice: number; at: number; midi: number; head: () => Element | undefined }
 /** A bar on the drawing, over all its staves, in pixels. `line` counts the lines of music. */
 export interface BarBox { x: number; y: number; width: number; height: number; line: number }
 /** What the drawing looks like. `bars` has a hole where a bar was not drawn. */
@@ -43,10 +43,10 @@ export function indexSheet(written: readonly WrittenNote[], drawn: readonly Draw
     .sort((a, b) => a.start - b.start);
 }
 
-/** The notes whose keys are down at a time. */
-export function soundingAt(notes: readonly SheetNote[], seconds: number): SheetNote[] {
+/** The notes whose keys are down at a time. Those that start from `until` on are not played: they come after the repeated bars. */
+export function soundingAt(notes: readonly SheetNote[], seconds: number, until = Infinity): SheetNote[] {
   const out: SheetNote[] = [];
-  for (const n of notes) { if (n.start > seconds) break; if (seconds < n.end) out.push(n); }
+  for (const n of notes) { if (n.start > seconds || n.start >= until) break; if (seconds < n.end) out.push(n); }
   return out;
 }
 

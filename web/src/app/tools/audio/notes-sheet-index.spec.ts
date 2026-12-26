@@ -10,7 +10,7 @@ import { PianoNote } from './piano-notes';
 import { makeScore } from './piano-score';
 import { BEAT_FPS } from './piano-grid';
 
-const drawn = (voice: number, at: number, midi: number): DrawnNote => ({ voice, at, midi, heads: () => [] });
+const drawn = (voice: number, at: number, midi: number): DrawnNote => ({ voice, at, midi, head: () => undefined });
 const parts = (n: { parts: readonly DrawnNote[] } | undefined) => n?.parts.map((p) => p.at);
 
 describe('finding the notes on the sheet', () => {
@@ -31,6 +31,11 @@ describe('finding the notes on the sheet', () => {
   it('knows which keys are down at a time', () => {
     const index = indexSheet(writtenMelody([{ midi: 60, at: 0, to: 4, late: 0 }, { midi: 62, at: 4, to: 8, late: 0 }], [{ midi: 60, start: 1, end: 2 }, { midi: 62, start: 2, end: 3 }]), [drawn(1, 0, 60), drawn(1, 24, 62)]);
     expect([0.9, 1, 1.99, 2, 3].map((t) => soundingAt(index, t).length)).toEqual([0, 1, 1, 1, 0]);
+  });
+  it('leaves out the early note of the bar after the repeated ones', () => {
+    const index = indexSheet(writtenMelody([{ midi: 60, at: 0, to: 4, late: 0 }, { midi: 62, at: 4, to: 8, late: 0 }], [{ midi: 60, start: 1, end: 2.1 }, { midi: 62, start: 1.95, end: 3 }]), [drawn(1, 0, 60), drawn(1, 24, 62)]);
+    expect(soundingAt(index, 1.97).map((n) => n.start)).toEqual([1, 1.95]);
+    expect(soundingAt(index, 1.97, 1.95).map((n) => n.start)).toEqual([1]);
   });
   it('leaves out notes that were not drawn', () => {
     expect(indexSheet(writtenMelody([{ midi: 60, at: 0, to: 4, late: 0 }], [{ midi: 60, start: 0, end: 1 }]), [])).toEqual([]);
@@ -65,7 +70,7 @@ describe('the drawing of the real library', () => {
       expect(drawing.bars.every((b) => b && b.width > 0 && b.height > 0)).toBe(true);
       const index = indexSheet(writtenMelody(placeMelody(notes, 100, notation), notes), drawing.notes);
       expect(index).toHaveLength(notes.length);
-      expect(index.every((n) => n.parts.every((p) => p.heads().length > 0))).toBe(true);
+      expect(index.every((n) => n.parts.every((p) => p.head()))).toBe(true);
       expect(new Set(index.flatMap((n) => n.parts)).size).toBe(drawing.notes.length);
       host.remove();
     }
@@ -89,9 +94,46 @@ describe('the drawing of the real library', () => {
     expect(drawing.bars).toHaveLength(score.bars.length);
     const index = indexSheet(written, drawing.notes);
     expect(index).toHaveLength(notes.length);
-    expect(index.every((n) => n.parts.every((p) => p.heads().length > 0))).toBe(true);
+    expect(index.every((n) => n.parts.every((p) => p.head()))).toBe(true);
     expect(index.some((n) => n.parts.length > 1)).toBe(true);
     expect(new Set(index.flatMap((n) => n.parts)).size).toBe(drawing.notes.length);
+    host.remove();
+  }, 30_000);
+
+  it('has one head of its own for each note of a chord, the higher note further up, and lets them end one by one', async () => {
+    const beat = 0.6;
+    // Notes a second apart are drawn on both sides of the stem; the keys of a chord are let go one after the other.
+    const chords = [[60, 64, 67], [62, 64, 71], [65, 67, 69, 72], [60, 61, 67]];
+    const notes: PianoNote[] = Array.from({ length: 16 }, (_, i) => chords[i % 4].map((midi, k) => ({ start: 1 + i * beat, end: 1 + (i + 0.6 + 0.1 * k) * beat, midi, velocity: 70 }))).flat();
+    const curve = (every: number) => { const v = new Float32Array(Math.ceil(14 * BEAT_FPS)).fill(0.02); for (let i = 0; i < 16; i += every) v[Math.round((1 + i * beat) * BEAT_FPS)] = 0.95; return v; };
+    const score = makeScore(notes, [], { beat: curve(1), downbeat: curve(4) });
+    const { drawing, host } = await draw(toPianoXml(score));
+    const index = indexSheet(writtenPiano(score, notes), drawing.notes);
+    expect(index).toHaveLength(notes.length);
+    const heads = index.map((n) => n.parts[0].head()!);
+    expect(new Set(heads).size).toBe(notes.length);
+    const height = (h: Element) => Number(/M[\d.-]+[ ,]([\d.-]+)/.exec(h.getAttribute('d')!)![1]);
+    for (let i = 0; i < 16; i++) {
+      const chord = index.filter((n) => Math.abs(n.start - (1 + i * beat)) < 0.01);
+      const midi = (n: (typeof chord)[number]) => n.parts[0].midi;
+      const sorted = [...chord].sort((a, b) => midi(a) - midi(b));
+      // In one staff only: the hands have their own.
+      for (const voice of [1, 5]) {
+        const ys = sorted.filter((n) => n.parts[0].voice === voice).map((n) => height(n.parts[0].head()!));
+        expect(ys).toEqual([...ys].sort((a, b) => b - a));
+      }
+      expect([0.1, 0.65, 0.75].map((t) => soundingAt(index, 1 + (i + t) * beat).length)).toEqual([chord.length, chord.length - 1, chord.length - 2]);
+    }
+    host.remove();
+  }, 30_000);
+  it('has bars as high as everything in their line, and lines that do not overlap', async () => {
+    const notes = tune(40, 0.5).map((n, i) => ({ ...n, midi: i % 9 === 0 ? 93 : i % 9 === 5 ? 48 : n.midi }));
+    const { drawing, host } = await draw(toMusicXml(notes, 120).xml);
+    const lines = [...new Map(drawing.bars.map((b) => [b!.line, b!])).values()];
+    expect(lines.length).toBeGreaterThan(1);
+    // More than the staff (4 units) with 10 units of notes over and under it.
+    expect(lines[0].height).toBeGreaterThan(10 * 10 * 0.85);
+    lines.slice(1).forEach((b, i) => expect(b.y).toBeGreaterThanOrEqual(lines[i].y + lines[i].height - 12));
     host.remove();
   }, 30_000);
 });

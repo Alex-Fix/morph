@@ -4,7 +4,11 @@
 .view-head, .view-tools, .zoom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .view-head { justify-content: space-between; }
 .view-tools { margin-inline-start: auto; }
-.view-tools app-fullscreen { margin: 0; }
+.view-tools app-fullscreen { margin: 0; --fs-size: 44px; }
+/* The player is in reach while the notes are on the screen. In a very low window (large zoom) it would cover them. */
+app-notes-transport { position: sticky; bottom: 0; z-index: 2; }
+@media (max-height: 319px) { app-notes-transport { position: static; } }
+.view :is(button, .roll-box) { scroll-margin-bottom: var(--player); }
 .zoom { flex-wrap: nowrap; gap: 0; font-size: 13px; }
 .zoom span { min-width: 48px; text-align: center; }
 .zoom button { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--text); cursor: pointer; }

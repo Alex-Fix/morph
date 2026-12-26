@@ -334,6 +334,16 @@ describe('NotesPanel', () => {
       await settle(p);
       expect(lastPlay()[1].from).toBeCloseTo(0.4); // the first note
     });
+    it('counts the sound that the pedal holds in the length', async () => {
+      const p = await found();
+      const time = () => p.el.querySelector('.time')!.textContent;
+      expect(time()).toBe('0:00 / 0:08');
+      runner.run.mockResolvedValue({ notes: tune.slice(0, 13) });
+      await p.click('Find notes');
+      expect(time()).toBe('0:00 / 0:06');
+      await pick(p, '#np-pedal', 'Down in every bar');
+      expect(Number(time()!.slice(-1))).toBeGreaterThan(6);
+    });
     it('keeps the place and goes on playing when the view changes, and plays from a bar of the sheet', async () => {
       const p = await found();
       await p.click('Play');
@@ -402,6 +412,29 @@ describe('NotesPanel', () => {
         await settle(p);
         expect(loop()).toBeNull();
         expect(p.el.querySelector('#np-first')).toBeNull();
+      });
+      it('marks the last bar up to the end, not the one after it that is not played', async () => {
+        const p = await found();
+        await p.click('Repeat bars');
+        await pick(p, '#np-last', '2');
+        await p.click('Play');
+        await settle(p);
+        const bar = async (s: number) => { tell(s); await p.f.whenStable(); return p.el.querySelector('.bar')!.textContent; };
+        expect(await bar(4.47)).toBe('Bar 2 of 4');
+        await p.click('Repeat bars');
+        expect(await bar(4.47)).toBe('Bar 3 of 4');
+      });
+      it('marks the first of the bars it had before when no place is marked', async () => {
+        const p = await found();
+        bars(p.el)[2].click();
+        await settle(p);
+        await p.click('Repeat bars');
+        await p.click('Repeat bars');
+        tell(null);
+        await p.f.whenStable();
+        expect(p.el.querySelector('.bar')!.textContent).toBe('Bar 1 of 4');
+        await p.click('Repeat bars');
+        expect(p.el.querySelector('.bar')!.textContent).toBe('Bar 3 of 4');
       });
       it('goes round with the buttons, and ends when a bar outside is chosen', async () => {
         const p = await found();

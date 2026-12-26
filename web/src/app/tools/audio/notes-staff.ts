@@ -1,5 +1,5 @@
 import { InjectionToken } from '@angular/core';
-import type { OpenSheetMusicDisplay as Osmd, VexFlowGraphicalNote } from 'opensheetmusicdisplay';
+import type { MusicSystem, OpenSheetMusicDisplay as Osmd, VexFlowGraphicalNote } from 'opensheetmusicdisplay';
 import { BarBox, Drawn, DrawnNote, WHOLE } from './notes-sheet-index';
 
 export interface Staff {
@@ -16,15 +16,24 @@ export type StaffFactory = (host: HTMLElement, paper?: 'A4') => Promise<Staff>;
 /** Pixels of one unit of the library, at 100%. The five lines of a staff are four units high. */
 const UNIT = 10;
 const STAFF_HEIGHT = 4;
-/** Units around the staff lines that belong to a bar: the notes on short lines of their own. */
-const BAR_MARGIN = 1.5;
+/** Units around the highest and lowest thing in a line of music that belong to its bars too. */
+const BAR_MARGIN = 0.6;
 /** The library counts half tones from C0, MIDI from the octave below. */
 const MIDI_C0 = 12;
+
+/** From the top of the highest note, beam or bar number of a line of music to the bottom of the lowest one, in units. */
+function extent(system: MusicSystem): { top: number; bottom: number } {
+  const edges = system.StaffLines.flatMap((s) => {
+    const y = s.PositionAndShape.AbsolutePosition.y;
+    return [y, y + STAFF_HEIGHT, ...[...s.SkyLine, ...s.BottomLine].filter(Number.isFinite).map((d) => y + d)];
+  });
+  return { top: edges.reduce((a, b) => Math.min(a, b)) - BAR_MARGIN, bottom: edges.reduce((a, b) => Math.max(a, b)) + BAR_MARGIN };
+}
 
 /** The bars and notes in the objects that the library drew. A test with the real library guards what is used of them. */
 export function readDrawing(osmd: Osmd, zoom: number): Drawn {
   const px = UNIT * zoom;
-  const lines = new Map<unknown, number>();
+  const lines = new Map<MusicSystem, { line: number; top: number; bottom: number }>();
   const notes: DrawnNote[] = [];
   const bars = osmd.GraphicSheet.MeasureList.map((staves): BarBox | undefined => {
     const shown = staves.filter((m) => m?.PositionAndShape && m.ParentMusicSystem);
@@ -34,15 +43,14 @@ export function readDrawing(osmd: Osmd, zoom: number): Drawn {
       if (!source || source.isRest() || !source.Pitch) continue;
       notes.push({
         voice: voice.parentVoiceEntry.ParentVoice.VoiceId, at: Math.round(source.getAbsoluteTimestamp().RealValue * WHOLE), midi: source.halfTone + MIDI_C0,
-        heads: () => (n as VexFlowGraphicalNote).getNoteheadSVGs(),
+        head: () => { const own = n as VexFlowGraphicalNote; return own.getNoteheadSVGs()[own.vfnoteIndex]; }, // a chord has one drawing with all its heads
       });
     }
     const system = shown[0].ParentMusicSystem;
-    if (!lines.has(system)) lines.set(system, lines.size);
-    const boxes = shown.map((m) => ({ x: m.PositionAndShape.AbsolutePosition.x, y: m.PositionAndShape.AbsolutePosition.y, width: m.PositionAndShape.Size.width }));
-    const top = Math.min(...boxes.map((b) => b.y)) - BAR_MARGIN;
-    const bottom = Math.max(...boxes.map((b) => b.y)) + STAFF_HEIGHT + BAR_MARGIN;
-    return { x: boxes[0].x * px, y: top * px, width: boxes[0].width * px, height: (bottom - top) * px, line: lines.get(system)! };
+    if (!lines.has(system)) lines.set(system, { line: lines.size, ...extent(system) });
+    const { line, top, bottom } = lines.get(system)!;
+    const { AbsolutePosition: at, Size: size } = shown[0].PositionAndShape;
+    return { x: at.x * px, y: top * px, width: size.width * px, height: (bottom - top) * px, line };
   });
   return { bars, notes };
 }
@@ -70,6 +78,7 @@ export const STAFF = new InjectionToken<StaffFactory>('STAFF', {
       rules.RenderMultipleRestMeasures = false;
       rules.PageLeftMargin = 1.8; // the brace is left of the staves
       rules.PageRightMargin = 1;
+      rules.MeasureNumberLabelXOffset = 0.6; // beside the bar line, not on it
       rules.PageTopMargin = rules.PageBottomMargin = 2;
     }
     let drawnAt = 1;

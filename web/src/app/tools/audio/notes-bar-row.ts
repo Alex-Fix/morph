@@ -17,7 +17,7 @@ import { Follow } from './notes-follow';
   styles: `
     :host { display: block; min-width: 0; }
     .bars { display: flex; gap: 6px; padding: 4px; margin: -4px; overflow-x: auto; }
-    button { flex: none; min-width: 44px; height: 44px; padding: 0 8px; border: 1px solid var(--control-border); border-radius: 10px; background: var(--surface); color: var(--text); font: 14px var(--font); cursor: pointer; }
+    button { scroll-margin-bottom: var(--player, 0); flex: none; min-width: 44px; height: 44px; padding: 0 8px; border: 1px solid var(--control-border); border-radius: 10px; background: var(--surface); color: var(--text); font: 14px var(--font); cursor: pointer; }
     .again { border-bottom: 4px solid var(--link); }
     button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
     button[aria-current] { background: var(--link); border: 1px solid var(--link); color: var(--on-link); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }

@@ -50,6 +50,21 @@ describe('NotesTransport', () => {
     p.slider.dispatchEvent(new Event('change'));
     expect(p.said).toEqual([{ seek: 3 }]);
   });
+  it('follows the music again when the slider is let go without a change', async () => {
+    const p = await setup({ position: 1, current: 0, playing: true });
+    for (const over of ['pointerup', 'pointercancel', 'blur']) {
+      p.slider.value = '3';
+      p.slider.dispatchEvent(new Event('input'));
+      await p.f.whenStable();
+      expect(p.el.querySelector('.bar')!.textContent).toBe('Bar 4 of 4');
+      p.slider.dispatchEvent(new Event(over));
+      await new Promise((r) => setTimeout(r));
+      await p.f.whenStable();
+      expect(p.el.querySelector('.bar')!.textContent, over).toBe('Bar 1 of 4');
+      expect(p.slider.value).toBe('0');
+    }
+    expect(p.said).toEqual([]);
+  });
   it('shows the first and last bar only while they are repeated', async () => {
     const p = await setup();
     expect(p.el.querySelector('select')).toBeNull();

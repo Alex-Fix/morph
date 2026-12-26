@@ -24,6 +24,9 @@ export interface PlayOptions {
   loop?: Loop | null;
 }
 
+/** Where a loop is entered: at a place in it, or else at its start. */
+const firstIn = (loop: Loop, at: number): number => (at >= loop.from && at < loop.end ? at : loop.from);
+
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 /** A plain synthesised tone, for when the piano sound is not there. */
 export const tone: Voice = (ctx, out, n, { from, to: end }) => {
@@ -83,7 +86,7 @@ export class NotesPlayer {
     const out = (this.out = ctx.createGain());
     out.gain.value = level;
     out.connect(this.limiter!);
-    const first = loop ? (from !== undefined && from >= loop.from && from < loop.end ? from : loop.from) : Math.max(0, from ?? all[0].start - 0.1);
+    const first = loop ? firstIn(loop, from ?? all[0].start - 0.1) : Math.max(0, from ?? all[0].start - 0.1);
     const zero = ctx.currentTime + 0.1 - first / rate;
     const end = loop?.end ?? notes.reduce((t, n) => Math.max(t, n.end), 0);
     let silent = 0;

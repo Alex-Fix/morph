@@ -151,6 +151,7 @@ export const dict: Dict = {
   'Size of the sheet music': 'Dimensione dello spartito',
   'Smaller': 'Più piccolo',
   'Larger': 'Più grande',
+  'Show the playing bar': 'Mostra la battuta in riproduzione',
   'Show all bars': 'Mostra tutte le battute',
   'Player': 'Lettore',
   'Play': 'Riproduci',

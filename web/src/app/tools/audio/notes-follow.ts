@@ -24,6 +24,8 @@ export class Follow {
     return !this.browsing;
   }
 
+  /** The person looks for something else, so the view stays. */
+  get off(): boolean { return this.browsing; }
   /** The person chose a place or started to play. */
   again(): void { this.browsing = false; }
   /** The person looks for something else. */

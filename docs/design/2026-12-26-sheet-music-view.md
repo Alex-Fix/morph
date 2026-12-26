@@ -28,7 +28,8 @@ Both views share one player and one position. Both work for "Piano (accurate)" a
 - The player replaces today's "Play notes / Stop" button in both views. Zoom is shown only for the sheet.
 - The settings, the downloads and the draft notice stay below, as now.
 - Times are those of the piano roll and the table: places in the recording. They do not change with the tempo.
-- Phone: time and bar number go above the buttons. Targets are 44 px. The sheet starts at 70%.
+- Phone: time and bar number go above the buttons. Targets are 44 px. The sheet starts at 70%, also in a window less than 500 px high.
+- The player stays at the bottom of the window while the notes are on the screen, and the sheet is never higher than the room above it. In a window under 320 px high (large zoom) it is not pinned.
 - No mockup needed. The PR shows screenshots.
 
 | State | Shown |
@@ -37,8 +38,8 @@ Both views share one player and one position. Both work for "Piano (accurate)" a
 | Stopped | Play starts at the first note |
 | Playing | Shaded bar, coloured notes, the sheet follows |
 | Paused | The place stays marked. Play goes on from there |
-| Person scrolls while it plays | Following stops. It resumes by the rule of the bar row: after 3 s without scrolling, with the playing bar in view |
-| Setting changed | The sheet is drawn again at the same place |
+| Person scrolls while it plays | Following stops. It resumes by the rule of the bar row: after 3 s without scrolling, with the playing bar in view. While the playing bar is out of view, a button "Show the playing bar" goes back to it |
+| Setting changed | The sheet is drawn again at the same place. Until then nothing is marked, because the bars can be others |
 | More than 300 bars | The first 300, and a button "Show all bars" |
 | Drawing failed | Today's error text. Bars view and files still work |
 
@@ -200,9 +201,11 @@ A practice loop, in the player of both views.
 - **Repeat bars** is a toggle. The two lists are there only while it is on. It starts with four bars from the marked one, or with the range from before when the place is in it.
 - When the first and last bar would cross, the other one moves along. When the place is no longer in the range, it goes to the first bar.
 - Previous and next bar go round within the range. Any other bar that is chosen outside it (sheet, bar button, slider) switches repeating off, and the page says so: someone who chooses a bar wants to hear that bar.
+- With no bar marked, the first bar of the range gets marked. The first pass from bar 1 starts with the first note; the later ones have the rests before an upbeat.
+- Up to the end of a pass the last bar stays marked, also when the bar after it has an early note.
 - The repeated bars have a thick line below them, in the sheet, the piano roll and the row of bars.
 - **No gap:** a pass lasts from bar line to bar line, and all passes are planned from one start time, so the beat goes on. A note that was played a little early keeps its distance to the bar line, also over the end. What sounds over the end is cut there. What is held into the first bar is heard on each pass, as when the playing starts there.
-- **Phone, 320 px:** the lists are side by side under the toggle. **Keyboard:** plain buttons and lists; typing a number chooses a bar.
+- **Phone, 320 px:** the lists are side by side, next to the toggle, which then shows only its sign. **Low window** (under 560 px): the lists have no visible names (screen readers have them), and the controls are in one or two rows. **Keyboard:** plain buttons and lists; typing a number chooses a bar.
 
 ## Implementation
 
@@ -213,6 +216,8 @@ Built 2026-12-26, all of it with the repeated bars.
 | The view is called "Sheet" | "Sheet music" | "Sheet" is already the spreadsheet in the translations |
 | The current bar is one `rect` in the drawing | A box behind the drawing | It stays when the lines are drawn again, and needs nothing from the library |
 | Notes are found by staff, place and pitch | By voice, place and pitch | Two voices of one hand can hold the same key |
+| The bar box has a fixed margin around the staves | It reaches from the top to the bottom of everything in the line | High and low notes were cut off, and the line under repeated bars crossed them |
+| Sounding notes are coloured | Coloured and larger | In the dark and paper themes the color alone was hard to see |
 | The sheet scrolls when the bar leaves the view | Also when the next line is out of view, if two lines fit | People read ahead |
 | The slider seeks | It seeks when it is let go | The sound would start again at every bar on the way |
 
