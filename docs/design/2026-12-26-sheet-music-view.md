@@ -1,6 +1,6 @@
 # Audio tool: sheet music view that follows playback
 
-Date: 2026-12-26 · Status: approved 2026-12-26 · Issue #290
+Date: 2026-12-26 · Status: approved 2026-12-26, built · Issue #290
 
 Builds on [piano transcription](2026-12-25-piano-transcription.md) (#286) and [piano playback by bar](2026-12-25-piano-playback.md) (#287). It replaces their "Show sheet music" button and the limit of 64 drawn bars.
 
@@ -54,7 +54,7 @@ Both views share one player and one position. Both work for "Piano (accurate)" a
 | Full screen | Yes, with the existing `app-fullscreen` |
 | Full use by keyboard | Yes |
 | Speed | Already there, under "Sound" |
-| Repeat a range of bars | Yes |
+| Repeat a range of bars | Yes, see [below](#repeating-bars) |
 | Line split into song sections | No. We do not know the sections |
 
 ## How it works
@@ -189,6 +189,37 @@ One PR, in this order:
 2. **Bars** opens first, for both kinds. This overrides any other default in this note.
 3. Repeating a range of bars is part of this ticket. It needs its own controls and a player that loops without a gap.
 
+## Repeating bars
+
+A practice loop, in the player of both views.
+
+```
+[ Repeat bars ]   First bar [12 v]   Last bar [15 v]
+```
+
+- **Repeat bars** is a toggle. The two lists are there only while it is on. It starts with four bars from the marked one, or with the range from before when the place is in it.
+- When the first and last bar would cross, the other one moves along. When the place is no longer in the range, it goes to the first bar.
+- Previous and next bar go round within the range. Any other bar that is chosen outside it (sheet, bar button, slider) switches repeating off, and the page says so: someone who chooses a bar wants to hear that bar.
+- The repeated bars have a thick line below them, in the sheet, the piano roll and the row of bars.
+- **No gap:** a pass lasts from bar line to bar line, and all passes are planned from one start time, so the beat goes on. A note that was played a little early keeps its distance to the bar line, also over the end. What sounds over the end is cut there. What is held into the first bar is heard on each pass, as when the playing starts there.
+- **Phone, 320 px:** the lists are side by side under the toggle. **Keyboard:** plain buttons and lists; typing a number chooses a bar.
+
+## Implementation
+
+Built 2026-12-26, all of it with the repeated bars.
+
+| Plan | Built | Why |
+|---|---|---|
+| The view is called "Sheet" | "Sheet music" | "Sheet" is already the spreadsheet in the translations |
+| The current bar is one `rect` in the drawing | A box behind the drawing | It stays when the lines are drawn again, and needs nothing from the library |
+| Notes are found by staff, place and pitch | By voice, place and pitch | Two voices of one hand can hold the same key |
+| The sheet scrolls when the bar leaves the view | Also when the next line is out of view, if two lines fit | People read ahead |
+| The slider seeks | It seeks when it is let go | The sound would start again at every bar on the way |
+
+The sheet is made when it is first looked at and then kept, so changing the view is instant. While the other view is open it draws nothing. "Show all bars" draws the rest of a piece with more than 300.
+
+**Checked** in Chrome 159 with the production build and made-up tunes: a piano (40 and 245 bars, with silent bars) and a melody, five themes, high contrast, 320, 640 and 1280 px, German and Polish, full screen, zoom, keyboard, offline after the first use, no CSP errors. In a loop of two bars, all 52 notes that were compared came back after exactly one period (within 2 ms). 245 bars took about 2 s to the finished sheet, and 6 s with the CPU slowed 4 times; playing kept 60 frames a second in both.
+
 ## Not built
 
 - Editing notes, fingering, printing from the page (the PDF does that), song sections, a metronome.
@@ -198,7 +229,6 @@ One PR, in this order:
 
 - Real phones, Safari and Firefox.
 - Memory use of long sheets.
-- Smooth scrolling and marking during real playback. Only the single steps were timed.
 - Delay with Bluetooth headphones: the marks can run ahead of the sound, as the moving line does today.
 - How the sheet reads to a musician.
-- Dark themes with the new marks.
+- A whole piece of 10 minutes from start to end: 15 seconds of it were timed.
