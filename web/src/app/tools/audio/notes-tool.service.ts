@@ -11,6 +11,7 @@ import { NOTES_MODEL_URL } from './notes-model';
 import { NOTES_RUNNER } from './notes-runner';
 import { DetectedNote } from './notes-segment';
 import { PIANO_DECODE } from './piano-decode';
+import { BeatCurves } from './piano-grid';
 import { threadCount } from './piano-job';
 import { PIANO_URLS } from './piano-model';
 import { PIANO_FONT } from './piano-pdf';
@@ -32,7 +33,7 @@ export interface NotesOptions {
   onProgress: (fraction: number) => void;
 }
 /** Notes in seconds from `offset`, which is where the analysed part starts in the file. */
-export interface FoundNotes { notes: (DetectedNote | PianoNote)[]; seconds: number; offset: number; /** Only for a piano. */ piano?: { pedals: PedalPress[]; score: PianoScore } }
+export interface FoundNotes { notes: (DetectedNote | PianoNote)[]; seconds: number; offset: number; /** Only for a piano. */ piano?: { pedals: PedalPress[]; score: PianoScore; /** What the beats were found in, to write the score with other bars. */ curves: BeatCurves } }
 
 const RUNTIME = { ortWasm: ORT_WASM_URL, ortWasmBytes: ORT_WASM_BYTES };
 const tooLong = () => new ToolError('The part is too long.', 'too-long');
@@ -110,7 +111,7 @@ export class NotesToolService {
     const threads = threadCount(this.win.crossOriginIsolated === true, this.win.navigator.hardwareConcurrency || 1);
     const { notes, pedals, curves } = await this.pianoRunner.run({ channels, ortMjs: ORT_THREADS_MJS_URL, ...RUNTIME, cacheName: PIANO_CACHE, threads }, this.runOptions(o, channels.map((c) => c.buffer)));
     this.pianoRunner.dispose?.(); // gives back more than 2 GB
-    return notes.length ? { notes, seconds, piano: { pedals, score: makeScore(notes, pedals, curves) } } : { notes, seconds };
+    return notes.length ? { notes, seconds, piano: { pedals, curves, score: makeScore(notes, pedals, curves) } } : { notes, seconds };
   }
 
   /** The notes of this file were saved as MIDI, MusicXML or PDF. */

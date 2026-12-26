@@ -11,7 +11,7 @@ const fs = (await import(/* @vite-ignore */ node)) as Fs;
 
 describe('the piano models', () => {
   it('agree with deploy/models.sha256, deploy/fetch-models.sh and the notice', () => {
-    const lines = fs.readFileSync('../deploy/models.sha256', 'utf8').split('\n').filter((l) => l.includes('piano-'));
+    const lines = fs.readFileSync('../deploy/models.sha256', 'utf8').split('\n').filter((l) => l.includes('piano-models-'));
     expect(lines.sort()).toEqual(Object.values(PIANO_FILES).map((f) => `${f.sha256}  ${f.url.replace('/models/', '')}`).sort());
     const script = fs.readFileSync('../deploy/fetch-models.sh', 'utf8');
     expect(script).toContain(`[${PIANO_FOLDER}]=release:Alex-Fix/morph`);

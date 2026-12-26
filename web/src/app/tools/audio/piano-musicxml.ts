@@ -147,7 +147,7 @@ export function toPianoXml(score: PianoScore, maxBars = Infinity): string {
     const signature = `<time><beats>${beats}</beats><beat-type>${type}</beat-type></time>`;
     let head = '';
     if (i === 0) {
-      head = `<attributes><divisions>${QUARTER}</divisions><key><fifths>${fifths}</fifths><mode>${mode}</mode></key>${signature}<staves>2</staves>`
+      head = `<attributes><divisions>${QUARTER}</divisions><key><fifths>${fifths}</fifths>${mode ? `<mode>${mode}</mode>` : ''}</key>${signature}<staves>2</staves>`
         + `<clef number="1"><sign>G</sign><line>2</line></clef><clef number="2">${low}</clef></attributes>`
         + `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit>${bar.compound ? '<beat-unit-dot/>' : ''}<per-minute>${score.bpm}</per-minute></metronome></direction-type><staff>1</staff><sound tempo="${Math.round((score.bpm * (bar.compound ? DOTTED : QUARTER)) / QUARTER)}"/></direction>`;
     } else if (signature !== time) head = `<attributes>${signature}</attributes>`;

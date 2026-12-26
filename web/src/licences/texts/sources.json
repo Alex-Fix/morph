@@ -171,6 +171,10 @@
     "url": "https://github.com/Alex-Fix/morph/releases/download/piano-models-1/LICENSE-beat-this.txt",
     "sha256": "909ab6549794a18e9bb243aacfadda4a5f308436fc2846f350755c53c4f06ae1"
   },
+  "salamander-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/sfzinstruments/SalamanderGrandPiano/3382bf9496bba2486f5ab0de55a264d1dfc38404/LICENSE",
+    "sha256": "e6bc9e9c474700b708f568bac9e5a8a9bcb2b1dad53442f5ba449fcb848b8e76"
+  },
   "swift-f0-LICENSE.txt": {
     "url": "https://raw.githubusercontent.com/lars76/swift-f0/9495fd31a532c28aa799fb24b93df77dd8bd7d31/LICENSE",
     "sha256": "5f4711c748cf616e894fbab28144ee74f1650dfe1bbd6801c44f11e054508c18"

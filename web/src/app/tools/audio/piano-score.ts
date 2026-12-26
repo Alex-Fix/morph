@@ -1,4 +1,5 @@
-import { evenBars, findBars } from './piano-bars';
+import { TimeSignature, metreOf } from './notes-bars';
+import { BeatBar, evenBars, findBars } from './piano-bars';
 import { BeatCurves, steadyBeats } from './piano-grid';
 import { Onset, groupOnsets, splitHands } from './piano-hands';
 import { Key, findKey } from './piano-key';
@@ -25,7 +26,7 @@ export interface Bar {
 }
 /** The right hand (upper staff), then the left hand. Each has the voice that moves and the voice of notes held against it. */
 export type Staves = [right: [Chord[], Chord[]], left: [Chord[], Chord[]]];
-export interface PianoScore { bars: Bar[]; staves: Staves; key: Key; /** Beats per minute. */ bpm: number }
+export interface PianoScore { bars: Bar[]; /** Where the last bar ends, in seconds in the recording. */ end: number; staves: Staves; key: Key; /** Beats per minute. */ bpm: number }
 
 /** Beats from the start of the grid. */
 function placer(beats: readonly number[]): (time: number) => number {
@@ -83,8 +84,21 @@ export function divide(parts: readonly number[], compound: boolean): number {
   return best.n;
 }
 
+/** Bars that a person asked for, instead of those that were heard. `upbeat` counts the beats before the first whole bar. */
+export interface ChosenBars { time: TimeSignature; upbeat: number }
+
+/** The same number of beats in every bar. The first and the last bar are filled up. */
+function chosenBars(heard: readonly number[], count: number, upbeat: number): { beats: number[]; bars: BeatBar[] } {
+  const beats = [...heard];
+  const step = beats.length > 1 ? beats[1] - beats[0] : 0.6;
+  const last = beats.length > 1 ? beats[beats.length - 1] - beats[beats.length - 2] : step;
+  if (upbeat % count) for (let i = upbeat % count; i < count; i++) beats.unshift(beats[0] - step);
+  while (beats.length % count) beats.push(beats[beats.length - 1] + last);
+  return { beats, bars: Array.from({ length: beats.length / count }, (_, i) => ({ first: i * count, count })) };
+}
+
 /** Turns what was played into bars, staves and voices. */
-export function makeScore(notes: readonly PianoNote[], pedals: readonly PedalPress[], curves: BeatCurves): PianoScore {
+export function makeScore(notes: readonly PianoNote[], pedals: readonly PedalPress[], curves: BeatCurves, chosen?: ChosenBars): PianoScore {
   const groups = groupOnsets(notes);
   const onsets = groups.map((g) => g.time);
   const end = Math.max(...notes.map((n) => n.end));
@@ -92,7 +106,8 @@ export function makeScore(notes: readonly PianoNote[], pedals: readonly PedalPre
   // The model may hear beats in the noise before the music.
   const raw = heard.slice(Math.max(0, heard.findIndex((t) => t > onsets[0] + 0.05) - 1));
   // `raw` has one beat after the last note; it is the end of the last bar.
-  const found = evenBars(raw.slice(0, -1), findBars(raw.slice(0, -1), curves), onsets);
+  const metre = chosen && metreOf(chosen.time);
+  const found = metre ? chosenBars(raw.slice(0, -1), metre.beats, chosen.upbeat) : evenBars(raw.slice(0, -1), findBars(raw.slice(0, -1), curves), onsets);
   // No note starts in the last bars, and what is held into them has ended: they would be empty.
   const empty = (first: number) => found.beats[first] - EARLY * (found.beats[first] - found.beats[first - 1]) > onsets[onsets.length - 1] && found.beats[first] > end - 0.15;
   while (found.bars.length > 1 && empty(found.bars[found.bars.length - 1].first)) found.beats.length = found.bars.pop()!.first;
@@ -101,7 +116,7 @@ export function makeScore(notes: readonly PianoNote[], pedals: readonly PedalPre
 
   const place = placer(beats);
   const parts = partsOf(onsets.map(place), beats.length - 1);
-  const compound = compoundBars(parts, found.bars);
+  const compound = metre ? found.bars.map(() => metre.compound) : compoundBars(parts, found.bars);
   const units: number[] = [];
   const divisions: number[] = [];
   found.bars.forEach((b, i) => { for (let k = b.first; k < b.first + b.count; k++) { units.push(compound[i] ? DOTTED : QUARTER); divisions.push(divide(parts[k], compound[i])); } });
@@ -126,7 +141,7 @@ export function makeScore(notes: readonly PianoNote[], pedals: readonly PedalPre
 
   const splits = splitHands(groups);
   const hand = (left: boolean) => voices(groups.map((g, i): Onset<PianoNote> => ({ time: g.time, notes: left ? g.notes.slice(0, splits[i]) : g.notes.slice(splits[i]) })).filter((g) => g.notes.length), grid, pedals);
-  return { bars, staves: [hand(false), hand(true)], key: findKey(notes), bpm: Math.round(60 / median(beats.slice(1).map((t, i) => t - beats[i]))) };
+  return { bars, end: beats[beats.length - 1], staves: [hand(false), hand(true)], key: findKey(notes), bpm: Math.round(60 / median(beats.slice(1).map((t, i) => t - beats[i]))) };
 }
 
 /** The places where notes can start and end. All of them can be written as notes of the length that they have. */

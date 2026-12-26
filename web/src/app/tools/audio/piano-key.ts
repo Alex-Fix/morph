@@ -1,6 +1,6 @@
 import { Played } from './piano-hands';
 
-export interface Key { /** Sharps (above 0) or flats (below 0) in the key signature. */ fifths: number; mode: 'major' | 'minor' }
+export interface Key { /** Sharps (above 0) or flats (below 0) in the key signature. */ fifths: number; /** Not known when a person chose the signature. */ mode?: 'major' | 'minor' }
 
 // How well each half tone above the keynote fits a key (Krumhansl and Kessler).
 const MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
@@ -23,7 +23,7 @@ export function findKey(notes: readonly Played[], costs = KEY_COSTS): Key {
   const time = new Array<number>(12).fill(0);
   for (const n of notes) time[n.midi % 12] += Math.min(2, n.end - n.start) + 0.1;
   const all = time.reduce((a, b) => a + b, 0) || 1;
-  let best = { score: -Infinity, fifths: 0, mode: 'major' as Key['mode'] };
+  let best = { score: -Infinity, fifths: 0, mode: 'major' as 'major' | 'minor' };
   for (let tonic = 0; tonic < 12; tonic++) for (const mode of ['major', 'minor'] as const) {
     const major = mode === 'major' ? tonic : (tonic + 3) % 12;
     const scale = [0, 2, 4, 5, 7, 9, 11].map((s) => (major + s) % 12);

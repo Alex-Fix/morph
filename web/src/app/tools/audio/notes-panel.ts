@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n.service';
 import { formatBytes } from '../../core/offline/offline';
@@ -6,17 +6,25 @@ import { OfflineService } from '../../core/offline/offline.service';
 import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
 import { ResultArea, resultView } from '../../shared/result-view';
 import { NOTES_OFFLINE, notesErrorText } from './notes-errors';
+import { KEY_CHOICES, TIME_SIGNATURES, TimeSignature, chosenKey, heardBar, heardBars, keyLabel, metreOf, startOfBar, steadyBars } from './notes-bars';
+import { NotesBarRow } from './notes-bar-row';
 import { noteLength, noteName, noteTime, notesFileName, notesTitle, range, rollOf, rollX, toList, ROLL_ROW } from './notes-format';
 import { toMidi } from './notes-midi';
 import { NOTES_MODEL } from './notes-model';
 import { toMusicXml } from './notes-musicxml';
-import { NotesPlayer } from './notes-player';
+import { NotesPlayback, Plan } from './notes-playback';
+import { Dynamics, Pedal, soundOf } from './notes-sound';
 import { STAFF, Staff } from './notes-staff';
 import { MAX_BPM, MIN_BPM, guessTempo, readBpm } from './notes-tempo';
 import { FoundNotes, NotesKind, NotesToolService } from './notes-tool.service';
 import { PIANO_BYTES, PIANO_MEMORY } from './piano-model';
+import { PianoNote } from './piano-notes';
 import { toPianoXml } from './piano-musicxml';
+import { usualMetre } from './piano-bars';
+import { findKey } from './piano-key';
 import { PIANO_PDF } from './piano-pdf';
+import { SAMPLES_FILE } from './piano-samples';
+import { makeScore } from './piano-score';
 import { ORT_WASM_BYTES } from './stt-assets';
 import { formatSpan } from './stt-audio';
 import { secondsLeft } from './stt-progress';
@@ -25,8 +33,20 @@ type Phase = 'idle' | 'reading' | 'loading' | 'running';
 type Ext = 'txt' | 'mid' | 'musicxml' | 'pdf';
 type Link = Exclude<Ext, 'pdf'>;
 interface Download { url: string; name: string }
+/** What a person can change about a result: how its bars are drawn, and how it is played. */
+export interface NotesSettings {
+  /** "heard": the bars that were found in the recording of a piano. */
+  time: TimeSignature | 'heard';
+  /** Beats before the first whole bar: quarter notes in a melody, beats of the recording for a piano. */
+  upbeat: number;
+  fifths: number;
+  dynamics: Dynamics;
+  pedal: Pedal;
+  /** Of a melody only: a piano has its tempo for this. */
+  speed: number;
+}
 /** A finished search, with what belongs to it. A piano can take many minutes, so the last one of each kind stays until the next search of its kind or another file. */
-interface Kept { found: FoundNotes; /** The part it is from, as it was asked for. */ start: number | null; end: number | null; /** Before rounding. */ bpm: number; /** Files already counted. */ sent: Set<Ext> }
+interface Kept { found: FoundNotes; /** The part it is from, as it was asked for. */ start: number | null; end: number | null; /** Before rounding. */ bpm: number; settings: NotesSettings; /** Files already counted. */ sent: Set<Ext> }
 
 /** Rows of the list on the page; the files have every note. */
 const MAX_ROWS = 200;
@@ -37,13 +57,20 @@ const REDRAW_MS = 300;
 const MIN_ESTIMATE = 0.1;
 /** The tempo in the MIDI file of a piano: it only says how time is counted. The recording keeps its own time. */
 const PIANO_MIDI_BPM = 120;
-/** Chords have many tones at once. */
-const PIANO_LEVEL = 0.12;
+const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5] as const;
+/** Pixels between two bar numbers over the picture of the notes. */
+const BAR_NUMBER = 28;
+
+/** What is known from the recording. Nobody measures how loud a melody was, and it has no pedal. */
+function startSettings(found: FoundNotes): NotesSettings {
+  return found.piano ? { time: 'heard', upbeat: 0, fifths: found.piano.score.key.fifths, dynamics: 'recorded', pedal: 'recorded', speed: 1 }
+    : { time: '4/4', upbeat: 0, fifths: findKey(found.notes).fifths, dynamics: 'mf', pedal: 'off', speed: 1 };
+}
 
 @Component({
   selector: 'app-notes-panel',
-  imports: [ResultArea],
-  providers: [NotesToolService],
+  imports: [NgTemplateOutlet, ResultArea, NotesBarRow],
+  providers: [NotesToolService, NotesPlayback],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './notes-panel.html',
   styleUrls: ['../../shared/tool-page.scss', './notes-panel.scss'],
@@ -110,7 +137,8 @@ export class NotesPanel {
   protected readonly pdfState = signal<'idle' | 'making' | 'failed'>('idle');
   /** When the search started, and how long it took up to the last sign of progress. */
   private readonly elapsed = signal(0);
-  protected readonly position = signal<number | null>(null);
+  protected readonly playback = inject(NotesPlayback);
+  protected readonly position = this.playback.position;
   protected readonly staffShown = signal(false);
   protected readonly staffState = signal<'idle' | 'drawing' | 'done' | 'failed'>('idle');
   protected readonly bars = signal(0);
@@ -121,6 +149,51 @@ export class NotesPanel {
   protected readonly notes = computed(() => this.result()?.notes ?? []);
   protected readonly rows = computed(() => this.notes().slice(0, MAX_ROWS).map((n) => ({ ...n, at: noteTime(n.start + (this.result()?.offset ?? 0)) })));
   protected readonly roll = computed(() => { const r = this.result(); return r?.notes.length ? rollOf(r.notes, r.seconds, r.offset) : null; });
+  protected readonly settings = signal<NotesSettings | null>(null);
+  private readonly time = computed(() => this.settings()?.time ?? '4/4');
+  private readonly upbeat = computed(() => this.settings()?.upbeat ?? 0);
+  private readonly fifths = computed(() => this.settings()?.fifths ?? 0);
+  /** The sheet music of a piano with the bars that were asked for. */
+  private readonly barred = computed(() => {
+    const p = this.piano();
+    const time = this.time();
+    return p && (time === 'heard' ? p.score : makeScore(this.notes() as PianoNote[], p.pedals, p.curves, { time, upbeat: this.upbeat() }));
+  });
+  private readonly score = computed(() => { const s = this.barred(); return s && { ...s, key: chosenKey(this.piano()!.score.key, this.fifths()) }; });
+  private readonly notation = computed(() => { const time = this.time(); return { time: time === 'heard' ? '4/4' as const : time, upbeat: this.upbeat(), fifths: this.fifths() }; });
+  /** Where the bars are. A piano has its own beats, which can be faster and slower; a melody only has the tempo. */
+  protected readonly timeBars = computed(() => { const s = this.barred(); return s ? heardBars(s.bars, s.end) : steadyBars(this.notes(), this.bpm(), this.notation()); });
+  protected readonly barLines = computed(() => {
+    let numbered = -Infinity;
+    return this.timeBars().map((b, i) => { const x = Math.max(0, rollX(b.start)); const label = x - numbered >= BAR_NUMBER ? String(i + 1) : ''; if (label) numbered = x; return { x, w: Math.max(0, rollX(b.end) - x), label }; });
+  });
+  protected readonly playingBar = computed(() => { const p = this.position(); return p === null ? null : heardBar(this.timeBars(), p); });
+  // One value each, so that a setting that is not heard (the key, or the bars without their pedal) does not start the sound again.
+  private readonly loudness = computed(() => this.settings()?.dynamics ?? 'mf');
+  private readonly pedal = computed(() => this.settings()?.pedal ?? 'off');
+  private readonly speed = computed(() => this.settings()?.speed ?? 1);
+  private readonly sounds = computed(() => soundOf(this.notes(), { dynamics: this.loudness(), pedal: this.pedal(), pedals: this.piano()?.pedals ?? [], bars: this.pedal() === 'bars' ? this.timeBars() : [] }));
+  protected readonly plan = computed((): Plan => { const p = this.piano(); return { notes: this.sounds(), rate: p ? this.exactBpm() / p.score.bpm : this.speed() }; });
+  protected readonly times = computed(() => (this.piano() ? (['heard', ...TIME_SIGNATURES] as const) : TIME_SIGNATURES).map((id) => ({ id, name: id === 'heard' ? this.i18n.t('As in the recording') : id })));
+  /** An upbeat can be moved only when the bars are not those of the recording. */
+  /** Whether the chosen time signature counts in eighths, like 6/8. */
+  protected readonly compound = computed(() => { const time = this.time(); return time !== 'heard' && metreOf(time).compound; });
+  /** The ids are quarter notes of a melody or beats of a piano. The names count what the time signature counts: in 6/8, eighths. */
+  protected readonly upbeats = computed(() => {
+    const time = this.time();
+    if (time === 'heard') return [];
+    const m = metreOf(time);
+    const step = this.piano() ? 1 : 0.5;
+    const named = !m.compound ? step : this.piano() ? 3 : 1;
+    return Array.from({ length: (this.piano() ? m.beats : m.sixteenths / 4) / step }, (_, i) => ({ id: i * step, name: (i * named).toLocaleString(this.i18n.shown()) }));
+  });
+  protected readonly keys = KEY_CHOICES.map((id) => ({ id, name: keyLabel(id) }));
+  protected readonly dynamics = computed(() => [...(this.piano() ? [{ id: 'recorded' as const, name: 'As in the recording' }] : []), { id: 'p' as const, name: 'Soft (p)' }, { id: 'mp' as const, name: 'Rather soft (mp)' }, { id: 'mf' as const, name: 'Rather loud (mf)' }, { id: 'f' as const, name: 'Loud (f)' }]);
+  protected readonly pedals = computed(() => [...(this.piano() ? [{ id: 'recorded' as const, name: 'As in the recording' }] : []), { id: 'bars' as const, name: 'Down in every bar' }, { id: 'off' as const, name: 'No pedal' }]);
+  protected readonly speeds = computed(() => SPEEDS.map((id) => ({ id, name: id.toLocaleString(this.i18n.shown(), { style: 'percent' }) })));
+  protected readonly soundSize = computed(() => this.size(SAMPLES_FILE.bytes));
+  protected readonly soundPct = computed(() => Math.round((this.playback.bytes() / SAMPLES_FILE.bytes) * 100));
+
   protected readonly playX = computed(() => { const p = this.position(); return p === null ? null : rollX(p); });
   protected readonly pct = computed(() => Math.round((this.phase() === 'loading' ? this.bytes().done / this.bytes().total : this.fraction()) * 100));
   protected readonly loadText = computed(() => this.i18n.t('{done} of {all}', { done: this.size(this.bytes().done), all: this.size(this.bytes().total) }));
@@ -135,7 +208,6 @@ export class NotesPanel {
   });
 
   private abort?: AbortController;
-  private readonly player = new NotesPlayer((s) => { this.position.set(s); this.follow(s); });
   private staff: { host: HTMLElement; osmd: Staff } | null = null;
   private drawId = 0;
   private drawTimer?: ReturnType<typeof setTimeout>;
@@ -147,6 +219,15 @@ export class NotesPanel {
     // Another file makes the old results useless. Another part only makes them older: they stay, with a note, until the next search.
     effect(() => { this.file(); untracked(() => { if (!this.busy()) { this.forget('melody'); this.forget('piano'); this.show(null); } }); });
     effect(() => { this.start(); this.end(); untracked(() => { if (!this.busy()) this.error.set(null); }); });
+    effect(() => this.follow(this.position()));
+    // A new tempo, pedal or loudness is heard at once.
+    effect(() => { const plan = this.plan(); untracked(() => this.playback.change(plan)); });
+    // The progress of the piano sound goes away, and with it the focus of someone who is in it.
+    effect(() => {
+      const state = this.playback.sound();
+      if (state === 'loading' || !this.doc.activeElement?.closest('.sound')) return;
+      this.focusIfLost(state === 'ready' ? 'np-play' : 'np-get-sound');
+    });
     // The staff wraps to the width of its box, so a turned phone or a resized window draws it again.
     effect((onCleanup) => {
       const host = this.staffHost()?.nativeElement;
@@ -157,7 +238,7 @@ export class NotesPanel {
       watch.observe(host);
       onCleanup(() => watch.disconnect());
     });
-    inject(DestroyRef).onDestroy(() => { this.abort?.abort(); this.tool.release(); this.player.dispose(); this.kept.clear(); this.show(null); });
+    inject(DestroyRef).onDestroy(() => { this.abort?.abort(); this.tool.release(); this.playback.dispose(); this.kept.clear(); this.show(null); });
   }
 
   private size(bytes: number): string { return formatBytes(bytes, this.i18n.shown()); }
@@ -177,7 +258,7 @@ export class NotesPanel {
   }
 
   /** For the page: the recording starts to play. */
-  stopPlaying(): void { this.player.stop(); }
+  stopPlaying(): void { this.playback.stop(); }
 
   protected cancel() { this.abort?.abort(); }
 
@@ -205,7 +286,7 @@ export class NotesPanel {
       }, kind);
       if (!found.notes.length) this.error.set(kind === 'piano' ? 'No clear notes found. Try a recording of a piano with less noise.' : 'No clear notes found. Try a recording with one voice or instrument and less noise.');
       else {
-        const kept: Kept = { found, start, end, bpm: found.piano ? PIANO_MIDI_BPM : guessTempo(found.notes), sent: new Set() };
+        const kept: Kept = { found, start, end, bpm: found.piano?.score.bpm ?? guessTempo(found.notes), settings: startSettings(found), sent: new Set() };
         this.kept.set(kind, kept);
         this.show(kept);
       }
@@ -240,9 +321,36 @@ export class NotesPanel {
   }
 
   protected togglePlay() {
-    if (this.position() !== null) { this.player.stop(); return; }
+    if (this.playback.playing()) { this.playback.stop(); return; }
     this.playStart.emit();
-    this.player.play(this.notes(), this.piano() ? PIANO_LEVEL : undefined);
+    void this.playback.play(this.plan());
+  }
+
+  /** The first bar starts with its first note: what is before it is rest. */
+  protected playBar(i: number) {
+    this.playStart.emit();
+    void this.playback.play(this.plan(), i ? startOfBar(this.timeBars()[i], this.notes().map((n) => n.start)) : undefined);
+  }
+
+  /** The button goes away, and with it the focus. */
+  protected getSound() {
+    void this.playback.load();
+    setTimeout(() => this.doc.getElementById('np-sound')?.focus());
+  }
+
+  /** A setting from its list. The lists have ids of one type each, so the place in the list is all that is needed. */
+  protected choose<K extends keyof NotesSettings>(key: K, list: readonly { id: NotesSettings[K] }[], ev: Event) {
+    const kept = this.shown();
+    if (!kept) return;
+    const settings = { ...kept.settings, [key]: list[(ev.target as HTMLSelectElement).selectedIndex].id };
+    if (key === 'time') settings.upbeat = 0;
+    this.settings.set((kept.settings = settings));
+    if (key === 'time' || key === 'upbeat' || key === 'fifths') this.rewrite();
+  }
+  /** The sheet music changed. */
+  private rewrite() {
+    this.makeDownloads();
+    if (this.staffShown()) this.redraw(REDRAW_MS);
   }
 
   /** Keeps the moving line in view, without moving the page. */
@@ -279,9 +387,8 @@ export class NotesPanel {
     this.exactBpm.set(exact);
     const kept = this.shown();
     if (kept) kept.bpm = exact;
-    if (this.bpm() === before) return;
-    this.makeDownloads();
-    if (this.staffShown()) this.redraw(REDRAW_MS);
+    // The bars of a piano come from the recording, so the tempo changes only how fast it is played.
+    if (this.bpm() !== before && !this.piano()) this.rewrite();
   }
 
   protected toggleStaff() { this.staffShown.update((x) => !x); }
@@ -312,8 +419,8 @@ export class NotesPanel {
   }
 
   private sheet(maxBars?: number): { xml: string; bars: number } {
-    const piano = this.piano();
-    return piano ? { xml: toPianoXml(piano.score, maxBars), bars: piano.score.bars.length } : toMusicXml(this.notes(), this.bpm(), maxBars);
+    const score = this.score();
+    return score ? { xml: toPianoXml(score, maxBars), bars: score.bars.length } : toMusicXml(this.notes(), this.bpm(), this.notation(), maxBars);
   }
 
   /** The PDF is made when someone asks for it: it draws every bar once more, on paper. */
@@ -350,10 +457,20 @@ export class NotesPanel {
     const mk = (body: BlobPart, type: string, ext: Link): Download => ({ url: URL.createObjectURL(new Blob([body], { type })), name: notesFileName(name, ext) });
     const head: [string, string, string] = [this.i18n.t('Start'), this.i18n.t('Length (seconds)'), this.i18n.t('Note')];
     this.downloads.set({
-      mid: mk(toMidi(r.notes, this.bpm(), r.piano?.pedals), 'audio/midi', 'mid'),
+      mid: mk(toMidi(r.notes, r.piano ? PIANO_MIDI_BPM : this.bpm(), r.piano?.pedals, this.midiMetre(), this.score()?.key ?? { fifths: this.fifths() }), 'audio/midi', 'mid'),
       musicxml: mk(this.sheet().xml, 'application/vnd.recordare.musicxml+xml', 'musicxml'),
       txt: mk(toList(r.notes, head, r.offset), 'text/plain;charset=utf-8', 'txt'),
     });
+  }
+
+  /** A MIDI file has one time signature here: the chosen one, or the one that most bars of the recording have. */
+  private midiMetre() {
+    const time = this.time();
+    if (time !== 'heard') return metreOf(time);
+    const bars = this.barred()!.bars;
+    const compound = bars.filter((b) => b.compound).length * 2 > bars.length;
+    const beats = usualMetre(bars.filter((b) => b.compound === compound).map((b) => ({ first: 0, count: b.divisions.length })));
+    return { top: compound ? beats * 3 : beats, bottom: compound ? 8 : 4, compound };
   }
 
   /** Counts a kind of file once per result. The list was counted when the notes were found. */
@@ -379,7 +496,7 @@ export class NotesPanel {
   private show(kept: Kept | null) {
     clearTimeout(this.drawTimer);
     this.drawId++;
-    this.player.stop();
+    this.playback.stop();
     this.revoke();
     this.staff = null;
     this.drawnWidth = 0;
@@ -387,9 +504,10 @@ export class NotesPanel {
     this.staffState.set('idle');
     if (this.pdfState() === 'failed') this.pdfState.set('idle');
     this.shown.set(kept);
+    this.settings.set(kept?.settings ?? null);
     this.error.set(null);
     this.bpmBad.set(false);
     this.tempoSaid.set('');
-    if (kept) { this.exactBpm.set(kept.bpm); this.makeDownloads(); }
+    if (kept) { this.exactBpm.set(kept.bpm); this.makeDownloads(); void this.playback.check(); }
   }
 }

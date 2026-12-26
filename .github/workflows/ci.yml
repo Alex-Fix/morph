@@ -44,6 +44,8 @@ jobs:
       - run: npm run check:docx
       # The notes model (0.1 MB), so that the test with the real model runs instead of being skipped.
       - run: ../deploy/fetch-models.sh public/models swiftf0
+      # The piano sound (7 MB), so that its content is checked too.
+      - run: ../deploy/fetch-models.sh public/models piano-samples
       - run: npx ng test --no-watch
 
   # The licence lists inside the container images: the scripts, the tables, the hashes of the texts and the collecting of the sources. The images themselves are built in images.yml.

@@ -247,6 +247,31 @@ describe('the whole way to sheet music', () => {
 });
 
 it('writes how hard keys are pressed, and the pedal, into the MIDI file', () => {
-  const bytes = [...toMidi([note(0, 0.5, 60, 33)], 120, [{ start: 0, end: 1 }])].slice(37);
+  const bytes = [...toMidi([note(0, 0.5, 60, 33)], 120, [{ start: 0, end: 1 }])].slice(43);
   expect(bytes).toEqual([0, 0xb0, 64, 127, 0, 0x90, 60, 33, 0x83, 0x60, 0x80, 60, 0, 0x83, 0x60, 0xb0, 64, 0, 0, 0xff, 0x2f, 0]);
+});
+
+describe('bars that a person asked for', () => {
+  const beats = steps(24, 0.5);
+  const tune = beats.map((t, i) => note(t, t + 0.45, 60 + (i % 5)));
+  const c = curves(16, beats, beats.filter((_, i) => i % 4 === 0));
+  const starts = (s: PianoScore) => s.bars.slice(0, 3).map((b) => Number(b.time.toFixed(1)));
+  it('have the length of the time signature, all of them, and hold all notes', () => {
+    for (const [time, count] of [['2/4', 2], ['3/4', 3], ['4/4', 4], ['6/8', 2], ['12/8', 4]] as const) for (const upbeat of [0, 1]) {
+      const s = makeScore(tune, [], c, { time, upbeat });
+      expect(new Set(signature(s)), time).toEqual(new Set([time]));
+      expect(s.bars.length, time).toBe(Math.ceil((24 + (upbeat ? count - upbeat : 0)) / count));
+      const xml = toPianoXml(s);
+      expect(wrongBars(xml)).toEqual([]);
+      expect(written(xml)).toHaveLength(tune.length);
+    }
+  });
+  it('move with an upbeat', () => {
+    expect(starts(makeScore(tune, [], c, { time: '4/4', upbeat: 0 }))).toEqual([1, 3, 5]);
+    expect(starts(makeScore(tune, [], c, { time: '4/4', upbeat: 1 }))).toEqual([-0.5, 1.5, 3.5]);
+  });
+  it('end where the last beat ends', () => {
+    expect(makeScore(tune, [], c).end).toBeCloseTo(13, 0);
+    expect(makeScore(tune, [], c, { time: '4/4', upbeat: 0 }).end).toBeCloseTo(13, 0);
+  });
 });

@@ -5,10 +5,14 @@ import { OfflineService } from '../../core/offline/offline.service';
 import { StatsService } from '../../core/stats/stats.service';
 import { RunOptions, ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
 import { NotesJob, NotesResult } from './notes-job';
+import { SampledPiano } from './notes-piano';
 import { NOTES_OFFLINE, NOTES_TOO_LONG } from './notes-errors';
 import { MAX_STAFF_BARS, NotesPanel } from './notes-panel';
 import { NotesToolService, seemsTight } from './notes-tool.service';
+import { PIANO_SOURCE, NOTES_PLAYER } from './notes-playback';
+import { PlayOptions } from './notes-player';
 import { NOTES_RUNNER } from './notes-runner';
+import { SoundNote } from './notes-sound';
 import { STAFF } from './notes-staff';
 import { PIANO_DECODE } from './piano-decode';
 import { PianoJob, PianoResult } from './piano-job';
@@ -30,6 +34,11 @@ describe('NotesPanel', () => {
   const staff = { load: vi.fn(async () => undefined), render: vi.fn(), clear: vi.fn() };
   const makeStaff = vi.fn(async () => staff);
   const blobs: Blob[] = [];
+  let at!: (s: number | null) => void;
+  let clock: number | null = null;
+  const tell = (s: number | null) => { clock = s; at(s); };
+  const player = { now: () => clock, wake: vi.fn(), play: vi.fn((_n: readonly SoundNote[], o: PlayOptions) => tell(o.from ?? 0)), stop: vi.fn(() => tell(null)), dispose: vi.fn() };
+  const sound = { saved: vi.fn(async () => false), load: vi.fn<() => Promise<SampledPiano>>(() => new Promise(() => undefined)) };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -47,6 +56,7 @@ describe('NotesPanel', () => {
       { provide: PIANO_DECODE, useValue: decodePiano }, { provide: PIANO_RUNNER, useValue: pianoRunner }, { provide: PIANO_PDF, useValue: makePdf }, { provide: PIANO_FONT, useValue: font },
       { provide: STT_DECODE, useValue: decode }, { provide: NOTES_RUNNER, useValue: runner }, { provide: StatsService, useValue: stats },
       { provide: OfflineService, useValue: { online } }, { provide: STAFF, useValue: makeStaff },
+      { provide: PIANO_SOURCE, useValue: sound }, { provide: NOTES_PLAYER, useValue: (f: typeof at) => { at = f; return player; } },
     ] });
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -132,7 +142,7 @@ describe('NotesPanel', () => {
     await vi.waitFor(() => expect(p.el.textContent).toContain('The first time, the engine is downloaded from this site (about 14 MB)'));
     saved.all = true;
     await p.click('Find notes');
-    await vi.waitFor(() => expect(p.el.textContent).not.toContain('The first time'));
+    await vi.waitFor(() => expect(p.el.textContent).not.toContain('the engine is downloaded'));
   });
 
   it('blames being offline for a failed download only', async () => {
@@ -270,6 +280,217 @@ describe('NotesPanel', () => {
     expect(p.el.querySelector('#np-result')).toBeNull();
   });
 
+  describe('playing', () => {
+    const bars = (el: HTMLElement) => [...el.querySelectorAll<HTMLButtonElement>('app-notes-bar-row button')];
+    const pick = async (p: Awaited<ReturnType<typeof setup>>, id: string, name: string) => {
+      const s = p.el.querySelector<HTMLSelectElement>(id)!;
+      s.selectedIndex = [...s.options].findIndex((o) => o.text.trim() === name);
+      expect(s.selectedIndex, name).toBeGreaterThanOrEqual(0);
+      s.dispatchEvent(new Event('change'));
+      await p.f.whenStable();
+    };
+    const lastPlay = () => player.play.mock.calls.at(-1)!;
+    const settle = async (p: Awaited<ReturnType<typeof setup>>) => { await new Promise((r) => setTimeout(r)); await p.f.whenStable(); };
+    /** Sixteen quarters at 120, from 0.5 s. */
+    const tune = Array.from({ length: 16 }, (_, i) => ({ start: 0.5 + i / 2, end: 0.95 + i / 2, midi: 60 + (i % 5) }));
+    async function found() {
+      runner.run.mockResolvedValue({ notes: tune });
+      const p = await setup();
+      await p.click('Find notes');
+      const input = p.el.querySelector<HTMLInputElement>('#np-bpm')!;
+      input.value = '120';
+      input.dispatchEvent(new Event('input'));
+      await p.f.whenStable();
+      return p;
+    }
+
+    it('starts from a bar, stops the recording and marks the bar that plays', async () => {
+      const p = await found();
+      const started = vi.fn();
+      p.f.componentInstance.playStart.subscribe(started);
+      expect(bars(p.el).map((b) => b.getAttribute('aria-label'))).toEqual([1, 2, 3, 4].map((n) => `Play from bar ${n}`));
+      bars(p.el)[2].click();
+      await settle(p);
+      expect(started).toHaveBeenCalledTimes(1);
+      expect(lastPlay()[1]).toMatchObject({ from: 4.5, rate: 1 });
+      expect(bars(p.el).map((b) => b.getAttribute('aria-current'))).toEqual([null, null, 'true', null]);
+      expect(p.el.querySelector('.bar-now')).not.toBeNull();
+      tell(6.6);
+      await p.f.whenStable();
+      expect(bars(p.el)[3].getAttribute('aria-current')).toBe('true');
+      await p.click('Stop');
+      expect(p.el.querySelector('[aria-current]')).toBeNull();
+      bars(p.el)[0].click();
+      await settle(p);
+      expect(lastPlay()[1].from).toBeUndefined();
+    });
+    it('moves through the bars with the arrow keys, as one stop for Tab', async () => {
+      const p = await found();
+      document.body.append(p.el);
+      const stops = () => bars(p.el).map((b) => b.tabIndex);
+      expect(stops()).toEqual([0, -1, -1, -1]);
+      const press = async (key: string) => { document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); await p.f.whenStable(); return bars(p.el).indexOf(document.activeElement as HTMLButtonElement); };
+      bars(p.el)[0].focus();
+      expect([await press('ArrowRight'), await press('End'), await press('ArrowRight'), await press('ArrowLeft')]).toEqual([1, 3, 3, 2]);
+      expect(stops()).toEqual([-1, -1, 0, -1]);
+      expect(await press('Home')).toBe(0);
+      p.el.remove();
+    });
+    it('writes the sheet music with another time signature, upbeat and key', async () => {
+      const p = await found();
+      const xml = async () => blobs.filter((b) => b.type.includes('musicxml')).at(-1)!.text();
+      await pick(p, '#np-time', '3/4');
+      expect(bars(p.el)).toHaveLength(6);
+      expect(await xml()).toContain('<beats>3</beats>');
+      await pick(p, '#np-upbeat', '1');
+      bars(p.el)[1].click();
+      await settle(p);
+      expect(lastPlay()[1].from).toBe(1);
+      await pick(p, '#np-key', 'E♭ / Cm (3♭)');
+      expect(await xml()).toContain('<fifths>-3</fifths>');
+      await pick(p, '#np-time', '4/4');
+      expect(p.el.querySelector<HTMLSelectElement>('#np-upbeat')!.selectedIndex).toBe(0);
+      expect(bars(p.el)).toHaveLength(4);
+    });
+    it('plays a melody rather loud and without pedal, and changes that while it plays', async () => {
+      const p = await found();
+      expect([...p.el.querySelector<HTMLSelectElement>('#np-dynamics')!.options].map((o) => o.text)).not.toContain('As in the recording');
+      await p.click('Play notes');
+      await settle(p);
+      expect(lastPlay()[0][0]).toEqual({ midi: 60, start: 0.5, end: 0.95, velocity: 76 });
+      tell(3);
+      await pick(p, '#np-dynamics', 'Loud (f)');
+      await settle(p);
+      expect(lastPlay()[0][0].velocity).toBe(96);
+      expect(lastPlay()[1].from).toBe(3);
+      await pick(p, '#np-pedal', 'Down in every bar');
+      await settle(p);
+      expect(lastPlay()[0][0].end).toBe(2.5);
+      await pick(p, '#np-speed', '50%');
+      await settle(p);
+      expect(lastPlay()[1].rate).toBe(0.5);
+    });
+    it('says how large the piano sound is, shows the download and lets the person stop it', async () => {
+      const p = await found();
+      expect(p.el.textContent).toContain('a piano sound (about 6.9 MB) is downloaded from this site');
+      await p.click('Play notes');
+      await settle(p);
+      expect(p.el.querySelector('#np-sound')!.textContent).toContain('you hear a plain tone');
+      expect(p.el.querySelector('#np-tone')).toBeNull();
+      await p.click('Cancel download');
+      expect(p.el.querySelector('#np-sound')).toBeNull();
+      expect(p.el.querySelector('#np-tone')!.textContent).toBe('You hear a plain tone. To hear a piano, get the piano sound.');
+      expect(p.button('Get the piano sound (6.9 MB)').getAttribute('aria-describedby')).toBe('np-tone');
+      await p.click('Get the piano sound (6.9 MB)');
+      expect(sound.load).toHaveBeenCalledTimes(2);
+    });
+    it('groups the settings by what they change, the sound right after Play and the files last', async () => {
+      const p = await found();
+      const order = (sel: string) => [...p.el.querySelectorAll(sel)].map((e) => e.id || e.className);
+      const all = '#np-play, h3, #np-speed, #np-dynamics, #np-pedal, #np-bpm, #np-time, #np-upbeat, #np-key, a[download$=".mid"]';
+      expect(order(all)).toEqual(['np-play', 'np-sound-title', 'np-speed', 'np-dynamics', 'np-pedal', 'np-bars-title', 'np-bpm', 'np-time', 'np-upbeat', 'np-key', 'btn primary']);
+      expect([...p.el.querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['Sound', 'Sheet music and bars']);
+      await p.click('Piano (accurate)');
+      await p.click('Find notes');
+      expect(order(all)).toEqual(['np-play', 'np-sound-title', 'np-bpm', 'np-dynamics', 'np-pedal', 'np-bars-title', 'np-time', 'np-key', 'btn primary']);
+    });
+    it('counts the upbeat in eighths when the time signature does', async () => {
+      const p = await found();
+      const names = () => [...p.el.querySelector<HTMLSelectElement>('#np-upbeat')!.options].map((o) => o.text.trim());
+      const label = () => p.el.querySelector('#np-upbeat')!.closest('label')!.textContent;
+      expect(label()).toContain('Beats before the first whole bar');
+      expect(names()).toEqual(['0', '0.5', '1', '1.5', '2', '2.5', '3', '3.5']);
+      await pick(p, '#np-time', '6/8');
+      expect(label()).toContain('Eighth notes before the first whole bar');
+      expect(names()).toEqual(['0', '1', '2', '3', '4', '5']);
+      await pick(p, '#np-upbeat', '2'); // two eighths are one quarter
+      bars(p.el)[1].click();
+      await settle(p);
+      expect(lastPlay()[1].from).toBe(1);
+      await p.click('Piano (accurate)');
+      await p.click('Find notes');
+      await pick(p, '#np-time', '12/8');
+      expect(names()).toEqual(['0', '3', '6', '9']);
+    });
+    it('says nothing about a download when the piano sound is saved', async () => {
+      sound.saved.mockResolvedValue(true);
+      const p = await found();
+      expect(p.el.textContent).toContain('Choose a bar to play from there.');
+      expect(p.el.textContent).not.toContain('a piano sound (about');
+      sound.saved.mockResolvedValue(false);
+    });
+    it('does not start the sound again for what is only seen', async () => {
+      const p = await found();
+      await p.click('Play notes');
+      await settle(p);
+      for (const [id, name] of [['#np-key', 'E♭ / Cm (3♭)'], ['#np-time', '3/4'], ['#np-upbeat', '1']]) await pick(p, id, name);
+      await p.click('Half tempo');
+      await settle(p);
+      expect(player.play).toHaveBeenCalledTimes(1);
+      await pick(p, '#np-pedal', 'Down in every bar');
+      await pick(p, '#np-time', '4/4'); // now the bars are heard
+      await settle(p);
+      expect(player.play).toHaveBeenCalledTimes(3);
+    });
+    it('writes the chosen time signature and key into the MIDI file', async () => {
+      const p = await found();
+      await pick(p, '#np-time', '6/8');
+      await pick(p, '#np-key', 'E♭ / Cm (3♭)');
+      const midi = [...new Uint8Array(await blobs.filter((b) => b.type === 'audio/midi').at(-1)!.arrayBuffer())];
+      expect(midi.slice(29, 42)).toEqual([0, 0xff, 0x58, 4, 6, 3, 36, 8, 0, 0xff, 0x59, 2, 253]);
+    });
+    it('keeps the focus of the keyboard when the progress of the piano sound goes away', async () => {
+      let done!: () => void;
+      let fail!: () => void;
+      sound.load.mockImplementation(() => new Promise((r, no) => { done = () => r({ prepare: async () => undefined, voice: () => 0 } as unknown as SampledPiano); fail = () => no(new Error('x')); }));
+      const p = await found();
+      document.body.append(p.el);
+      const later = async () => { await settle(p); await new Promise((r) => setTimeout(r, 5)); };
+      await p.click('Play notes');
+      await later();
+      p.button('Cancel download').focus();
+      await p.click('Cancel download');
+      await later();
+      expect(document.activeElement?.id).toBe('np-get-sound');
+      p.button('Get the piano sound (6.9 MB)').click();
+      await later();
+      expect(document.activeElement?.id).toBe('np-sound');
+      fail();
+      await later();
+      expect(document.activeElement?.id).toBe('np-get-sound');
+      p.button('Get the piano sound (6.9 MB)').click();
+      await later();
+      done();
+      await later();
+      expect(document.activeElement?.id).toBe('np-play');
+      p.el.remove();
+      sound.load.mockImplementation(() => new Promise(() => undefined));
+    });
+    it('plays a piano recording as it was, and its tempo changes only the speed', async () => {
+      const p = await setup();
+      await p.click('Piano (accurate)');
+      await p.click('Find notes');
+      await p.click('Play notes');
+      await settle(p);
+      const [notes, options] = lastPlay();
+      expect(notes.map((n) => n.velocity)).toEqual([50, 50, 50]);
+      expect(notes.map((n) => n.end)).toEqual([2, 2, 2.5]); // held by the recorded pedal
+      expect(options.rate).toBe(1);
+      const files = blobs.length;
+      await p.click('Half tempo');
+      await settle(p);
+      expect(lastPlay()[1].rate).toBe(0.5);
+      expect(blobs).toHaveLength(files);
+      expect(p.el.querySelector('#np-upbeat')).toBeNull();
+      await pick(p, '#np-time', '3/4');
+      expect(await blobs.filter((b) => b.type.includes('musicxml')).at(-1)!.text()).toContain('<beats>3</beats>');
+      expect(p.el.querySelector('#np-upbeat')).not.toBeNull();
+      await pick(p, '#np-pedal', 'No pedal');
+      await settle(p);
+      expect(lastPlay()[0].map((n) => n.end)).toEqual([1, 1.5, 2.5]);
+    });
+  });
+
   it('cannot start while the times are wrong', async () => {
     const p = await setup({ blocked: true });
     expect(p.button('Find notes').disabled).toBe(true);
@@ -339,11 +560,10 @@ describe('NotesPanel', () => {
       missing = '';
       expect(await service.saved('piano')).toBe(true);
     });
-    it('marks the sheet as a draft, has no tempo field and offers a PDF', async () => {
+    it('marks the sheet as a draft and offers a PDF', async () => {
       const p = await piano();
       await p.click('Find notes');
       expect(p.el.querySelector('.draft')!.textContent).toContain('Draft');
-      expect(p.el.querySelector('.tempo')).toBeNull();
       const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { names.push(this.download); });
       const names: string[] = [];
       p.button('Download PDF').click();
