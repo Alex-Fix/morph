@@ -8,7 +8,7 @@
 # Exactly the .NET SDK that web/csharp/global.json asks for, only to build the engine of the C# sandbox. Change both together.
 FROM mcr.microsoft.com/dotnet/sdk:11.0.101-alpine3.24 AS dotnet
 
-FROM public.ecr.aws/docker/library/node:22-alpine AS build
+FROM public.ecr.aws/docker/library/node:26-alpine AS build
 ARG SITE_URL
 RUN apk add --no-cache ca-certificates-bundle libgcc libssl3 libstdc++ zlib
 COPY --from=dotnet /usr/share/dotnet /usr/share/dotnet
