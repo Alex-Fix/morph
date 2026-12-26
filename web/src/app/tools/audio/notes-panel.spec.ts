@@ -387,6 +387,57 @@ describe('NotesPanel', () => {
       await settle(p);
       expect(lastPlay()[1].from).toBe(6.5);
     });
+    it('falls silent for another kind, another file and a new search', async () => {
+      const p = await found();
+      const playing = async () => { await p.click('Play'); await settle(p); tell(3); await p.f.whenStable(); expect(p.button('Pause')).toBeTruthy(); player.stop.mockClear(); player.play.mockClear(); };
+      const silent = () => { expect(player.stop).toHaveBeenCalled(); expect(player.play).not.toHaveBeenCalled(); expect(clock).toBeNull(); };
+      await playing();
+      await p.click('Piano (accurate)');
+      silent();
+      await p.click('One voice');
+      await playing();
+      await p.click('Find notes');
+      silent();
+      await playing();
+      p.f.componentRef.setInput('file', new File(['x'], 'other.mp3'));
+      await settle(p);
+      silent();
+      expect(p.el.querySelector('#np-play')).toBeNull();
+    });
+    it('keeps the place and the repeated bars when the speed changes while they play', async () => {
+      const p = await found();
+      await p.click('Repeat bars');
+      await p.click('Play');
+      await settle(p);
+      const { loop } = lastPlay()[1];
+      tell(3);
+      await pick(p, '#np-speed', '150%');
+      await settle(p);
+      expect(lastPlay()[1]).toMatchObject({ from: 3, rate: 1.5, loop });
+      expect(p.button('Pause')).toBeTruthy();
+    });
+    it('does not start the sound again for the sheet, its size or full screen, and counts and stores nothing', async () => {
+      const p = await found();
+      const stored = JSON.stringify({ ...localStorage });
+      stats.record.mockClear();
+      await p.click('Play');
+      await settle(p);
+      tell(3);
+      await p.click('Sheet music');
+      await vi.waitFor(() => expect(staff.render).toHaveBeenCalledTimes(1));
+      const size = async (name: string) => { p.el.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!.click(); await p.f.whenStable(); };
+      await size('Larger');
+      await vi.waitFor(() => expect(staff.render).toHaveBeenCalledTimes(2));
+      expect(staff.render.mock.calls[1][0]).toBeGreaterThan(staff.render.mock.calls[0][0] as number);
+      await size('Full screen');
+      await size('Exit full screen');
+      await p.click('Repeat bars');
+      await p.click('Pause');
+      await p.click('Bars');
+      expect(player.play.mock.calls.length).toBeLessThanOrEqual(2); // the start, and once more for the repeated bars
+      expect(stats.record).not.toHaveBeenCalled();
+      expect(JSON.stringify({ ...localStorage })).toBe(stored);
+    });
     describe('repeating bars', () => {
       const loop = () => lastPlay()[1].loop;
       const repeatOn = (p: Awaited<ReturnType<typeof setup>>) => p.button('Repeat bars').getAttribute('aria-pressed');
