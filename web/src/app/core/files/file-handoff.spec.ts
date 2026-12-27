@@ -58,17 +58,6 @@ describe('matchTools', () => {
   });
 });
 
-import { matchToolsForAll } from './file-handoff';
-describe('matchToolsForAll', () => {
-  it('offers only multi-file tools for several files', () => {
-    const a = { name: 'a.pdf', type: 'application/pdf' }, b = { name: 'b.pdf', type: 'application/pdf' };
-    expect(matchToolsForAll([a, b]).map((m) => m.tool)).toEqual(['pdf']);
-    expect(matchToolsForAll([a, { name: 'c.png', type: 'image/png' }])).toEqual([]);
-    expect(matchToolsForAll([{ name: 'a.png', type: '' }, { name: 'b.jpg', type: '' }]).map((m) => m.tool)).toEqual(['photo']);
-    expect(matchToolsForAll([a]).map((m) => m.tool)).toEqual(['pdf']);
-  });
-});
-
 describe('FileHandoff mode', () => {
   it('passes the mode along and hands the files over once', async () => {
     const { TestBed } = await import('@angular/core/testing');

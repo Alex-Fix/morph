@@ -1,3 +1,4 @@
+import { Vocabulary, correct } from '../search/correct';
 import { Job } from '../search/jobs';
 import { queryWords, rankAll, split } from '../search/match';
 import { Habits, SearchIndex, Translate, boost, find, jobUrl, wordsOf } from '../search/search';
@@ -48,6 +49,23 @@ const jobItem = (t: Translate, j: Job): PaletteItem => ({ id: `job:${j.id}`, kin
 function others(index: SearchIndex, query: string): PaletteItem[] {
   const entries = [...PAGES, ...ACTIONS].map((item) => ({ item, places: [wordsOf(index.t, item.label), [], [split(item.keywords)], []] as const }));
   return rankAll(queryWords(query, index.filler), entries).map((h) => ({ ...h.item.item, label: index.t(h.item.item.label), hint: index.t(h.item.item.hint) }));
+}
+
+/** The texts that pages and actions are found by, for the list of known words: without them "theme" would be taken for a mistake. */
+export const pageTexts = (t: Translate): string[] => [...PAGES, ...ACTIONS].flatMap((i) => [i.label, t(i.label), i.keywords]);
+
+/**
+ * The query without its typing mistakes. Null when the query finds something as it is (a job, tool, page or action), or when the
+ * closest known words find nothing either.
+ */
+export function closestQuery(index: SearchIndex, known: () => Vocabulary, query: string): string | null {
+  const finds = (q: string) => search(index, q, { recent: [], favorites: [] }).length > 0;
+  if (!query.trim() || finds(query)) return null;
+  for (const exact of [false, true]) {
+    const better = correct(query, known(), exact);
+    if (better !== null && finds(better)) return better;
+  }
+  return null;
 }
 
 export const MAX_RESULTS = 12;

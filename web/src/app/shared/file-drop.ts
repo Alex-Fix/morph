@@ -39,7 +39,7 @@ let count = 0;
       </label>
     </ng-template>
     @if (compact()) { <ng-container [ngTemplateOutlet]="choose" /> } @else {
-    <div class="zone" role="group" [class.open]="open()" [class.over]="dragging()" [attr.aria-label]="heading()">
+    <div class="zone" role="group" [class.slim]="slim()" [class.open]="open()" [class.over]="dragging()" [attr.aria-label]="heading()">
       <ng-content select="[leading]" />
       <div class="text" [id]="textId">
         @if (open()) {
@@ -66,6 +66,8 @@ let count = 0;
 export class FileDrop {
   /** Only the button and the messages, without the zone. */
   readonly compact = input(false, { transform: booleanAttribute });
+  /** A low zone in one row, for a page that has more to show. On a phone only the button and the hint. */
+  readonly slim = input(false, { transform: booleanAttribute });
   /** What to do, while nothing is open. Also the name of the zone, so only `compact` goes without. */
   readonly heading = input('');
   /** The button while nothing is open, for example "Choose an image". */

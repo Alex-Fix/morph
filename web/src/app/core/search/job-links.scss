@@ -12,6 +12,9 @@ b { display: block; font-size: 15px; font-weight: 600; line-height: 1.3; color: 
 .job:hover b { color: var(--text); }
 small { display: block; font-size: 13px; line-height: 1.35; color: var(--muted); }
 .go { color: var(--muted); font-size: 18px; }
+/* Only where there is a keyboard. */
+.enter { display: none; flex: none; padding: 2px 7px; border: 1px solid var(--control-border); border-radius: 6px; font: 12px var(--font); color: var(--muted); }
+@media (hover: hover) and (pointer: fine) { .enter { display: block; } }
 :host(.compact) { gap: 4px; }
 :host(.compact) .cap { padding: 0 10px; font-size: 12px; }
 :host(.compact) ul { grid-template-columns: 1fr; gap: 2px; }

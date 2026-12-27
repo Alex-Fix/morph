@@ -18,6 +18,7 @@ let nextId = 0;
         <li><a class="job" [routerLink]="r.link" [queryParams]="r.params" [replaceUrl]="r.link === here()">
           <span class="icon" [style.background]="r.tool.color" aria-hidden="true">{{ r.tool.glyph }}</span>
           <span class="text"><b>{{ i18n.t(r.label) }}</b>@if (!compact()) { <small>{{ i18n.t(r.tool.name) }}</small> }</span>
+          @if (enter() && $first) { <kbd class="enter" aria-hidden="true">Enter ↵</kbd> }
           @if (!compact()) { <span class="go" aria-hidden="true">›</span> }
         </a></li>
       }
@@ -34,6 +35,8 @@ export class JobLinks {
   readonly jobs = input.required<readonly Job[]>();
   /** The menu: icon and label only. */
   readonly compact = input(false);
+  /** Marks the first link: Enter in the search box opens it. */
+  readonly enter = input(false);
   protected readonly capId = `jobs-${nextId++}`;
   protected readonly rows = computed(() => this.jobs().map((j) => ({
     id: j.id, label: j.label, link: `/${j.tool}`, params: j.mode === undefined ? null : { do: j.mode }, tool: TOOLS.find((t) => t.id === j.tool)!,

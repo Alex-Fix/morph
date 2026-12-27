@@ -143,45 +143,47 @@ describe('order of the page', () => {
     return (next: boolean) => { query.matches = next; query.dispatchEvent(new Event('change')); };
   }
   const parts = (el: HTMLElement) =>
-    Array.from(el.querySelectorAll('.lead, .about, .chips, input.search, .tip, .tools, app-stats-toggle'), (e) => e.classList[0] ?? e.tagName.toLowerCase());
+    Array.from(el.querySelectorAll('.lead, .about, .chips, input.search, app-file-drop:not([hidden]), .tip, .tools, app-stats-toggle'), (e) => (e.tagName === 'APP-FILE-DROP' ? 'file' : e.classList[0] ?? e.tagName.toLowerCase()));
   const tip = (presence: 'absent' | 'unknown') => TestBed.overrideProvider(GetExtension, { useValue: { presence: () => presence, tip: () => presence === 'absent', dismiss: () => undefined } });
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('phone: search and tools come right after the lead, the info cards after the tools', async () => {
+  it('phone: search and the file button come right after the lead, the info cards after the tools', async () => {
     screen(true);
     tip('unknown');
     const { el } = await open('en');
-    expect(parts(el)).toEqual(['lead', 'search', 'tools', 'about', 'app-stats-toggle']);
+    expect(parts(el)).toEqual(['lead', 'search', 'file', 'tools', 'about', 'app-stats-toggle']);
   });
 
-  it.each([true, false])('stored favorites and recents stay above search, and step aside while searching (phone: %s)', async (phone) => {
+  it.each([true, false])('search and the file button stand above stored favorites and recents, and a search leaves only its results (phone: %s)', async (phone) => {
     localStorage.setItem(FAVORITES_KEY, '["pdf"]');
     localStorage.setItem(RECENT_KEY, '["json","csv"]');
     screen(phone);
     tip('unknown');
     const { el, type } = await open('en');
-    const all = phone ? ['lead', 'chips', 'chips', 'search', 'tools', 'about', 'app-stats-toggle'] : ['lead', 'about', 'chips', 'chips', 'search', 'tools', 'app-stats-toggle'];
+    const all = ['lead', 'search', 'file', 'chips', 'chips', ...(phone ? ['tools', 'about'] : ['about', 'tools']), 'app-stats-toggle'];
     expect(parts(el)).toEqual(all);
     expect(Array.from(el.querySelectorAll('.chips'), (c) => Array.from(c.querySelectorAll('a'), (a) => a.getAttribute('href')))).toEqual([['/pdf'], ['/json', '/csv']]);
     await type('pdf');
-    expect(parts(el)).toEqual(all.filter((p) => p !== 'chips'));
+    expect(parts(el)).toEqual(['search', 'tools']);
+    await type('');
+    expect(parts(el)).toEqual(all);
   });
 
   it('desktop: the info cards stay above the tools', async () => {
     screen(false);
     tip('unknown');
     const { el } = await open('en');
-    expect(parts(el)).toEqual(['lead', 'about', 'search', 'tools', 'app-stats-toggle']);
+    expect(parts(el)).toEqual(['lead', 'search', 'file', 'about', 'tools', 'app-stats-toggle']);
     expect(el.querySelector('.lead a')).toBeNull();
   });
 
-  it.each([true, false])('the extension tip sits below the search box and steps aside while searching (phone: %s)', async (phone) => {
+  it.each([true, false])('the extension tip sits right above the tools and steps aside while searching (phone: %s)', async (phone) => {
     screen(phone);
     tip('absent');
     const { el, type } = await open('en');
     const order = parts(el);
-    expect(order.slice(order.indexOf('search'), order.indexOf('tools') + 1)).toEqual(['search', 'tip', 'tools']);
+    expect(order.slice(order.indexOf('search'), order.indexOf('tools') + 1)).toEqual(['search', 'file', ...(phone ? [] : ['about']), 'tip', 'tools']);
     const host = el.querySelector<HTMLElement>('app-extension-tip')!;
     expect(host.style.display).toBe('');
     await type('pdf');
@@ -205,10 +207,10 @@ describe('order of the page', () => {
     const { el, show } = await open('en');
     resize(true);
     await show('en');
-    expect(parts(el)).toEqual(['lead', 'search', 'tools', 'about', 'app-stats-toggle']);
+    expect(parts(el)).toEqual(['lead', 'search', 'file', 'tools', 'about', 'app-stats-toggle']);
     resize(false);
     await show('en');
-    expect(parts(el)).toEqual(['lead', 'about', 'search', 'tools', 'app-stats-toggle']);
+    expect(parts(el)).toEqual(['lead', 'search', 'file', 'about', 'tools', 'app-stats-toggle']);
   });
 
   it.each(LANGS.map((l) => l.id))('%s: phone: the lead ends with a translated Privacy link', async (code) => {

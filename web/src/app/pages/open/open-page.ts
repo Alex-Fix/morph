@@ -2,7 +2,8 @@ import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { FileHandoff, MAX_TEXT_FILE, matchToolsForAll } from '../../core/files/file-handoff';
+import { FileAction, fileActions } from '../../core/files/file-actions';
+import { FileHandoff, MAX_TEXT_FILE } from '../../core/files/file-handoff';
 import { readTextFile } from '../../core/files/text-file';
 import { DetectKind } from '../../core/detect/detect';
 import { Handoff, MAX_HANDOFF } from '../../core/handoff/handoff';
@@ -15,14 +16,15 @@ import { ExtensionBridge } from '../../core/extension/extension-bridge';
 import { MAX_IMAGE_BYTES, MAX_TEXT_BYTES, ExtensionError, Fragment, hasBrokenId, parseFragment, withoutFragment } from '../../core/extension/extension-protocol';
 import { takeBrokenFragment, takeCapturedFragment } from '../../core/extension/fragment';
 import { SuggestTag } from '../../core/extension/suggest-tag';
-import { PickerRow, TEXT_TARGETS as TEXT_TOOLS, pickerRows, resolveTool, rowName } from '../../core/extension/tool-map';
+import { PickerRow, pickerRows, resolveTool, rowName } from '../../core/extension/tool-map';
 
 /** What the page shows while or after asking the browser extension for content. */
 type Ask = { state: 'loading' } | { state: 'error'; error: ExtensionError | 'no-extension' | 'bad-link' };
 
 /**
- * "Open with…": shows what was dropped on the home page, opened from the installed app or shared to Morph
- * (a link or text), and lists the tools that can take it. Nothing is read until a tool is picked, and nothing leaves the device.
+ * "Open with…": shows the files chosen or dropped on the home page or opened from the installed app with what can be done with
+ * them, or what was shared to Morph (a link or text) with the tools that can take it. Nothing is read until a row is picked, and
+ * nothing leaves the device.
  */
 @Component({
   selector: 'app-open-page',
@@ -63,13 +65,14 @@ export class OpenPage {
   /** The check of a file that goes on as text, and why it was refused. */
   protected readonly pick = new FilePick();
   protected readonly first = computed(() => this.held()[0] ?? null);
-  protected readonly rows = computed<(PickerRow & { text?: boolean; info: (typeof TOOLS)[number] })[]>(() => {
+  protected readonly rows = computed<(PickerRow & { info: (typeof TOOLS)[number] })[]>(() => {
     const w = this.waiting();
     if (w) return pickerRows(w.kind === 'text' ? { kind: 'text', text: w.text ?? '' } : { kind: 'image', mime: w.mime, name: w.name }).map((r) => ({ ...r, info: TOOLS.find((t) => t.id === r.tool)! }));
-    const f = this.first();
-    if (f) return matchToolsForAll(this.held()).map((m) => ({ ...m, info: TOOLS.find((t) => t.id === m.tool)! }));
-    return this.shared() ? pickerRows({ kind: 'text', text: this.shared() }).map((r) => ({ ...r, text: true, info: TOOLS.find((t) => t.id === r.tool)! })) : [];
+    return this.shared() && !this.first() ? pickerRows({ kind: 'text', text: this.shared() }).map((r) => ({ ...r, info: TOOLS.find((t) => t.id === r.tool)! })) : [];
   });
+
+  /** What can be done with the files, best first. */
+  protected readonly actions = computed(() => (this.waiting() ? [] : fileActions(this.held())).map((a) => ({ ...a, info: TOOLS.find((t) => t.id === a.tool)! })));
 
   /** The row Morph suggests for what arrived, if the text looks like something. */
   protected readonly suggestion = computed(() => this.rows().find((r) => r.hint) ?? null);
@@ -188,25 +191,24 @@ export class OpenPage {
     void this.router.navigate([], { queryParams: {}, replaceUrl: true });
   }
 
-  protected open(row: { tool: string; text?: boolean; mode?: string; hint?: DetectKind }) {
+  /** Hands shared text, or what came from the browser extension, to a tool. */
+  protected open(row: PickerRow) {
+    if (this.waiting()) this.arrival.open({ tool: row.tool, mode: row.mode }, true, row.hint);
+    else if (this.shared()) this.handoff.send(this.shared(), { tool: row.tool, label: row.tool, mode: row.mode });
+  }
+
+  /** Hands the files to the tool of an action: as they are, or as text for a tool with a text box. */
+  protected run(a: FileAction) {
     this.pick.reset();
-    if (this.waiting()) { this.arrival.open({ tool: row.tool, mode: row.mode }, true, row.hint); return; }
-    const tool = TEXT_TOOLS.find((t) => t.tool === row.tool);
     const f = this.first();
-    if (!f) {
-      const text = this.shared();
-      if (!text) return;
-      this.handoff.send(text, { tool: row.tool, label: row.tool, mode: row.mode ?? tool?.mode });
+    if (!f) return;
+    if (!a.text) {
+      this.files.send(a.tool, a.mode);
       return;
     }
-    if (row.text) {
-      void this.pick.open(f, () => readTextFile(f, MAX_TEXT_FILE), (text) => {
-        if (this.first() !== f) return; // another file arrived in the meantime
-        const mode = row.tool === 'yaml' && /\.json$/i.test(f.name) ? 'json-to-yaml' : tool?.mode;
-        if (!this.handoff.send(text, { tool: row.tool, label: row.tool, mode })) void this.router.navigate(['/', row.tool]);
-      });
-      return;
-    }
-    this.files.send(row.tool);
+    void this.pick.open(f, () => readTextFile(f, MAX_TEXT_FILE), (text) => {
+      if (this.first() !== f) return; // another file arrived in the meantime
+      if (!this.handoff.send(text, { tool: a.tool, label: a.tool, mode: a.mode })) void this.router.navigate(['/', a.tool]);
+    });
   }
 }

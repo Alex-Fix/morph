@@ -2,6 +2,7 @@
 export const jobs: Readonly<Record<string, string>> = {
   'Job': 'Tarefa',
   'Go straight to': 'Ir direto para',
+  'Showing results for: {q}': 'Resultados para: {q}',
   '1 job link': '1 link de tarefa',
   '{n} job links': '{n} links de tarefas',
   'Merge PDFs': 'Unir PDFs',

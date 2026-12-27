@@ -10,6 +10,7 @@ import { routes } from '../../app.routes';
 import { CHROME_RUNTIME } from '../extension/extension-bridge';
 import { I18n } from '../i18n/i18n.service';
 import { StatsService } from '../stats/stats.service';
+import { dropFiles, pickFiles } from '../../shared/file-drop.testing';
 
 const record = vi.fn(() => Promise.resolve());
 
@@ -199,5 +200,75 @@ describe('phone menu and typed text', () => {
     await a.f.whenStable();
     expect(label()).not.toBe('Sign a PDF');
     expect(a.el.querySelector('nav app-job-links a')!.getAttribute('href')).toBe('/pdf?do=sign');
+  });
+});
+
+describe('Enter on the home page', () => {
+  const enter = async (a: Awaited<ReturnType<typeof open>>, q: string, init: KeyboardEventInit = {}) => {
+    await a.type('input.search', q);
+    a.el.querySelector('input.search')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ...init }));
+    await a.f.whenStable();
+  };
+
+  it('opens the first job, also after a typing mistake, and moves the focus to the page', async () => {
+    const a = await open('/');
+    document.body.append(a.el);
+    await enter(a, 'ntoes');
+    await a.at('/audio');
+    expect(a.pressed()).toContain('Notes');
+    await vi.waitFor(() => expect(document.activeElement?.id).toBe('main'));
+    a.el.remove();
+  });
+
+  it('opens the first tool when there is no job', async () => {
+    const a = await open('/');
+    await enter(a, 'pdf');
+    await a.at('/pdf');
+    expect(a.pressed()).toContain('Merge');
+  });
+
+  it.each([['nothing found', 'zzzzqqq', {}], ['an empty box', '  ', {}], ['text that an input method is confirming', 'notes', { isComposing: true }]] as const)('does nothing for %s', async (_name, q, init) => {
+    const a = await open('/');
+    const go = vi.spyOn(a.router, 'navigateByUrl');
+    await enter(a, q, init);
+    expect(go).not.toHaveBeenCalled();
+    a.el.querySelector('input.menu-search')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ...init }));
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it('says what was searched instead, once to see and once to hear, on the home page and in the menu', async () => {
+    const a = await open('/');
+    await a.type('input.search', 'speach to text');
+    await a.type('input.menu-search', 'speach to text');
+    const text = 'Showing results for: speech to text';
+    expect(a.el.querySelector('main .corrected')!.textContent).toBe(text);
+    expect(a.el.querySelector('main .found [role=status]')!.textContent).toMatch(new RegExp(`^\\s*${text}\\. `));
+    expect(a.el.querySelector('nav .no-match')!.textContent).toBe(text);
+    expect(a.el.querySelector('nav [role=status]')!.textContent).toMatch(new RegExp(`^${text}\\. 1 job link, `));
+    await a.type('input.search', 'theme');
+    expect(a.el.querySelector('main .corrected')).toBeNull();
+  });
+
+  it('marks the first result, a job or a tool, and only that one', async () => {
+    const a = await open('/');
+    for (const [q, inside] of [['notes', 'app-job-links li:first-child'], ['pdf', '.grid .wrap:first-of-type']] as const) {
+      await a.type('input.search', q);
+      const marks = a.el.querySelectorAll('main .enter');
+      expect(marks.length, q).toBe(1);
+      expect(marks[0].closest(inside), q).not.toBeNull();
+    }
+  });
+
+  it('a chosen file leads to what can be done with it, and a drop while searching too', async () => {
+    const a = await open('/');
+    pickFiles(a.el, new File(['x'], 'song.mp3'));
+    await a.at('/open');
+    expect(a.el.querySelector('main')!.textContent).toContain('What do you want to do with it?');
+    await a.router.navigateByUrl('/');
+    await a.f.whenStable();
+    await a.type('input.search', 'pdf');
+    expect(dropFiles(document.body, new File(['x'], 'other.pdf'))).toBe(true);
+    await a.at('/open');
+    expect(a.el.querySelector('main')!.textContent).toContain('other.pdf');
   });
 });

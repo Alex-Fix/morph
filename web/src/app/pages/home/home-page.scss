@@ -22,10 +22,13 @@ a.card:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .p-title { font-size: 15px; font-weight: 600; margin-bottom: 3px; }
 .p-text { font-size: 13px; line-height: 1.45; color: var(--muted); }
 a { color: var(--link); }
-.search { width: 100%; max-width: 420px; height: 40px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--control-border); border-radius: 10px; background: var(--surface); color: var(--text); font: 16px var(--font); }
+.search { width: 100%; max-width: 520px; height: 44px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--control-border); border-radius: 10px; background: var(--surface); color: var(--text); font: 16px var(--font); }
+.corrected { margin: 0; font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
+/* On the first result, and only where there is a keyboard. Clear of the star. */
+.enter { display: none; grid-area: pill; margin-right: 36px; padding: 2px 7px; border: 1px solid var(--control-border); border-radius: 6px; font: 12px var(--font); color: var(--muted); }
+@media (hover: hover) and (pointer: fine) { .enter { display: block; } }
 .found { display: flex; flex-direction: column; gap: 16px; }
 .none { grid-column: 1 / -1; min-width: 0; margin: 0; overflow-wrap: anywhere; color: var(--text-2); }
-@media (hover: none) and (pointer: coarse) { .search { height: 44px; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .wrap { position: relative; display: flex; flex-direction: column; }

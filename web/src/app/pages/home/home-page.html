@@ -1,10 +1,17 @@
-@if (dragging()) { <div class="drop-hint" role="status">{{ i18n.t('Drop the file to see which tools can open it') }}</div> }
+@if (drop.dragging()) { <div class="drop-hint" role="status">{{ i18n.t('Drop the file to see which tools can open it') }}</div> }
 <header>
   <h1>Morph</h1>
-  <p class="lead">{{ i18n.t('Convert, edit and inspect files right in your browser. Nothing is uploaded: your files are processed on this device and never leave it.') }}@if (phone()) {&ngsp;<a class="privacy-link" routerLink="/privacy">{{ i18n.t('Privacy') }}</a>}</p>
+  @if (!searching()) { <p class="lead">{{ i18n.t('Convert, edit and inspect files right in your browser. Nothing is uploaded: your files are processed on this device and never leave it.') }}@if (phone()) {&ngsp;<a class="privacy-link" routerLink="/privacy">{{ i18n.t('Privacy') }}</a>}</p> }
 </header>
 
-@if (!phone()) { <ng-container [ngTemplateOutlet]="about" /> }
+<div class="found">
+  <input class="search" type="search" [attr.aria-label]="i18n.t('Search tools')" [placeholder]="i18n.t('Search tools')" autocomplete="off" autocapitalize="off" [ngModel]="query()" (ngModelChange)="query.set($event)" (keydown.enter)="openFirst($event)" />
+  <p class="sr-only" role="status">@if (corrected(); as c) { {{ c }}. }@if (jobCount(); as j) { {{ j }}, }{{ tools().length === 1 ? i18n.t('1 tool') : i18n.t('{n} tools', { n: tools().length }) }}</p>
+  @if (corrected(); as c) { <p class="corrected" aria-hidden="true">{{ c }}</p> }
+  @if (jobs().length) { <app-job-links [jobs]="jobs()" [enter]="true" /> }
+</div>
+<!-- Hidden while searching, but kept: a file can still be dropped anywhere on the page. -->
+<app-file-drop #drop slim [hidden]="searching()" [heading]="i18n.t('Drop a file here')" [button]="i18n.t('Choose a file')" [hint]="i18n.t('See what you can do with it. It stays on this device.')" [multiple]="true" (chosen)="onFiles($event)" />
 
 @if (!searching()) {
   @if (favorites().length) {
@@ -19,6 +26,8 @@
       <ul class="chips"><ng-container *ngTemplateOutlet="chips; context: { $implicit: recent() }" /></ul>
     </section>
   }
+  @if (!phone()) { <ng-container [ngTemplateOutlet]="about" /> }
+  <h2>{{ i18n.t('All tools') }}</h2>
 }
 
 <ng-template #chips let-list>
@@ -27,18 +36,12 @@
   }
 </ng-template>
 
-<h2>{{ i18n.t('All tools') }}</h2>
-<div class="found">
-  <input class="search" type="search" [attr.aria-label]="i18n.t('Search tools')" [placeholder]="i18n.t('Search tools')" autocomplete="off" autocapitalize="off" [ngModel]="query()" (ngModelChange)="query.set($event)" />
-  <p class="sr-only" role="status">@if (jobCount(); as j) { {{ j }}, }{{ tools().length === 1 ? i18n.t('1 tool') : i18n.t('{n} tools', { n: tools().length }) }}</p>
-  @if (jobs().length) { <app-job-links [jobs]="jobs()" /> }
-</div>
 <!-- Hidden while searching, so it never sits between the box and its results; kept alive, so its one second limit does not start again. -->
 <app-extension-tip [style.display]="searching() ? 'none' : null" />
 <section class="tools" [attr.aria-label]="i18n.t('Tools')">
   @if (searching()) {
     <div class="grid">
-      <ng-container *ngTemplateOutlet="cards; context: { $implicit: tools() }" />
+      <ng-container *ngTemplateOutlet="cards; context: { $implicit: tools(), enter: !jobs().length }" />
       @if (!tools().length) { <p class="none">{{ i18n.t('No tool matches “{q}”.', { q: query() }) }}</p> }
     </div>
   } @else {
@@ -51,12 +54,12 @@
   }
 </section>
 
-<ng-template #cards let-list>
+<ng-template #cards let-list let-enter="enter">
   @for (t of list; track t.id) {
     @if (t.ready) {
       <div class="wrap">
         <a class="card" [routerLink]="['/', t.id]">
-          <div class="top"><div class="icon" [style.background]="t.color">{{ t.glyph }}</div></div>
+          <div class="top"><div class="icon" [style.background]="t.color">{{ t.glyph }}</div>@if (enter && $first) { <kbd class="enter" aria-hidden="true">Enter ↵</kbd> }</div>
           <div class="name">{{ i18n.t(t.name) }}</div>
           <div class="desc">{{ i18n.t(t.description) }}</div>
         </a>
@@ -79,6 +82,7 @@
     <div><div class="p-title">{{ i18n.t('Everyday tools') }}</div><div class="p-text">{{ i18n.t('Photos, PDFs, video, documents and tools for developers.') }}</div></div>
   </section>
 </ng-template>
+@if (!searching()) {
 @if (phone()) { <ng-container [ngTemplateOutlet]="about" /> }
 
 <section class="privacy" [attr.aria-label]="i18n.t('Privacy')">
@@ -88,3 +92,4 @@
   </div>
   <app-stats-toggle />
 </section>
+}

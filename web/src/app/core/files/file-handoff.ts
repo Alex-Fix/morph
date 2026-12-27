@@ -38,17 +38,8 @@ export interface FileMatch { tool: string; text: boolean }
 /** Tools that take the text of a file, not the file. */
 export const TEXT_FILE_TOOLS: ReadonlySet<string> = new Set(RULES.filter((r) => r.text).map((r) => r.tool));
 
-/** Tools that open several files at once; the rest take the first file only. */
-export const MULTI_FILE_TOOLS: ReadonlySet<string> = new Set(['pdf', 'photo']);
-
 export const MAX_TEXT_FILE = 2_000_000;
 const MAX_AGE_MS = 10_000;
-
-/** Tools for a group of files: only those that take several files, and only if each file suits them. */
-export function matchToolsForAll(files: readonly { name: string; type: string; size?: number }[]): FileMatch[] {
-  if (files.length <= 1) return files[0] ? matchTools(files[0]) : [];
-  return matchTools(files[0]).filter((m) => MULTI_FILE_TOOLS.has(m.tool) && files.every((f) => matchTools(f).some((x) => x.tool === m.tool)));
-}
 
 const extOf = (name: string) => (/\.([^.\\/]+)$/.exec(name)?.[1] ?? '').toLowerCase();
 

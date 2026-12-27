@@ -1,9 +1,11 @@
+@if (!actions().length) {
 <header>
   <h1 tabindex="-1">{{ i18n.t('Open with…') }}</h1>
   @if (intro()) {
     <p>{{ i18n.t('Pick a tool for it. Nothing is uploaded: the file or text stays on this device.') }}</p>
   }
 </header>
+}
 
 <!-- Always in the page, so a screen reader announces the suggestion when it is filled in. -->
 <div class="sr-only" role="status">@if (suggestion(); as s) { <app-suggest-tag [kind]="s.hint!" />. {{ i18n.t('Suggested first: {tool}', { tool: i18n.t(rowName(s)) }) }} }</div>
@@ -82,7 +84,22 @@
 
 @if (pick.rejected(); as e) { <p class="err" role="alert">{{ e }}</p> }
 
-@if (ask()?.state !== 'loading' && rows().length) {
+@if (actions().length) {
+  <section aria-labelledby="actions-h">
+    <h1 id="actions-h" class="ask" tabindex="-1">{{ i18n.t('What do you want to do with it?') }}</h1>
+    <ul class="tools actions">
+      @for (a of actions(); track a.id) {
+        <li>
+          <button type="button" class="tool" (click)="run(a)">
+            <span class="glyph" [style.background]="a.info.color" aria-hidden="true">{{ a.info.glyph }}</span>
+            <span class="txt"><span class="name">{{ i18n.t(a.label) }}</span>@if (i18n.t(a.label) !== i18n.t(a.info.name)) { <small>{{ i18n.t(a.info.name) }}</small> }</span>
+            <span class="go" aria-hidden="true">›</span>
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+} @else if (ask()?.state !== 'loading' && rows().length) {
   <section aria-labelledby="tools-h">
     <h2 id="tools-h">{{ i18n.t('Open it in') }}</h2>
     <ul class="tools">
@@ -98,7 +115,7 @@
   </section>
 } @else if (!ask()) {
   <section class="card">
-    <p>@if (held().length > 1) { {{ i18n.t('No tool takes this mix of files at once. Drop one kind of file, or one file.') }} } @else if (first()) { {{ i18n.t('Morph has no tool for this kind of file yet.') }} } @else { {{ i18n.t('Nothing to open. Drop a file on the home page, or choose a tool from the menu.') }} }</p>
+    <p>{{ i18n.t('Nothing to open. Drop a file on the home page, or choose a tool from the menu.') }}</p>
     <a class="back" routerLink="/">{{ i18n.t('Back to all tools') }}</a>
   </section>
 }
