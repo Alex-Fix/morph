@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { enterTool } from './enter-tool';
+import { Entered, enterTool } from './enter-tool';
 import { TOOLS } from '../tools/tool-registry';
 
 /** A place a result can be sent. `mode` is a tool-specific setting the receiving page applies. */
@@ -79,14 +79,18 @@ export class Handoff {
     return true;
   }
 
-  /** Like `send`, but says whether the tool opened with the text. If not, this hand-over is forgotten. */
-  deliver(text: string, target: Pick<Target, 'tool' | 'mode'>, replace = false, max = MAX_HANDOFF, by?: object): Promise<boolean> {
-    if (!text || text.length > max) return Promise.resolve(false);
+  /**
+   * Like `send`, but says how it ended. When the tool did not open, or `signal` cancels it, this hand-over is forgotten.
+   * With empty text (a file with nothing in it but a byte order mark) the tool only opens.
+   */
+  deliver(text: string, target: Pick<Target, 'tool' | 'mode'>, replace = false, max = MAX_HANDOFF, by?: object, signal?: AbortSignal): Promise<Entered> {
+    if (text.length > max) return Promise.resolve('stayed');
     // The clock starts once the tool's page has opened: its code may take a while to load the first time, and it may ask something first.
-    const mine: Pending = (this.pending = { tool: target.tool, text, mode: target.mode, at: Infinity });
+    const mine: Pending | null = (this.pending = !text ? null : { tool: target.tool, text, mode: target.mode, at: Infinity });
     // If the move is cancelled or fails, do not keep the text around for a later visit.
-    const drop = () => { if (this.pending === mine) this.pending = null; return false; };
-    return enterTool(this.router, target.tool, replace, by).then((ok) => { if (!ok) return drop(); mine.at = Date.now(); return true; }, drop);
+    const drop = () => { if (this.pending === mine) this.pending = null; };
+    signal?.addEventListener('abort', drop, { once: true });
+    return enterTool(this.router, target.tool, replace, by, signal).then((ok) => { if (!ok) drop(); else if (mine) mine.at = Date.now(); return ok ? 'opened' : 'stayed'; }, () => { drop(); return signal?.aborted ? 'stayed' : 'failed'; });
   }
 
   /** Forgets text that no tool has taken yet (text a tool already took stays in that tool until the person leaves it). */

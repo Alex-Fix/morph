@@ -181,6 +181,7 @@ describe('files in Ctrl+K', () => {
     a.row('Sign a PDF').click();
     await a.until(() => expect(move).toHaveBeenCalled());
     await a.f.whenStable();
+    expect(a.pal.querySelector('.problem')).toBeNull(); // the person's own choice needs no message
     expect(a.pal.open).toBe(true);
     expect(a.heldLine()).toContain('report.pdf');
     expect(TestBed.inject(FileHandoff).take('pdf')).toBeNull();
@@ -228,7 +229,19 @@ describe('text in Ctrl+K', () => {
     expect(a.heldLine()).toBe('Pasted text · CSV · 7 characters');
     await a.paste({ text: '\n', files: [png()] });
     expect(a.heldLine()).toContain('image.png');
+    // Some systems put the name of a copied file there as text.
+    await a.paste({ text: 'report.pdf', files: [pdf()] });
+    expect(a.heldLine()).toBe('report.pdf · 1.1 MB');
   });
+
+  it('a link arrives without the spaces around it', async () => {
+    const a = await start();
+    const take = vi.spyOn(TestBed.inject(Handoff), 'take');
+    await a.paste({ text: '  https://example.com/a \r\n' });
+    await a.press('Enter');
+    await a.until(() => expect(a.router.url).toBe('/qr'));
+    expect(take.mock.results.map((r) => r.value)).toContainEqual({ text: 'https://example.com/a', mode: undefined });
+  }, 30_000);
 
   it('goes to the tool that is already open, which then starts again, and content from the extension is forgotten', async () => {
     const a = await start('/json');
@@ -273,5 +286,86 @@ describe('text in Ctrl+K', () => {
     expect(JSON.stringify([push.mock.calls, replace.mock.calls, location.href, history.state, { ...localStorage }, { ...sessionStorage }, record.mock.calls])).not.toMatch(/zyxsecret/i);
     await a.open();
     expect(a.pal.innerHTML).not.toMatch(/zyxsecret/i);
+  }, 30_000);
+});
+
+describe('a hand-over from Ctrl+K that is still under way', () => {
+  /** The code of the PDF, JSON and QR tools loads only when `load` is called; `fail` stands for a lost connection. */
+  async function slow() {
+    const a = await start('/guide');
+    const waiting: { path: string; load: () => void; fail: () => void }[] = [];
+    const real = a.router.config;
+    a.router.resetConfig(real.map((r) => !['pdf', 'json', 'qr'].includes(r.path ?? '') ? r : {
+      ...r,
+      loadComponent: () => new Promise((ok, no) => waiting.push({ path: r.path!, load: () => ok(r.loadComponent!() as never), fail: () => no(new Error('offline')) })),
+    }));
+    // Not `until`: the app is not stable while a page loads.
+    const loading = (path: string) => vi.waitFor(() => expect(waiting.map((w) => w.path)).toContain(path), { timeout: 3000, interval: 10 });
+    const settle = async () => { for (const w of waiting) w.load(); await new Promise((r) => setTimeout(r, 300)); await a.f.whenStable(); };
+    return { ...a, waiting, loading, settle };
+  }
+
+  it.each(['Remove', 'typing', 'close', 'another file'] as const)('%s cancels it: the page stays and no tool gets the file', async (how) => {
+    const a = await slow();
+    await a.drop(pdf());
+    a.row('Sign a PDF').click();
+    await a.loading('pdf');
+    if (how === 'Remove') a.pal.querySelector<HTMLButtonElement>('.held button')!.click();
+    else if (how === 'typing') await a.type('json');
+    else if (how === 'close') a.pal.close();
+    else await a.drop(pdf('other.pdf'));
+    await a.settle();
+    expect(a.router.url).toBe('/guide');
+    expect(TestBed.inject(FileHandoff).take('pdf')).toBeNull();
+    expect(localStorage.getItem(RECENT_ACTIONS_KEY)).toBeNull();
+    expect(a.pal.open).toBe(how !== 'close');
+    if (how === 'another file') expect(a.heldLine()).toContain('other.pdf');
+    if (how === 'typing') expect(a.box.value).toBe('json');
+  }, 30_000);
+
+  it('pasted text is forgotten too', async () => {
+    const a = await slow();
+    await a.paste({ text: '{"a":1}' });
+    void a.press('Enter');
+    await a.loading('json');
+    a.pal.close();
+    await a.settle();
+    expect(a.router.url).toBe('/guide');
+    expect(TestBed.inject(Handoff).take('json')).toBeNull();
+  }, 30_000);
+
+  it('another row wins, the same row twice counts once', async () => {
+    const a = await slow();
+    const go = vi.spyOn(TestBed.inject(Handoff), 'deliver');
+    await a.paste({ text: '{"a":1}' });
+    a.row('JSON formatter').click();
+    a.row('JSON formatter').click();
+    await a.loading('json');
+    expect(go).toHaveBeenCalledOnce();
+    a.row('Make a QR code').click();
+    await a.loading('qr');
+    for (const w of a.waiting) w.load();
+    await a.until(() => expect(a.pal.open).toBe(false));
+    expect(a.router.url).toBe('/qr');
+    expect(TestBed.inject(Handoff).take('json')).toBeNull();
+  }, 30_000);
+
+  it('says that a tool could not be loaded, and keeps the file', async () => {
+    const a = await slow();
+    await a.drop(pdf());
+    a.row('Sign a PDF').click();
+    await a.loading('pdf');
+    a.waiting[0].fail();
+    await a.until(() => expect(a.pal.querySelector('.problem')?.textContent).toContain('This tool could not be opened.'));
+    expect(a.heldLine()).toContain('report.pdf');
+    expect(TestBed.inject(FileHandoff).take('pdf')).toBeNull();
+  }, 30_000);
+
+  it('a text file with only a byte order mark opens the tool', async () => {
+    const a = await start('/guide');
+    await a.drop(new File([new Uint8Array([0xef, 0xbb, 0xbf])], 'empty.json'));
+    a.row('JSON formatter').click();
+    await a.until(() => expect(a.router.url).toBe('/json'));
+    await a.until(() => expect(a.pal.open).toBe(false));
   }, 30_000);
 });

@@ -10,6 +10,7 @@ import { ToolPrefs } from '../tools/tool-prefs';
 import { FileHandoff, MAX_TEXT_FILE } from '../files/file-handoff';
 import { rejectedFileText } from '../files/rejected-file';
 import { fileProblemText, readTextFile } from '../files/text-file';
+import { Entered } from '../handoff/enter-tool';
 import { Handoff, MAX_HANDOFF } from '../handoff/handoff';
 import { formatBytes } from '../offline/offline';
 import { Piece, highlight } from '../search/highlight';
@@ -17,10 +18,10 @@ import { queryWords } from '../search/match';
 import { samePage } from '../search/search';
 import { ToolSearch } from '../search/tool-search';
 import { PaletteItem, fileItems, search, textItems } from './palette-items';
-import { Pasted, PastedKind, readPasted } from './pasted-text';
+import { Pasted, PastedKind, onlyNames, readPasted } from './pasted-text';
 
 /** What was dropped, pasted or chosen in the window, until a row is picked. In memory only. */
-type Held = { files: readonly File[] } | ({ text: string } & Extract<Pasted, { do: 'hold' }>);
+type Held = { files: readonly File[] } | Extract<Pasted, { do: 'hold' }>;
 
 /** Browsers repeat `dragover` at least every 350 ms while a file is over the page. When it stops, the file has left. */
 const DRAG_GONE_MS = 600;
@@ -112,7 +113,7 @@ export class Palette {
   protected readonly dragging = signal(false);
   private gone: ReturnType<typeof setTimeout> | undefined;
   /** What is on its way to a tool, so that a second Enter does not send it twice. */
-  private sending: Held | null = null;
+  private sending: { held: Held; row: string; stop: AbortController } | null = null;
   protected readonly typing = computed(() => this.query().trim() !== '');
   /** The closest words Morph knows, when nothing fits what was typed. */
   private readonly better = computed(() => this.tools.correct(this.query()));
@@ -163,6 +164,7 @@ export class Palette {
     inject(DestroyRef).onDestroy(() => {
       for (const [name, f] of Object.entries(listeners)) win?.removeEventListener(name, f, true);
       clearTimeout(this.gone);
+      this.cancel();
     });
   }
 
@@ -222,8 +224,9 @@ export class Palette {
     this.opener = null;
   }
 
-  /** Starts over: no text in the box, nothing held. */
+  /** Starts over: no text in the box, nothing held, nothing on its way. */
   private clear(held: Held | null = null) {
+    this.cancel();
     this.query.set('');
     this.active.set(0);
     this.problem.set(null);
@@ -252,9 +255,9 @@ export class Palette {
     e.stopPropagation();
     const dt = e.clipboardData;
     const text = dt?.getData('text/plain') ?? '';
-    if (!text.trim()) {
-      // Text wins over a file: a copy from a spreadsheet has a picture of the cells as well.
-      const files = Array.from(dt?.files ?? []);
+    const files = Array.from(dt?.files ?? []);
+    // Other text wins over a file: a copy from a spreadsheet has a picture of the cells as well.
+    if (!text.trim() || onlyNames(text, files)) {
       if (!files.length) return;
       e.preventDefault();
       this.hold({ files });
@@ -270,7 +273,7 @@ export class Palette {
       return;
     }
     e.preventDefault();
-    if (p.do === 'hold') this.hold({ ...p, text });
+    if (p.do === 'hold') this.hold(p);
     else this.problem.set(this.i18n.t('This text is too long to paste here (limit {n} characters).', { n: this.number(MAX_HANDOFF) }));
   }
 
@@ -321,43 +324,50 @@ export class Palette {
 
   /**
    * Hands what is held to the tool of a row. The window stays until the tool has opened, so nothing is lost when a page with unsaved
-   * changes is not left, a file is not text or the tool cannot be loaded.
+   * changes is not left, a file is not text or the tool cannot be loaded. Until then `clear` cancels it, and so does another row.
    */
-  private async give(h: Held, to: NonNullable<PaletteItem['take']>) {
-    if (this.sending === h) return;
-    this.sending = h;
+  private async give(h: Held, row: string, to: NonNullable<PaletteItem['take']>) {
+    if (this.sending?.held === h && this.sending.row === row) return;
+    this.cancel();
+    const stop = new AbortController();
+    const signal = stop.signal;
+    this.sending = { held: h, row, stop };
     this.problem.set(null);
-    try {
-      let ok: boolean;
-      if ('text' in h) ok = await this.handoff.deliver(h.text, to);
-      else if (to.text) {
-        let text: string;
-        try {
-          text = await readTextFile(h.files[0], MAX_TEXT_FILE);
-        } catch (e) {
-          if (this.held() === h) this.problem.set(rejectedFileText(this.i18n, h.files[0].name, fileProblemText(this.i18n, e)));
-          return;
-        }
-        if (this.held() !== h) return; // removed, replaced or closed meanwhile
-        ok = await this.handoff.deliver(text, to);
-      } else ok = await this.files.deliver(h.files, to.tool, to.mode);
-      if (!ok) return;
-      if (to.job) this.prefs.visitAction(to.job);
-      // Something else may be in the window by now; then it stays.
-      if (this.held() === h) {
-        this.clear();
-        this.opener = null;
-        this.dlg().nativeElement.close();
+    let end: Entered;
+    if ('files' in h && !to.text) end = await this.files.deliver(h.files, to.tool, to.mode, false, undefined, signal);
+    else {
+      let text: string;
+      try {
+        text = 'text' in h ? h.text : await readTextFile(h.files[0], MAX_TEXT_FILE);
+      } catch (e) {
+        if (signal.aborted) return;
+        this.sending = null;
+        this.problem.set(rejectedFileText(this.i18n, (h as { files: readonly File[] }).files[0].name, fileProblemText(this.i18n, e)));
+        return;
       }
-      if (!this.dlg().nativeElement.open) this.doc.getElementById('main')?.focus();
-    } finally {
-      if (this.sending === h) this.sending = null;
+      if (signal.aborted) return;
+      end = await this.handoff.deliver(text, to, false, MAX_HANDOFF, undefined, signal);
     }
+    if (signal.aborted) return;
+    this.sending = null;
+    if (end === 'failed') this.problem.set(this.i18n.t('This tool could not be opened. Check your connection and try again.'));
+    if (end !== 'opened') return;
+    if (to.job) this.prefs.visitAction(to.job);
+    this.clear();
+    this.opener = null;
+    this.dlg().nativeElement.close();
+    this.doc.getElementById('main')?.focus();
+  }
+
+  /** Stops a hand-over that is under way: nothing may arrive in a tool afterwards. */
+  private cancel() {
+    this.sending?.stop.abort();
+    this.sending = null;
   }
 
   protected choose(it: PaletteItem) {
     const h = this.held();
-    if (it.take) { if (h) void this.give(h, it.take); return; }
+    if (it.take) { if (h) void this.give(h, it.id, it.take); return; }
     if (it.action === 'open-file') {
       this.picker().nativeElement.click();
       return;

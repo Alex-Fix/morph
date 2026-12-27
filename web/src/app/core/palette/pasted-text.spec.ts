@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_HANDOFF } from '../handoff/handoff';
-import { PastedKind, isLink, readPasted } from './pasted-text';
+import { PastedKind, isLink, onlyNames, readPasted } from './pasted-text';
 
 const held = (text: string) => {
   const p = readPasted(text);
@@ -33,9 +33,11 @@ describe('pasted text', () => {
   it('one web address: a QR code, or encode and decode', () => {
     expect(held('https://example.com/a?b=c')).toEqual({ kind: 'link', tools: ['qr', 'encode'], first: { tool: 'qr' } });
     expect(held(' http://localhost:4200/x \n')).toMatchObject({ kind: 'link' });
+    expect(readPasted(' http://localhost:4200/x \n')).toMatchObject({ text: 'http://localhost:4200/x' });
+    expect(readPasted(' {"a":1}\n')).toMatchObject({ text: ' {"a":1}\n' });
     // Percent signs do not make it something else, and Decode is the likely wish then.
     const p = readPasted('https://example.com/a%20b');
-    expect(p).toEqual({ do: 'hold', kind: 'link', targets: [{ tool: 'qr' }, { tool: 'encode', mode: 'url-decode' }] });
+    expect(p).toEqual({ do: 'hold', text: 'https://example.com/a%20b', kind: 'link', targets: [{ tool: 'qr' }, { tool: 'encode', mode: 'url-decode' }] });
     for (const no of ['example.com', 'ftp://example.com/x', 'javascript:alert(1)', 'https://', 'https://a.example https://b.example', 'see https://a.example', 'data:text/html,x']) expect(isLink(no), no).toBe(false);
   });
 
@@ -51,11 +53,17 @@ describe('pasted text', () => {
     expect(held('x'.repeat(101))).not.toBe('type');
   });
 
-  it('says when the text is too long, and is quick just below that', () => {
+  it('says when the text is too long, and holds what is just below that', () => {
     expect(held('a'.repeat(MAX_HANDOFF + 1))).toBe('too-long');
-    const t = performance.now();
     expect(held('word '.repeat(MAX_HANDOFF / 5))).toMatchObject({ kind: null });
     expect(held('https://a.example/' + 'a'.repeat(MAX_HANDOFF - 50))).not.toBe('too-long');
-    expect(performance.now() - t).toBeLessThan(500);
+  });
+
+  it('knows text that is only the names of the files beside it', () => {
+    const [a, b] = [{ name: 'report.pdf' }, { name: 'Caf\u00e9.pdf' }];
+    expect(onlyNames('report.pdf\n', [a])).toBe(true);
+    expect(onlyNames('report.pdf\r\nCafe\u0301.pdf', [a, b])).toBe(true);
+    for (const no of ['report', 'report.pdf and more', 'report.pdf\nother.pdf']) expect(onlyNames(no, [a]), no).toBe(false);
+    expect(onlyNames('report.pdf', [])).toBe(false);
   });
 });

@@ -84,6 +84,7 @@ export const shell: Dict = {
   'Unix timestamp': 'Unix zaman damgası',
   'Color code': 'Renk kodu',
   'This text is too long to paste here (limit {n} characters).': 'Bu metin buraya yapıştırmak için çok uzun (sınır {n} karakter).',
+  'This tool could not be opened. Check your connection and try again.': 'Bu araç açılamadı. Bağlantınızı kontrol edip yeniden deneyin.',
   '↑ ↓ to move · Enter to open · Esc to close': '↑ ↓ gezinmek için · Enter açmak için · Esc kapatmak için',
   'Tool': 'Araç',
   'Page': 'Sayfa',

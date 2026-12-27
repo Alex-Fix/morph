@@ -84,6 +84,7 @@ export const shell: Dict = {
   'Unix timestamp': 'Horodatage Unix',
   'Color code': 'Code couleur',
   'This text is too long to paste here (limit {n} characters).': 'Ce texte est trop long pour être collé ici (limite : {n} caractères).',
+  'This tool could not be opened. Check your connection and try again.': 'Impossible d’ouvrir cet outil. Vérifiez votre connexion et réessayez.',
   '↑ ↓ to move · Enter to open · Esc to close': '↑ ↓ pour naviguer · Entrée pour ouvrir · Échap pour fermer',
   'Tool': 'Outil',
   'Page': 'Page',
