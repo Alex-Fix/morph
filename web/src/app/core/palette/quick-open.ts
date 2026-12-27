@@ -5,6 +5,11 @@ import { lazyPart } from '../lazy/lazy-part';
 import { Shortcuts } from '../shortcuts/shortcuts.service';
 import type { Early } from './palette';
 
+/** Android keyboards compose Latin words too, so the end of a composition is not waited for longer than this. */
+const COMPOSE_MS = 1000;
+/** What moves through the rows or opens one in the real window. */
+const KEYS = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter']);
+
 /**
  * Opens quick open with Ctrl+K (or ⌘K). Its window (`Palette`) is not part of the first download: it is loaded when the page has settled.
  * Until then a box with the same look stands in. What is typed, pasted or dropped there, and Enter, go over to the real window. It is kept
@@ -37,8 +42,9 @@ export class QuickOpen {
   private readonly palette = lazyPart(() => import('./palette').then((m) => m.Palette), this.slot);
   protected readonly failed = signal(false);
   private pasted: Early['pasted'] = null;
-  private enter = false;
-  /** Text of an input method is not cut off halfway. */
+  private keysPressed: string[] = [];
+  private late: ReturnType<typeof setTimeout> | undefined;
+  /** Text of an input method is not cut off halfway, if it ends soon. */
   protected composing = false;
 
   constructor() {
@@ -46,15 +52,16 @@ export class QuickOpen {
     const win = this.doc.defaultView;
     const take = (e: Event) => this.onContent(e as ClipboardEvent | DragEvent);
     for (const name of ['paste', 'dragover', 'drop']) win?.addEventListener(name, take, true);
-    inject(DestroyRef).onDestroy(() => { for (const name of ['paste', 'dragover', 'drop']) win?.removeEventListener(name, take, true); });
+    inject(DestroyRef).onDestroy(() => { clearTimeout(this.late); for (const name of ['paste', 'dragover', 'drop']) win?.removeEventListener(name, take, true); });
   }
 
   protected onGlobalKey(e: KeyboardEvent) {
     if (!this.keys.matches(e, 'quick-open')) return;
     e.preventDefault();
     if (e.repeat) return;
-    if (this.palette.now) this.palette.now.toggle();
-    else if (this.dlg().nativeElement.open) this.dlg().nativeElement.close();
+    // Open with its window loaded: it only waits for an input method, so the text goes over now.
+    if (this.dlg().nativeElement.open) { if (this.palette.now) this.show(true); else this.dlg().nativeElement.close(); }
+    else if (this.palette.now) this.palette.now.toggle();
     else this.open();
   }
 
@@ -73,11 +80,12 @@ export class QuickOpen {
   }
 
   /** The real window takes over, in one step, so no key is lost between the two. */
-  protected show() {
+  protected show(now = false) {
     const d = this.dlg().nativeElement;
     const box = this.box().nativeElement;
-    if (!d.open || !this.palette.now || this.composing) return;
-    const early: Early = { text: box.value, start: box.selectionStart ?? 0, end: box.selectionEnd ?? 0, pasted: this.pasted, enter: this.enter };
+    if (!d.open || !this.palette.now) return;
+    if (this.composing && !now) { this.late ??= setTimeout(() => this.show(true), COMPOSE_MS); return; }
+    const early: Early = { text: box.value, start: box.selectionStart ?? 0, end: box.selectionEnd ?? 0, pasted: this.pasted, keys: this.keysPressed };
     this.onClose();
     d.close();
     this.palette.now.open(early);
@@ -85,14 +93,14 @@ export class QuickOpen {
 
   protected onInput() {
     if (this.pasted) this.pasted.typed = true;
-    this.enter = false;
+    this.keysPressed = [];
   }
 
   protected onKey(e: KeyboardEvent) {
-    if (e.isComposing || e.keyCode === 229 || e.key !== 'Enter') return;
+    if (e.isComposing || e.keyCode === 229 || !KEYS.has(e.key)) return;
     e.preventDefault();
-    this.enter = true;
-    if (this.failed()) this.load();
+    this.keysPressed.push(e.key);
+    if (this.failed() && e.key === 'Enter') this.load();
   }
 
   private onContent(e: ClipboardEvent | DragEvent) {
@@ -106,16 +114,20 @@ export class QuickOpen {
     const box = this.box().nativeElement;
     const at = box.selectionStart ?? box.value.length;
     const text = paste ? dt.getData('text/plain') : '';
+    if (!text.trim() && !dt.files.length) return;
     // What it is (a search, a file, a secret) is known only in the real window, so the text is not shown here.
     if (text) box.setRangeText('', at, box.selectionEnd ?? at, 'end');
     this.pasted = { text, files: Array.from(dt.files), at, typed: false };
-    this.enter = false;
+    this.keysPressed = [];
   }
 
   protected onClose() {
     this.box().nativeElement.value = '';
     this.pasted = null;
-    this.enter = false;
+    this.composing = false;
+    clearTimeout(this.late);
+    this.late = undefined;
+    this.keysPressed = [];
   }
 
   protected onBackdrop(e: MouseEvent) {

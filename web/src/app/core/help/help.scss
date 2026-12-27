@@ -10,3 +10,4 @@
    The room for it is in styles.scss, because the title belongs to the tool page. */
 @media (max-width: 720px), (max-height: 480px) and (pointer: coarse) { .bar { height: 32px; margin: 0 0 -32px; align-items: center; } .open { position: relative; flex: none; padding: 0 12px; } .open .q { display: none; } }
 .failed { margin: 0 0 12px; font-size: 14px; text-align: end; color: var(--bad); }
+@media (max-width: 720px), (max-height: 480px) and (pointer: coarse) { .failed { margin: 40px 0 8px; } }

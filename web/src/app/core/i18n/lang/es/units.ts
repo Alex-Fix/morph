@@ -2,6 +2,7 @@
 export const units: Readonly<Record<string, string>> = {
   'Answer': 'Respuesta',
   'search:unit-join': 'en, a, son, igual a, son cuántos, son cuántas, cuántos, cuántas',
+  'search:unit-degree': 'grado, grados',
   'search:unit:m': 'metro, metros',
   'search:unit:km': 'kilómetro, kilómetros',
   'search:unit:cm': 'centímetro, centímetros',

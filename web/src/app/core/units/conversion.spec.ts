@@ -34,7 +34,7 @@ describe('parseConversion', () => {
     for (const q of ['5 km', '12.5kg', '72 °F', '100 MB', '60 mph', '2 hr', '5 ms', '7 oz']) expect(parse(q), q).toEqual(parseQuantity(q));
   });
 
-  it.each(['', '10', 'km', 'km 10', '10 apples', '10 kmm in miles', '10 km in milse', '10 km in kg', '10 km in km', '10 km miles', 'mp3 to wav', '3gp to mp4', '4k', '3d', '5 mW in W', '100 Mb in MB', '10-20 km', '10 2 km', '1,2,3 km', '1.5.5 km', '- km', '. km', '10 m/s in km/h', '10 grad in rad'])('gives nothing for "%s"', (q) => expect(parse(q)).toBeNull());
+  it.each(['', '10', 'km', 'km 10', '10 apples', '10 kmm in miles', '10 km in milse', '10 km in kg', '10 km in km', '10 km miles', 'mp3 to wav', '3gp to mp4', '4k', '3d', '5 mW in W', '100 Mb in MB', '10-20 km', '10 2 km', '1,2,3 km', '1.5.5 km', '- km', '. km', '10 m/s in km/h', '20 degrees', '20°', '20 degrees in km'])('gives nothing for "%s"', (q) => expect(parse(q)).toBeNull());
 
   it('stays quick with long and odd texts', () => {
     const from = performance.now();
@@ -94,6 +94,14 @@ describe('unit words', () => {
   it('no word stands for two units of one language', () => {
     for (const l of LANGS) for (const [word, places] of all[l.id].units) if (places.length > 1) expect([`${l.id} ${word}`, places.map(([c]) => c)]).toEqual(['pl cal', ['length', 'energy']]);
   });
+  it.each([['en', '20 degrees in'], ['de', '20 Grad in'], ['es', '20 grados en'], ['fr', '20 degrés en'], ['it', '20 gradi in'], ['pl', '20 stopni w'], ['pt', '20 graus em'], ['tr', '20 derece kaç'], ['uk', '20 градусів у']] as const)('%s: "%s" and a temperature scale means the other scale', (lang, text) => {
+    expect(short(`${text} Fahrenheit`, lang)).toBe('20 C F');
+    expect(short(`${text} °F`, lang)).toBe('20 C F');
+    expect(short(`${text} Celsius`, lang)).toBe('20 F C');
+    expect(short(`${text} K`, lang)).toBe('20 C K');
+    expect(short(`${text} rad`, lang)).toBe('20 deg rad');
+  });
+  it('the degree word works as the target too', () => expect(short('68 °F in Grad', 'de')).toBe('68 F C'));
   it.each([['de', '10 km in Meilen', '10 km mi'], ['de', '5 Zoll in cm', '5 in cm'], ['es', '10 kilómetros en millas', '10 km mi'], ['fr', '10 kilomètres en miles', '10 km mi'], ['it', '10 km in miglia', '10 km mi'], ['pl', '10 km w milach', '10 km mi'], ['pl', '5 cali na cm', '5 in cm'], ['pl', '5 cal in kcal', '5 cal kcal'], ['pt', '10 km em milhas', '10 km mi'], ['tr', '10 km kaç mil', '10 km mi'], ['tr', '10 İNÇ KAÇ CM', '10 in cm'], ['uk', '10 км у милях', '10 km mi'], ['uk', '20 °С в °F', '20 C F'], ['uk', '30 с у хв', '30 s min'], ['uk', '90 км/год у mph', '90 kmh mph'], ['de', '10 miles to km', '10 mi km']] as const)('%s: %s', (lang, text, want) => expect(short(text, lang)).toBe(want));
 });
 

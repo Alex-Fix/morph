@@ -93,6 +93,12 @@
     </div>
   }
 </div>
+@if (tourFailed()) {
+  <div class="update" role="alert">
+    <span>{{ i18n.t('This could not be loaded. Check your connection and try again.') }}</span>
+    <button type="button" (click)="tourFailed.set(false)">{{ i18n.t('Close') }}</button>
+  </div>
+}
 <ng-container #tourSlot />
 <app-welcome />
 <app-quick-open #palette />

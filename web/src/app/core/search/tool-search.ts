@@ -1,5 +1,6 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { Entered } from '../handoff/enter-tool';
 import { I18n } from '../i18n/i18n.service';
 import { closestQuery, pageTexts } from '../palette/palette-items';
 import { ToolPrefs } from '../tools/tool-prefs';
@@ -35,8 +36,8 @@ export class ToolSearch {
 
   answer(query: string): UnitAnswer | null { return this.units.answer(query); }
 
-  /** Opens the unit converter filled in, in memory. True when it opened. */
-  openAnswer(a: UnitAnswer): Promise<boolean> { return this.units.open(a).then((end) => end === 'opened'); }
+  /** Opens the unit converter filled in, in memory. */
+  openAnswer(a: UnitAnswer): Promise<Entered> { return this.units.open(a); }
 
   /** For Enter right after the first digit: the units, while they are still on their way. */
   pendingAnswer(query: string): Promise<void> | null { return this.units.pending(query); }
@@ -64,7 +65,7 @@ export class ToolSearch {
 
   private openBest(query: string): Promise<boolean> | null {
     const { answer, jobs, tools } = this.find(query);
-    if (answer) return this.openAnswer(answer);
+    if (answer) return this.openAnswer(answer).then((end) => end === 'opened');
     const tool = tools.find((t) => t.ready);
     const url = jobs.length ? jobUrl(jobs[0]) : tool ? `/${tool.id}` : null;
     if (jobs.length) this.prefs.visitAction(jobs[0].id);

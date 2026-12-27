@@ -62,7 +62,7 @@ export class HomePage {
 
   /** The answer to "10 km in miles" was chosen. */
   protected openAnswer(a: UnitAnswer) {
-    void this.search.openAnswer(a).then((ok) => { if (ok) this.focusPage(); });
+    void this.search.openAnswer(a).then((end) => { if (end === 'opened') this.focusPage(); });
   }
 
   /** What had the focus is gone with this page. */

@@ -46,6 +46,7 @@ export class App implements OnInit {
   private readonly tourSlot = viewChild.required('tourSlot', { read: ViewContainerRef });
   /** The spotlight and card of the tour. */
   private readonly tourOverlay = lazyPart(() => import('./core/tour/tour').then((m) => m.TourOverlay), this.tourSlot);
+  protected readonly tourFailed = signal(false);
   protected readonly prefs = inject(ToolPrefs);
   protected readonly update = inject(AppUpdate);
   private readonly seo = inject(SeoService);
@@ -99,8 +100,8 @@ export class App implements OnInit {
     inject(ExtensionSync);
     // Files opened from the installed app ("Open with Morph") go to the Open with page.
     listenForLaunchFiles(inject(FileHandoff));
-    // A tour that nobody can see (offline before it was saved) ends at once.
-    effect(() => { if (this.tour.active()) void this.tourOverlay.get().then((shown) => { if (!shown) this.tour.stop(false); }); });
+    // A tour that nobody can see (offline before it was saved) ends at once, and a line says so.
+    effect(() => { if (this.tour.active()) void this.tourOverlay.get().then((shown) => { this.tourFailed.set(!shown); if (!shown) this.tour.stop(false); }); });
     // While the menu panel is open the page behind it must not scroll.
     effect(() => {
       this.doc.body.style.overflow = this.menuOpen() ? 'hidden' : '';
@@ -134,16 +135,30 @@ export class App implements OnInit {
 
   /** Enter opens the first result: the answer to an amount, a job link when there is one, else the first tool. */
   protected openFirst(ev: Event): void {
-    if (!this.search.openFirst(this.query(), ev as KeyboardEvent)) return;
+    const q = this.query();
+    const maybeAnswer = !!this.found().answer || !!this.search.pendingAnswer(q);
+    const opened = this.search.openFirst(q, ev as KeyboardEvent);
+    if (!opened) return;
+    // An amount: nothing may have opened, and then the text stays.
+    if (maybeAnswer) void opened.then((ok) => { if (ok) this.leaveSearch(q); }); else this.leaveSearch(q);
+  }
+
+  private leaveSearch(q: string): void {
+    if (this.query() !== q) return; // something else has been typed meanwhile
     this.query.set('');
     this.menuOpen.set(false);
   }
 
   /** The answer to "10 km in miles" was chosen. */
   protected openAnswer(a: UnitAnswer): void {
-    void this.search.openAnswer(a).then((ok) => { if (ok) this.doc.getElementById('main')?.focus(); });
-    this.query.set('');
-    this.menuOpen.set(false);
+    const q = this.query();
+    void this.search.openAnswer(a).then((end) => {
+      if (end !== 'opened') return;
+      this.leaveSearch(q);
+      const main = this.doc.getElementById('main');
+      main?.removeAttribute('inert'); // the menu was open; the template clears it on the next render
+      main?.focus();
+    });
   }
 
   /** Escape clears the box. */

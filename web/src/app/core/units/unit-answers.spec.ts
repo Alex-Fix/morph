@@ -131,6 +131,30 @@ describe('the answer to "10 km in miles"', () => {
     await a.until(() => expect(a.converter()).toEqual(['72', 'F', 'C', '22.22222222']));
   });
 
+  it.each([['menu', MENU], ['Ctrl+K', QUICK]] as const)('%s: keeps the text when the converter cannot be opened', async (_, box) => {
+    const a = await start();
+    if (box === QUICK) await a.quick();
+    await a.type(box, '10 km in miles');
+    await a.until(() => expect(a.el.querySelector('app-palette li, nav app-job-links button')).not.toBeNull());
+    vi.spyOn(a.router, 'navigate').mockRejectedValue(new Error('offline'));
+    a.key(box, 'Enter');
+    await new Promise((f) => setTimeout(f, 20));
+    await a.f.whenStable();
+    expect(a.el.querySelector<HTMLInputElement>(box)!.value).toBe('10 km in miles');
+    if (box === QUICK) {
+      expect(a.el.querySelector<HTMLDialogElement>('app-palette dialog')!.open).toBe(true);
+      expect(a.el.querySelector('app-palette .problem')!.textContent).toContain('could not be opened');
+    }
+  });
+
+  it('the menu keeps the text when Enter comes before the units and nothing is found', async () => {
+    const a = await start();
+    a.put(MENU, '10 zzzz');
+    a.key(MENU, 'Enter');
+    await a.until(() => expect(a.el.querySelector('nav .no-match')).not.toBeNull());
+    expect(a.el.querySelector<HTMLInputElement>(MENU)!.value).toBe('10 zzzz');
+  });
+
   it('understands the language shown', async () => {
     const a = await start('/', 'de');
     await a.type(HOME, '1.000 km in Meilen');

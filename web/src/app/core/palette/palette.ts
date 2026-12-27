@@ -16,6 +16,7 @@ import { Piece, highlight } from '../search/highlight';
 import { queryWords } from '../search/match';
 import { samePage } from '../search/search';
 import { ToolSearch } from '../search/tool-search';
+import type { UnitAnswer } from '../units/unit-answers';
 import { fileItems, textItems } from './palette-held';
 import { PaletteItem, answerItem, search } from './palette-items';
 import { Pasted, PastedKind, onlyNames, readPasted } from './pasted-text';
@@ -31,8 +32,8 @@ export interface Early {
   end: number;
   /** What was pasted or dropped last, where, and whether something was typed after it. */
   pasted: { text: string; files: File[]; at: number; typed: boolean } | null;
-  /** Enter was pressed last. */
-  enter: boolean;
+  /** The arrow keys, Home, End and Enter pressed since the text last changed. */
+  keys: readonly string[];
 }
 
 /** Browsers repeat `dragover` at least every 350 ms while a file is over the page. When it stops, the file has left. */
@@ -211,7 +212,7 @@ export class Palette {
     if (early) this.carryOn(early, box);
   }
 
-  private carryOn({ text, start, end, pasted, enter }: Early, box: HTMLInputElement) {
+  private carryOn({ text, start, end, pasted, keys }: Early, box: HTMLInputElement) {
     const what = pasted && this.judge(pasted.text, pasted.files);
     if (pasted && what === 'type') {
       // Where it was pasted; what was typed after it follows it.
@@ -220,12 +221,19 @@ export class Palette {
       text = text.slice(0, pasted.at) + more + text.slice(pasted.at);
       [start, end] = [moved(start), moved(end)];
     }
-    box.value = text;
-    this.query.set(text);
-    box.setSelectionRange(start, end);
-    // Typing after it forgets it, as always.
-    if (pasted && what && what !== 'type' && !pasted.typed) this.take(what);
-    if (enter) this.enter();
+    // Typing after it forgets it, as always. What is held takes the place of the text.
+    const held = pasted && !pasted.typed && what && what !== 'type' && what !== 'too-long';
+    if (held) this.take(what);
+    else {
+      box.value = text;
+      this.query.set(text);
+      box.setSelectionRange(start, end);
+    }
+    if (what === 'too-long') { this.take(what); return; }
+    const press = () => { for (const key of keys) this.onKey(new KeyboardEvent('keydown', { key })); };
+    // The rows are complete only with the answer to an amount.
+    const wait = held || !keys.length ? null : this.tools.pendingAnswer(text);
+    if (wait) void wait.then(() => { if (this.dlg().nativeElement.open && !this.held() && this.query() === text) press(); }); else press();
   }
 
   toggle() {
@@ -402,6 +410,16 @@ export class Palette {
     this.doc.getElementById('main')?.focus();
   }
 
+  /** Like `give`: the window stays until the converter has opened. */
+  private async giveAnswer(a: UnitAnswer) {
+    const end = await this.tools.openAnswer(a);
+    if (end === 'failed') this.problem.set(this.i18n.t('This tool could not be opened. Check your connection and try again.'));
+    if (end !== 'opened') return;
+    this.opener = null;
+    this.dlg().nativeElement.close();
+    this.doc.getElementById('main')?.focus();
+  }
+
   /** Stops a hand-over that is under way: nothing may arrive in a tool afterwards. */
   private cancel() {
     this.sending?.stop.abort();
@@ -421,9 +439,9 @@ export class Palette {
       this.picker().nativeElement.click();
       return;
     }
+    if (it.answer) { void this.giveAnswer(it.answer); return; }
     this.opener = null;
     this.dlg().nativeElement.close();
-    if (it.answer) { void this.tools.openAnswer(it.answer).then(() => this.doc.getElementById('main')?.focus()); return; }
     if (it.kind === 'Job') this.prefs.visitAction(it.id.slice(4));
     if (it.url) { void this.router.navigateByUrl(it.url, { replaceUrl: it.kind === 'Job' && samePage(it.url, this.router.url) }).then(() => this.doc.getElementById('main')?.focus()); return; }
     if (it.action === 'tour') void this.tour.start();

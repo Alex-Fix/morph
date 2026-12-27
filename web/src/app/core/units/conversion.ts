@@ -14,6 +14,8 @@ const MAX_LENGTH = 100;
 /** The dictionary keys: the words of one unit, and the words between two units. Lists with commas, because a name can have more words. */
 export const unitKey = (id: string): string => `search:unit:${id}`;
 export const JOIN_KEY = 'search:unit-join';
+/** "Degrees" alone: of an angle, or of the other temperature scale than the one named beside it. */
+export const DEGREE_KEY = 'search:unit-degree';
 
 /** Units with words of their own in every language, by category. `ms` is not among them: the id is there twice. */
 export const COMMON_UNITS: Readonly<Record<string, readonly string[]>> = {
@@ -62,9 +64,10 @@ const ENGLISH: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   pressure: { Pa: 'pascal, pascals', atm: 'atmosphere, atmospheres', kPa: 'kilopascal, kilopascals' },
   energy: { J: 'joule, joules', kJ: 'kilojoule, kilojoules', cal: 'calorie, calories', kcal: 'kilocalorie, kilocalories', kWh: 'kilowatt hour, kilowatt hours', Wh: 'watt hour, watt hours' },
   power: { W: 'watt, watts', kW: 'kilowatt, kilowatts', MW: 'megawatt, megawatts', hp: 'horsepower' },
-  angle: { deg: 'degree, degrees', rad: 'radian, radians', turn: 'turns' },
+  angle: { rad: 'radian, radians', turn: 'turns' },
   temp: { C: 'celsius, degree celsius, degrees celsius, centigrade, degrees c', F: 'fahrenheit, degree fahrenheit, degrees fahrenheit, degrees f', K: 'kelvin, kelvins' },
 };
+const ENGLISH_DEGREE = 'deg, degree, degrees';
 const ENGLISH_JOIN = 'in, to, into, as, =, equals, is how many, how many';
 
 /** How a unit is written in the answer. Units that are not here have no short name everybody knows, so their full name is shown. */
@@ -77,7 +80,7 @@ const SYMBOLS: Readonly<Record<string, string>> = {
 const NOT_ALONE = new Set(['k', 'd']);
 
 /** Every place a word can stand for: category and unit, the words of the language shown first ("cal" is an inch in Polish). */
-export interface UnitWords { units: ReadonlyMap<string, readonly (readonly [category: string, unit: string])[]>; join: ReadonlySet<string> }
+export interface UnitWords { units: ReadonlyMap<string, readonly (readonly [category: string, unit: string])[]>; join: ReadonlySet<string>; degree: ReadonlySet<string> }
 
 /** One spelling for all: folded, "m²" as "m2", "°F" as "f", "fl. oz" as "fl oz", one space between words. */
 function clean(s: string): string {
@@ -98,7 +101,9 @@ export function unitWords(t: Translate = (x) => x): UnitWords {
   for (const c of CATEGORIES) {
     for (const u of c.units) if (!left(c.id, u.id)) for (const w of [clean(u.id), ...list(ENGLISH[c.id]?.[u.id] ?? '')]) add(w, c.id, u.id);
   }
-  return { units, join: new Set([...list(ENGLISH_JOIN), ...own(JOIN_KEY)]) };
+  const degree = new Set([...list(ENGLISH_DEGREE), ...own(DEGREE_KEY)]);
+  for (const w of degree) add(w, 'angle', 'deg');
+  return { units, degree, join: new Set([...list(ENGLISH_JOIN), ...own(JOIN_KEY)]) };
 }
 
 /** What groups the digits of a large number. The other sign is then the decimal one; without an entry both are. */
@@ -147,12 +152,19 @@ export function parseConversion(text: string, words: UnitWords, lang = 'en'): Co
     if (j === w.length) return alone(phrase(0, i), amount, words);
     const to = words.units.get(phrase(j, w.length));
     for (const [category, a] of from) for (const [other, b] of to ?? []) if (category === other && a !== b) return { category, amount, from: a, to: b };
+    // "20 degrees in Fahrenheit": the other scale is meant.
+    const scale = (all: typeof from | undefined) => all?.find(([c]) => c === 'temp')?.[1];
+    const [a, b] = [scale(from), scale(to)];
+    if (b && words.degree.has(phrase(0, i))) return { category: 'temp', amount, from: otherScale(b), to: b };
+    if (a && words.degree.has(phrase(j, w.length))) return { category: 'temp', amount, from: a, to: otherScale(a) };
   }
   return alone(phrase(0, w.length), amount, words);
 }
 
+const otherScale = (id: string) => (id === 'C' ? 'F' : 'C');
+
 function alone(word: string, amount: number, words: UnitWords): Conversion | null {
-  const first = NOT_ALONE.has(word) ? undefined : words.units.get(word)?.[0];
+  const first = NOT_ALONE.has(word) || words.degree.has(word) ? undefined : words.units.get(word)?.[0];
   if (!first) return null;
   const [category, from] = first;
   return { category, amount, from, to: usualTarget(CATEGORIES.find((c) => c.id === category)!, from) };

@@ -2,6 +2,7 @@
 export const units: Readonly<Record<string, string>> = {
   'Answer': 'Yanıt',
   'search:unit-join': 'kaç, eşittir kaç, eşittir',
+  'search:unit-degree': 'derece',
   'search:unit:m': 'metre',
   'search:unit:km': 'kilometre',
   'search:unit:cm': 'santimetre, santim',

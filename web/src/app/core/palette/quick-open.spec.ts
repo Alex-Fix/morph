@@ -141,6 +141,57 @@ describe('Ctrl+K before its window has loaded', () => {
     expect(behind).not.toHaveBeenCalled();
   });
 
+  it('typed text gives way to a file or text that is held after it', async () => {
+    for (const give of [(a: ReturnType<typeof start>) => void dropFiles(a.early, new File(['x'], 'report.pdf')), (a: ReturnType<typeof start>) => void a.paste({ text: '{"a":1}' })]) {
+      const a = start();
+      a.open();
+      a.type('sign');
+      give(a);
+      const w = await a.after();
+      expect(w.held).not.toBeNull();
+      expect(w.box.value).toBe('');
+      a.el.remove();
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('a paste with nothing in it keeps the one before, and the message about too long text stays', async () => {
+    const a = start();
+    a.open();
+    a.paste({ text: 'x'.repeat(2_000_001) });
+    a.paste({});
+    a.type('json');
+    a.key('Enter');
+    const w = await a.after();
+    expect(w.box.value).toBe('json');
+    expect(a.real()!.querySelector('.problem')!.textContent).toContain('too long');
+  });
+
+  it('the arrow keys move before Enter opens', async () => {
+    const a = start();
+    a.open();
+    a.type('sign a pdf');
+    a.key('ArrowDown');
+    a.key('Enter');
+    await a.until(() => expect(a.router.url).toBe('/pdf'));
+    // The second row is the tool, not the job, so no action is remembered.
+    expect(localStorage.getItem('morph.recent-actions')).toBeNull();
+  });
+
+  it('a composition that does not end is not waited for, and Ctrl+K then hands the text over', async () => {
+    for (const again of [false, true]) {
+      const a = start();
+      a.open();
+      a.box.dispatchEvent(new Event('compositionstart'));
+      a.type('hello');
+      await a.until(() => expect(a.real()).not.toBeNull());
+      if (again) { a.open(); expect(a.early.open).toBe(false); }
+      expect((await a.after()).box.value).toBe('hello');
+      a.el.remove();
+      TestBed.resetTestingModule();
+    }
+  });
+
   it('Ctrl+K again closes it, and it stays closed and empty', async () => {
     const a = start();
     a.open();
