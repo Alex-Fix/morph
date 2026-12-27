@@ -83,6 +83,8 @@ export class FileHandoff {
   /** Shows what can be done with these files. They are forgotten when the page that is open does not let go (unsaved changes). */
   choose(files: readonly File[]): Promise<unknown> {
     this.hold(files);
+    // Already there: the page shows the new files, and the router would answer "no" to going nowhere.
+    if (/^\/open(?:[?#]|$)/.test(this.router.url)) return Promise.resolve(true);
     return this.router.navigate(['/open']).then((ok) => {
       if (ok === false && this.held() === files) this.clear();
       return ok;

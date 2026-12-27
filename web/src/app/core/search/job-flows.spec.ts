@@ -316,6 +316,12 @@ describe('Ctrl+K rows', () => {
     picker.dispatchEvent(new Event('change'));
     await a.at('/open');
     expect(a.el.querySelector('main')!.textContent).toContain('song.mp3');
+    // Again from there: the new file takes the place of the first one.
+    Object.defineProperty(picker, 'files', { value: [new File(['x'], 'letter.pdf')], configurable: true });
+    picker.dispatchEvent(new Event('change'));
+    await vi.waitFor(async () => { await a.f.whenStable(); expect(a.el.querySelector('main')!.textContent).toContain('letter.pdf'); });
+    expect(a.el.querySelector('main')!.textContent).not.toContain('song.mp3');
+    expect(a.el.querySelectorAll('main button.tool').length).toBeGreaterThan(3);
   });
 });
 
