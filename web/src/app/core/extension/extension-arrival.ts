@@ -30,7 +30,7 @@ export type PutbackStatus = { s: 'idle' } | { s: 'sending' } | { s: 'done' } | {
 /**
  * The content that arrived from the browser extension. The banner shows what it is; "Choose another tool" and the picker
  * on the Open page hand the same content to a tool. It is forgotten on Dismiss (on the Open page, while it waits for a tool, Dismiss closes only the banner), when the
- * person leaves for another tool, or when something newer arrives on the Open page.
+ * person leaves for another tool, or when something newer arrives, on the Open page or in the tool that has this.
  */
 @Injectable({ providedIn: 'root' })
 export class ExtensionArrival {
@@ -63,7 +63,7 @@ export class ExtensionArrival {
     const h = this._held();
     if (!h) return false;
     const ok = h.kind === 'text'
-      ? this.handoff.send(h.text ?? '', { tool: target.tool, label: target.tool, mode: target.mode }, replace, MAX_TEXT_BYTES)
+      ? this.handoff.send(h.text ?? '', { tool: target.tool, label: target.tool, mode: target.mode }, replace, MAX_TEXT_BYTES, this)
       : this.sendFile(h, target, replace);
     if (!ok) return false;
     this._held.set({ ...h, opened: target });
@@ -77,7 +77,7 @@ export class ExtensionArrival {
   private sendFile(h: Held, target: Target, replace: boolean): boolean {
     if (!h.file) return false;
     this.files.hold([h.file]);
-    return this.files.send(target.tool, target.mode, replace);
+    return this.files.send(target.tool, target.mode, replace, this);
   }
 
   /**
@@ -113,10 +113,14 @@ export class ExtensionArrival {
     if (this._held()) this._bannerClosed.set(true);
   }
 
-  /** Something newer took the place of content that no tool has yet. Unlike `dismiss` this leaves the newer files alone. */
+  /**
+   * Something newer takes the place of this content, also when a tool has it already: "Put result back" must never write what a tool
+   * makes of the newer file or text into the page this came from. Unlike `dismiss` this leaves what was just handed over alone.
+   */
   supersede(): void {
     const h = this._held();
-    if (!h || h.opened) return;
+    if (!h) return;
+    if (h.file && this.files.held()[0] === h.file) return; // `open` holds its own picture on the way to the tool
     this._held.set(null);
     this._putback.set({ s: 'idle' });
   }

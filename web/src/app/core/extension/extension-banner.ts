@@ -17,7 +17,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0].replace(/^\/(pl|uk|de|es|fr
 /**
  * "From the page you were on. Nothing was uploaded": shown above a tool while content from the browser extension is in it
  * (mockup 04). "Choose another tool" hands the same content to a different tool; Dismiss forgets it.
- * Leaving for a tool of your own choosing also forgets it.
+ * Leaving for a tool of your own choosing also forgets it, and so does giving the tool something else.
  */
 @Component({
   selector: 'app-extension-banner',
@@ -135,7 +135,11 @@ export class ExtensionBanner {
 
   constructor() {
     this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe((e) => {
-      if (isReentry(this.router)) return; // the same tool starts again with this content
+      if (isReentry(this.router)) {
+        // The same tool starts again: with this content (another tab was chosen here), or with something else, which this has nothing to do with.
+        if (!isReentry(this.router, this.arrival)) this.arrival.supersede();
+        return;
+      }
       const path = pathOf(e.urlAfterRedirects);
       this.path.set(path);
       const h = this.arrival.held();

@@ -81,27 +81,35 @@ export class FileHandoff {
   }
 
   /** Shows what can be done with these files. They are forgotten when the page that is open does not let go (unsaved changes). */
-  choose(files: readonly File[]): Promise<unknown> {
+  choose(files: readonly File[]): Promise<boolean> {
     this.hold(files);
     // Already there: the page shows the new files, and the router would answer "no" to going nowhere.
-    if (/^\/open(?:[?#]|$)/.test(this.router.url)) return Promise.resolve(true);
-    return this.router.navigate(['/open']).then((ok) => {
-      if (ok === false && this.held() === files) this.clear();
-      return ok;
-    });
+    if (this.onOpenPage()) return Promise.resolve(true);
+    const refused = () => { this.forget(files); return false; };
+    return this.router.navigate(['/open']).then((ok) => (ok === false ? refused() : true), refused);
+  }
+
+  private onOpenPage(): boolean {
+    return /^\/open(?:[?#]|$)/.test(this.router.url);
+  }
+
+  /** After a move that did not happen: these files go, unless newer ones took their place or the Open page still shows them. */
+  private forget(files: readonly File[]) {
+    if (this.held() === files && !this.onOpenPage()) this.held.set([]);
   }
 
   /**
    * Moves to the tool and offers it the held files. `mode` is a tab or setting name that the tool compares with its own list.
    * A tool that is already open starts again with them; when it has unsaved changes and the person stays, the files are forgotten.
+   * `by`: see `isReentry`.
    */
-  send(tool: string, mode?: string, replace = false): boolean {
+  send(tool: string, mode?: string, replace = false, by?: object): boolean {
     const files = this.held();
     if (files.length === 0) return false;
     // The clock starts once the tool's page has opened: its code may take a while to load the first time, and it may ask something first.
     const mine: Pending = (this.pending = { tool, files: [...files], at: Infinity, mode });
-    const drop = () => { if (this.pending === mine) this.pending = null; };
-    enterTool(this.router, tool, replace).then((ok) => { if (ok) mine.at = Date.now(); else drop(); }, drop);
+    const drop = () => { if (this.pending === mine) this.pending = null; this.forget(files); };
+    enterTool(this.router, tool, replace, by).then((ok) => { if (ok) mine.at = Date.now(); else drop(); }, drop);
     return true;
   }
 

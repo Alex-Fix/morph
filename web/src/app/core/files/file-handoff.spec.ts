@@ -71,3 +71,45 @@ describe('FileHandoff mode', () => {
     expect(h.takeWithMode('photo')).toBeNull();
   });
 });
+
+describe('FileHandoff when the move does not happen', () => {
+  const files = [new File(['x'], 'a.png', { type: 'image/png' })];
+  async function make(url: string, navigate: () => Promise<boolean>) {
+    const { TestBed } = await import('@angular/core/testing');
+    const { Router } = await import('@angular/router');
+    const { FileHandoff } = await import('./file-handoff');
+    TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: { url, navigate } }] });
+    return TestBed.inject(FileHandoff);
+  }
+  const settle = () => new Promise((r) => setTimeout(r));
+  const ways: [string, () => Promise<boolean>][] = [['refused', () => Promise.resolve(false)], ['failed', () => Promise.reject(new Error('chunk'))]];
+
+  // An unhandled rejection fails the run by itself.
+  it.each(ways)('%s: choose gives false and forgets the files', async (_n, navigate) => {
+    const h = await make('/csv', navigate);
+    expect(await h.choose(files)).toBe(false);
+    expect(h.held()).toEqual([]);
+  });
+  it.each(ways)('%s: send forgets the files', async (_n, navigate) => {
+    const h = await make('/', navigate);
+    h.hold(files);
+    h.send('photo');
+    await settle();
+    expect([h.held(), h.take('photo')]).toEqual([[], null]);
+  });
+  it.each(ways)('%s: files that the Open page shows stay', async (_n, navigate) => {
+    const open = await make('/open', navigate);
+    open.hold(files);
+    open.send('photo');
+    await settle();
+    expect([open.held(), open.take('photo')]).toEqual([files, null]);
+  });
+  it('newer files stay when an older move is refused', async () => {
+    const h = await make('/csv', () => Promise.resolve(false));
+    const newer = [new File(['y'], 'b.png')];
+    const old = h.choose(files);
+    h.hold(newer);
+    await old;
+    expect(h.held()).toBe(newer);
+  });
+});

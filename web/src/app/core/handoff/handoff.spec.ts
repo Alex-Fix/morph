@@ -40,8 +40,15 @@ describe('Handoff', () => {
     h.send('x', { tool: 'yaml', label: 'y', mode: 'json-to-yaml' });
     expect(h.take('yaml')?.mode).toBe('json-to-yaml');
   });
-  it('forgets after a few seconds', () => {
+  it('forgets a few seconds after the page has opened, however long that took', async () => {
+    let opened!: (ok: boolean) => void;
+    navigate.mockReturnValueOnce(new Promise((r) => { opened = r; }));
+    h.send('slow', { tool: 'qr', label: 'q' });
+    expect(h.take('qr', Date.now() + 60_000)?.text).toBe('slow');
+    navigate.mockReturnValueOnce(new Promise((r) => { opened = r; }));
     h.send('x', { tool: 'qr', label: 'q' });
+    opened(true);
+    await new Promise((r) => setTimeout(r));
     expect(h.take('qr', Date.now() + 11_000)).toBeNull();
   });
   it('drops the text when the move is cancelled', async () => {

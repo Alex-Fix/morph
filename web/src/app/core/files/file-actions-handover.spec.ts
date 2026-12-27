@@ -11,10 +11,12 @@ import { ARCHIVE_RUNNER } from '../../tools/archive/archive-runner';
 import { parseCsv } from '../../tools/csv/csv-parse';
 import { CSV_RUNNER } from '../../tools/csv/csv-runner';
 import { docx, para, text } from '../../tools/docs/docx-fixture';
+import { JSON_RUNNER } from '../../tools/json/json-runner';
 import { PDF_RUNNER } from '../../tools/pdf/pdf-runner';
 import { QUERY_RUNNER } from '../../tools/query/jq-runner';
 import { SHEET_RUNNER } from '../../tools/sheet/sheet-runner';
 import { SQLITE_RUNNER } from '../../tools/sqlite/sqlite-runner';
+import { ExtensionArrival } from '../extension/extension-arrival';
 import { CHROME_RUNTIME } from '../extension/extension-bridge';
 import { Handoff } from '../handoff/handoff';
 import { TABS, TabTool } from '../search/tabs';
@@ -41,6 +43,7 @@ async function start(url = '/') {
       { provide: CHROME_RUNTIME, useValue: null },
       { provide: StatsService, useValue: { start: vi.fn(), record, enabled: () => true } },
       { provide: PDF_RUNNER, ...runner(() => ({ files: [{ pages: 2 }] })) },
+      { provide: JSON_RUNNER, ...runner((j) => ({ text: j.text, inputBytes: 1, outputBytes: 1 })) },
       { provide: CSV_RUNNER, ...runner(parseCsv) },
       { provide: SHEET_RUNNER, ...runner((j) => (j.op === 'open' ? { op: 'opened', kind: 'xlsx', active: 0, truncated: null, sheets: [{ index: 0, name: 'One', hidden: false }], preview: csvPreview } : { op: 'released' })) },
       { provide: ARCHIVE_RUNNER, ...runner((j) => (j.op === 'list' ? { op: 'list', listing: { kind: 'zip', totalSize: 1, entries: [{ id: 0, path: 'in.txt', type: 'file', size: 1 }] } } : { op: 'released' })) },
@@ -175,5 +178,60 @@ describe('unsaved changes', () => {
     confirm.mockReturnValue(true);
     await a.send(fileActions(files)[0], files);
     await a.until(() => expect(a.seen()).toContain(name));
+  });
+});
+
+describe('content from the extension, once the tool gets something else', () => {
+  const button = (el: HTMLElement, name: string) => Array.from(el.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent!.includes(name));
+
+  /** Text from a field of a page is in the JSON tool, and its result can be put back. */
+  async function fromField() {
+    const a = await start('/open');
+    const arrival = TestBed.inject(ExtensionArrival);
+    arrival.receive({ kind: 'text', text: '{"from":"page"}', putback: 'P'.repeat(22) }, 'abcdefghijklmnopabcdefghijklmnop');
+    arrival.open({ tool: 'json' }, true);
+    await a.until(() => { expect(a.router.url).toBe('/json'); expect(button(a.el, 'Put result back')).toBeDefined(); });
+    return { ...a, arrival };
+  }
+  const gone = (a: Awaited<ReturnType<typeof fromField>>, text: string) => a.until(() => {
+    expect(a.router.url).toBe('/json');
+    expect(a.router.currentNavigation()).toBeNull();
+    expect(a.seen()).toContain(text);
+    expect(a.arrival.held()).toBeNull();
+    expect(button(a.el, 'Put result back')).toBeUndefined();
+  });
+
+  it('is forgotten when a file goes to the same tool, and the file arrives', async () => {
+    const a = await fromField();
+    await TestBed.inject(FileHandoff).choose([file('private.json', '{"private":4711}')]);
+    await a.until(() => expect(button(a.main(), 'JSON formatter')).toBeDefined());
+    button(a.main(), 'JSON formatter')!.click();
+    await gone(a, 'private');
+  });
+
+  it('is forgotten when Help puts its example in, and the example arrives', async () => {
+    const a = await fromField();
+    const before = a.page('app-json-page');
+    button(a.el, 'Use this example')!.click();
+    await a.until(() => expect(a.page('app-json-page')).not.toBe(before));
+    await gone(a, '"');
+    expect(a.seen()).not.toContain('"page"');
+  });
+
+  it('is forgotten when new text is shared', async () => {
+    const a = await fromField();
+    await a.router.navigateByUrl('/open?text=%7B%22shared%22%3A1%7D');
+    await a.until(() => { expect(a.arrival.held()).toBeNull(); expect(button(a.main(), 'JSON formatter')).toBeDefined(); });
+    button(a.main(), 'JSON formatter')!.click();
+    await gone(a, 'shared');
+  });
+
+  it('stays when the person only chose another tab for it, or did not leave after all', async () => {
+    const a = await fromField();
+    a.arrival.open({ tool: 'json' });
+    await a.until(() => { expect(a.router.currentNavigation()).toBeNull(); expect(a.seen()).toContain('page'); expect(button(a.el, 'Put result back')).toBeDefined(); });
+    vi.spyOn(a.router, 'navigate').mockResolvedValueOnce(false);
+    await TestBed.inject(FileHandoff).choose([file('private.json')]);
+    expect(a.arrival.held()).not.toBeNull();
   });
 });
