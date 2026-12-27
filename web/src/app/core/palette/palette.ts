@@ -1,11 +1,10 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { I18n } from '../i18n/i18n.service';
 import { ThemeService } from '../theme/theme.service';
 import { TourService } from '../tour/tour.service';
-import { Shortcuts } from '../shortcuts/shortcuts.service';
 import { ToolPrefs } from '../tools/tool-prefs';
 import { FileHandoff, MAX_TEXT_FILE } from '../files/file-handoff';
 import { rejectedFileText } from '../files/rejected-file';
@@ -17,11 +16,24 @@ import { Piece, highlight } from '../search/highlight';
 import { queryWords } from '../search/match';
 import { samePage } from '../search/search';
 import { ToolSearch } from '../search/tool-search';
-import { PaletteItem, answerItem, fileItems, search, textItems } from './palette-items';
+import { fileItems, textItems } from './palette-held';
+import { PaletteItem, answerItem, search } from './palette-items';
 import { Pasted, PastedKind, onlyNames, readPasted } from './pasted-text';
 
 /** What was dropped, pasted or chosen in the window, until a row is picked. In memory only. */
 type Held = { files: readonly File[] } | Extract<Pasted, { do: 'hold' }>;
+
+/** What was done in the box that stands in while this window is loading (see `QuickOpen`). */
+export interface Early {
+  text: string;
+  /** The cursor, or the selection. */
+  start: number;
+  end: number;
+  /** What was pasted or dropped last, where, and whether something was typed after it. */
+  pasted: { text: string; files: File[]; at: number; typed: boolean } | null;
+  /** Enter was pressed last. */
+  enter: boolean;
+}
 
 /** Browsers repeat `dragover` at least every 350 ms while a file is over the page. When it stops, the file has left. */
 const DRAG_GONE_MS = 600;
@@ -30,18 +42,8 @@ const SLOW_MS = 300;
 
 const hasFiles = (dt: DataTransfer | null): dt is DataTransfer => !!dt && Array.from(dt.types).includes('Files');
 
-/** Whether this looks like a Mac, to show the right shortcut name. */
-export function shortcutLabel(platform: string): string {
-  return /mac|iphone|ipad/i.test(platform) ? '⌘K' : 'Ctrl+K';
-}
-
-/** True on a Mac, where the shortcut keys are shown with ⌘. */
-export function isMac(): boolean {
-  return shortcutLabel(typeof navigator === 'undefined' ? '' : navigator.platform) === '⌘K';
-}
-
 /**
- * Quick open: Ctrl+K (or ⌘K) opens a search box over the whole app. Type to find a tool, page or action, arrows to choose, Enter to go.
+ * Quick open: a search box over the whole app, loaded and opened by `QuickOpen` (Ctrl+K or ⌘K). Type to find a tool, page or action, arrows to choose, Enter to go.
  * A file that is chosen ("Open a file"), dropped or pasted here is held, and so is pasted text that is not a search; the rows then say
  * what can be done with it. Typing, Remove and closing forget it. It is never stored or put in an address, and pasted text is not shown.
  * It is a native modal dialog with the combobox pattern, so focus is trapped, Escape closes it and the page behind is inert.
@@ -96,7 +98,6 @@ export class Palette {
   private readonly prefs = inject(ToolPrefs);
   private readonly files = inject(FileHandoff);
   private readonly handoff = inject(Handoff);
-  private readonly keys = inject(Shortcuts);
   private readonly theme = inject(ThemeService);
   private readonly tour = inject(TourService);
   private readonly dlg = viewChild.required<ElementRef<HTMLDialogElement>>('dlg');
@@ -197,22 +198,34 @@ export class Palette {
 
   private number(n: number): string { return n.toLocaleString(this.i18n.shown()); }
 
-  @HostListener('document:keydown', ['$event'])
-  protected onGlobalKey(e: KeyboardEvent) {
-    if (this.keys.matches(e, 'quick-open')) {
-      e.preventDefault();
-      if (!e.repeat) this.toggle();
-    }
-  }
-
-  open() {
+  /** With `early`: carries on with what was typed and pasted while this window was loading. */
+  open(early?: Early) {
     const d = this.dlg().nativeElement;
     if (d.open) return;
     this.opener = this.doc.activeElement instanceof HTMLElement ? this.doc.activeElement : null;
     this.clear();
     d.showModal();
-    this.box().nativeElement.value = ''; // the bound value is written a tick later; typing right away must not append to the old text
-    this.box().nativeElement.focus();
+    const box = this.box().nativeElement;
+    box.value = ''; // the bound value is written a tick later; typing right away must not append to the old text
+    box.focus();
+    if (early) this.carryOn(early, box);
+  }
+
+  private carryOn({ text, start, end, pasted, enter }: Early, box: HTMLInputElement) {
+    const what = pasted && this.judge(pasted.text, pasted.files);
+    if (pasted && what === 'type') {
+      // Where it was pasted; what was typed after it follows it.
+      const more = pasted.text.replace(/[\r\n]+/g, '');
+      const moved = (n: number) => (n >= pasted.at ? n + more.length : n);
+      text = text.slice(0, pasted.at) + more + text.slice(pasted.at);
+      [start, end] = [moved(start), moved(end)];
+    }
+    box.value = text;
+    this.query.set(text);
+    box.setSelectionRange(start, end);
+    // Typing after it forgets it, as always.
+    if (pasted && what && what !== 'type' && !pasted.typed) this.take(what);
+    if (enter) this.enter();
   }
 
   toggle() {
@@ -271,16 +284,9 @@ export class Palette {
     e.stopPropagation();
     const dt = e.clipboardData;
     const text = dt?.getData('text/plain') ?? '';
-    const files = Array.from(dt?.files ?? []);
-    // Other text wins over a file: a copy from a spreadsheet has a picture of the cells as well.
-    if (!text.trim() || onlyNames(text, files)) {
-      if (!files.length) return;
-      e.preventDefault();
-      this.hold({ files });
-      return;
-    }
-    const p = readPasted(text);
-    if (p.do === 'type') {
+    const what = this.judge(text, Array.from(dt?.files ?? []));
+    if (what === null) return;
+    if (what === 'type') {
       const box = this.box().nativeElement;
       if (e.target === box) return; // the browser puts it at the cursor
       e.preventDefault();
@@ -289,7 +295,19 @@ export class Palette {
       return;
     }
     e.preventDefault();
-    if (p.do === 'hold') this.hold(p);
+    this.take(what);
+  }
+
+  /** What pasted content is for: to be held, to go into the box, or nothing. */
+  private judge(text: string, files: File[]): Held | 'type' | 'too-long' | null {
+    // Other text wins over a file: a copy from a spreadsheet has a picture of the cells as well.
+    if (!text.trim() || onlyNames(text, files)) return files.length ? { files } : null;
+    const p = readPasted(text);
+    return p.do === 'hold' ? p : p.do;
+  }
+
+  private take(what: Held | 'too-long') {
+    if (what !== 'too-long') this.hold(what);
     else this.problem.set(this.i18n.t('The new text is too long to paste here (limit {n} characters).', { n: this.number(MAX_HANDOFF) }));
   }
 

@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { RouterLink } from '@angular/router';
 import { EDITOR_KEYS } from '../../core/code-editor/code-keys';
 import { I18n } from '../../core/i18n/i18n.service';
-import { isMac } from '../../core/palette/palette';
+import { isMac } from '../../core/platform/mac';
 import { NOT_A_SHORTCUT, comboOf, showKeys } from '../../core/shortcuts/shortcut-keys';
 import { Shortcuts } from '../../core/shortcuts/shortcuts.service';
 

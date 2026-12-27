@@ -1,5 +1,4 @@
-import { Target, rowName } from '../extension/tool-map';
-import { FileAction, fileActions } from '../files/file-actions';
+import type { FileAction } from '../files/file-actions';
 import { Vocabulary, correct } from '../search/correct';
 import { fold, queryWords, rankAll, split } from '../search/match';
 import { Habits, SearchIndex, Translate, find, jobUrl, wordsOf } from '../search/search';
@@ -70,23 +69,6 @@ const jobItem = (t: Translate, j: Job): PaletteItem => {
 export function answerItem(t: Translate, answer: UnitAnswer): PaletteItem {
   const converter = toolItem(t, TOOLS.find((x) => x.id === 'utils')!);
   return { ...converter, id: 'answer', kind: 'Answer', group: 'Answer', label: answer.text, hint: converter.label, url: undefined, answer };
-}
-
-/** What can be done with files that were dropped, pasted or chosen here, best first. The same actions as on /open. */
-export function fileItems(t: Translate, files: readonly { name: string; type: string; size?: number }[]): PaletteItem[] {
-  return fileActions(files).map((a) => {
-    const tool = TOOLS.find((x) => x.id === a.tool)!;
-    const label = t(a.label), name = t(tool.name);
-    return { id: `file:${a.id}`, kind: a.job ? 'Job' : 'Tool', group: 'What do you want to do with it?', label, hint: label === name ? '' : name, glyph: a.glyph ?? tool.glyph, color: tool.color, keywords: '', take: a };
-  });
-}
-
-/** The tools for pasted text, in the order given. */
-export function textItems(t: Translate, targets: readonly Target[]): PaletteItem[] {
-  return targets.map((x) => {
-    const tool = TOOLS.find((y) => y.id === x.tool)!;
-    return { id: `text:${x.tool}`, kind: 'Tool', group: 'Open it in', label: t(rowName(x)), hint: t(tool.group), glyph: tool.glyph, color: tool.color, keywords: '', take: { ...x, text: true } };
-  });
 }
 
 /** Pages and actions that fit the words, by the same matcher. */

@@ -12,7 +12,7 @@ import { FilePick } from '../../shared/file-pick';
 import { firstFile } from '../../core/files/first-file';
 import { mayReplaceText, readTextFile } from '../../core/files/text-file';
 import { HtmlToMdError, htmlToMarkdown, MAX_HTML } from './html-to-md';
-import { isMac } from '../../core/palette/palette';
+import { isMac } from '../../core/platform/mac';
 import { Shortcuts } from '../../core/shortcuts/shortcuts.service';
 import { showKeys } from '../../core/shortcuts/shortcut-keys';
 import { Action, apply, htmlDocument, stats, titleOf } from './md-edit';

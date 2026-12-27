@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, computed, effect, inject, input, model, output, viewChild } from '@angular/core';
 import { I18n } from '../i18n/i18n.service';
-import { isMac } from '../palette/palette';
+import { isMac } from '../platform/mac';
 import { CodeEditorHost } from './code-editor-host';
 import { editorHint, isRunKey } from './code-keys';
 import type { CodeLanguage } from './code-languages';

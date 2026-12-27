@@ -4,7 +4,7 @@ import { I18n } from '../core/i18n/i18n.service';
 
 const OPEN_CLASS = 'morph-fs';
 /** Page-wide overlays that must keep working while a pane is full screen (quick open with Ctrl+K, the tour, the welcome note). */
-const KEEP = 'app-palette, app-tour, app-welcome';
+const KEEP = 'app-quick-open, app-tour, app-welcome';
 
 /**
  * A button for the head of an input or output pane: it makes the pane (the nearest <section> around the button) fill the

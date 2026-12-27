@@ -1,13 +1,13 @@
 import { InstallPrompt } from './core/pwa/install-prompt';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { FileHandoff, listenForLaunchFiles } from './core/files/file-handoff';
-import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, OnInit, ViewContainerRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
-import { TourOverlay } from './core/tour/tour';
 import { Welcome } from './core/tour/welcome';
+import { lazyPart } from './core/lazy/lazy-part';
 import { TourService } from './core/tour/tour.service';
 import { APP_VERSION_VALUE } from './core/version/app-version';
 import { ThemeSwitch } from './core/theme/theme-switch';
@@ -25,14 +25,15 @@ import { OfflineService } from './core/offline/offline.service';
 import { SeoService } from './core/seo/seo.service';
 import { I18n } from './core/i18n/i18n.service';
 import { LanguagePicker } from './core/i18n/language-picker';
-import { Palette, isMac } from './core/palette/palette';
+import { QuickOpen } from './core/palette/quick-open';
+import { isMac } from './core/platform/mac';
 import { Shortcuts } from './core/shortcuts/shortcuts.service';
 import { showKeys } from './core/shortcuts/shortcut-keys';
 import { HelpButton } from './core/help/help';
 import { ExtensionBanner } from './core/extension/extension-banner';
 
 @Component({
-  imports: [FormsModule, TourOverlay, Welcome, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet, Palette, LanguagePicker, HelpButton, ExtensionBanner, JobLinks],
+  imports: [FormsModule, Welcome, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet, QuickOpen, LanguagePicker, HelpButton, ExtensionBanner, JobLinks],
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.scss',
@@ -42,6 +43,9 @@ export class App implements OnInit {
   private readonly stats = inject(StatsService);
   private readonly router = inject(Router);
   protected readonly tour = inject(TourService);
+  private readonly tourSlot = viewChild.required('tourSlot', { read: ViewContainerRef });
+  /** The spotlight and card of the tour. */
+  private readonly tourOverlay = lazyPart(() => import('./core/tour/tour').then((m) => m.TourOverlay), this.tourSlot);
   protected readonly prefs = inject(ToolPrefs);
   protected readonly update = inject(AppUpdate);
   private readonly seo = inject(SeoService);
@@ -95,6 +99,8 @@ export class App implements OnInit {
     inject(ExtensionSync);
     // Files opened from the installed app ("Open with Morph") go to the Open with page.
     listenForLaunchFiles(inject(FileHandoff));
+    // A tour that nobody can see (offline before it was saved) ends at once.
+    effect(() => { if (this.tour.active()) void this.tourOverlay.get().then((shown) => { if (!shown) this.tour.stop(false); }); });
     // While the menu panel is open the page behind it must not scroll.
     effect(() => {
       this.doc.body.style.overflow = this.menuOpen() ? 'hidden' : '';
