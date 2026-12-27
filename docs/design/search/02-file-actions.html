@@ -1,0 +1,94 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mockup: search and file actions</title>
+<style>
+:root{--text:#1d1d1f;--muted:#5f5f64;--link:#0066cc;--bg:#f5f5f7;--surface:#fff;--line:#e0e0e5;--ctl:#86868b;--hair:rgba(0,0,0,.05)}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,sans-serif}
+.board{display:flex;flex-wrap:wrap;gap:28px;padding:24px;align-items:flex-start}
+figure{margin:0}figcaption{font-weight:700;margin-bottom:8px}
+.screen{background:var(--bg);border:1px solid #c7c7cc;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box}
+.phone{width:390px}.desk{width:820px}
+h1{margin:0;font-size:30px}.lead{margin:0;color:var(--muted)}h2{margin:6px 0 0;font-size:19px}
+.search{height:44px;border:1px solid var(--ctl);border-radius:10px;background:var(--surface);padding:0 14px;display:flex;align-items:center;justify-content:space-between;color:var(--muted)}
+.search b{color:var(--text);font-weight:400}
+.drop{border:2px dashed var(--ctl);border-radius:14px;padding:18px;text-align:center;background:var(--surface);color:var(--muted)}
+.btn{display:inline-block;background:var(--link);color:#fff;border-radius:10px;padding:11px 18px;font-weight:600}
+.row{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:14px;min-height:56px;padding:6px 14px;box-shadow:0 0 0 1px var(--hair)}
+.row .t{flex:1}.row .t b{display:block}.row small{color:var(--muted)}
+.ic{width:32px;height:32px;border-radius:8px;color:#fff;font:700 10px system-ui;display:grid;place-items:center;flex:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{background:var(--surface);border-radius:99px;padding:8px 14px;font-weight:600;box-shadow:0 0 0 1px var(--hair)}
+.enter{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+.pal{width:560px;background:var(--surface);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.28);overflow:hidden}
+.pal .in{height:52px;border-bottom:2px solid var(--link);padding:0 18px;display:flex;align-items:center;font-size:17px}
+.pal .g{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;padding:10px 18px 2px}
+.pal .r{display:flex;align-items:center;gap:10px;margin:0 6px;padding:6px 12px;min-height:44px;border-radius:10px}
+.pal .r .t{flex:1;display:flex;justify-content:space-between;gap:8px}.pal .r small{opacity:.7}
+.pal .on{background:var(--link);color:#fff}
+.pal .k{border-top:1px solid var(--line);padding:10px 18px;color:var(--muted);font-size:13px;margin-top:8px}
+u{text-decoration:none;font-weight:800}
+.held{display:flex;justify-content:space-between;margin:10px 12px 0;padding:10px 12px;background:var(--bg);border-radius:10px}
+</style><div class="board">
+
+<figure><figcaption>1. Home, phone</figcaption><div class="screen phone">
+<h1>Morph</h1><p class="lead">Convert, edit and inspect files right in your browser. Nothing is uploaded.</p>
+<div class="search">Search tools</div>
+<div class="drop"><span class="btn">Choose a file</span><div style="margin-top:8px;font-size:13px">See what you can do with it. It stays on this device.</div></div>
+<h2>Favorites</h2><div class="chips"><span class="chip">PDF tools</span><span class="chip">Convert audio</span></div>
+<h2>All tools</h2><div class="row"><span class="ic" style="background:#a0408c">Px</span><span class="t"><b>Resize a photo</b><small>Make a photo smaller for e-mail.</small></span></div>
+</div></figure>
+
+<figure><figcaption>2. Typing “notes”, phone</figcaption><div class="screen phone">
+<h1>Morph</h1>
+<div class="search"><b>notes|</b><span class="enter">Enter ↵</span></div>
+<small style="color:var(--muted)">Go straight to</small>
+<div class="row"><span class="ic" style="background:#0f7a6c">MP3</span><span class="t"><b style="color:var(--link)">Write down the notes of a melody or a piano</b><small>Convert audio</small></span>›</div>
+<div class="row"><span class="ic" style="background:#0f7a6c">MP3</span><span class="t"><b>Convert audio</b><small>Turn a sound file into MP3…</small></span></div>
+</div></figure>
+
+<figure><figcaption>3. After choosing song.mp3, phone</figcaption><div class="screen phone">
+<div class="row"><span class="t"><b>song.mp3</b><small>3.2 MB</small></span></div>
+<h2>What do you want to do with it?</h2>
+<div class="row"><span class="ic" style="background:#0f7a6c">MP3</span><span class="t"><b>Write down the notes</b><small>Convert audio</small></span>›</div>
+<div class="row"><span class="ic" style="background:#0f7a6c">MP3</span><span class="t"><b>Turn speech into text</b><small>Convert audio</small></span>›</div>
+<div class="row"><span class="ic" style="background:#0f7a6c">MP3</span><span class="t"><b>Convert a sound file to MP3</b><small>Convert audio</small></span>›</div>
+<div class="row"><span class="ic" style="background:#0f7a6c">MP3</span><span class="t"><b>Trim a sound file</b><small>Convert audio</small></span>›</div>
+<div class="row"><span class="ic" style="background:#636366">ZIP</span><span class="t"><b>Make a ZIP file</b><small>Zip files</small></span>›</div>
+</div></figure>
+
+<figure><figcaption>4. Home, computer</figcaption><div class="screen desk">
+<h1>Morph</h1><p class="lead">Convert, edit and inspect files right in your browser. Nothing is uploaded.</p>
+<div class="search" style="max-width:520px">Search tools</div>
+<div class="drop">Drop a file here, or &nbsp;<span class="btn">Choose a file</span></div>
+<h2>Recently used</h2><div class="chips"><span class="chip">PDF tools</span><span class="chip">Convert audio</span><span class="chip">Resize a photo</span></div>
+<h2>All tools</h2><div class="grid"><div class="row"><span class="ic" style="background:#a0408c">Px</span><span class="t"><b>Resize a photo</b></span></div><div class="row"><span class="ic" style="background:#c62d3b">PDF</span><span class="t"><b>PDF tools</b></span></div></div>
+</div></figure>
+
+<figure><figcaption>5. Ctrl+K, empty</figcaption><div class="pal"><div class="in" style="color:var(--muted)">Search tools, pages and actions</div>
+<div class="g">Recent</div>
+<div class="r on"><span class="ic" style="background:#c62d3b">PDF</span><span class="t"><b>Merge PDFs</b><small>PDF tools</small></span></div>
+<div class="r"><span class="ic" style="background:#0f7a6c">MP3</span><span class="t"><b>Write down the notes</b><small>Convert audio</small></span></div>
+<div class="g">Actions</div><div class="r"><span class="ic" style="background:#636366">＋</span><span class="t"><b>Open a file…</b></span></div>
+<div class="g">Pages</div><div class="r"><span class="ic" style="background:#636366">?</span><span class="t"><b>Guide</b><small>How to use Morph</small></span></div>
+<div class="k">↑ ↓ to move · Enter to open · Esc to close</div></div></figure>
+
+<figure><figcaption>6. Ctrl+K, typing “pdf”</figcaption><div class="pal"><div class="in">pdf|</div>
+<div class="g">Go straight to</div>
+<div class="r on"><span class="ic" style="background:#c62d3b">PDF</span><span class="t"><span>Merge <u>PDF</u>s</span><small>PDF tools</small></span></div>
+<div class="r"><span class="ic" style="background:#c62d3b">PDF</span><span class="t"><span>Split a <u>PDF</u></span><small>PDF tools</small></span></div>
+<div class="g">Tools</div>
+<div class="r"><span class="ic" style="background:#c62d3b">PDF</span><span class="t"><span><u>PDF</u> tools</span><small>PDF and documents</small></span></div>
+<div class="r"><span class="ic" style="background:#c0392b">TXT</span><span class="t"><span>Text to <u>PDF</u></span><small>PDF and documents</small></span></div>
+<div class="k">↑ ↓ to move · Enter to open · Esc to close</div></div></figure>
+
+<figure><figcaption>7. Ctrl+K with a file (part 2)</figcaption><div class="pal"><div class="in" style="color:var(--muted)">Search tools, pages and actions</div>
+<div class="held"><span><b>report.pdf</b> · 1.1 MB</span><span>✕ Remove</span></div>
+<div class="r on"><span class="ic" style="background:#c62d3b">PDF</span><span class="t"><b>Make a PDF smaller</b><small>PDF tools</small></span></div>
+<div class="r"><span class="ic" style="background:#c62d3b">PDF</span><span class="t"><b>Sign a PDF</b><small>PDF tools</small></span></div>
+<div class="r"><span class="ic" style="background:#c62d3b">PDF</span><span class="t"><b>Split a PDF</b><small>PDF tools</small></span></div>
+<div class="k">↑ ↓ to move · Enter to open · Esc to close</div></div></figure>
+
+<figure><figcaption>8. Typo, and instant answer (part 3)</figcaption><div class="pal"><div class="in">ntoes|</div>
+<div class="g">Showing results for: notes</div>
+<div class="r on"><span class="ic" style="background:#0f7a6c">MP3</span><span class="t"><b>Write down the notes of a melody or a piano</b></span></div>
+<div class="in" style="margin-top:12px;border-top:1px solid var(--line)">10 km in miles|</div>
+<div class="r on"><span class="ic" style="background:#8a6d1d">Ut</span><span class="t"><b>10 km = 6.213711922 mi</b><small>Unit converter</small></span></div><div style="height:8px"></div></div></figure>
+</div></html>
