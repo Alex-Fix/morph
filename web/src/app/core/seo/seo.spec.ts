@@ -202,6 +202,10 @@ describe('icons and manifest', () => {
     expect(icons[icons.length - 1]).toContain('favicon.svg');
     expect(icons.find((i) => i.includes('favicon.ico'))).not.toContain('sizes="any"');
   });
+  it('a 96x96 png icon is declared for search results', () => {
+    expect(template).toContain('<link rel="icon" type="image/png" sizes="96x96" href="icons/favicon-96.png" />');
+    expect(pngSize('icons/favicon-96.png')).toEqual([96, 96]);
+  });
   it('the social image exists at 1200x630', () => {
     expect(pngSize('og-image.png')).toEqual([1200, 630]);
     expect(fs.readFileSync(pub('og-image.png')).length).toBeLessThan(300_000);
