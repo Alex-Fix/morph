@@ -1,4 +1,4 @@
-@if (drop.dragging()) { <div class="drop-hint" role="status">{{ i18n.t('Drop the file to see which tools can open it') }}</div> }
+@if (drop.dragging()) { <div class="drop-hint" role="status">{{ i18n.t('Drop the file to see what you can do with it') }}</div> }
 <header>
   <h1>Morph</h1>
   @if (!searching()) { <p class="lead">{{ i18n.t('Convert, edit and inspect files right in your browser. Nothing is uploaded: your files are processed on this device and never leave it.') }}@if (phone()) {&ngsp;<a class="privacy-link" routerLink="/privacy">{{ i18n.t('Privacy') }}</a>}</p> }

@@ -23,7 +23,7 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
     { keys: ['Tab', 'Shift+Tab'], what: 'Move between buttons, links and fields' },
   ] },
   { title: 'Menu and search', rows: [
-    { keys: ['Enter'], what: 'Open the first result of the menu search: a job link if there is one, otherwise a tool' },
+    { keys: ['Enter'], what: 'Open the first result of the search on the home page or in the menu: a job link if there is one, otherwise a tool' },
     { keys: ['Esc'], what: 'Clear the menu search' },
   ] },
   { title: 'Quick open window', rows: [

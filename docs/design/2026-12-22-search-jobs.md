@@ -4,6 +4,8 @@ Date: 2026-12-22 · Issue #224 · From the #206 UX audit. Mockup: `search/01-job
 
 **Later change:** #227 renamed the tools and replaced the groups (`2026-12-23-tool-names-and-groups.md`). Tool names in this note are the old ones. A name covers only a tool's first tab, so that it hides no job link.
 
+**Later change:** #306 added Enter on the home page, the correction of typing mistakes, groups in Ctrl+K and recent actions (`2026-12-27-search-and-file-actions.md`). The matching rules of this note did not change.
+
 **Status:** approved by the owner (2026-12-22, "as recommended"). Built in #224; what differs is under "Implementation notes". Points marked **(detail)** were settled while writing this note and were not part of what the owner approved.
 
 ## Problem

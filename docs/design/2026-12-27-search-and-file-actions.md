@@ -207,3 +207,18 @@ It took 0.4 ms per search on average and 4.5 ms at most on the development VM. P
 - How screen readers read the groups and the bold pieces.
 - Whether an older Morph version ignores the new key in a settings backup.
 - Typo speed on phones, and the final bundle size.
+
+## Implementation notes
+
+Phase 1 (#306), built 2026-12-27. What differs from the text above, or was settled while building:
+
+- **Tool names.** A tool's name alone still gives no job links (the rule of `2026-12-22-search-jobs.md`), so "pdf" shows the PDF tool first and no "Go straight to", unlike the picture in the mockup.
+- **While searching**, the home page shows only the title, the box and the results. The introduction, the file area and the privacy section are hidden. A file can still be dropped anywhere.
+- **`/open` for files** has the title "What do you want to do with it?". Shared text, and text or images from the extension, keep "Open with…" and the list of tools.
+- **Several files.** Pictures: PDF, convert, compare (exactly two), ZIP. PDFs: merge first. Other mixes: a ZIP file only.
+- **SVG** offers the SVG tool, not the photo tool, which cannot open it. A GIF offers "Turn a GIF into an MP4 video", the one new action name.
+- **Typing mistakes.** When two known words are equally near, swapped letters win over a missing or extra letter, and that over a wrong letter ("josn" is "json", not "join"). In the phrase table 1,336 of 1,366 damaged queries (98%) give the right result first; a spec keeps this above 97%. When only pages or actions fit, the home page and the menu show no correction, because they do not list pages.
+- **The shared helper** is `core/handoff/enter-tool.ts`. Leaving and entering goes through `/` without a history entry; the extension banner knows this step and keeps the content it holds.
+- **Ctrl+K, nothing typed:** at most 3 recent actions, then recent tools that have no action there, 6 rows together; then up to 4 favorites, "Open a file" and the pages. The other actions (themes, tour) appear when searched. Pages come before actions, as in the mockup.
+- **Recent actions** are written by the job links, Enter, Ctrl+K and `/open`. Only actions that are also a job are remembered.
+- **Tour:** its text does not mention Enter, because the tour never asks for a key that a phone does not have.

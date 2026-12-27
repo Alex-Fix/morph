@@ -13,7 +13,7 @@ export const open: Dict = {
   'Drop a file here': 'Déposez un fichier ici',
   'See what you can do with it. It stays on this device.': 'Voyez ce que vous pouvez en faire. Il reste sur cet appareil.',
   'Nothing to open. Drop a file on the home page, or choose a tool from the menu.': 'Rien à ouvrir. Déposez un fichier sur la page d’accueil ou choisissez un outil dans le menu.',
-  'Drop the file to see which tools can open it': 'Déposez le fichier pour voir quels outils peuvent l’ouvrir',
+  'Drop the file to see what you can do with it': 'Déposez le fichier pour voir ce que vous pouvez en faire',
   'From the page you were on. Nothing was uploaded': 'De la page où vous étiez. Rien n\'a été envoyé',
   'Dismiss': 'Fermer le message',
   'Choose another tool': 'Choisir un autre outil',
