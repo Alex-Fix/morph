@@ -49,7 +49,7 @@ export function isMac(): boolean {
               <ul role="presentation">
                 @for (r of g.rows; track r.id) {
                   <li role="option" [id]="'pal-' + r.at" [attr.aria-selected]="r.at === active()" [class.on]="r.at === active()" [class.job]="r.kind === 'Job'" (pointermove)="hover($event, r.at)" (click)="choose(r)">
-                    <span class="icon" [style.background]="r.color" aria-hidden="true">{{ r.glyph }}</span>
+                    <span class="icon" [class.sign]="r.glyph.length === 1" [style.background]="r.color" aria-hidden="true">{{ r.glyph }}</span>
                     <span class="kind">{{ i18n.t(r.kind) }}</span><span class="text"><span class="label" [class.plain]="typing()">@for (p of r.pieces; track $index) {@if (p.bold) {<b>{{ p.text }}</b>} @else {{{ p.text }}}}</span> <span class="hint">{{ r.hint }}</span></span>
                   </li>
                 }

@@ -1,5 +1,5 @@
 import { Vocabulary, correct } from '../search/correct';
-import { queryWords, rankAll, split } from '../search/match';
+import { fold, queryWords, rankAll, split } from '../search/match';
 import { Habits, SearchIndex, Translate, find, jobUrl, wordsOf } from '../search/search';
 import { JOBS, Job } from '../search/jobs';
 import { TOOLS, ToolInfo } from '../tools/tool-registry';
@@ -108,16 +108,20 @@ export interface PaletteHabits extends Habits { /** Ids of recent jobs. */ actio
 
 /**
  * Picks and orders items for a query, each group in one piece.
- * With a query: the same jobs and tools as the home page and the menu, then pages, then actions.
+ * With a query: the same jobs and tools as the home page and the menu, then pages, then actions. A page or action typed by its whole name goes first.
  */
 export function search(index: SearchIndex, query: string, habits: PaletteHabits): PaletteItem[] {
   if (!query.trim()) return start(index.t, habits);
   const { jobs, tools } = find(index, query, habits);
   const rest = others(index, query);
+  // The whole name of a page or action was typed ("open a file"): it comes first, with its group.
+  const named = rest.find((i) => fold(i.label).trim() === fold(query).trim());
+  const lead = named ? [named, ...rest.filter((i) => i !== named && i.kind === named.kind)] : [];
   return [
+    ...lead,
     ...jobs.map((j) => jobItem(index.t, j)),
     ...tools.filter((x) => x.ready).map((x) => toolItem(index.t, x)),
-    ...rest.filter((i) => i.kind === 'Page'),
-    ...rest.filter((i) => i.kind === 'Action'),
+    ...rest.filter((i) => i.kind === 'Page' && !lead.includes(i)),
+    ...rest.filter((i) => i.kind === 'Action' && !lead.includes(i)),
   ].slice(0, MAX_RESULTS);
 }

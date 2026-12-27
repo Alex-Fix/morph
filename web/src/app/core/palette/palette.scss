@@ -10,6 +10,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 li { position: relative; display: flex; gap: 10px; box-sizing: border-box; min-height: 44px; padding: 6px 12px; border-radius: 10px; cursor: pointer; align-items: center; scroll-margin: 32px 0 6px; }
 li.on { background: var(--link); color: var(--on-link); }
 .icon { flex: none; width: 28px; height: 28px; border-radius: 8px; color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; }
+.icon.sign { font-size: 15px; }
 /* Not shown, because the heading says it. It stays in the row's name for screen readers. */
 .kind { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 10px; }

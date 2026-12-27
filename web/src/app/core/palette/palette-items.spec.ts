@@ -77,5 +77,7 @@ describe('palette search', () => {
       for (const r of rows) expect(r.glyph && r.color, r.id).toBeTruthy();
     }
     expect(ids('open file')).toContain('act:open-file');
+    expect(ids(' Open a file')[0]).toBe('act:open-file');
+    expect(ids('feedback')[0]).toBe('page:feedback');
   });
 });
