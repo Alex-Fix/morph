@@ -1,12 +1,16 @@
 import { Injectable, computed, signal } from '@angular/core';
+import { JOBS } from '../search/jobs';
 import { TOOLS } from './tool-registry';
 
 export const FAVORITES_KEY = 'morph.favorites';
 export const RECENT_KEY = 'morph.recent';
+/** What was done lately: ids from the fixed job list, never anything typed or from a file. */
+export const RECENT_ACTIONS_KEY = 'morph.recent-actions';
 export const MAX_FAVORITES = 24;
 export const MAX_RECENT = 6;
+export const MAX_RECENT_ACTIONS = 6;
 
-/** Reads a stored list of tool ids, dropping anything unknown, duplicated or over the limit. */
+/** Reads a stored list of ids, dropping anything unknown, duplicated or over the limit. */
 export function parseIds(raw: string | null, valid: ReadonlySet<string>, max: number): string[] {
   if (!raw) return [];
   let data: unknown;
@@ -39,9 +43,11 @@ export function toolIdFromUrl(url: string): string {
 
 const VALID: ReadonlySet<string> = new Set(TOOLS.filter((t) => t.ready).map((t) => t.id));
 
-function read(key: string, max: number): string[] {
+const VALID_ACTIONS: ReadonlySet<string> = new Set(JOBS.map((j) => j.id));
+
+function read(key: string, max: number, valid = VALID): string[] {
   try {
-    return parseIds(localStorage.getItem(key), VALID, max);
+    return parseIds(localStorage.getItem(key), valid, max);
   } catch {
     return [];
   }
@@ -56,11 +62,12 @@ function write(key: string, value: readonly string[]) {
   }
 }
 
-/** Favorite and recently used tools. Kept only in this browser; never sent anywhere. */
+/** Favorite and recently used tools, and recent actions. Kept only in this browser; never sent anywhere. */
 @Injectable({ providedIn: 'root' })
 export class ToolPrefs {
   readonly favorites = signal<string[]>(read(FAVORITES_KEY, MAX_FAVORITES));
   readonly recent = signal<string[]>(read(RECENT_KEY, MAX_RECENT));
+  readonly recentActions = signal<string[]>(read(RECENT_ACTIONS_KEY, MAX_RECENT_ACTIONS, VALID_ACTIONS));
   readonly favoriteSet = computed(() => new Set(this.favorites()));
   readonly atLimit = computed(() => this.favorites().length >= MAX_FAVORITES);
 
@@ -70,6 +77,7 @@ export class ToolPrefs {
       window.addEventListener('storage', (e) => {
         if (e.key === FAVORITES_KEY || e.key === null) this.favorites.set(read(FAVORITES_KEY, MAX_FAVORITES));
         if (e.key === RECENT_KEY || e.key === null) this.recent.set(read(RECENT_KEY, MAX_RECENT));
+        if (e.key === RECENT_ACTIONS_KEY || e.key === null) this.recentActions.set(read(RECENT_ACTIONS_KEY, MAX_RECENT_ACTIONS, VALID_ACTIONS));
       });
     }
   }
@@ -93,9 +101,19 @@ export class ToolPrefs {
     write(RECENT_KEY, next);
   }
 
-  /** Forgets the recently used list. */
+  /** Remembers a job that was opened, by its id. */
+  visitAction(id: string) {
+    if (!VALID_ACTIONS.has(id) || this.recentActions()[0] === id) return;
+    const next = pushRecent(this.recentActions(), id, MAX_RECENT_ACTIONS);
+    this.recentActions.set(next);
+    write(RECENT_ACTIONS_KEY, next);
+  }
+
+  /** Forgets the recently used tools and the recent actions. */
   clearRecent() {
     this.recent.set([]);
     write(RECENT_KEY, []);
+    this.recentActions.set([]);
+    write(RECENT_ACTIONS_KEY, []);
   }
 }

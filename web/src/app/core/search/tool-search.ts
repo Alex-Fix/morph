@@ -47,6 +47,7 @@ export class ToolSearch {
     const { jobs, tools } = this.find(query);
     const tool = tools.find((t) => t.ready);
     const url = jobs.length ? jobUrl(jobs[0]) : tool ? `/${tool.id}` : null;
+    if (jobs.length) this.prefs.visitAction(jobs[0].id);
     return url === null ? null : this.router.navigateByUrl(url, { replaceUrl: jobs.length > 0 && samePage(url, this.router.url) });
   }
 

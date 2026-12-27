@@ -22,6 +22,11 @@ describe('settings backup', () => {
     if (r.ok) expect(applyBackup(to, r.settings)).toBe(3);
     expect(to.getItem('morph.lang')).toBe('pl');
   });
+  it('keeps recent actions, as a list of names only', () => {
+    const file = (v: string) => parseBackup(JSON.stringify({ app: 'morph-settings', version: 1, settings: { 'morph.recent-actions': v } }));
+    expect(file('["pdf-sign"]')).toEqual({ ok: true, settings: { 'morph.recent-actions': '["pdf-sign"]' } });
+    expect(file('{"a":1}').ok).toBe(false);
+  });
   it('ignores unknown keys and non-text values', () => {
     const r = parseBackup(JSON.stringify({ app: 'morph-settings', version: 1, settings: { 'morph.installId': 'x', 'morph.theme': 5, 'morph.lang': 'de', __proto__: { a: 1 } } }));
     expect(r).toEqual({ ok: true, settings: { 'morph.lang': 'de' } });

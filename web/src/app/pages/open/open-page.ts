@@ -9,6 +9,7 @@ import { DetectKind } from '../../core/detect/detect';
 import { Handoff, MAX_HANDOFF } from '../../core/handoff/handoff';
 import { I18n } from '../../core/i18n/i18n.service';
 import { FilePick } from '../../shared/file-pick';
+import { ToolPrefs } from '../../core/tools/tool-prefs';
 import { TOOLS } from '../../core/tools/tool-registry';
 import { formatBytes } from '../../core/offline/offline';
 import { ExtensionArrival } from '../../core/extension/extension-arrival';
@@ -37,6 +38,7 @@ export class OpenPage {
   protected readonly i18n = inject(I18n);
   private readonly files = inject(FileHandoff);
   private readonly handoff = inject(Handoff);
+  private readonly prefs = inject(ToolPrefs);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly doc = inject(DOCUMENT);
@@ -203,6 +205,7 @@ export class OpenPage {
     const f = this.first();
     if (!f) return;
     if (!a.text) {
+      if (a.job) this.prefs.visitAction(a.job);
       this.files.send(a.tool, a.mode);
       return;
     }

@@ -32,6 +32,9 @@ export function split(s: string): string[] {
   return fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((w) => LOANWORDS.find(([r]) => r.test(w))?.[1] ?? w);
 }
 
+/** A word as it is written, with the apostrophes that are part of a Ukrainian one (об'єднати). */
+export const WORD = /[\p{L}\p{N}\p{M}]+(?:(?<=\p{Script=Cyrillic})['’‘ʼ`´](?=\p{Script=Cyrillic})[\p{L}\p{M}]+)*/gu;
+
 /** The words of a query without filler and repeats. When there is only filler, all of it counts. */
 export function queryWords(query: string, filler: ReadonlySet<string>): string[] {
   const all = [...new Set(split(query.slice(0, MAX_QUERY)))];

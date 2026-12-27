@@ -1,4 +1,4 @@
-import { MAX_QUERY, matchWord, split } from './match';
+import { MAX_QUERY, WORD, matchWord, split } from './match';
 
 /** Typing mistakes. Pure: no Angular, no DOM. Used only when a search finds nothing, so it never changes a result. */
 
@@ -6,9 +6,6 @@ import { MAX_QUERY, matchWord, split } from './match';
 const ONE_FROM = 4;
 /** From this length on two letters may be wrong. */
 const TWO_FROM = 8;
-/** A word, with the apostrophes that are part of a Ukrainian one (об'єднати). */
-const WORD = /[\p{L}\p{N}\p{M}]+(?:(?<=\p{Script=Cyrillic})['’‘ʼ`´](?=\p{Script=Cyrillic})[\p{L}\p{M}]+)*/gu;
-
 /** The words of the index by their first letter: folded, and as they are written. */
 export type Vocabulary = ReadonlyMap<string, ReadonlyMap<string, string>>;
 

@@ -62,6 +62,19 @@ describe('ToolPrefs', () => {
     expect(p.favorites()).toEqual([]);
     expect(localStorage.getItem(RECENT_KEY)).toBeNull();
   });
+  it('remembers recent actions by their fixed names only, newest first, and forgets them with the recent tools', () => {
+    const p = new ToolPrefs();
+    for (const id of ['pdf-merge', 'pdf-sign', 'nope', 'constructor', 'pdf-merge']) p.visitAction(id);
+    expect(p.recentActions()).toEqual(['pdf-merge', 'pdf-sign']);
+    expect(new ToolPrefs().recentActions()).toEqual(['pdf-merge', 'pdf-sign']);
+    for (const id of ['pdf-split', 'pdf-fill', 'pdf-text', 'photo-ocr', 'photo-pdf']) p.visitAction(id);
+    expect(p.recentActions()).toHaveLength(6);
+    p.clearRecent();
+    expect([p.recentActions(), localStorage.getItem('morph.recent-actions')]).toEqual([[], null]);
+    localStorage.setItem('morph.recent-actions', '["old-name", 5, "pdf-sign"]');
+    expect(new ToolPrefs().recentActions()).toEqual(['pdf-sign']);
+  });
+
   it('limits the lists and can forget recent tools', () => {
     const p = TestBed.inject(ToolPrefs);
     for (const id of ['json', 'csv', 'image', 'pdf', 'qr', 'hash', 'video', 'time']) p.visit(id);
