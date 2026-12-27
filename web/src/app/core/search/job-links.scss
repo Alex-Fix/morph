@@ -2,6 +2,7 @@
 .cap { font-size: 13px; font-weight: 600; color: var(--muted); }
 ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .job { display: flex; align-items: center; gap: 12px; min-height: 56px; height: 100%; box-sizing: border-box; padding: 8px 14px; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); color: var(--text); text-decoration: none; }
+button.job { width: 100%; height: auto; border: 0; font: inherit; text-align: start; cursor: pointer; }
 .job:hover { background: var(--hover); }
 .job:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .icon { flex: none; width: 32px; height: 32px; border-radius: 8px; color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; }

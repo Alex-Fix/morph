@@ -14,7 +14,7 @@
     @if (noMatch()) { <p class="no-match" aria-hidden="true">{{ searchStatus() }}</p> }
     @if (corrected(); as c) { <p class="no-match" aria-hidden="true">{{ c }}</p> }
     @if (searching()) {
-      @if (found().jobs.length) { <app-job-links [jobs]="found().jobs" [compact]="true" /> }
+      @if (found().jobs.length || found().answer) { <app-job-links [jobs]="found().jobs" [answer]="found().answer" [compact]="true" (opened)="openAnswer($event)" /> }
       @if (found().tools.length) {
         <div class="group" role="group" [attr.aria-label]="i18n.t('Tools')">
           @for (t of found().tools; track t.id) {

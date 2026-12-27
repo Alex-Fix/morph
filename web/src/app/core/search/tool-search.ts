@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { I18n } from '../i18n/i18n.service';
 import { closestQuery, pageTexts } from '../palette/palette-items';
 import { ToolPrefs } from '../tools/tool-prefs';
+import { UnitAnswer, UnitAnswers } from '../units/unit-answers';
 import { vocabulary } from './correct';
 import { Found, buildIndex, find, indexTexts, jobUrl, samePage } from './search';
 
@@ -10,6 +11,8 @@ import { Found, buildIndex, find, indexTexts, jobUrl, samePage } from './search'
 export interface Results extends Found {
   /** The closest words Morph knows, when nothing fits what was typed and these were searched instead. */
   corrected: string | null;
+  /** The answer to "10 km in miles", above everything else. */
+  answer: UnitAnswer | null;
 }
 
 /** The shared search in the language shown. What is typed stays in memory: it is never stored, sent or put in the address. */
@@ -18,18 +21,29 @@ export class ToolSearch {
   private readonly i18n = inject(I18n);
   private readonly prefs = inject(ToolPrefs);
   private readonly router = inject(Router);
+  private readonly units = inject(UnitAnswers);
   readonly index = computed(() => buildIndex((x) => this.i18n.t(x)));
   /** Made when the first search finds nothing. */
   private readonly known = computed(() => { const t = (x: string) => this.i18n.t(x); return vocabulary([...indexTexts(t), ...pageTexts(t)]); });
 
   find(query: string): Results {
+    const answer = this.units.answer(query);
     const corrected = this.correct(query);
     const found = find(this.index(), corrected ?? query, { recent: this.prefs.recent(), favorites: this.prefs.favorites() });
-    return { ...found, corrected: found.tools.length ? corrected : null };
+    return { ...found, corrected: found.tools.length ? corrected : null, answer };
   }
 
-  /** The query without its typing mistakes, when only that one finds something. */
+  answer(query: string): UnitAnswer | null { return this.units.answer(query); }
+
+  /** Opens the unit converter filled in, in memory. True when it opened. */
+  openAnswer(a: UnitAnswer): Promise<boolean> { return this.units.open(a).then((end) => end === 'opened'); }
+
+  /** For Enter right after the first digit: the units, while they are still on their way. */
+  pendingAnswer(query: string): Promise<void> | null { return this.units.pending(query); }
+
+  /** The query without its typing mistakes, when only that one finds something. An amount with units is right as it is. */
   correct(query: string): string | null {
+    if (this.answer(query)) return null;
     return closestQuery(this.index(), () => this.known(), query);
   }
 
@@ -39,12 +53,18 @@ export class ToolSearch {
   }
 
   /**
-   * Enter in a search box opens the first result: a job link when there is one, else the first tool. Null when there is nothing
+   * Enter in a search box opens the first result: the unit converter for an answer, a job link when there is one, else the first tool. Null when there is nothing
    * to open, or when Enter only confirmed text of an input method (Japanese, Chinese).
    */
   openFirst(query: string, ev: KeyboardEvent): Promise<boolean> | null {
     if (ev.isComposing || ev.keyCode === 229 || !query.trim()) return null;
-    const { jobs, tools } = this.find(query);
+    const wait = this.pendingAnswer(query);
+    return wait ? wait.then(() => this.openBest(query) ?? false) : this.openBest(query);
+  }
+
+  private openBest(query: string): Promise<boolean> | null {
+    const { answer, jobs, tools } = this.find(query);
+    if (answer) return this.openAnswer(answer);
     const tool = tools.find((t) => t.ready);
     const url = jobs.length ? jobUrl(jobs[0]) : tool ? `/${tool.id}` : null;
     if (jobs.length) this.prefs.visitAction(jobs[0].id);

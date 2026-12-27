@@ -12,6 +12,7 @@ import { JOBS } from '../../core/search/jobs';
 import { ToolSearch } from '../../core/search/tool-search';
 import { TOOLS, TOOLS_BY_GROUP, ToolInfo } from '../../core/tools/tool-registry';
 import { ToolPrefs } from '../../core/tools/tool-prefs';
+import { UnitAnswer } from '../../core/units/unit-answers';
 import { FileDrop } from '../../shared/file-drop';
 
 @Component({
@@ -44,8 +45,9 @@ export class HomePage {
   });
   protected readonly searching = computed(() => this.query().trim() !== '');
   private readonly search = inject(ToolSearch);
-  private readonly found = computed(() => (this.searching() ? this.search.find(this.query()) : { jobs: [], tools: TOOLS, corrected: null }));
+  private readonly found = computed(() => (this.searching() ? this.search.find(this.query()) : { jobs: [], tools: TOOLS, corrected: null, answer: null }));
   protected readonly jobs = computed(() => this.found().jobs);
+  protected readonly answer = computed(() => this.found().answer);
   protected readonly jobCount = computed(() => this.search.jobCount(this.jobs().length));
   /** What was searched instead, when nothing fits the words typed. */
   protected readonly corrected = computed(() => { const c = this.found().corrected; return c === null ? null : this.search.correctedText(c); });
@@ -56,6 +58,11 @@ export class HomePage {
   /** Enter opens the first result. The box is gone then, so the focus goes to the page that opened. */
   protected openFirst(ev: Event) {
     void this.search.openFirst(this.query(), ev as KeyboardEvent)?.then((ok) => { if (ok) this.focusPage(); });
+  }
+
+  /** The answer to "10 km in miles" was chosen. */
+  protected openAnswer(a: UnitAnswer) {
+    void this.search.openAnswer(a).then((ok) => { if (ok) this.focusPage(); });
   }
 
   /** What had the focus is gone with this page. */

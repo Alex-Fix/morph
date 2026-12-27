@@ -17,7 +17,7 @@ import { Piece, highlight } from '../search/highlight';
 import { queryWords } from '../search/match';
 import { samePage } from '../search/search';
 import { ToolSearch } from '../search/tool-search';
-import { PaletteItem, fileItems, search, textItems } from './palette-items';
+import { PaletteItem, answerItem, fileItems, search, textItems } from './palette-items';
 import { Pasted, PastedKind, onlyNames, readPasted } from './pasted-text';
 
 /** What was dropped, pasted or chosen in the window, until a row is picked. In memory only. */
@@ -66,10 +66,10 @@ export function isMac(): boolean {
         }
         @if (problem(); as p) { <p class="problem" role="alert">{{ p }}</p> }
         @if (corrected(); as c) { <p class="corrected" aria-hidden="true">{{ c }}</p> }
-        <div id="pal-list" class="list" [class.for-held]="held()" role="listbox" tabindex="-1" [attr.aria-label]="i18n.t('Results')">
+        <div id="pal-list" class="list" [class.for-held]="held() || answerText()" role="listbox" tabindex="-1" [attr.aria-label]="i18n.t('Results')">
           @for (g of groups(); track g.name; let k = $index) {
             <div role="group" [attr.aria-labelledby]="'pal-group-' + k">
-              <div class="cap" [class.sr-only]="held()" role="presentation" [id]="'pal-group-' + k">{{ i18n.t(g.name) }}</div>
+              <div class="cap" [class.sr-only]="held() || g.name === 'Answer'" role="presentation" [id]="'pal-group-' + k">{{ i18n.t(g.name) }}</div>
               <ul role="presentation">
                 @for (r of g.rows; track r.id) {
                   <li role="option" [id]="'pal-' + r.at" [attr.aria-selected]="r.at === active()" [class.on]="r.at === active()" [class.job]="r.kind === 'Job'" (pointermove)="hover($event, r.at)" (click)="choose(r)">
@@ -83,7 +83,7 @@ export function isMac(): boolean {
         </div>
         @if (!results().length) { <p class="none">{{ i18n.t('Nothing matches "{q}".', { q: query() }) }}</p> }
         <p class="keys" aria-hidden="true">{{ i18n.t('↑ ↓ to move · Enter to open · Esc to close') }}</p>
-        <p class="sr-only" role="status">@if (opening()) { {{ i18n.t('Opening…') }} } @else { @if (heldText(); as h) { {{ h.name }}, {{ h.detail }}. }@if (corrected(); as c) { {{ c }}. }@if (jobCount(); as j) { {{ j }}, }{{ results().length === 1 ? i18n.t('1 result') : i18n.t('{n} results', { n: results().length }) }} }</p>
+        <p class="sr-only" role="status">@if (opening()) { {{ i18n.t('Opening…') }} } @else { @if (heldText(); as h) { {{ h.name }}, {{ h.detail }}. }@if (answerText(); as a) { {{ a }}. }@if (corrected(); as c) { {{ c }}. }@if (jobCount(); as j) { {{ j }}, }{{ results().length === 1 ? i18n.t('1 result') : i18n.t('{n} results', { n: results().length }) }} }</p>
       </div>
       <!-- Opened by the "Open a file" row, which is what people see and use. -->
       <input #picker type="file" multiple hidden (change)="onPick()" />
@@ -127,7 +127,9 @@ export class Palette {
     const h = this.held();
     const t = this.tools.index().t;
     if (h) return 'files' in h ? fileItems(t, h.files) : textItems(t, h.targets);
-    return search(this.tools.index(), this.better() ?? this.query(), { recent: this.prefs.recent(), favorites: this.prefs.favorites(), actions: this.prefs.recentActions() });
+    const answer = this.tools.answer(this.query());
+    const found = search(this.tools.index(), this.better() ?? this.query(), { recent: this.prefs.recent(), favorites: this.prefs.favorites(), actions: this.prefs.recentActions() });
+    return answer ? [answerItem(t, answer), ...found] : found;
   });
   /** The results under their headings, each with its place in the whole list and the letters that match. */
   protected readonly groups = computed(() => {
@@ -135,7 +137,7 @@ export class Palette {
     const groups: { name: PaletteItem['group']; rows: (PaletteItem & { at: number; pieces: Piece[] })[] }[] = [];
     this.results().forEach((r, at) => {
       if (groups.at(-1)?.name !== r.group) groups.push({ name: r.group, rows: [] });
-      groups.at(-1)!.rows.push({ ...r, at, pieces: highlight(r.label, words) });
+      groups.at(-1)!.rows.push({ ...r, at, pieces: r.answer ? [{ text: r.label, bold: true }] : highlight(r.label, words) });
     });
     return groups;
   });
@@ -152,6 +154,7 @@ export class Palette {
     return { name: this.i18n.t('Pasted text'), detail: `${kind ? `${kind} · ` : ''}${this.i18n.t('Characters: {n}', { n: this.number(h.text.length) })}` };
   });
 
+  protected readonly answerText = computed(() => this.results()[0]?.answer?.text ?? null);
   protected readonly jobCount = computed(() => this.held() ? null : this.tools.jobCount(this.results().filter((r) => r.kind === 'Job').length));
 
   constructor() {
@@ -320,7 +323,15 @@ export class Palette {
     else if (e.key === 'ArrowUp') { e.preventDefault(); if (n) this.active.set((this.active() - 1 + n) % n); }
     else if (e.key === 'Home' && n) { e.preventDefault(); this.active.set(0); }
     else if (e.key === 'End' && n) { e.preventDefault(); this.active.set(n - 1); }
-    else if (e.key === 'Enter') { e.preventDefault(); const r = this.results()[this.active()]; if (r) this.choose(r); }
+    else if (e.key === 'Enter') { e.preventDefault(); this.enter(); }
+  }
+
+  /** Right after the first digit the units may still be on their way: the answer they give is what Enter is for. */
+  private enter() {
+    const q = this.query();
+    const pick = () => { const r = this.results()[this.active()]; if (r) this.choose(r); };
+    const wait = this.held() ? null : this.tools.pendingAnswer(q);
+    if (wait) void wait.then(() => { if (this.dlg().nativeElement.open && !this.held() && this.query() === q) pick(); }); else pick();
   }
 
   /** Only a real mouse move selects a row; the scrolling done by the arrow keys must not steal the selection. */
@@ -394,6 +405,7 @@ export class Palette {
     }
     this.opener = null;
     this.dlg().nativeElement.close();
+    if (it.answer) { void this.tools.openAnswer(it.answer).then(() => this.doc.getElementById('main')?.focus()); return; }
     if (it.kind === 'Job') this.prefs.visitAction(it.id.slice(4));
     if (it.url) { void this.router.navigateByUrl(it.url, { replaceUrl: it.kind === 'Job' && samePage(it.url, this.router.url) }).then(() => this.doc.getElementById('main')?.focus()); return; }
     if (it.action === 'tour') void this.tour.start();

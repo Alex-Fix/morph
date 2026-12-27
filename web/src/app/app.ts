@@ -12,6 +12,7 @@ import { TourService } from './core/tour/tour.service';
 import { APP_VERSION_VALUE } from './core/version/app-version';
 import { ThemeSwitch } from './core/theme/theme-switch';
 import { StatsService } from './core/stats/stats.service';
+import type { UnitAnswer } from './core/units/unit-answers';
 import { JobLinks } from './core/search/job-links';
 import { ToolSearch } from './core/search/tool-search';
 import { TOOLS, TOOLS_BY_GROUP, ToolInfo } from './core/tools/tool-registry';
@@ -58,20 +59,22 @@ export class App implements OnInit {
   private readonly search = inject(ToolSearch);
   protected readonly searching = computed(() => this.query().trim() !== '');
   /** While someone searches: job links and one flat list of tools, in the order the home page and Ctrl+K use. */
-  protected readonly found = computed(() => (this.searching() ? this.search.find(this.query()) : { jobs: [], tools: [], corrected: null }));
+  protected readonly found = computed(() => (this.searching() ? this.search.find(this.query()) : { jobs: [], tools: [], corrected: null, answer: null }));
   /** For screen readers. One text in an element that is always there, because a live region added together with its text is often not read. */
   protected readonly searchStatus = computed(() => {
     if (!this.searching()) return '';
+    const answer = this.found().answer;
     if (this.noMatch()) return this.i18n.t('No tool matches "{q}".', { q: this.query() });
     const n = this.found().tools.length;
     const tools = n === 1 ? this.i18n.t('1 tool') : this.i18n.t('{n} tools', { n });
     const jobs = this.search.jobCount(this.found().jobs.length);
+    if (answer) return [answer.text, jobs, n ? tools : ''].filter(Boolean).join('. ');
     const found = jobs ? `${jobs}, ${tools}` : tools;
     return this.corrected() ? `${this.corrected()}. ${found}` : found;
   });
   /** What was searched instead, when nothing fits the words typed. */
   protected readonly corrected = computed(() => { const c = this.found().corrected; return c === null ? null : this.search.correctedText(c); });
-  protected readonly noMatch = computed(() => this.searching() && this.found().tools.length === 0);
+  protected readonly noMatch = computed(() => this.searching() && !this.found().answer && this.found().tools.length === 0);
   protected readonly groups = TOOLS_BY_GROUP;
   protected readonly favoriteTools = computed(() => this.prefs.favorites().map((id) => TOOLS.find((t) => t.id === id)).filter((t): t is ToolInfo => !!t));
   /** Tool groups start closed to keep the list short; the group of the tool you are on opens by itself. */
@@ -123,9 +126,16 @@ export class App implements OnInit {
     });
   }
 
-  /** Enter opens the first result: a job link when there is one, else the first tool. */
+  /** Enter opens the first result: the answer to an amount, a job link when there is one, else the first tool. */
   protected openFirst(ev: Event): void {
     if (!this.search.openFirst(this.query(), ev as KeyboardEvent)) return;
+    this.query.set('');
+    this.menuOpen.set(false);
+  }
+
+  /** The answer to "10 km in miles" was chosen. */
+  protected openAnswer(a: UnitAnswer): void {
+    void this.search.openAnswer(a).then((ok) => { if (ok) this.doc.getElementById('main')?.focus(); });
     this.query.set('');
     this.menuOpen.set(false);
   }
