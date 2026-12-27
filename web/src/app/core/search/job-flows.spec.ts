@@ -341,6 +341,7 @@ describe('recent actions', () => {
     await a.at('/open');
     a.el.querySelectorAll<HTMLButtonElement>('main button.tool')[1].click();
     await a.at('/audio');
+    expect(document.activeElement?.id).toBe('main');
     expect(stored()).toBe('["audio-speech"]');
     expect(JSON.stringify([{ ...localStorage }, { ...sessionStorage }, record.mock.calls])).not.toContain('secret');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
@@ -351,7 +352,7 @@ describe('recent actions', () => {
   it('"Clear" is there for recent actions without recent tools too', async () => {
     localStorage.setItem('morph.recent-actions', '["pdf-sign"]');
     const a = await open('/');
-    expect(a.el.querySelector('main ul.chips')).toBeNull();
+    expect(Array.from(a.el.querySelectorAll('main ul.chips a'), (x) => x.getAttribute('href'))).toEqual(['/pdf']);
     Array.from(a.el.querySelectorAll<HTMLButtonElement>('main button')).find((b) => b.textContent === 'Clear')!.click();
     await a.f.whenStable();
     expect([stored(), a.el.querySelector('#rec-h')]).toEqual([null, null]);
@@ -363,5 +364,19 @@ describe('recent actions', () => {
     await a.type('app-palette input', 'secret words');
     a.el.querySelector<HTMLDialogElement>('app-palette dialog')!.close();
     await vi.waitFor(async () => { await a.f.whenStable(); expect(a.el.querySelector<HTMLInputElement>('app-palette input')!.value).toBe(''); });
+  });
+
+  it('on the file page, another file takes the place of the first, and a tool with a text box gets the focus on the page too', async () => {
+    const a = await open('/');
+    pickFiles(a.el, new File(['x'], 'first.mp3'));
+    await a.at('/open');
+    pickFiles(a.el, new File(['{"a":1}'], 'second.json'));
+    await vi.waitFor(async () => { await a.f.whenStable(); expect(a.el.querySelector('main')!.textContent).toContain('second.json'); });
+    expect(a.el.querySelector('main')!.textContent).not.toContain('first.mp3');
+    const row = a.el.querySelector<HTMLButtonElement>('main button.tool')!;
+    row.focus();
+    row.click();
+    await a.at('/json');
+    expect(document.activeElement?.id).toBe('main');
   });
 });

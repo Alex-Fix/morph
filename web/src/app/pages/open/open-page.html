@@ -72,8 +72,11 @@
     }
   </section>
 } @else if (first(); as f) {
-  <section class="card" [attr.aria-label]="i18n.t('What you opened')">
-    <div class="what"><strong>{{ f.name }}</strong><span>{{ bytes(f.size) }}@if (held().length > 1) { · {{ i18n.t('and {n} more', { n: held().length - 1 }) }} }</span></div>
+  <section class="card" [class.drop-over]="drop.dragging()" [attr.aria-label]="i18n.t('What you opened')">
+    <div class="head">
+      <div class="what"><strong>{{ f.name }}</strong><span>{{ bytes(f.size) }}@if (held().length > 1) { · {{ i18n.t('and {n} more', { n: held().length - 1 }) }} }</span></div>
+      <app-file-drop #drop compact [button]="i18n.t('Choose another file')" [multiple]="true" (chosen)="onFiles($event)" />
+    </div>
   </section>
 } @else if (shared()) {
   <section class="card" [attr.aria-label]="i18n.t('What you opened')">
@@ -91,7 +94,7 @@
       @for (a of actions(); track a.id) {
         <li>
           <button type="button" class="tool" (click)="run(a)">
-            <span class="glyph" [style.background]="a.info.color" aria-hidden="true">{{ a.info.glyph }}</span>
+            <span class="glyph" [style.background]="a.info.color" aria-hidden="true">{{ a.glyph ?? a.info.glyph }}</span>
             <span class="txt"><span class="name">{{ i18n.t(a.label) }}</span>@if (i18n.t(a.label) !== i18n.t(a.info.name)) { <small>{{ i18n.t(a.info.name) }}</small> }</span>
             <span class="go" aria-hidden="true">›</span>
           </button>

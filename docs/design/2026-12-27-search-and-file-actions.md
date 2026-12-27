@@ -214,7 +214,7 @@ Phase 1 (#306), built 2026-12-27. What differs from the text above, or was settl
 
 - **Tool names.** A tool's name alone still gives no job links (the rule of `2026-12-22-search-jobs.md`), so "pdf" shows the PDF tool first and no "Go straight to", unlike the picture in the mockup.
 - **While searching**, the home page shows only the title, the box and the results. The introduction, the file area and the privacy section are hidden. A file can still be dropped anywhere.
-- **`/open` for files** has the title "What do you want to do with it?". Shared text, and text or images from the extension, keep "Open with…" and the list of tools.
+- **`/open` for files** has the title "What do you want to do with it?". "Choose another file", or a drop, replaces the files. Shared text, and text or images from the extension, keep "Open with…" and the list of tools.
 - **Several files.** Pictures: PDF, convert, compare (exactly two), ZIP. PDFs: merge first. Other mixes: a ZIP file only.
 - **SVG** offers the SVG tool, not the photo tool, which cannot open it. A GIF offers "Turn a GIF into an MP4 video", the one new action name.
 - **Typing mistakes.** When two known words are equally near, swapped letters win over a missing or extra letter, and that over a wrong letter ("josn" is "json", not "join"). In the phrase table 1,336 of 1,366 damaged queries (98%) give the right result first; a spec keeps this above 97%. When only pages or actions fit, the home page and the menu show no correction, because they do not list pages.

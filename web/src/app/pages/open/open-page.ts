@@ -8,6 +8,7 @@ import { readTextFile } from '../../core/files/text-file';
 import { DetectKind } from '../../core/detect/detect';
 import { Handoff, MAX_HANDOFF } from '../../core/handoff/handoff';
 import { I18n } from '../../core/i18n/i18n.service';
+import { FileDrop } from '../../shared/file-drop';
 import { FilePick } from '../../shared/file-pick';
 import { ToolPrefs } from '../../core/tools/tool-prefs';
 import { TOOLS } from '../../core/tools/tool-registry';
@@ -29,7 +30,7 @@ type Ask = { state: 'loading' } | { state: 'error'; error: ExtensionError | 'no-
  */
 @Component({
   selector: 'app-open-page',
-  imports: [RouterLink, SuggestTag],
+  imports: [RouterLink, SuggestTag, FileDrop],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './open-page.html',
   styleUrl: './open-page.scss',
@@ -193,10 +194,22 @@ export class OpenPage {
     void this.router.navigate([], { queryParams: {}, replaceUrl: true });
   }
 
+  /** Other files, chosen here or dropped on the page, take the place of these. */
+  protected onFiles(files: File[]) {
+    void this.files.choose(files);
+    this.focusPage();
+  }
+
+  /** The row that was pressed goes away with this page. The page area stays, so keyboard and screen reader users are not left on nothing. */
+  private focusPage() {
+    this.doc.getElementById('main')?.focus({ preventScroll: true });
+  }
+
   /** Hands shared text, or what came from the browser extension, to a tool. */
   protected open(row: PickerRow) {
     if (this.waiting()) this.arrival.open({ tool: row.tool, mode: row.mode }, true, row.hint);
     else if (this.shared()) this.handoff.send(this.shared(), { tool: row.tool, label: row.tool, mode: row.mode });
+    this.focusPage();
   }
 
   /** Hands the files to the tool of an action: as they are, or as text for a tool with a text box. */
@@ -207,11 +220,13 @@ export class OpenPage {
     if (!a.text) {
       if (a.job) this.prefs.visitAction(a.job);
       this.files.send(a.tool, a.mode);
+      this.focusPage();
       return;
     }
     void this.pick.open(f, () => readTextFile(f, MAX_TEXT_FILE), (text) => {
       if (this.first() !== f) return; // another file arrived in the meantime
       if (!this.handoff.send(text, { tool: a.tool, label: a.tool, mode: a.mode })) void this.router.navigate(['/', a.tool]);
+      this.focusPage();
     });
   }
 }

@@ -42,7 +42,7 @@ export function isMac(): boolean {
           [placeholder]="i18n.t('Search tools, pages and actions')" autocomplete="off" autocapitalize="off" spellcheck="false"
           [ngModel]="query()" (ngModelChange)="query.set($event); active.set(0)" (keydown)="onKey($event)" />
         @if (corrected(); as c) { <p class="corrected" aria-hidden="true">{{ c }}</p> }
-        <div id="pal-list" class="list" role="listbox" [attr.aria-label]="i18n.t('Results')">
+        <div id="pal-list" class="list" role="listbox" tabindex="-1" [attr.aria-label]="i18n.t('Results')">
           @for (g of groups(); track g.name; let k = $index) {
             <div role="group" [attr.aria-labelledby]="'pal-group-' + k">
               <div class="cap" role="presentation" [id]="'pal-group-' + k">{{ i18n.t(g.name) }}</div>

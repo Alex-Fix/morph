@@ -19,6 +19,7 @@ li.on { background: var(--link); color: var(--on-link); }
 .label b { font-weight: 800; }
 /* The hint stands at the end of the line, or on its own line when the label leaves no room. */
 .hint { max-width: 100%; font-size: 13px; opacity: 0.75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+li.on .hint { opacity: 1; }
 .none, .keys { margin: 0; padding: 12px 18px; font-size: 13px; color: var(--muted); }
 .keys { border-top: 1px solid var(--hairline-2); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

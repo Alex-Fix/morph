@@ -75,4 +75,9 @@ describe('fileActions', () => {
     expect(tools(500)[0]).toBe('text');
     expect(tools(50_000_000)[0]).toBe('video');
   });
+
+  it('shows ZIP on the ZIP action only', () => {
+    const png = (name: string) => ({ name, type: 'image/png' });
+    expect(fileActions([png('a.png'), png('b.png')]).map((a) => [a.id, a.glyph]).filter(([, g]) => g)).toEqual([['tool-batch', 'IMG'], ['archive-create', 'ZIP']]);
+  });
 });

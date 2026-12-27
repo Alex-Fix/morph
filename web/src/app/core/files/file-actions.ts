@@ -15,6 +15,8 @@ export interface FileAction {
   job?: string;
   /** English text, the i18n key. */
   label: string;
+  /** Letters for the icon, where those of the tool mislead next to the other actions. */
+  glyph?: string;
   /** The tool takes the text of the file (see Handoff), not the file. */
   text: boolean;
 }
@@ -48,6 +50,8 @@ const ROWS: readonly Row[] = [
   { exts: ['zip', 'tar', 'tgz', 'gz'], actions: ['archive-open'] },
 ];
 const ZIP = 'archive-create';
+/** "Convert many images" has the letters ZIP, and the ZIP tool has TAR. Side by side that is the wrong way round. */
+const GLYPHS: Readonly<Record<string, string>> = { [ZIP]: 'ZIP', 'tool-batch': 'IMG' };
 
 const extOf = (name: string) => (/\.([^.\\/]+)$/.exec(name)?.[1] ?? '').toLowerCase();
 const rowOf = (f: FileInfo): Row | undefined => ROWS.find((r) => r.exts.includes(extOf(f.name))) ?? ROWS.find((r) => r.mime?.test(f.type));
@@ -60,11 +64,12 @@ function action(e: Entry, ext: string): FileAction {
   const label = typeof e === 'string' ? undefined : e.label;
   if (job !== undefined) {
     const j = JOBS.find((x) => x.id === job)!;
-    return { id: j.id, tool: j.tool, mode: j.mode, job: j.id, label: label ?? j.label, text: false };
+    return { id: j.id, tool: j.tool, mode: j.mode, job: j.id, label: label ?? j.label, glyph: GLYPHS[j.id], text: false };
   }
   const t = e as Target;
   const mode = t.mode ?? (t.tool === 'yaml' && ext === 'json' ? 'json-to-yaml' : asText(t.tool) ? TEXT_TARGETS.find((x) => x.tool === t.tool)?.mode : undefined);
-  return { id: `tool-${t.tool}`, tool: t.tool, mode, label: label ?? rowName({ tool: t.tool }), text: asText(t.tool) };
+  const id = `tool-${t.tool}`;
+  return { id, glyph: GLYPHS[id], tool: t.tool, mode, label: label ?? rowName({ tool: t.tool }), text: asText(t.tool) };
 }
 
 const isPdf = (f: FileInfo) => matchTools(f).some((m) => m.tool === 'pdf');

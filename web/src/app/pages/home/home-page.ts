@@ -8,6 +8,7 @@ import { StatsToggle } from '../../core/stats/stats-toggle';
 import { I18n } from '../../core/i18n/i18n.service';
 import { phoneLayout } from '../../core/layout/phone-layout';
 import { JobLinks } from '../../core/search/job-links';
+import { JOBS } from '../../core/search/jobs';
 import { ToolSearch } from '../../core/search/tool-search';
 import { TOOLS, TOOLS_BY_GROUP, ToolInfo } from '../../core/tools/tool-registry';
 import { ToolPrefs } from '../../core/tools/tool-prefs';
@@ -36,7 +37,11 @@ export class HomePage {
 
   private readonly byId = (ids: readonly string[]) => ids.map((id) => TOOLS.find((t) => t.id === id)).filter((t): t is ToolInfo => !!t && t.ready);
   protected readonly favorites = computed(() => this.byId(this.prefs.favorites()));
-  protected readonly recent = computed(() => this.byId(this.prefs.recent()));
+  /** With recent actions only (from a settings backup), their tools: then "Clear" still has its place. */
+  protected readonly recent = computed(() => {
+    const ids = this.prefs.recent();
+    return this.byId(ids.length ? ids : [...new Set(this.prefs.recentActions().map((id) => JOBS.find((j) => j.id === id)!.tool))]);
+  });
   protected readonly searching = computed(() => this.query().trim() !== '');
   private readonly search = inject(ToolSearch);
   private readonly found = computed(() => (this.searching() ? this.search.find(this.query()) : { jobs: [], tools: TOOLS, corrected: null }));

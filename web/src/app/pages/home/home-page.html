@@ -20,10 +20,10 @@
       <ul class="chips"><ng-container *ngTemplateOutlet="chips; context: { $implicit: favorites() }" /></ul>
     </section>
   }
-  @if (recent().length || prefs.recentActions().length) {
+  @if (recent().length) {
     <section class="quick" aria-labelledby="rec-h">
       <div class="quick-head"><h2 id="rec-h">{{ i18n.t('Recently used') }}</h2><button type="button" class="link" (click)="prefs.clearRecent()">{{ i18n.t('Clear') }}</button></div>
-      @if (recent().length) { <ul class="chips"><ng-container *ngTemplateOutlet="chips; context: { $implicit: recent() }" /></ul> }
+      <ul class="chips"><ng-container *ngTemplateOutlet="chips; context: { $implicit: recent() }" /></ul>
     </section>
   }
   @if (!phone()) { <ng-container [ngTemplateOutlet]="about" /> }
