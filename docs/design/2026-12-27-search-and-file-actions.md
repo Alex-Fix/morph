@@ -155,7 +155,7 @@ It took 0.4 ms per search on average and 4.5 ms at most on the development VM. P
 ## Privacy and safety
 
 - Typed text, pasted text and files stay in memory. They are never stored, sent, put in the address or in stats. Closing Ctrl+K clears them.
-- A pasted token or password may be secret, so only its kind and length are shown.
+- A pasted token may be secret, so of text that is recognised or long only the kind and length are shown. A short password is not recognised: it goes into the search box and is visible there, like typed text.
 - **Change to stored data:** `morph.recent-actions`, in this browser only, fixed names such as `audio-notes`. The privacy page must say so.
 - Unchanged: stats allowlist, server, extension permissions and protocol, CSP, self-hosting.
 - File names are shown as plain text. Each tool still checks the file itself.
@@ -228,7 +228,7 @@ Phase 2 (#307), built 2026-12-27. What differs from the text above, or was settl
 
 - **Where the events are caught.** The dialog listens on the window, in the capture phase and only while it is open. A listener on the dialog itself would miss a paste while the focus is outside the box, and the tools listen on the document and the window.
 - **The rules for pasted text** are in `core/palette/pasted-text.ts` (pure). Spaces and line breaks at the ends do not count, so a copied spreadsheet cell is still short text. Text of only spaces and line breaks does not win over a file.
-- **A link** wins over "URL-encoded text"; with percent signs in it, "Encode and decode text" opens on Decode.
+- **A link** is handed over without the spaces around it, and wins over "URL-encoded text"; with percent signs in it, "Encode and decode text" opens on Decode.
 - **Each tool stands once** in the list for text: for a regular expression the "Count" tab has no second row with the same name.
 - **Short text pasted while the focus is not in the box** replaces what is in the box.
 - **The window stays open until the tool has opened.** When a page with unsaved changes is not left, the tool cannot be loaded, or a file for a text tool is not text, the content is still in the window, the last one with the message of `/open`. The hand-over itself is forgotten, so no tool gets it later. "On "no" the file is forgotten" above still holds for `/open` and the home page.
@@ -236,4 +236,7 @@ Phase 2 (#307), built 2026-12-27. What differs from the text above, or was settl
 - **The heading over the rows** is only for screen readers, as in the mockup.
 - **Recent actions** are written only after the tool has opened. Tools for pasted text are not jobs, so they are not written there; the tool is in "Recently used", as after every visit.
 - **On touch screens** the box does not take the focus when something is held, so the keyboard does not cover the rows.
-- **"Text wins"** has one case to know about: some systems put the name of a copied file on the clipboard as text. Then the name is pasted, not the file. Dropping it and "Open a file" work.
+- **"Text wins"** has one exception: text that is only the names of the files beside it. Some systems put those on the clipboard with a copied file, and then the file is held.
+- **A hand-over under way can be cancelled.** Until the tool has opened, Remove, typing, closing the window, other content and another row stop the navigation and forget what was handed over. A tool that is already open and has been left by then starts again without it.
+- **When a tool cannot be loaded** a line says so. Staying on a page with unsaved changes gives no message.
+- **A text file with nothing in it** but a byte order mark opens the tool without text, as on `/open`.
