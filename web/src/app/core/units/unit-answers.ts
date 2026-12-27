@@ -22,14 +22,20 @@ export class UnitAnswers {
   private loading: Promise<void> | null = null;
   private readonly words = computed(() => this.code()?.unitWords((x) => this.i18n.t(x)));
 
+  /** The same text gives the same object, which a failed try to open it is remembered by. */
+  private last: { query: string; words: object; answer: UnitAnswer | null } | null = null;
+
   /** Null when this is no amount, and until the units are there: then a signal changes and the answer follows. */
   answer(query: string): UnitAnswer | null {
     if (!AMOUNT.test(query)) return null;
     const words = this.words();
     if (!words) { void this.load(); return null; }
     const code = this.code()!;
+    if (this.last?.query === query && this.last.words === words) return this.last.answer;
     const conversion = code.parseConversion(query, words, this.i18n.shown());
-    return conversion && { text: code.answerText(conversion, (x) => this.i18n.t(x)), conversion };
+    const answer = conversion && { text: code.answerText(conversion, (x) => this.i18n.t(x)), conversion };
+    this.last = { query, words, answer };
+    return answer;
   }
 
   /** For Enter: the units, when this may be an amount and they are still on their way. Else null. */

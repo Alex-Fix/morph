@@ -253,11 +253,12 @@ Phase 3 (#308), built 2026-12-27. What differs from the text above, or was settl
 - **While typing,** "10 km in" already shows the usual unit. "4k" and "3d" alone give no answer.
 - **Below absolute zero** the line shows the converter's message instead of a result, and still opens the converter.
 - **With an answer** there is no correction of typing mistakes and no "No tool matches". The jobs and tools below it are the same as without it.
-- **Enter before the units have loaded** waits for them.
+- **Enter before the units have loaded** waits for them, and opens nothing when the text has changed meanwhile. After Enter in the menu the focus goes to the page that opened.
 - **In Ctrl+K** the row has the kind "Answer" and no visible heading, as in the mockup.
-- **Lazy start code:** the window of Ctrl+K, the help panel with its texts and the card of the tour are loaded when the page has settled. Until Ctrl+K has its window, a box with the same look stands in: typed text, the cursor, the arrow keys, Enter, and the last paste or drop go over to the real one. Pasted text is not shown there, because it can be a secret. The initial bundle went from 534.87 kB to 498.99 kB (estimated transfer 140.02 to 131.02 kB). The typo correction and the list of tools stay in the start code: the menu needs them.
+- **Lazy start code:** the window of Ctrl+K, the help panel with its texts, the card of the tour and the greeting of the first visit are loaded when the page has settled. Until Ctrl+K has its window, a box with the same look stands in: typed text, the cursor, the arrow keys, Enter, and the last paste or drop go over to the real one. Pasted text is not shown there, because it can be a secret. The initial bundle went from 534.87 kB to 497.52 kB (estimated transfer 140.02 to 130.84 kB). The typo correction and the list of tools stay in the start code: the menu needs them.
 - **An input method** (Android keyboards use one for Latin words too) delays that by at most a second.
 - **A part that cannot be loaded** gives a message, and the next try loads it again. Chrome 159 fetches a failed script again, also when only a script it needs had failed; Safari and Firefox were not tried.
+- **Help and the tour** say "Opening…" when they take over 300 ms. Help does not open any more when the person types, points or moves the focus meanwhile.
 - **The bare word "degrees"** with a temperature scale means the other scale: "20 Grad in Fahrenheit" is 20 °C. With radians it is an angle, and alone it gives no answer.
-- **When the converter does not open,** the text stays; Ctrl+K stays open and says why if it could not be loaded.
+- **When the converter does not open,** the text stays; Ctrl+K stays open, and a line says so when it could not be loaded, in all three places.
 - **Privacy page:** unchanged. Nothing new is stored or sent, and what is typed still stays in memory.

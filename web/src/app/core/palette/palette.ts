@@ -86,7 +86,7 @@ const hasFiles = (dt: DataTransfer | null): dt is DataTransfer => !!dt && Array.
         </div>
         @if (!results().length) { <p class="none">{{ i18n.t('Nothing matches "{q}".', { q: query() }) }}</p> }
         <p class="keys" aria-hidden="true">{{ i18n.t('↑ ↓ to move · Enter to open · Esc to close') }}</p>
-        <p class="sr-only" role="status">@if (opening()) { {{ i18n.t('Opening…') }} } @else { @if (heldText(); as h) { {{ h.name }}, {{ h.detail }}. }@if (answerText(); as a) { {{ a }}. }@if (corrected(); as c) { {{ c }}. }@if (jobCount(); as j) { {{ j }}, }{{ results().length === 1 ? i18n.t('1 result') : i18n.t('{n} results', { n: results().length }) }} }</p>
+        <p class="sr-only" role="status">@if (opening()) { {{ i18n.t('Opening…') }} } @else { @if (heldText(); as h) { {{ h.name }}, {{ h.detail }}. }@if (answerText(); as a) {{{ a }}{{ a.endsWith('.') ? '' : '.' }} }@if (corrected(); as c) {{{ c }}. }@if (jobCount(); as j) { {{ j }}, }{{ results().length === 1 ? i18n.t('1 result') : i18n.t('{n} results', { n: results().length }) }} }</p>
       </div>
       <!-- Opened by the "Open a file" row, which is what people see and use. -->
       <input #picker type="file" multiple hidden (change)="onPick()" />

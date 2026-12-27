@@ -6,7 +6,7 @@
 
 <div class="found">
   <input class="search" type="search" [attr.aria-label]="i18n.t('Search tools')" [placeholder]="i18n.t('Search tools')" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="query()" (ngModelChange)="query.set($event)" (keydown.enter)="openFirst($event)" />
-  <p class="sr-only" role="status">@if (answer(); as a) { {{ a.text }}. }@if (corrected(); as c) { {{ c }}. }@if (jobCount(); as j) { {{ j }}, }{{ tools().length === 1 ? i18n.t('1 tool') : i18n.t('{n} tools', { n: tools().length }) }}</p>
+  <p class="sr-only" role="status">{{ status() }}</p>
   @if (corrected(); as c) { <p class="corrected" aria-hidden="true">{{ c }}</p> }
   @if (jobs().length || answer()) { <app-job-links [jobs]="jobs()" [answer]="answer()" [enter]="true" (opened)="openAnswer($event)" /> }
 </div>

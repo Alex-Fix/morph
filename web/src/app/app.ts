@@ -6,7 +6,6 @@ import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
-import { Welcome } from './core/tour/welcome';
 import { lazyPart } from './core/lazy/lazy-part';
 import { TourService } from './core/tour/tour.service';
 import { APP_VERSION_VALUE } from './core/version/app-version';
@@ -33,7 +32,7 @@ import { HelpButton } from './core/help/help';
 import { ExtensionBanner } from './core/extension/extension-banner';
 
 @Component({
-  imports: [FormsModule, Welcome, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet, QuickOpen, LanguagePicker, HelpButton, ExtensionBanner, JobLinks],
+  imports: [FormsModule, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet, QuickOpen, LanguagePicker, HelpButton, ExtensionBanner, JobLinks],
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.scss',
@@ -45,7 +44,9 @@ export class App implements OnInit {
   protected readonly tour = inject(TourService);
   private readonly tourSlot = viewChild.required('tourSlot', { read: ViewContainerRef });
   /** The spotlight and card of the tour. */
-  private readonly tourOverlay = lazyPart(() => import('./core/tour/tour').then((m) => m.TourOverlay), this.tourSlot);
+  protected readonly tourOverlay = lazyPart(() => import('./core/tour/tour').then((m) => m.TourOverlay), this.tourSlot);
+  /** The greeting of the first visit. */
+  protected readonly welcome = lazyPart(() => import('./core/tour/welcome').then((m) => m.Welcome), this.tourSlot);
   protected readonly tourFailed = signal(false);
   protected readonly prefs = inject(ToolPrefs);
   protected readonly update = inject(AppUpdate);
@@ -68,14 +69,7 @@ export class App implements OnInit {
   /** For screen readers. One text in an element that is always there, because a live region added together with its text is often not read. */
   protected readonly searchStatus = computed(() => {
     if (!this.searching()) return '';
-    const answer = this.found().answer;
-    if (this.noMatch()) return this.i18n.t('No tool matches "{q}".', { q: this.query() });
-    const n = this.found().tools.length;
-    const tools = n === 1 ? this.i18n.t('1 tool') : this.i18n.t('{n} tools', { n });
-    const jobs = this.search.jobCount(this.found().jobs.length);
-    if (answer) return [answer.text, jobs, n ? tools : ''].filter(Boolean).join('. ');
-    const found = jobs ? `${jobs}, ${tools}` : tools;
-    return this.corrected() ? `${this.corrected()}. ${found}` : found;
+    return this.noMatch() ? this.i18n.t('No tool matches "{q}".', { q: this.query() }) : this.search.status(this.found());
   });
   /** What was searched instead, when nothing fits the words typed. */
   protected readonly corrected = computed(() => { const c = this.found().corrected; return c === null ? null : this.search.correctedText(c); });
@@ -137,10 +131,20 @@ export class App implements OnInit {
   protected openFirst(ev: Event): void {
     const q = this.query();
     const maybeAnswer = !!this.found().answer || !!this.search.pendingAnswer(q);
-    const opened = this.search.openFirst(q, ev as KeyboardEvent);
+    const opened = this.search.openFirst(this.query, ev as KeyboardEvent);
     if (!opened) return;
     // An amount: nothing may have opened, and then the text stays.
-    if (maybeAnswer) void opened.then((ok) => { if (ok) this.leaveSearch(q); }); else this.leaveSearch(q);
+    if (!maybeAnswer) this.leaveSearch(q);
+    void opened.then((ok) => { if (!ok) return; this.leaveSearch(q); this.focusMain(); });
+  }
+
+  /** After a result of the menu has opened, unless the person went on to something else. */
+  private focusMain(): void {
+    const at = this.doc.activeElement;
+    if (at && at !== this.doc.body && !at.closest('#tools-nav')) return;
+    const main = this.doc.getElementById('main');
+    main?.removeAttribute('inert'); // the menu was open; the template clears it on the next render
+    main?.focus();
   }
 
   private leaveSearch(q: string): void {
@@ -155,9 +159,7 @@ export class App implements OnInit {
     void this.search.openAnswer(a).then((end) => {
       if (end !== 'opened') return;
       this.leaveSearch(q);
-      const main = this.doc.getElementById('main');
-      main?.removeAttribute('inert'); // the menu was open; the template clears it on the next render
-      main?.focus();
+      this.focusMain();
     });
   }
 

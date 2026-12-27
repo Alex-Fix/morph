@@ -34,6 +34,21 @@ describe('lazyPart', () => {
     expect(await f.componentInstance.part.get()).toBeInstanceOf(Part);
   });
 
+  it('says that it is slow only while someone waits', async () => {
+    let give = (_: Type<Part>) => undefined as void;
+    load.mockReset().mockReturnValue(new Promise((r) => { give = r; }));
+    const f = TestBed.createComponent(Host);
+    const part = f.componentInstance.part;
+    f.detectChanges();
+    await new Promise((r) => setTimeout(r, 350));
+    expect(part.slow()).toBe(false);
+    const got = part.get();
+    await vi.waitFor(() => expect(part.slow()).toBe(true));
+    give(Part);
+    expect(await got).toBeInstanceOf(Part);
+    expect(part.slow()).toBe(false);
+  });
+
   it('makes nothing after the page is gone', async () => {
     load.mockReset().mockResolvedValue(Part);
     const f = TestBed.createComponent(Host);

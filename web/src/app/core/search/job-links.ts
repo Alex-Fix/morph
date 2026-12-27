@@ -5,6 +5,7 @@ import { ToolPrefs } from '../tools/tool-prefs';
 import { TOOLS } from '../tools/tool-registry';
 import { UnitAnswer } from '../units/unit-answers';
 import { Job } from './jobs';
+import { ToolSearch } from './tool-search';
 
 let nextId = 0;
 
@@ -22,6 +23,7 @@ let nextId = 0;
         @if (enter()) { <kbd class="enter" aria-hidden="true">Enter ↵</kbd> }
         @if (!compact()) { <span class="go" aria-hidden="true">›</span> }
       </button>
+      @if (search.failed() === a) { <p role="alert">{{ i18n.t('This tool could not be opened. Check your connection and try again.') }}</p> }
     }
     @if (rows().length) {
     <div class="cap" [id]="capId">{{ i18n.t('Go straight to') }}</div>
@@ -43,6 +45,7 @@ let nextId = 0;
 export class JobLinks {
   protected readonly i18n = inject(I18n);
   protected readonly prefs = inject(ToolPrefs);
+  protected readonly search = inject(ToolSearch);
   private readonly router = inject(Router);
   /** The page that is open. A job of the same tool replaces the history entry, so Back never seems dead. */
   protected readonly here = computed(() => { this.router.lastSuccessfulNavigation(); return this.router.url.split(/[?#]/)[0]; });

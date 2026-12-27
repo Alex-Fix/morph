@@ -24,8 +24,8 @@ const KEYS = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter']);
       <div class="box">
         <input #box type="text" [attr.aria-label]="i18n.t('Search tools, pages and actions')" [placeholder]="i18n.t('Search tools, pages and actions')"
           autocomplete="off" autocapitalize="off" spellcheck="false" (input)="onInput()" (compositionstart)="composing = true" (compositionend)="composing = false; show()" (keydown)="onKey($event)" />
-        @if (failed()) { <p class="problem" role="alert">{{ i18n.t('This could not be loaded. Check your connection and try again.') }}</p> }
-        @else { <p role="status">{{ i18n.t('Opening…') }}</p> }
+        @if (failed()) { <p class="problem" role="alert">{{ i18n.t('This could not be loaded. Check your connection and try again.') }}</p><button type="button" (click)="box.focus(); load()">{{ i18n.t('Try again') }}</button> }
+        @else { <p role="status">@if (given()) { {{ i18n.t('Pasted text') }} · }{{ i18n.t('Opening…') }}</p> }
       </div>
     </dialog>
     <ng-container #slot />
@@ -41,6 +41,8 @@ export class QuickOpen {
   private readonly slot = viewChild.required('slot', { read: ViewContainerRef });
   private readonly palette = lazyPart(() => import('./palette').then((m) => m.Palette), this.slot);
   protected readonly failed = signal(false);
+  /** Text was pasted. It is not shown, only that it is there. */
+  protected readonly given = signal(false);
   private pasted: Early['pasted'] = null;
   private keysPressed: string[] = [];
   private late: ReturnType<typeof setTimeout> | undefined;
@@ -74,7 +76,7 @@ export class QuickOpen {
     this.load();
   }
 
-  private load() {
+  protected load() {
     this.failed.set(false);
     void this.palette.get().then((p) => { if (p) this.show(); else this.failed.set(true); });
   }
@@ -94,6 +96,7 @@ export class QuickOpen {
   protected onInput() {
     if (this.pasted) this.pasted.typed = true;
     this.keysPressed = [];
+    this.given.set(false);
   }
 
   protected onKey(e: KeyboardEvent) {
@@ -118,12 +121,14 @@ export class QuickOpen {
     // What it is (a search, a file, a secret) is known only in the real window, so the text is not shown here.
     if (text) box.setRangeText('', at, box.selectionEnd ?? at, 'end');
     this.pasted = { text, files: Array.from(dt.files), at, typed: false };
+    this.given.set(!!text);
     this.keysPressed = [];
   }
 
   protected onClose() {
     this.box().nativeElement.value = '';
     this.pasted = null;
+    this.given.set(false);
     this.composing = false;
     clearTimeout(this.late);
     this.late = undefined;

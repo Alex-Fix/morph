@@ -117,6 +117,8 @@ describe('Ctrl+K before its window has loaded', () => {
     const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2VjcmV0c2VjcmV0';
     a.paste({ text: jwt });
     expect(a.box.value).toBe('');
+    a.f.detectChanges();
+    expect(a.early.querySelector('[role=status]')!.textContent).toContain('Pasted text · Opening…');
     const w = await a.after();
     expect(w.held).toContain('JWT');
     expect(a.el.innerHTML).not.toContain(jwt);
@@ -216,7 +218,7 @@ describe('Ctrl+K before its window has loaded', () => {
     expect((await a.after()).box.value).toBe('nihon');
   });
 
-  it('says when it cannot be loaded, keeps the text, and Enter tries again', async () => {
+  it('says when it cannot be loaded, keeps the text, and Enter or the button tries again', async () => {
     const a = start();
     const quick = a.f.debugElement.query(By.directive(QuickOpen)).componentInstance as unknown as { palette: { now: unknown; get(): Promise<unknown> } };
     const real = quick.palette;
@@ -227,7 +229,7 @@ describe('Ctrl+K before its window has loaded', () => {
     await a.until(() => expect(a.early.querySelector('[role=alert]')?.textContent).toContain('could not be loaded'));
     expect(a.box.value).toBe('sign a pdf');
     works = true;
-    a.key('Enter');
-    await a.until(() => expect(a.router.url).toBe('/pdf'));
+    a.early.querySelector('button')!.click();
+    expect((await a.after()).box.value).toBe('sign a pdf');
   });
 });

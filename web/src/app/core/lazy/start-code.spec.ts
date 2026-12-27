@@ -5,7 +5,7 @@ type Fs = { readFileSync(p: string, enc: string): string; existsSync(p: string):
 /** Files that are only for later. A plain import of one of them anywhere in the start code would put it back into the first download. */
 const LATER = [
   'core/palette/palette.ts', 'core/palette/palette-held.ts', 'core/palette/pasted-text.ts', 'core/files/file-actions.ts', 'core/search/highlight.ts',
-  'core/help/help-panel.ts', 'core/help/help-data.ts', 'core/units/conversion.ts', 'core/units/units.ts', 'core/tour/tour.ts',
+  'core/help/help-panel.ts', 'core/help/help-data.ts', 'core/units/conversion.ts', 'core/units/units.ts', 'core/tour/tour.ts', 'core/tour/welcome.ts',
 ];
 
 describe('start code', () => {

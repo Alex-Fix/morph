@@ -105,8 +105,7 @@ describe('the answer to "10 km in miles"', () => {
     a.key(box, 'Enter');
     await a.until(() => expect(a.converter()).toEqual(['12.5', 'kg', 'oz', '440.9245244']));
     expect(a.router.url).toBe('/utils');
-    // The menu keeps the focus, as with every other result.
-    if (box !== MENU) await a.until(() => expect(document.activeElement?.id).toBe('main'));
+    await a.until(() => expect(document.activeElement?.id).toBe('main'));
     expect(a.el.querySelector<HTMLDialogElement>('app-palette dialog')!.open).toBe(false);
   });
 
@@ -141,10 +140,34 @@ describe('the answer to "10 km in miles"', () => {
     await new Promise((f) => setTimeout(f, 20));
     await a.f.whenStable();
     expect(a.el.querySelector<HTMLInputElement>(box)!.value).toBe('10 km in miles');
-    if (box === QUICK) {
+    if (box === MENU) expect(a.el.querySelector('nav app-job-links [role=alert]')!.textContent).toContain('could not be opened');
+    else {
       expect(a.el.querySelector<HTMLDialogElement>('app-palette dialog')!.open).toBe(true);
       expect(a.el.querySelector('app-palette .problem')!.textContent).toContain('could not be opened');
     }
+  });
+
+  it.each([['home', HOME], ['menu', MENU]] as const)('%s: Enter opens nothing when something else is typed while the units load', async (_, box) => {
+    const a = await start();
+    a.put(box, '10 km');
+    a.key(box, 'Enter');
+    a.put(box, '10 kg');
+    await a.until(() => expect(a.el.querySelector(box === HOME ? '.found app-job-links b' : 'nav app-job-links b')?.textContent).toContain('10 kg'));
+    expect(a.router.url).toBe('/');
+  });
+
+  it('every other result of the menu takes the focus to the page too', async () => {
+    const a = await start();
+    await a.type(MENU, 'sign a pdf');
+    a.el.querySelector<HTMLElement>(MENU)!.focus();
+    a.key(MENU, 'Enter');
+    await a.until(() => expect([a.router.url, document.activeElement?.id]).toEqual(['/pdf', 'main']));
+  });
+
+  it('the status line has one full stop after a message', async () => {
+    const a = await start();
+    await a.type(HOME, '-300 C in F');
+    await a.until(() => expect(a.el.querySelector('.found [role=status]')!.textContent).toMatch(/^-300 °C: That is below absolute zero\.( \d.*)?$/));
   });
 
   it('the menu keeps the text when Enter comes before the units and nothing is found', async () => {
