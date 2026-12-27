@@ -302,26 +302,29 @@ describe('Ctrl+K rows', () => {
     expect(a.el.querySelector('app-palette .corrected')).toBeNull();
   });
 
-  it('"Open a file" opens the file picker, and the chosen file leads to its actions', async () => {
+  it('"Open a file" opens the file picker, and the window then shows what can be done with the file', async () => {
     const a = await open('/json');
-    const picker = a.el.querySelector<HTMLInputElement>('app-palette input[type=file]')!;
+    const dialog = a.el.querySelector<HTMLDialogElement>('app-palette dialog')!;
+    const picker = dialog.querySelector<HTMLInputElement>('input[type=file]')!;
     const click = vi.spyOn(picker, 'click').mockImplementation(() => undefined);
+    const choose = async (name: string) => {
+      Object.defineProperty(picker, 'files', { value: [new File(['x'], name)], configurable: true });
+      picker.dispatchEvent(new Event('change'));
+      await a.f.whenStable();
+    };
+    const labels = () => Array.from(dialog.querySelectorAll('li .label'), (l) => l.textContent);
     await key(a, { key: 'k', ctrlKey: true });
-    const row = Array.from(a.el.querySelectorAll<HTMLElement>('app-palette li')).find((l) => l.querySelector('.label')!.textContent === 'Open a file')!;
-    row.click();
+    Array.from(dialog.querySelectorAll<HTMLElement>('li')).find((l) => l.querySelector('.label')!.textContent === 'Open a file')!.click();
     expect(click).toHaveBeenCalledOnce();
-    expect(a.el.querySelector<HTMLDialogElement>('app-palette dialog')!.open).toBe(false);
+    await choose('song.mp3');
+    expect(dialog.textContent).toContain('song.mp3');
+    expect(labels()).toContain('Turn speech into text');
+    // The new file takes the place of the first one.
+    await choose('letter.pdf');
+    expect(dialog.textContent).not.toContain('song.mp3');
+    expect(labels()).toContain('Merge PDFs');
+    expect(dialog.open).toBe(true);
     expect(a.router.url).toBe('/json');
-    Object.defineProperty(picker, 'files', { value: [new File(['x'], 'song.mp3')], configurable: true });
-    picker.dispatchEvent(new Event('change'));
-    await a.at('/open');
-    expect(a.el.querySelector('main')!.textContent).toContain('song.mp3');
-    // Again from there: the new file takes the place of the first one.
-    Object.defineProperty(picker, 'files', { value: [new File(['x'], 'letter.pdf')], configurable: true });
-    picker.dispatchEvent(new Event('change'));
-    await vi.waitFor(async () => { await a.f.whenStable(); expect(a.el.querySelector('main')!.textContent).toContain('letter.pdf'); });
-    expect(a.el.querySelector('main')!.textContent).not.toContain('song.mp3');
-    expect(a.el.querySelectorAll('main button.tool').length).toBeGreaterThan(3);
   });
 });
 

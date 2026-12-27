@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { enterTool } from '../handoff/enter-tool';
+import { Entered, enterTool } from '../handoff/enter-tool';
 import { TOOLS } from '../tools/tool-registry';
 
 /** A tool that can open a file, and what kind of file. `text` files go over as text (see Handoff), the rest as the file itself. */
@@ -106,11 +106,17 @@ export class FileHandoff {
   send(tool: string, mode?: string, replace = false, by?: object): boolean {
     const files = this.held();
     if (files.length === 0) return false;
+    void this.deliver(files, tool, mode, replace, by);
+    return true;
+  }
+
+  /** Like `send`, for a sender that keeps the files itself: says how it ended. When the tool did not open, or `signal` cancels it, only this hand-over is forgotten. */
+  deliver(files: readonly File[], tool: string, mode?: string, replace = false, by?: object, signal?: AbortSignal): Promise<Entered> {
     // The clock starts once the tool's page has opened: its code may take a while to load the first time, and it may ask something first.
     const mine: Pending = (this.pending = { tool, files: [...files], at: Infinity, mode });
     const drop = () => { if (this.pending === mine) this.pending = null; this.forget(files); };
-    enterTool(this.router, tool, replace, by).then((ok) => { if (ok) mine.at = Date.now(); else drop(); }, drop);
-    return true;
+    signal?.addEventListener('abort', drop, { once: true });
+    return enterTool(this.router, tool, replace, by, signal).then((ok) => { if (ok) mine.at = Date.now(); else drop(); return ok ? 'opened' : 'stayed'; }, () => { drop(); return signal?.aborted ? 'stayed' : 'failed'; });
   }
 
   /** The files waiting for this tool, if any. Returns them once. */
