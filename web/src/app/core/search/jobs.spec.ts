@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Lang } from '../i18n/i18n';
 import { DICTS } from '../i18n/test-dicts';
 import { TOOLS } from '../tools/tool-registry';
+import { COMMON_UNITS, JOIN_KEY, unitKey } from '../units/conversion';
 import { ALIASES } from './aliases';
 import { JOBS } from './jobs';
 import { split } from './match';
@@ -48,7 +49,7 @@ describe('job list', () => {
         if (own.length) expect(j.must, j.id).toBeDefined();
       }
       for (const id of ['photo-resize', 'audio-extract', 'audio-speech', 'video-trim']) expect(split(d[`search:${id}:must`] ?? '').length, `${code}: ${id}`).toBeGreaterThan(2);
-      const known = new Set(['search:filler', ...WORD_TOOLS.map((id) => `search:tool:${id}`), ...JOBS.flatMap((j) => [`search:${j.id}`, `search:${j.id}:must`])]);
+      const known = new Set(['search:filler', JOIN_KEY, ...Object.values(COMMON_UNITS).flat().map(unitKey), ...WORD_TOOLS.map((id) => `search:tool:${id}`), ...JOBS.flatMap((j) => [`search:${j.id}`, `search:${j.id}:must`])]);
       expect(Object.keys(d).filter((k) => k.startsWith('search:') && !known.has(k)), code).toEqual([]);
     }
   });

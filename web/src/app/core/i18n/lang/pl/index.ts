@@ -6,6 +6,7 @@ import { offline } from './offline';
 import { open } from './open';
 import { privacy } from './privacy';
 import { shell } from './shell';
+import { units } from './units';
 import { dict as t_common } from './tools/common';
 import { dict as t_cards } from './tools/cards';
 import { dict as t_archive } from './tools/archive';
@@ -52,7 +53,7 @@ import { dict as t_guide } from './tools/guide';
 
 /** Everything for this language. Loaded only when the language is used. */
 export const dict: Readonly<Record<string, string>> = {
-  ...shell, ...open, ...offline, ...privacy, ...feedback, ...codeEditor, ...jobs, ...licences,
+  ...shell, ...open, ...offline, ...privacy, ...feedback, ...codeEditor, ...jobs, ...licences, ...units,
   ...t_common,
   ...t_cards,
   ...t_audio,
