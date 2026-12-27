@@ -406,3 +406,49 @@ describe('a hand-over from Ctrl+K that is still under way', () => {
     await a.until(() => expect(a.pal.open).toBe(false));
   }, 30_000);
 });
+
+describe('the edges of dropping and pasting in Ctrl+K', () => {
+  const drag = (on: Element, name: 'dragover' | 'drop', types: string[], files: File[] = []) => {
+    const ev = Object.assign(new Event(name, { bubbles: true, cancelable: true }), { dataTransfer: { types, files, dropEffect: 'none' } });
+    on.dispatchEvent(ev);
+    return ev;
+  };
+
+  it('marks the window while a file is over it, until it leaves', async () => {
+    const a = await start();
+    const box = a.pal.querySelector('.box')!;
+    expect(drag(box, 'dragover', ['Files']).defaultPrevented).toBe(true);
+    await a.f.whenStable();
+    expect(box.classList).toContain('drop-over');
+    expect(behind).not.toHaveBeenCalled();
+    await a.until(() => expect(box.classList).not.toContain('drop-over'));
+  });
+
+  it('dragged text is left to the browser and holds nothing', async () => {
+    const a = await start();
+    expect(drag(a.box, 'dragover', ['text/plain']).defaultPrevented).toBe(false);
+    expect(drag(a.box, 'drop', ['text/plain']).defaultPrevented).toBe(false);
+    await a.f.whenStable();
+    expect(a.heldLine()).toBeNull();
+    expect(a.pal.querySelector('.box')!.classList).not.toContain('drop-over');
+  });
+
+  it('an empty clipboard or an empty drop changes nothing that is held', async () => {
+    const a = await start();
+    await a.drop(pdf());
+    expect(await a.paste({})).toBe(false);
+    drag(a.box, 'drop', ['Files']);
+    await a.f.whenStable();
+    expect(a.heldLine()).toBe('report.pdf 1.1 MB');
+  });
+
+  it('an empty file and very many files are held, with something to do', async () => {
+    const a = await start();
+    await a.drop(new File([], 'nothing.bin'));
+    expect(a.heldLine()).toBe('nothing.bin 0 B');
+    expect(a.rows()).toEqual(['Make a ZIP file']);
+    await a.drop(...Array.from({ length: 1000 }, (_, i) => new File(['x'], `${i}.bin`)));
+    expect(a.heldLine()).toContain('and 999 more');
+    expect(a.rows()).toEqual(['Make a ZIP file']);
+  });
+});
