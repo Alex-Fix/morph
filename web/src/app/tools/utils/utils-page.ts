@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { readConversion } from '../../core/units/conversion';
 import { Handoff } from '../../core/handoff/handoff';
 import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
@@ -7,7 +8,7 @@ import { StatsService } from '../../core/stats/stats.service';
 import { BaseError, convertAll } from './bases';
 import { lorem, Unit as LoremUnit, MAX_COUNT } from './lorem';
 import { entropyBits, generatePassword, MAX_LENGTH, MIN_LENGTH, PasswordError, PasswordOptions, secureInt, strength } from './password';
-import { CATEGORIES, convertUnit, formatNumber, parseQuantity, UnitError } from './units';
+import { CATEGORIES, convertUnit, formatNumber, parseQuantity, UnitError } from '../../core/units/units';
 import { followTab } from '../../core/search/follow-tab';
 import { Tab, tabList } from '../../core/search/tabs';
 
@@ -74,9 +75,9 @@ export class UtilsPage {
   protected readonly loremText = signal('');
 
   constructor() {
-    // "5 km" from the browser extension: the number and unit are filled in, with a sensible unit to convert to.
+    // From the answer in a search box, both units; "5 km" from the browser extension gets a sensible unit to convert to.
     const h = this.handoff.take('utils');
-    const q = h ? parseQuantity(h.text) : null;
+    const q = h ? (readConversion(h.text) ?? parseQuantity(h.text)) : null;
     if (q) { this.category.set(q.category); this.amount.set(q.amount); this.from.set(q.from); this.to.set(q.to); }
     this.newPassword();
     this.newLorem();

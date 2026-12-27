@@ -1,4 +1,5 @@
 import { Location } from '@angular/common';
+import { getDebugNode } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
@@ -60,7 +61,7 @@ describe('the three search boxes', () => {
     await app.whenStable();
     await home.whenStable();
     // The rows of Ctrl+K have no links, so their addresses come from the component.
-    const palette = app.debugElement.query((d) => d.name === 'app-palette').componentInstance as { results(): { kind: string; url?: string }[] };
+    const palette = getDebugNode(a.querySelector('app-palette')!)!.componentInstance as { results(): { kind: string; url?: string }[] };
     const urls = (kind: string) => palette.results().filter((r) => r.kind === kind).map((r) => r.url);
     for (const [l, phrase] of PHRASES) {
       if (l !== lang) continue;

@@ -176,4 +176,5 @@ export const shell: Dict = {
   'Add from Chrome Web Store': 'Ajouter depuis le Chrome Web Store',
   'Hide the extension tip': 'Masquer l’encart sur l’extension',
   'Browser extension': 'Extension de navigateur',
+  'This could not be loaded. Check your connection and try again.': 'Le chargement a échoué. Vérifiez votre connexion et réessayez.',
 };

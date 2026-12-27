@@ -99,8 +99,16 @@ const USUAL_TARGET: Readonly<Record<string, string>> = { mi: 'km', km: 'mi', ft:
 /** Categories whose unit ids clash with a more common reading ("ms" is milliseconds, not meters per second). */
 const SKIP = new Set(['speed']);
 
+/** What the converter is filled in with. */
+export interface Conversion { category: string; amount: number; from: string; to: string }
+
+/** The unit to show the result in when none was given. */
+export function usualTarget(c: Category, from: string): string {
+  return (c.units.find((x) => x.id === USUAL_TARGET[from]) ?? c.units.find((x) => x.id !== from)!).id;
+}
+
 /** "5 km", "12.5kg", "72 °F": the category, amount and units for the converter, or null. Reads at most 64 characters. */
-export function parseQuantity(text: string): { category: string; amount: number; from: string; to: string } | null {
+export function parseQuantity(text: string): Conversion | null {
   const m = /^([-+]?\d+(?:[.,]\d+)?)\s?(.{1,8})$/.exec(text.trim().slice(0, 64));
   if (!m) return null;
   // "1,000" and "2,500" (one to three digits, then exactly three) are thousands; "1,5" and "0,25" are decimals.
@@ -110,9 +118,7 @@ export function parseQuantity(text: string): { category: string; amount: number;
   for (const c of CATEGORIES) {
     const u = c.units.find((x) => x.id === id) ?? c.units.find((x) => x.id.toLowerCase() === id);
     if (!u || (SKIP.has(c.id) && u.id !== 'kmh' && u.id !== 'mph')) continue;
-    const want = USUAL_TARGET[u.id];
-    const to = c.units.find((x) => x.id === want) ?? c.units.find((x) => x.id !== u.id)!;
-    return { category: c.id, amount, from: u.id, to: to.id };
+    return { category: c.id, amount, from: u.id, to: usualTarget(c, u.id) };
   }
   return null;
 }

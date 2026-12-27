@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildIndex } from '../search/search';
 import { TOOLS } from '../tools/tool-registry';
 import { allItems, MAX_RESULTS, search } from './palette-items';
-import { shortcutLabel as sl } from './palette';
+import { shortcutLabel as sl } from '../platform/mac';
 
 const items = allItems();
 const index = buildIndex();

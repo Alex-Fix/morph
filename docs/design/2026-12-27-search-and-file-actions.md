@@ -183,7 +183,7 @@ It took 0.4 ms per search on average and 4.5 ms at most on the development VM. P
 - Secret test word: not in the address, history, storage or stats after paste, search and Enter.
 - Units: every language, both meanings of "in", separators, below absolute zero; the answer equals the converter's.
 - Browser: real drop, paste and picker; 320, 390 and 1280 px; five themes; German and Ukrainian; keyboard only.
-- Bundle: the build of 23 December has a 477 kB `main` file and the initial warning is at 500 kB. If the unit code crosses it, load it on the first digit typed.
+- Bundle: before phase 3 the `main` file has 525.67 kB, 534.87 kB with the styles, so the initial warning at 500 kB is already crossed (the 477 kB written here first was a build of 23 December). The unit code is loaded with the first digit typed, and parts of the start code later (approved by the owner on 27 December).
 
 ## Decisions for the owner
 
@@ -206,7 +206,7 @@ It took 0.4 ms per search on average and 4.5 ms at most on the development VM. P
 - Opening the file picker with Enter from the list in Safari.
 - How screen readers read the groups and the bold pieces.
 - Whether an older Morph version ignores the new key in a settings backup.
-- Typo speed on phones, and the final bundle size.
+- Typo speed on phones.
 
 ## Implementation notes
 
@@ -243,3 +243,22 @@ Phase 2 (#307), built 2026-12-27. What differs from the text above, or was settl
 - **A hand-over under way can be cancelled.** Until the tool has opened, Remove, typing, closing the window, other content and another row stop the navigation and forget what was handed over. A tool that is already open and has been left by then starts again without it.
 - **When a tool cannot be loaded** a line says so. Staying on a page with unsaved changes gives no message.
 - **A text file with nothing in it** but a byte order mark opens the tool without text, as on `/open`.
+
+Phase 3 (#308), built 2026-12-27. What differs from the text above, or was settled while building:
+
+- **Units with words of their own:** 35, in `core/i18n/lang/<code>/units.ts`, with the joining words under `search:unit-join`. All other units of the converter are found by symbol and English name. Left out: speeds other than km/h and mph, fuel economy, and gradians, because "Grad" is a degree in German. "mW" and "Mb" give no answer, because the converter has no milliwatts and megabits.
+- **"1,000 km"** is 1,000 km in English only. In the other eight languages the comma is the decimal sign, so it is 1 km. A text from the browser extension is read as before.
+- **Numbers in the answer** are written as in the converter, with a point in every language.
+- **Units without a short name that everybody knows** (cups, gallons, weeks, acres...) stand with their full name: "2 Cups (US) = 473.176473 mL".
+- **While typing,** "10 km in" already shows the usual unit. "4k" and "3d" alone give no answer.
+- **Below absolute zero** the line shows the converter's message instead of a result, and still opens the converter.
+- **With an answer** there is no correction of typing mistakes and no "No tool matches". The jobs and tools below it are the same as without it.
+- **Enter before the units have loaded** waits for them, and opens nothing when the text has changed meanwhile. After Enter in the menu the focus goes to the page that opened.
+- **In Ctrl+K** the row has the kind "Answer" and no visible heading, as in the mockup.
+- **Lazy start code:** the window of Ctrl+K, the help panel with its texts, the card of the tour and the greeting of the first visit are loaded when the page has settled. Until Ctrl+K has its window, a box with the same look stands in: typed text, the cursor, the arrow keys, Enter, and the last paste or drop go over to the real one. Pasted text is not shown there, because it can be a secret. The initial bundle went from 534.87 kB to 497.52 kB (estimated transfer 140.02 to 130.84 kB). The typo correction and the list of tools stay in the start code: the menu needs them.
+- **An input method** (Android keyboards use one for Latin words too) delays that by at most a second.
+- **A part that cannot be loaded** gives a message, and the next try loads it again. Chrome 159 fetches a failed script again, also when only a script it needs had failed; Safari and Firefox were not tried.
+- **Help and the tour** say "Opening…" when they take over 300 ms. Help does not open any more when the person types, points or moves the focus meanwhile.
+- **The bare word "degrees"** with a temperature scale means the other scale: "20 Grad in Fahrenheit" is 20 °C. With radians it is an angle, and alone it gives no answer.
+- **When the converter does not open,** the text stays; Ctrl+K stays open, and a line says so when it could not be loaded, in all three places.
+- **Privacy page:** unchanged. Nothing new is stored or sent, and what is typed still stays in memory.

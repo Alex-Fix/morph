@@ -14,7 +14,7 @@
     @if (noMatch()) { <p class="no-match" aria-hidden="true">{{ searchStatus() }}</p> }
     @if (corrected(); as c) { <p class="no-match" aria-hidden="true">{{ c }}</p> }
     @if (searching()) {
-      @if (found().jobs.length) { <app-job-links [jobs]="found().jobs" [compact]="true" /> }
+      @if (found().jobs.length || found().answer) { <app-job-links [jobs]="found().jobs" [answer]="found().answer" [compact]="true" (opened)="openAnswer($event)" /> }
       @if (found().tools.length) {
         <div class="group" role="group" [attr.aria-label]="i18n.t('Tools')">
           @for (t of found().tools; track t.id) {
@@ -85,6 +85,7 @@
   @if (!offline.online()) {
     <div class="offline-pill" [class.raised]="update.ready() || update.broken()">@if (offline.controlled()) { {{ i18n.t('Offline. Saved tools still work.') }} } @else { {{ i18n.t('You are offline.') }} }<a routerLink="/offline">{{ i18n.t('Details') }}</a></div>
   }
+  @if (tourOverlay.slow()) { <div class="update"><span>{{ i18n.t('Opening…') }}</span></div> }
   @if (update.ready() && !update.broken()) {
     <div class="update">
       <span>{{ i18n.t('A new version of Morph is ready.') }}</span>
@@ -93,6 +94,11 @@
     </div>
   }
 </div>
-<app-tour />
-<app-welcome />
-<app-palette #palette />
+@if (tourFailed()) {
+  <div class="update" role="alert">
+    <span>{{ i18n.t('This could not be loaded. Check your connection and try again.') }}</span>
+    <button type="button" (click)="tourFailed.set(false)">{{ i18n.t('Close') }}</button>
+  </div>
+}
+<ng-container #tourSlot />
+<app-quick-open #palette />

@@ -1,11 +1,10 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { I18n } from '../i18n/i18n.service';
 import { ThemeService } from '../theme/theme.service';
 import { TourService } from '../tour/tour.service';
-import { Shortcuts } from '../shortcuts/shortcuts.service';
 import { ToolPrefs } from '../tools/tool-prefs';
 import { FileHandoff, MAX_TEXT_FILE } from '../files/file-handoff';
 import { rejectedFileText } from '../files/rejected-file';
@@ -17,11 +16,25 @@ import { Piece, highlight } from '../search/highlight';
 import { queryWords } from '../search/match';
 import { samePage } from '../search/search';
 import { ToolSearch } from '../search/tool-search';
-import { PaletteItem, fileItems, search, textItems } from './palette-items';
+import type { UnitAnswer } from '../units/unit-answers';
+import { fileItems, textItems } from './palette-held';
+import { PaletteItem, answerItem, search } from './palette-items';
 import { Pasted, PastedKind, onlyNames, readPasted } from './pasted-text';
 
 /** What was dropped, pasted or chosen in the window, until a row is picked. In memory only. */
 type Held = { files: readonly File[] } | Extract<Pasted, { do: 'hold' }>;
+
+/** What was done in the box that stands in while this window is loading (see `QuickOpen`). */
+export interface Early {
+  text: string;
+  /** The cursor, or the selection. */
+  start: number;
+  end: number;
+  /** What was pasted or dropped last, where, and whether something was typed after it. */
+  pasted: { text: string; files: File[]; at: number; typed: boolean } | null;
+  /** The arrow keys, Home, End and Enter pressed since the text last changed. */
+  keys: readonly string[];
+}
 
 /** Browsers repeat `dragover` at least every 350 ms while a file is over the page. When it stops, the file has left. */
 const DRAG_GONE_MS = 600;
@@ -30,18 +43,8 @@ const SLOW_MS = 300;
 
 const hasFiles = (dt: DataTransfer | null): dt is DataTransfer => !!dt && Array.from(dt.types).includes('Files');
 
-/** Whether this looks like a Mac, to show the right shortcut name. */
-export function shortcutLabel(platform: string): string {
-  return /mac|iphone|ipad/i.test(platform) ? '⌘K' : 'Ctrl+K';
-}
-
-/** True on a Mac, where the shortcut keys are shown with ⌘. */
-export function isMac(): boolean {
-  return shortcutLabel(typeof navigator === 'undefined' ? '' : navigator.platform) === '⌘K';
-}
-
 /**
- * Quick open: Ctrl+K (or ⌘K) opens a search box over the whole app. Type to find a tool, page or action, arrows to choose, Enter to go.
+ * Quick open: a search box over the whole app, loaded and opened by `QuickOpen` (Ctrl+K or ⌘K). Type to find a tool, page or action, arrows to choose, Enter to go.
  * A file that is chosen ("Open a file"), dropped or pasted here is held, and so is pasted text that is not a search; the rows then say
  * what can be done with it. Typing, Remove and closing forget it. It is never stored or put in an address, and pasted text is not shown.
  * It is a native modal dialog with the combobox pattern, so focus is trapped, Escape closes it and the page behind is inert.
@@ -66,10 +69,10 @@ export function isMac(): boolean {
         }
         @if (problem(); as p) { <p class="problem" role="alert">{{ p }}</p> }
         @if (corrected(); as c) { <p class="corrected" aria-hidden="true">{{ c }}</p> }
-        <div id="pal-list" class="list" [class.for-held]="held()" role="listbox" tabindex="-1" [attr.aria-label]="i18n.t('Results')">
+        <div id="pal-list" class="list" [class.for-held]="held() || answerText()" role="listbox" tabindex="-1" [attr.aria-label]="i18n.t('Results')">
           @for (g of groups(); track g.name; let k = $index) {
             <div role="group" [attr.aria-labelledby]="'pal-group-' + k">
-              <div class="cap" [class.sr-only]="held()" role="presentation" [id]="'pal-group-' + k">{{ i18n.t(g.name) }}</div>
+              <div class="cap" [class.sr-only]="held() || g.name === 'Answer'" role="presentation" [id]="'pal-group-' + k">{{ i18n.t(g.name) }}</div>
               <ul role="presentation">
                 @for (r of g.rows; track r.id) {
                   <li role="option" [id]="'pal-' + r.at" [attr.aria-selected]="r.at === active()" [class.on]="r.at === active()" [class.job]="r.kind === 'Job'" (pointermove)="hover($event, r.at)" (click)="choose(r)">
@@ -83,7 +86,7 @@ export function isMac(): boolean {
         </div>
         @if (!results().length) { <p class="none">{{ i18n.t('Nothing matches "{q}".', { q: query() }) }}</p> }
         <p class="keys" aria-hidden="true">{{ i18n.t('↑ ↓ to move · Enter to open · Esc to close') }}</p>
-        <p class="sr-only" role="status">@if (opening()) { {{ i18n.t('Opening…') }} } @else { @if (heldText(); as h) { {{ h.name }}, {{ h.detail }}. }@if (corrected(); as c) { {{ c }}. }@if (jobCount(); as j) { {{ j }}, }{{ results().length === 1 ? i18n.t('1 result') : i18n.t('{n} results', { n: results().length }) }} }</p>
+        <p class="sr-only" role="status">@if (opening()) { {{ i18n.t('Opening…') }} } @else { @if (heldText(); as h) { {{ h.name }}, {{ h.detail }}. }@if (answerText(); as a) {{{ a }}{{ a.endsWith('.') ? '' : '.' }} }@if (corrected(); as c) {{{ c }}. }@if (jobCount(); as j) { {{ j }}, }{{ results().length === 1 ? i18n.t('1 result') : i18n.t('{n} results', { n: results().length }) }} }</p>
       </div>
       <!-- Opened by the "Open a file" row, which is what people see and use. -->
       <input #picker type="file" multiple hidden (change)="onPick()" />
@@ -96,7 +99,6 @@ export class Palette {
   private readonly prefs = inject(ToolPrefs);
   private readonly files = inject(FileHandoff);
   private readonly handoff = inject(Handoff);
-  private readonly keys = inject(Shortcuts);
   private readonly theme = inject(ThemeService);
   private readonly tour = inject(TourService);
   private readonly dlg = viewChild.required<ElementRef<HTMLDialogElement>>('dlg');
@@ -127,7 +129,9 @@ export class Palette {
     const h = this.held();
     const t = this.tools.index().t;
     if (h) return 'files' in h ? fileItems(t, h.files) : textItems(t, h.targets);
-    return search(this.tools.index(), this.better() ?? this.query(), { recent: this.prefs.recent(), favorites: this.prefs.favorites(), actions: this.prefs.recentActions() });
+    const answer = this.tools.answer(this.query());
+    const found = search(this.tools.index(), this.better() ?? this.query(), { recent: this.prefs.recent(), favorites: this.prefs.favorites(), actions: this.prefs.recentActions() });
+    return answer ? [answerItem(t, answer), ...found] : found;
   });
   /** The results under their headings, each with its place in the whole list and the letters that match. */
   protected readonly groups = computed(() => {
@@ -135,7 +139,7 @@ export class Palette {
     const groups: { name: PaletteItem['group']; rows: (PaletteItem & { at: number; pieces: Piece[] })[] }[] = [];
     this.results().forEach((r, at) => {
       if (groups.at(-1)?.name !== r.group) groups.push({ name: r.group, rows: [] });
-      groups.at(-1)!.rows.push({ ...r, at, pieces: highlight(r.label, words) });
+      groups.at(-1)!.rows.push({ ...r, at, pieces: r.answer ? [{ text: r.label, bold: true }] : highlight(r.label, words) });
     });
     return groups;
   });
@@ -152,6 +156,7 @@ export class Palette {
     return { name: this.i18n.t('Pasted text'), detail: `${kind ? `${kind} · ` : ''}${this.i18n.t('Characters: {n}', { n: this.number(h.text.length) })}` };
   });
 
+  protected readonly answerText = computed(() => this.results()[0]?.answer?.text ?? null);
   protected readonly jobCount = computed(() => this.held() ? null : this.tools.jobCount(this.results().filter((r) => r.kind === 'Job').length));
 
   constructor() {
@@ -194,22 +199,41 @@ export class Palette {
 
   private number(n: number): string { return n.toLocaleString(this.i18n.shown()); }
 
-  @HostListener('document:keydown', ['$event'])
-  protected onGlobalKey(e: KeyboardEvent) {
-    if (this.keys.matches(e, 'quick-open')) {
-      e.preventDefault();
-      if (!e.repeat) this.toggle();
-    }
-  }
-
-  open() {
+  /** With `early`: carries on with what was typed and pasted while this window was loading. */
+  open(early?: Early) {
     const d = this.dlg().nativeElement;
     if (d.open) return;
     this.opener = this.doc.activeElement instanceof HTMLElement ? this.doc.activeElement : null;
     this.clear();
     d.showModal();
-    this.box().nativeElement.value = ''; // the bound value is written a tick later; typing right away must not append to the old text
-    this.box().nativeElement.focus();
+    const box = this.box().nativeElement;
+    box.value = ''; // the bound value is written a tick later; typing right away must not append to the old text
+    box.focus();
+    if (early) this.carryOn(early, box);
+  }
+
+  private carryOn({ text, start, end, pasted, keys }: Early, box: HTMLInputElement) {
+    const what = pasted && this.judge(pasted.text, pasted.files);
+    if (pasted && what === 'type') {
+      // Where it was pasted; what was typed after it follows it.
+      const more = pasted.text.replace(/[\r\n]+/g, '');
+      const moved = (n: number) => (n >= pasted.at ? n + more.length : n);
+      text = text.slice(0, pasted.at) + more + text.slice(pasted.at);
+      [start, end] = [moved(start), moved(end)];
+    }
+    // Typing after it forgets it, as always. What is held takes the place of the text.
+    const held = pasted && !pasted.typed && what && what !== 'type' && what !== 'too-long';
+    if (held) this.take(what);
+    else {
+      box.value = text;
+      this.query.set(text);
+      box.setSelectionRange(start, end);
+    }
+    if (what === 'too-long') { this.take(what); return; }
+    const press = () => { for (const key of keys) this.onKey(new KeyboardEvent('keydown', { key })); };
+    // The rows are complete only with the answer to an amount.
+    const wait = held || !keys.length ? null : this.tools.pendingAnswer(text);
+    if (wait) void wait.then(() => { if (this.dlg().nativeElement.open && !this.held() && this.query() === text) press(); }); else press();
   }
 
   toggle() {
@@ -268,16 +292,9 @@ export class Palette {
     e.stopPropagation();
     const dt = e.clipboardData;
     const text = dt?.getData('text/plain') ?? '';
-    const files = Array.from(dt?.files ?? []);
-    // Other text wins over a file: a copy from a spreadsheet has a picture of the cells as well.
-    if (!text.trim() || onlyNames(text, files)) {
-      if (!files.length) return;
-      e.preventDefault();
-      this.hold({ files });
-      return;
-    }
-    const p = readPasted(text);
-    if (p.do === 'type') {
+    const what = this.judge(text, Array.from(dt?.files ?? []));
+    if (what === null) return;
+    if (what === 'type') {
       const box = this.box().nativeElement;
       if (e.target === box) return; // the browser puts it at the cursor
       e.preventDefault();
@@ -286,7 +303,19 @@ export class Palette {
       return;
     }
     e.preventDefault();
-    if (p.do === 'hold') this.hold(p);
+    this.take(what);
+  }
+
+  /** What pasted content is for: to be held, to go into the box, or nothing. */
+  private judge(text: string, files: File[]): Held | 'type' | 'too-long' | null {
+    // Other text wins over a file: a copy from a spreadsheet has a picture of the cells as well.
+    if (!text.trim() || onlyNames(text, files)) return files.length ? { files } : null;
+    const p = readPasted(text);
+    return p.do === 'hold' ? p : p.do;
+  }
+
+  private take(what: Held | 'too-long') {
+    if (what !== 'too-long') this.hold(what);
     else this.problem.set(this.i18n.t('The new text is too long to paste here (limit {n} characters).', { n: this.number(MAX_HANDOFF) }));
   }
 
@@ -320,7 +349,15 @@ export class Palette {
     else if (e.key === 'ArrowUp') { e.preventDefault(); if (n) this.active.set((this.active() - 1 + n) % n); }
     else if (e.key === 'Home' && n) { e.preventDefault(); this.active.set(0); }
     else if (e.key === 'End' && n) { e.preventDefault(); this.active.set(n - 1); }
-    else if (e.key === 'Enter') { e.preventDefault(); const r = this.results()[this.active()]; if (r) this.choose(r); }
+    else if (e.key === 'Enter') { e.preventDefault(); this.enter(); }
+  }
+
+  /** Right after the first digit the units may still be on their way: the answer they give is what Enter is for. */
+  private enter() {
+    const q = this.query();
+    const pick = () => { const r = this.results()[this.active()]; if (r) this.choose(r); };
+    const wait = this.held() ? null : this.tools.pendingAnswer(q);
+    if (wait) void wait.then(() => { if (this.dlg().nativeElement.open && !this.held() && this.query() === q) pick(); }); else pick();
   }
 
   /** Only a real mouse move selects a row; the scrolling done by the arrow keys must not steal the selection. */
@@ -373,6 +410,16 @@ export class Palette {
     this.doc.getElementById('main')?.focus();
   }
 
+  /** Like `give`: the window stays until the converter has opened. */
+  private async giveAnswer(a: UnitAnswer) {
+    const end = await this.tools.openAnswer(a);
+    if (end === 'failed') this.problem.set(this.i18n.t('This tool could not be opened. Check your connection and try again.'));
+    if (end !== 'opened') return;
+    this.opener = null;
+    this.dlg().nativeElement.close();
+    this.doc.getElementById('main')?.focus();
+  }
+
   /** Stops a hand-over that is under way: nothing may arrive in a tool afterwards. */
   private cancel() {
     this.sending?.stop.abort();
@@ -392,6 +439,7 @@ export class Palette {
       this.picker().nativeElement.click();
       return;
     }
+    if (it.answer) { void this.giveAnswer(it.answer); return; }
     this.opener = null;
     this.dlg().nativeElement.close();
     if (it.kind === 'Job') this.prefs.visitAction(it.id.slice(4));

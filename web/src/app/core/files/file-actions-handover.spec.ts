@@ -212,6 +212,8 @@ describe('content from the extension, once the tool gets something else', () => 
   it('is forgotten when Help puts its example in, and the example arrives', async () => {
     const a = await fromField();
     const before = a.page('app-json-page');
+    a.main().querySelector<HTMLButtonElement>('app-help-button button.open')!.click();
+    await a.until(() => expect(button(a.el, 'Use this example')).toBeDefined());
     button(a.el, 'Use this example')!.click();
     await a.until(() => expect(a.page('app-json-page')).not.toBe(before));
     await gone(a, '"');

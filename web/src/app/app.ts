@@ -1,17 +1,17 @@
 import { InstallPrompt } from './core/pwa/install-prompt';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { FileHandoff, listenForLaunchFiles } from './core/files/file-handoff';
-import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, OnInit, ViewContainerRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
-import { TourOverlay } from './core/tour/tour';
-import { Welcome } from './core/tour/welcome';
+import { lazyPart } from './core/lazy/lazy-part';
 import { TourService } from './core/tour/tour.service';
 import { APP_VERSION_VALUE } from './core/version/app-version';
 import { ThemeSwitch } from './core/theme/theme-switch';
 import { StatsService } from './core/stats/stats.service';
+import type { UnitAnswer } from './core/units/unit-answers';
 import { JobLinks } from './core/search/job-links';
 import { ToolSearch } from './core/search/tool-search';
 import { TOOLS, TOOLS_BY_GROUP, ToolInfo } from './core/tools/tool-registry';
@@ -24,14 +24,15 @@ import { OfflineService } from './core/offline/offline.service';
 import { SeoService } from './core/seo/seo.service';
 import { I18n } from './core/i18n/i18n.service';
 import { LanguagePicker } from './core/i18n/language-picker';
-import { Palette, isMac } from './core/palette/palette';
+import { QuickOpen } from './core/palette/quick-open';
+import { isMac } from './core/platform/mac';
 import { Shortcuts } from './core/shortcuts/shortcuts.service';
 import { showKeys } from './core/shortcuts/shortcut-keys';
 import { HelpButton } from './core/help/help';
 import { ExtensionBanner } from './core/extension/extension-banner';
 
 @Component({
-  imports: [FormsModule, TourOverlay, Welcome, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet, Palette, LanguagePicker, HelpButton, ExtensionBanner, JobLinks],
+  imports: [FormsModule, RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, NgTemplateOutlet, QuickOpen, LanguagePicker, HelpButton, ExtensionBanner, JobLinks],
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.scss',
@@ -41,6 +42,12 @@ export class App implements OnInit {
   private readonly stats = inject(StatsService);
   private readonly router = inject(Router);
   protected readonly tour = inject(TourService);
+  private readonly tourSlot = viewChild.required('tourSlot', { read: ViewContainerRef });
+  /** The spotlight and card of the tour. */
+  protected readonly tourOverlay = lazyPart(() => import('./core/tour/tour').then((m) => m.TourOverlay), this.tourSlot);
+  /** The greeting of the first visit. */
+  protected readonly welcome = lazyPart(() => import('./core/tour/welcome').then((m) => m.Welcome), this.tourSlot);
+  protected readonly tourFailed = signal(false);
   protected readonly prefs = inject(ToolPrefs);
   protected readonly update = inject(AppUpdate);
   private readonly seo = inject(SeoService);
@@ -58,20 +65,15 @@ export class App implements OnInit {
   private readonly search = inject(ToolSearch);
   protected readonly searching = computed(() => this.query().trim() !== '');
   /** While someone searches: job links and one flat list of tools, in the order the home page and Ctrl+K use. */
-  protected readonly found = computed(() => (this.searching() ? this.search.find(this.query()) : { jobs: [], tools: [], corrected: null }));
+  protected readonly found = computed(() => (this.searching() ? this.search.find(this.query()) : { jobs: [], tools: [], corrected: null, answer: null }));
   /** For screen readers. One text in an element that is always there, because a live region added together with its text is often not read. */
   protected readonly searchStatus = computed(() => {
     if (!this.searching()) return '';
-    if (this.noMatch()) return this.i18n.t('No tool matches "{q}".', { q: this.query() });
-    const n = this.found().tools.length;
-    const tools = n === 1 ? this.i18n.t('1 tool') : this.i18n.t('{n} tools', { n });
-    const jobs = this.search.jobCount(this.found().jobs.length);
-    const found = jobs ? `${jobs}, ${tools}` : tools;
-    return this.corrected() ? `${this.corrected()}. ${found}` : found;
+    return this.noMatch() ? this.i18n.t('No tool matches "{q}".', { q: this.query() }) : this.search.status(this.found());
   });
   /** What was searched instead, when nothing fits the words typed. */
   protected readonly corrected = computed(() => { const c = this.found().corrected; return c === null ? null : this.search.correctedText(c); });
-  protected readonly noMatch = computed(() => this.searching() && this.found().tools.length === 0);
+  protected readonly noMatch = computed(() => this.searching() && !this.found().answer && this.found().tools.length === 0);
   protected readonly groups = TOOLS_BY_GROUP;
   protected readonly favoriteTools = computed(() => this.prefs.favorites().map((id) => TOOLS.find((t) => t.id === id)).filter((t): t is ToolInfo => !!t));
   /** Tool groups start closed to keep the list short; the group of the tool you are on opens by itself. */
@@ -92,6 +94,8 @@ export class App implements OnInit {
     inject(ExtensionSync);
     // Files opened from the installed app ("Open with Morph") go to the Open with page.
     listenForLaunchFiles(inject(FileHandoff));
+    // A tour that nobody can see (offline before it was saved) ends at once, and a line says so.
+    effect(() => { if (this.tour.active()) void this.tourOverlay.get().then((shown) => { this.tourFailed.set(!shown); if (!shown) this.tour.stop(false); }); });
     // While the menu panel is open the page behind it must not scroll.
     effect(() => {
       this.doc.body.style.overflow = this.menuOpen() ? 'hidden' : '';
@@ -123,11 +127,40 @@ export class App implements OnInit {
     });
   }
 
-  /** Enter opens the first result: a job link when there is one, else the first tool. */
+  /** Enter opens the first result: the answer to an amount, a job link when there is one, else the first tool. */
   protected openFirst(ev: Event): void {
-    if (!this.search.openFirst(this.query(), ev as KeyboardEvent)) return;
+    const q = this.query();
+    const maybeAnswer = !!this.found().answer || !!this.search.pendingAnswer(q);
+    const opened = this.search.openFirst(this.query, ev as KeyboardEvent);
+    if (!opened) return;
+    // An amount: nothing may have opened, and then the text stays.
+    if (!maybeAnswer) this.leaveSearch(q);
+    void opened.then((ok) => { if (!ok) return; this.leaveSearch(q); this.focusMain(); });
+  }
+
+  /** After a result of the menu has opened, unless the person went on to something else. */
+  private focusMain(): void {
+    const at = this.doc.activeElement;
+    if (at && at !== this.doc.body && !at.closest('#tools-nav')) return;
+    const main = this.doc.getElementById('main');
+    main?.removeAttribute('inert'); // the menu was open; the template clears it on the next render
+    main?.focus();
+  }
+
+  private leaveSearch(q: string): void {
+    if (this.query() !== q) return; // something else has been typed meanwhile
     this.query.set('');
     this.menuOpen.set(false);
+  }
+
+  /** The answer to "10 km in miles" was chosen. */
+  protected openAnswer(a: UnitAnswer): void {
+    const q = this.query();
+    void this.search.openAnswer(a).then((end) => {
+      if (end !== 'opened') return;
+      this.leaveSearch(q);
+      this.focusMain();
+    });
   }
 
   /** Escape clears the box. */

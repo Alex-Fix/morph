@@ -6,9 +6,9 @@
 
 <div class="found">
   <input class="search" type="search" [attr.aria-label]="i18n.t('Search tools')" [placeholder]="i18n.t('Search tools')" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="query()" (ngModelChange)="query.set($event)" (keydown.enter)="openFirst($event)" />
-  <p class="sr-only" role="status">@if (corrected(); as c) { {{ c }}. }@if (jobCount(); as j) { {{ j }}, }{{ tools().length === 1 ? i18n.t('1 tool') : i18n.t('{n} tools', { n: tools().length }) }}</p>
+  <p class="sr-only" role="status">{{ status() }}</p>
   @if (corrected(); as c) { <p class="corrected" aria-hidden="true">{{ c }}</p> }
-  @if (jobs().length) { <app-job-links [jobs]="jobs()" [enter]="true" /> }
+  @if (jobs().length || answer()) { <app-job-links [jobs]="jobs()" [answer]="answer()" [enter]="true" (opened)="openAnswer($event)" /> }
 </div>
 <!-- Hidden while searching, but kept: a file can still be dropped anywhere on the page. -->
 <app-file-drop #drop slim [hidden]="searching()" [heading]="i18n.t('Drop a file here')" [button]="i18n.t('Choose a file')" [hint]="i18n.t('See what you can do with it. It stays on this device.')" [multiple]="true" (chosen)="onFiles($event)" />
@@ -41,8 +41,8 @@
 <section class="tools" [attr.aria-label]="i18n.t('Tools')">
   @if (searching()) {
     <div class="grid">
-      <ng-container *ngTemplateOutlet="cards; context: { $implicit: tools(), enter: !jobs().length }" />
-      @if (!tools().length) { <p class="none">{{ i18n.t('No tool matches “{q}”.', { q: query() }) }}</p> }
+      <ng-container *ngTemplateOutlet="cards; context: { $implicit: tools(), enter: !jobs().length && !answer() }" />
+      @if (!tools().length && !answer()) { <p class="none">{{ i18n.t('No tool matches “{q}”.', { q: query() }) }}</p> }
     </div>
   } @else {
     @for (g of groups; track g.name) {
