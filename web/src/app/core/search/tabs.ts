@@ -20,6 +20,11 @@ export function tabList<T extends TabTool>(tool: T): readonly { id: Tab<T>; labe
   return Object.entries(TABS[tool]).map(([id, label]) => ({ id: id as Tab<T>, label }));
 }
 
+/** The tab with this name, or none. For a name that comes from the address or with a file: it is only compared, and anything else is ignored. */
+export function knownTab<T extends TabTool>(tool: T, name: unknown): Tab<T> | undefined {
+  return tabList(tool).find((t) => t.id === name)?.id;
+}
+
 /** The button texts of a tool's tabs, or none for a tool without a tab list. */
 export function tabLabels(tool: string): string[] {
   return Object.hasOwn(TABS, tool) ? tabList(tool as TabTool).map((t) => t.label) : [];

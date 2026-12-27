@@ -4,6 +4,8 @@ Date: 2026-12-22 · Issue #224 · From the #206 UX audit. Mockup: `search/01-job
 
 **Later change:** #227 renamed the tools and replaced the groups (`2026-12-23-tool-names-and-groups.md`). Tool names in this note are the old ones. A name covers only a tool's first tab, so that it hides no job link.
 
+**Later change:** #306 added Enter on the home page, the correction of typing mistakes, groups in Ctrl+K and recent actions (`2026-12-27-search-and-file-actions.md`). The matching rules of this note did not change.
+
 **Status:** approved by the owner (2026-12-22, "as recommended"). Built in #224; what differs is under "Implementation notes". Points marked **(detail)** were settled while writing this note and were not part of what the owner approved.
 
 ## Problem
@@ -163,7 +165,7 @@ More details **(detail)**:
 ## Build order
 
 1. After #225 merges: it translates the home card descriptions, which the matcher searches, and edits the same files.
-2. Not at the same time as #226 (home page on phones), because both change the home page. Since #226 the search box and the job links come before the info tiles on phones: after the introduction, and after Favorites and Recently used when the visitor has any (owner decision).
+2. Not at the same time as #226 (home page on phones), because both change the home page. Since #226 the search box and the job links come before the info tiles on phones: after the introduction, and after Favorites and Recently used when the visitor has any (owner decision). Since #306 the search box and the file area come first everywhere, before Favorites and Recently used, and the info tiles stand after them on wider windows.
 3. #227 will rename tools. The matcher reads names from the registry, so only words and phrase tests may need a change.
 
 One PR with these commits: matcher and job list with tests; the three boxes; `?do=` and the tool pages; translations; docs (README search sections, the "Find a tool" step in the Guide, implementation notes here).

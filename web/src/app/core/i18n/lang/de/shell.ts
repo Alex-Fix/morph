@@ -109,7 +109,7 @@ export const shell: Dict = {
   'Open quick open: find any tool, page or action': 'Schnellöffnen öffnen: jedes Werkzeug, jede Seite oder Aktion finden',
   'Close the open window, the tour or the phone menu': 'Offenes Fenster, die Tour oder das Handy-Menü schließen',
   'Move between buttons, links and fields': 'Zwischen Schaltflächen, Links und Feldern wechseln',
-  'Open the first result of the menu search: a job link if there is one, otherwise a tool': 'Den ersten Treffer der Menüsuche öffnen: einen Aufgabenlink, falls vorhanden, sonst ein Werkzeug',
+  'Open the first result of the search on the home page or in the menu: a job link if there is one, otherwise a tool': 'Den ersten Treffer der Suche auf der Startseite oder im Menü öffnen: einen Aufgabenlink, falls vorhanden, sonst ein Werkzeug',
   'Clear the menu search': 'Menüsuche leeren',
   'Move through the results': 'Durch die Ergebnisse gehen',
   'Jump to the first or last result': 'Zum ersten oder letzten Ergebnis springen',

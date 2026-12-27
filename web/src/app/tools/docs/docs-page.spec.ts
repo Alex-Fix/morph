@@ -54,7 +54,7 @@ describe('Word to HTML tab', () => {
 
   it('leaves the focus alone for a file that came with the page', async () => {
     const files = [await word()];
-    TestBed.overrideProvider(FileHandoff, { useValue: { take: () => files } });
+    TestBed.overrideProvider(FileHandoff, { useValue: { takeWithMode: () => (files && { files }) } });
     await open();
     expect(await until('[data-result-area]')).not.toBeNull();
     expect(document.activeElement).toBe(document.body);

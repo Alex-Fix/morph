@@ -9,7 +9,7 @@ import { FileHandoff } from '../../core/files/file-handoff';
 import { firstFile } from '../../core/files/first-file';
 import { rejectedFileText } from '../../core/files/rejected-file';
 import { followTab } from '../../core/search/follow-tab';
-import { Tab, tabList } from '../../core/search/tabs';
+import { Tab, knownTab, tabList } from '../../core/search/tabs';
 import { VideoTrimPanel } from './video-trim-panel';
 import { FileDrop } from '../../shared/file-drop';
 import { ResultArea, resultView } from '../../shared/result-view';
@@ -65,8 +65,12 @@ export class VideoPage {
   private abort?: AbortController;
 
   constructor() {
-    const held = inject(FileHandoff).take('video');
-    if (held) this.load(held[0]);
+    const held = inject(FileHandoff).takeWithMode('video');
+    if (held) {
+      const tab = knownTab('video', held.mode);
+      if (tab) this.setMode(tab);
+      this.load(held.files[0]);
+    }
     inject(DestroyRef).onDestroy(() => {
       this.abort?.abort();
       this.revokeOutput();

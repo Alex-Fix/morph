@@ -1,39 +1,51 @@
-import { Job } from '../search/jobs';
-import { queryWords, rankAll, split } from '../search/match';
-import { Habits, SearchIndex, Translate, boost, find, jobUrl, wordsOf } from '../search/search';
+import { Vocabulary, correct } from '../search/correct';
+import { fold, queryWords, rankAll, split } from '../search/match';
+import { Habits, SearchIndex, Translate, find, jobUrl, wordsOf } from '../search/search';
+import { JOBS, Job } from '../search/jobs';
 import { TOOLS, ToolInfo } from '../tools/tool-registry';
 
 export interface PaletteItem {
   id: string;
   kind: 'Job' | 'Tool' | 'Page' | 'Action';
+  /** The heading it stands under (English, the i18n key). */
+  group: 'Recently used' | 'Favorites' | 'Go straight to' | 'Tools' | 'Pages' | 'Actions';
   label: string;
   hint: string;
+  /** The icon: a few letters on a color, as on the home page. */
+  glyph: string;
+  color: string;
   /** Router link for jobs, tools and pages. */
   url?: string;
   /** Extra words that should find this page or action. */
   keywords: string;
-  action?: 'theme-auto' | 'theme-light' | 'theme-dark' | 'theme-midnight' | 'theme-paper' | 'theme-forest' | 'tour' | 'menu';
+  action?: 'theme-auto' | 'theme-light' | 'theme-dark' | 'theme-midnight' | 'theme-paper' | 'theme-forest' | 'tour' | 'open-file';
 }
 
-const PAGES: readonly PaletteItem[] = [
-  { id: 'page:home', kind: 'Page', label: 'All tools', hint: 'Home', url: '/', keywords: 'home start tools' },
-  { id: 'page:guide', kind: 'Page', label: 'Guide', hint: 'How to use Morph', url: '/guide', keywords: 'help how to tour tutorial shortcuts' },
-  { id: 'page:offline', kind: 'Page', label: 'Offline use', hint: 'Work without a connection', url: '/offline', keywords: 'offline install pwa cache storage download' },
-  { id: 'page:shortcuts', kind: 'Page', label: 'Keyboard shortcuts', hint: 'Every shortcut in Morph', url: '/shortcuts', keywords: 'keys keyboard hotkeys ctrl' },
-  { id: 'page:feedback', kind: 'Page', label: 'Feedback', hint: 'Tell us what to improve', url: '/feedback', keywords: 'contact bug idea report' },
-  { id: 'page:privacy', kind: 'Page', label: 'Privacy', hint: 'What is and is not shared', url: '/privacy', keywords: 'data statistics tracking' },
-  { id: 'page:licences', kind: 'Page', label: 'Licences', hint: 'Software made by others', url: '/licences', keywords: 'license open source gpl ffmpeg notices credits' },
-];
+/** Pages and actions have no color of their own. */
+const GRAY = '#636366';
+type Plain = Omit<PaletteItem, 'group' | 'color'>;
+const plain = (i: Plain): PaletteItem => ({ ...i, group: i.kind === 'Page' ? 'Pages' : 'Actions', color: GRAY });
 
-const ACTIONS: readonly PaletteItem[] = [
-  { id: 'act:tour', kind: 'Action', label: 'Start the tour', hint: 'A 2-minute walk through Morph', keywords: 'guide help welcome', action: 'tour' },
-  { id: 'act:t-auto', kind: 'Action', label: 'Theme: Auto', hint: 'Follow the device setting', keywords: 'appearance color system', action: 'theme-auto' },
-  { id: 'act:t-light', kind: 'Action', label: 'Theme: Light', hint: 'Appearance', keywords: 'appearance color white', action: 'theme-light' },
-  { id: 'act:t-dark', kind: 'Action', label: 'Theme: Dark', hint: 'Appearance', keywords: 'appearance color night black', action: 'theme-dark' },
-  { id: 'act:t-midnight', kind: 'Action', label: 'Theme: Midnight', hint: 'Appearance', keywords: 'appearance color night purple', action: 'theme-midnight' },
-  { id: 'act:t-paper', kind: 'Action', label: 'Theme: Paper', hint: 'Appearance', keywords: 'appearance color sepia warm', action: 'theme-paper' },
-  { id: 'act:t-forest', kind: 'Action', label: 'Theme: Forest', hint: 'Appearance', keywords: 'appearance color green', action: 'theme-forest' },
-];
+const PAGES: readonly PaletteItem[] = ([
+  { id: 'page:home', glyph: '⌂', kind: 'Page', label: 'All tools', hint: 'Home', url: '/', keywords: 'home start tools' },
+  { id: 'page:guide', glyph: '?', kind: 'Page', label: 'Guide', hint: 'How to use Morph', url: '/guide', keywords: 'help how to tour tutorial shortcuts' },
+  { id: 'page:offline', glyph: '↓', kind: 'Page', label: 'Offline use', hint: 'Work without a connection', url: '/offline', keywords: 'offline install pwa cache storage download' },
+  { id: 'page:shortcuts', glyph: 'K', kind: 'Page', label: 'Keyboard shortcuts', hint: 'Every shortcut in Morph', url: '/shortcuts', keywords: 'keys keyboard hotkeys ctrl' },
+  { id: 'page:feedback', glyph: '✎', kind: 'Page', label: 'Feedback', hint: 'Tell us what to improve', url: '/feedback', keywords: 'contact bug idea report' },
+  { id: 'page:privacy', glyph: '✓', kind: 'Page', label: 'Privacy', hint: 'What is and is not shared', url: '/privacy', keywords: 'data statistics tracking' },
+  { id: 'page:licences', glyph: '§', kind: 'Page', label: 'Licences', hint: 'Software made by others', url: '/licences', keywords: 'license open source gpl ffmpeg notices credits' },
+] as const satisfies readonly Plain[]).map(plain);
+
+const ACTIONS: readonly PaletteItem[] = ([
+  { id: 'act:open-file', glyph: '+', kind: 'Action', label: 'Open a file', hint: '', keywords: 'choose pick browse upload document', action: 'open-file' },
+  { id: 'act:tour', glyph: '?', kind: 'Action', label: 'Start the tour', hint: 'A 2-minute walk through Morph', keywords: 'guide help welcome', action: 'tour' },
+  { id: 'act:t-auto', glyph: '◐', kind: 'Action', label: 'Theme: Auto', hint: 'Follow the device setting', keywords: 'appearance color system', action: 'theme-auto' },
+  { id: 'act:t-light', glyph: '◐', kind: 'Action', label: 'Theme: Light', hint: 'Appearance', keywords: 'appearance color white', action: 'theme-light' },
+  { id: 'act:t-dark', glyph: '◐', kind: 'Action', label: 'Theme: Dark', hint: 'Appearance', keywords: 'appearance color night black', action: 'theme-dark' },
+  { id: 'act:t-midnight', glyph: '◐', kind: 'Action', label: 'Theme: Midnight', hint: 'Appearance', keywords: 'appearance color night purple', action: 'theme-midnight' },
+  { id: 'act:t-paper', glyph: '◐', kind: 'Action', label: 'Theme: Paper', hint: 'Appearance', keywords: 'appearance color sepia warm', action: 'theme-paper' },
+  { id: 'act:t-forest', glyph: '◐', kind: 'Action', label: 'Theme: Forest', hint: 'Appearance', keywords: 'appearance color green', action: 'theme-forest' },
+] as const satisfies readonly Plain[]).map(plain);
 
 /** Every ready tool, the pages, and the actions. */
 export function allItems(t: Translate = (x) => x): PaletteItem[] {
@@ -41,8 +53,11 @@ export function allItems(t: Translate = (x) => x): PaletteItem[] {
   return [...TOOLS.filter((x) => x.ready).map((x) => toolItem(t, x)), ...other];
 }
 
-const toolItem = (t: Translate, x: ToolInfo): PaletteItem => ({ id: `tool:${x.id}`, kind: 'Tool', label: t(x.name), hint: t(x.group), url: `/${x.id}`, keywords: '' });
-const jobItem = (t: Translate, j: Job): PaletteItem => ({ id: `job:${j.id}`, kind: 'Job', label: t(j.label), hint: t(TOOLS.find((x) => x.id === j.tool)!.name), url: jobUrl(j), keywords: '' });
+const toolItem = (t: Translate, x: ToolInfo): PaletteItem => ({ id: `tool:${x.id}`, kind: 'Tool', group: 'Tools', label: t(x.name), hint: t(x.group), glyph: x.glyph, color: x.color, url: `/${x.id}`, keywords: '' });
+const jobItem = (t: Translate, j: Job): PaletteItem => {
+  const tool = TOOLS.find((x) => x.id === j.tool)!;
+  return { id: `job:${j.id}`, kind: 'Job', group: 'Go straight to', label: t(j.label), hint: t(tool.name), glyph: tool.glyph, color: tool.color, url: jobUrl(j), keywords: '' };
+};
 
 /** Pages and actions that fit the words, by the same matcher. */
 function others(index: SearchIndex, query: string): PaletteItem[] {
@@ -50,17 +65,63 @@ function others(index: SearchIndex, query: string): PaletteItem[] {
   return rankAll(queryWords(query, index.filler), entries).map((h) => ({ ...h.item.item, label: index.t(h.item.item.label), hint: index.t(h.item.item.hint) }));
 }
 
-export const MAX_RESULTS = 12;
+/** The texts that pages and actions are found by, for the list of known words: without them "theme" would be taken for a mistake. */
+export const pageTexts = (t: Translate): string[] => [...PAGES, ...ACTIONS].flatMap((i) => [i.label, t(i.label), i.keywords]);
 
 /**
- * Picks and orders items for a query. With no query: recent tools first, then favorites, then pages.
- * With a query: the same jobs and tools as the home page and the menu, then pages and actions.
+ * The query without its typing mistakes. Null when the query finds something as it is (a job, tool, page or action), or when the
+ * closest known words find nothing either.
  */
-export function search(index: SearchIndex, query: string, habits: Habits): PaletteItem[] {
-  if (!query.trim()) {
-    const rank = (it: PaletteItem) => (it.kind === 'Tool' ? boost(it.id.slice(5), habits) * 10 + 1 : it.kind === 'Page' ? 5 : 0);
-    return allItems(index.t).filter((it) => it.kind !== 'Action' || it.id === 'act:tour').sort((a, b) => rank(b) - rank(a)).slice(0, MAX_RESULTS);
+export function closestQuery(index: SearchIndex, known: () => Vocabulary, query: string): string | null {
+  const finds = (q: string) => search(index, q, { recent: [], favorites: [] }).length > 0;
+  if (!query.trim() || finds(query)) return null;
+  for (const exact of [false, true]) {
+    const better = correct(query, known(), exact);
+    if (better !== null && finds(better)) return better;
   }
+  return null;
+}
+
+export const MAX_RESULTS = 12;
+
+/** In an empty box: rows under "Recently used", how many of them are actions, and rows under "Favorites". */
+const RECENT_ROWS = 6;
+const RECENT_JOBS = 3;
+const FAVORITE_ROWS = 4;
+
+/** Before anything is typed: recent actions and tools, favorites, "Open a file" and the pages. */
+function start(t: Translate, habits: PaletteHabits): PaletteItem[] {
+  const jobs = (habits.actions ?? []).map((id) => JOBS.find((j) => j.id === id)).filter((j): j is Job => !!j).slice(0, RECENT_JOBS);
+  const toolsOf = (ids: readonly string[]) => ids.map((id) => TOOLS.find((x) => x.id === id)).filter((x): x is ToolInfo => !!x?.ready);
+  // A tool that stands there with an action already needs no row of its own.
+  const recent = toolsOf(habits.recent).filter((x) => !jobs.some((j) => j.tool === x.id)).slice(0, RECENT_ROWS - jobs.length);
+  const favorites = toolsOf(habits.favorites).filter((x) => !recent.includes(x)).slice(0, FAVORITE_ROWS);
+  return [
+    ...[...jobs.map((j) => jobItem(t, j)), ...recent.map((x) => toolItem(t, x))].map((i) => ({ ...i, group: 'Recently used' as const })),
+    ...favorites.map((x) => ({ ...toolItem(t, x), group: 'Favorites' as const })),
+    ...allItems(t).filter((i) => i.action === 'open-file'),
+    ...allItems(t).filter((i) => i.kind === 'Page'),
+  ];
+}
+
+export interface PaletteHabits extends Habits { /** Ids of recent jobs. */ actions?: readonly string[] }
+
+/**
+ * Picks and orders items for a query, each group in one piece.
+ * With a query: the same jobs and tools as the home page and the menu, then pages, then actions. A page or action typed by its whole name goes first.
+ */
+export function search(index: SearchIndex, query: string, habits: PaletteHabits): PaletteItem[] {
+  if (!query.trim()) return start(index.t, habits);
   const { jobs, tools } = find(index, query, habits);
-  return [...jobs.map((j) => jobItem(index.t, j)), ...tools.filter((x) => x.ready).map((x) => toolItem(index.t, x)), ...others(index, query)].slice(0, MAX_RESULTS);
+  const rest = others(index, query);
+  // The whole name of a page or action was typed ("open a file"): it comes first, with its group.
+  const named = rest.find((i) => fold(i.label).trim() === fold(query).trim());
+  const lead = named ? [named, ...rest.filter((i) => i !== named && i.kind === named.kind)] : [];
+  return [
+    ...lead,
+    ...jobs.map((j) => jobItem(index.t, j)),
+    ...tools.filter((x) => x.ready).map((x) => toolItem(index.t, x)),
+    ...rest.filter((i) => i.kind === 'Page' && !lead.includes(i)),
+    ...rest.filter((i) => i.kind === 'Action' && !lead.includes(i)),
+  ].slice(0, MAX_RESULTS);
 }

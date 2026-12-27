@@ -173,12 +173,30 @@ describe('OpenPage with the browser extension', () => {
     }
   });
 
-  it('shows the intro line only when there is something to pick a tool for and the banner is not saying the same', async () => {
+  it('asks what to do with a file, in place of the title and the intro line', async () => {
     const { el, fixture } = await render('', null);
     expect(el.textContent).not.toContain('Pick a tool for it');
     TestBed.inject(FileHandoff).hold([new File(['{}'], 'a.json', { type: 'application/json' })]);
     await fixture.whenStable();
-    expect(el.textContent).toContain('Pick a tool for it');
+    expect(Array.from(el.querySelectorAll('h1'), (h) => h.textContent)).toEqual(['What do you want to do with it?']);
+    expect(el.textContent).not.toContain('Pick a tool for it');
+  });
+
+  it('lists what can be done with a file, best first, with the name of the tool, and sends it to the tab', async () => {
+    const { el, fixture, navigate } = await render('', null);
+    const hold = async (...files: File[]) => { TestBed.inject(FileHandoff).hold(files); await fixture.whenStable(); };
+    const rows = () => Array.from(el.querySelectorAll<HTMLButtonElement>('button.tool'), (b) => [b.querySelector('.name')!.textContent, b.querySelector('small')?.textContent]);
+    await hold(new File(['x'], 'song.mp3'));
+    expect(rows()).toEqual([
+      ['Write down the notes of a melody or a piano', 'Convert audio'], ['Turn speech into text', 'Convert audio'], ['Convert a sound file to MP3', 'Convert audio'], ['Trim a sound file', 'Convert audio'], ['Make a ZIP file', expect.any(String)],
+    ]);
+    await hold(new File(['x'], 'a.pdf'), new File(['x'], 'b.txt'));
+    expect(rows().map((r) => r[0])).toEqual(['Make a ZIP file']);
+    expect(el.textContent).toContain('and 1 more');
+    await hold(new File(['x'], 'song.mp3'));
+    el.querySelectorAll<HTMLButtonElement>('button.tool')[1].click();
+    expect(navigate).toHaveBeenCalledWith(['/', 'audio'], { replaceUrl: false });
+    expect(TestBed.inject(FileHandoff).takeWithMode('audio')).toMatchObject({ mode: 'transcribe', files: [{ name: 'song.mp3' }] });
   });
 
   it('sends the text of a file on, but refuses one that is not text and stays on the page', async () => {

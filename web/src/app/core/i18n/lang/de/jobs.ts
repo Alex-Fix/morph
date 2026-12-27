@@ -2,6 +2,7 @@
 export const jobs: Readonly<Record<string, string>> = {
   'Job': 'Aufgabe',
   'Go straight to': 'Direkt zu',
+  'Showing results for: {q}': 'Ergebnisse für: {q}',
   '1 job link': '1 Aufgabenlink',
   '{n} job links': '{n} Aufgabenlinks',
   'Merge PDFs': 'PDFs zusammenführen',
@@ -41,6 +42,7 @@ export const jobs: Readonly<Record<string, string>> = {
   'Make placeholder text': 'Platzhaltertext erstellen',
   'Run C# code': 'C#-Code ausführen',
   'Convert a video to MP4, WebM or GIF': 'Video in MP4, WebM oder GIF umwandeln',
+  'Turn a GIF into an MP4 video': 'GIF in ein MP4-Video umwandeln',
   'Trim a video': 'Video kürzen',
   'Get the text out of a PDF (no Word file)': 'Text aus einem PDF holen (keine Word-Datei)',
   'Open a HEIC photo (if this browser can)': 'HEIC-Foto öffnen (falls der Browser es kann)',

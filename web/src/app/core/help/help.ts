@@ -91,20 +91,14 @@ export class HelpButton {
     return cut.length > 400 ? cut.slice(0, 400) + '…' : cut;
   }
 
-  /**
-   * Sends the example to the tool the user is on, the same way a result is sent from another tool. The page is left and
-   * entered again (without a new history entry) so that it starts with the example.
-   */
-  protected async useSample() {
+  /** Sends the example to the tool the user is on, the same way a result is sent from another tool: the page starts again with it. */
+  protected useSample() {
     const t = this.tool(), s = this.help()?.sample;
     if (!t || !s) return;
     this.opener = null;
     this.close();
-    const left = await this.router.navigateByUrl('/', { skipLocationChange: true }).catch(() => false);
-    // If the detour failed the tool is still showing; if the user picked another page meanwhile, leave them there.
-    if (!left) { this.doc.getElementById('main')?.focus(); return; }
-    if (this.router.url !== '/') return;
     this.handoff.send(s.text, { tool: t.id, label: t.name, mode: s.mode }, true);
-    setTimeout(() => this.doc.getElementById('main')?.focus());
+    // The page area stays while the page in it is made anew.
+    this.doc.getElementById('main')?.focus();
   }
 }

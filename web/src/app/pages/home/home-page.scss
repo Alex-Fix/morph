@@ -22,10 +22,15 @@ a.card:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .p-title { font-size: 15px; font-weight: 600; margin-bottom: 3px; }
 .p-text { font-size: 13px; line-height: 1.45; color: var(--muted); }
 a { color: var(--link); }
-.search { width: 100%; max-width: 420px; height: 40px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--control-border); border-radius: 10px; background: var(--surface); color: var(--text); font: 16px var(--font); }
+.search { width: 100%; max-width: 520px; height: 44px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--control-border); border-radius: 10px; background: var(--surface); color: var(--text); font: 16px var(--font); }
+.corrected { margin: 0; font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
+/* As wide as the search box above. */
+app-job-links { max-width: 520px; }
+/* On the first result, and only where there is a keyboard. Beside the star, on its middle line: 10px + 18px from the top of the card. */
+.enter { display: none; grid-area: pill; align-self: flex-start; box-sizing: border-box; height: 22px; margin: -1px 36px 0 0; line-height: 16px; padding: 2px 7px; border: 1px solid var(--control-border); border-radius: 6px; font: 12px var(--font); color: var(--muted); }
+@media (hover: hover) and (pointer: fine) { .enter { display: block; } }
 .found { display: flex; flex-direction: column; gap: 16px; }
 .none { grid-column: 1 / -1; min-width: 0; margin: 0; overflow-wrap: anywhere; color: var(--text-2); }
-@media (hover: none) and (pointer: coarse) { .search { height: 44px; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .wrap { position: relative; display: flex; flex-direction: column; }
@@ -73,6 +78,7 @@ a { color: var(--link); }
   /* Room for the star. */
   .wrap .name, .wrap .desc { padding-right: 36px; }
   .star { top: 6px; right: 4px; }
+  .enter { margin-top: 1px; }
   /* Room between the lines for the focus ring of the Privacy link. */
   .lead { line-height: 1.6; }
   /* A 44 px target that does not make the line taller; the ring is drawn close to the word. */

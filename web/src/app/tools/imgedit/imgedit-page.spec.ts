@@ -85,4 +85,43 @@ describe('ImgeditPage files', () => {
     await drop(el.querySelector('h1')!, png('three.png'));
     expect(zones().map((z) => z.querySelector('.name')!.textContent)).toEqual(['one.png', 'two.png']);
   });
+
+  describe('two pictures at once', () => {
+    /** The first picture is still being checked. */
+    const slow = async () => {
+      let done!: (v: unknown) => void;
+      decode.mockReturnValueOnce(new Promise((r) => { done = r; }));
+      page.setMode('compare');
+      await f.whenStable();
+      const all: Promise<void> = page.compareAll([png('one.png'), png('two.png')]);
+      await vi.waitFor(() => expect(decode).toHaveBeenCalledOnce());
+      return { done: () => done(bitmap()), all };
+    };
+
+    it('opens both', async () => {
+      const s = await slow();
+      s.done();
+      await s.all;
+      await f.whenStable();
+      expect(zones().map((z) => z.querySelector('.name')!.textContent)).toEqual(['one.png', 'two.png']);
+    });
+
+    it('stops when the page is left', async () => {
+      const s = await slow();
+      f.destroy();
+      s.done();
+      await s.all;
+      expect(decode).toHaveBeenCalledOnce();
+      expect(URL.createObjectURL).not.toHaveBeenCalled();
+    });
+
+    it('keeps the picture the person put in the second zone meanwhile', async () => {
+      const s = await slow();
+      await drop(zones()[1], png('mine.png'));
+      s.done();
+      await s.all;
+      await f.whenStable();
+      expect(zones().map((z) => z.querySelector('.name')!.textContent)).toEqual(['one.png', 'mine.png']);
+    });
+  });
 });

@@ -51,6 +51,17 @@ export function buildIndex(t: Translate = (x) => x): SearchIndex {
   };
 }
 
+/** Every text that `buildIndex` takes words from, for the list of known words. */
+export function indexTexts(t: Translate): string[] {
+  const both = (x: string) => [x, t(x)];
+  return [
+    ...JOBS.flatMap((j) => [...both(j.label), j.words, hidden(t, `search:${j.id}`)]),
+    ...TOOLS.flatMap((x) => [...both(x.name), ALIASES[x.id] ?? '', hidden(t, `search:tool:${x.id}`), ...tabLabels(x.id).flatMap(both), ...both(x.description), ...both(x.group)]),
+    FILLER,
+    hidden(t, 'search:filler'),
+  ];
+}
+
 /** Points for a recent or favorite tool, used only between results that fit equally well. */
 export function boost(id: string, h: Habits): number {
   const r = h.recent.indexOf(id);

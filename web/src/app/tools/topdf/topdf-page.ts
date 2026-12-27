@@ -3,6 +3,7 @@ import { mayReplaceText, readTextFile } from '../../core/files/text-file';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Handoff } from '../../core/handoff/handoff';
 import { I18n } from '../../core/i18n/i18n.service';
 import { StatsService } from '../../core/stats/stats.service';
 import { ToolAbortedError, ToolError } from '../../core/tool-runner/tool-runner';
@@ -53,6 +54,12 @@ export class ToPdfPage {
   protected readonly result = signal<(Omit<PdfResult, 'bytes'> & { url: string; size: number }) | null>(null);
 
   constructor() {
+    const held = inject(Handoff).take('topdf');
+    if (held) {
+      this.loaded = held.text;
+      this.text.set(held.text);
+      this.source.set(held.mode === 'markdown' ? 'markdown' : 'text');
+    }
     inject(DestroyRef).onDestroy(() => {
       this.job?.abort();
       this.revoke();

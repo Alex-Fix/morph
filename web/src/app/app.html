@@ -9,9 +9,10 @@
   </header>
   <nav id="tools-nav" [attr.aria-label]="i18n.t('Tools')" [class.open]="menuOpen()" (click)="onNavClick($event)">
     <a class="brand" routerLink="/"><img class="logo" src="icons/icon.svg" alt="" width="28" height="28" /><span>Morph</span></a>
-    <input class="menu-search" type="search" [attr.aria-label]="i18n.t('Search tools in the menu')" [placeholder]="i18n.t('Search tools')" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="query()" (ngModelChange)="query.set($event)" (keydown.enter)="openFirst()" (keydown.escape)="clearQuery($event)" />
+    <input class="menu-search" type="search" [attr.aria-label]="i18n.t('Search tools in the menu')" [placeholder]="i18n.t('Search tools')" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="query()" (ngModelChange)="query.set($event)" (keydown.enter)="openFirst($event)" (keydown.escape)="clearQuery($event)" />
     <p class="sr-only" role="status">{{ searchStatus() }}</p>
     @if (noMatch()) { <p class="no-match" aria-hidden="true">{{ searchStatus() }}</p> }
+    @if (corrected(); as c) { <p class="no-match" aria-hidden="true">{{ c }}</p> }
     @if (searching()) {
       @if (found().jobs.length) { <app-job-links [jobs]="found().jobs" [compact]="true" /> }
       @if (found().tools.length) {

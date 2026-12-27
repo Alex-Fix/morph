@@ -16,7 +16,7 @@ import { FileHandoff } from '../../core/files/file-handoff';
 import { firstFile } from '../../core/files/first-file';
 import { rejectedFileText } from '../../core/files/rejected-file';
 import { followTab } from '../../core/search/follow-tab';
-import { Tab } from '../../core/search/tabs';
+import { Tab, knownTab } from '../../core/search/tabs';
 import { FileDrop } from '../../shared/file-drop';
 import { ResultArea, resultView } from '../../shared/result-view';
 
@@ -122,8 +122,12 @@ export class AudioPage {
   constructor() {
     effect(() => { try { this.validStart.set(parseTime(this.startText()) ?? 0); } catch { /* keep the last valid time */ } });
     effect(() => { try { this.validEnd.set(parseTime(this.endText())); } catch { /* keep the last valid time */ } });
-    const held = inject(FileHandoff).take('audio');
-    if (held) this.load(held[0]);
+    const held = inject(FileHandoff).takeWithMode('audio');
+    if (held) {
+      const tab = knownTab('audio', held.mode);
+      if (tab) this.setMode(tab);
+      this.load(held.files[0]);
+    }
     inject(DestroyRef).onDestroy(() => {
       this.abort?.abort();
       this.loadId++;

@@ -18,7 +18,7 @@ import { OCR_LANGUAGES, ocrLanguage } from '../../core/ocr/ocr-assets';
 import { buildZip, ZipError } from '../../core/files/zip';
 import { ImageFormat, MAX_PAGES_PER_RUN, PageText, TEXT_FILE_NAME, ZIP_FILE_NAME, formatDocumentText, hasAnyText, imageName } from './pdf-text';
 import { followTab } from '../../core/search/follow-tab';
-import { Tab } from '../../core/search/tabs';
+import { Tab, knownTab } from '../../core/search/tabs';
 import { FileDrop } from '../../shared/file-drop';
 import { ResultArea, resultView } from '../../shared/result-view';
 
@@ -170,8 +170,12 @@ export class PdfPage {
   protected readonly canArrange = computed(() => this.plan().length > 0 && this.kept() > 0 && isChanged(this.plan()) && !this.locked());
 
   constructor() {
-    const held = inject(FileHandoff).take('pdf');
-    if (held) void this.addFiles(held);
+    const held = inject(FileHandoff).takeWithMode('pdf');
+    if (held) {
+      const tab = knownTab('pdf', held.mode);
+      if (tab) this.setMode(tab);
+      void (this.mode() === 'merge' ? this.addFiles(held.files) : this.openFile(held.files));
+    }
     inject(DestroyRef).onDestroy(() => {
       this.abort?.abort();
       this.stopArrange();

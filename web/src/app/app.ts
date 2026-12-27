@@ -13,7 +13,6 @@ import { APP_VERSION_VALUE } from './core/version/app-version';
 import { ThemeSwitch } from './core/theme/theme-switch';
 import { StatsService } from './core/stats/stats.service';
 import { JobLinks } from './core/search/job-links';
-import { jobUrl, samePage } from './core/search/search';
 import { ToolSearch } from './core/search/tool-search';
 import { TOOLS, TOOLS_BY_GROUP, ToolInfo } from './core/tools/tool-registry';
 import { STORE_LISTING_URL } from './core/extension/extension-ids';
@@ -59,7 +58,7 @@ export class App implements OnInit {
   private readonly search = inject(ToolSearch);
   protected readonly searching = computed(() => this.query().trim() !== '');
   /** While someone searches: job links and one flat list of tools, in the order the home page and Ctrl+K use. */
-  protected readonly found = computed(() => (this.searching() ? this.search.find(this.query()) : { jobs: [], tools: [] }));
+  protected readonly found = computed(() => (this.searching() ? this.search.find(this.query()) : { jobs: [], tools: [], corrected: null }));
   /** For screen readers. One text in an element that is always there, because a live region added together with its text is often not read. */
   protected readonly searchStatus = computed(() => {
     if (!this.searching()) return '';
@@ -67,8 +66,11 @@ export class App implements OnInit {
     const n = this.found().tools.length;
     const tools = n === 1 ? this.i18n.t('1 tool') : this.i18n.t('{n} tools', { n });
     const jobs = this.search.jobCount(this.found().jobs.length);
-    return jobs ? `${jobs}, ${tools}` : tools;
+    const found = jobs ? `${jobs}, ${tools}` : tools;
+    return this.corrected() ? `${this.corrected()}. ${found}` : found;
   });
+  /** What was searched instead, when nothing fits the words typed. */
+  protected readonly corrected = computed(() => { const c = this.found().corrected; return c === null ? null : this.search.correctedText(c); });
   protected readonly noMatch = computed(() => this.searching() && this.found().tools.length === 0);
   protected readonly groups = TOOLS_BY_GROUP;
   protected readonly favoriteTools = computed(() => this.prefs.favorites().map((id) => TOOLS.find((t) => t.id === id)).filter((t): t is ToolInfo => !!t));
@@ -89,7 +91,7 @@ export class App implements OnInit {
     // Tell the browser extension (when there is one) which tools are pinned and recent: ids only.
     inject(ExtensionSync);
     // Files opened from the installed app ("Open with Morph") go to the Open with page.
-    listenForLaunchFiles(inject(FileHandoff), this.router);
+    listenForLaunchFiles(inject(FileHandoff));
     // While the menu panel is open the page behind it must not scroll.
     effect(() => {
       this.doc.body.style.overflow = this.menuOpen() ? 'hidden' : '';
@@ -122,14 +124,10 @@ export class App implements OnInit {
   }
 
   /** Enter opens the first result: a job link when there is one, else the first tool. */
-  protected openFirst(): void {
-    const { jobs, tools } = this.found();
-    const tool = tools.find((t) => t.ready);
-    const url = jobs.length ? jobUrl(jobs[0]) : tool ? `/${tool.id}` : null;
-    if (!url) return;
+  protected openFirst(ev: Event): void {
+    if (!this.search.openFirst(this.query(), ev as KeyboardEvent)) return;
     this.query.set('');
     this.menuOpen.set(false);
-    void this.router.navigateByUrl(url, { replaceUrl: jobs.length > 0 && samePage(url, this.router.url) });
   }
 
   /** Escape clears the box. */

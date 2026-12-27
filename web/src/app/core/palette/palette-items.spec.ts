@@ -54,4 +54,30 @@ describe('palette search', () => {
     expect(sl('MacIntel')).toBe('⌘K');
     expect(sl('Linux x86_64')).toBe('Ctrl+K');
   });
+
+  it('starts with recent actions and tools, then favorites, "Open a file" and the pages', () => {
+    const groups = (actions: string[], recent: string[], favorites: string[]) => {
+      const out: Record<string, string[]> = {};
+      for (const i of search(index, '', { actions, recent, favorites })) (out[i.group] ??= []).push(i.id);
+      return out;
+    };
+    const pages = items.filter((i) => i.kind === 'Page').map((i) => i.id);
+    expect(groups([], [], [])).toEqual({ Actions: ['act:open-file'], Pages: pages });
+    const g = groups(['pdf-merge', 'audio-notes', 'gone', 'pdf-sign', 'photo-ocr'], ['audio', 'pdf', 'json', 'csv', 'qr', 'hash'], ['json', 'video', 'pdf']);
+    // Three actions, and no second row for their tools.
+    expect(g['Recently used']).toEqual(['job:pdf-merge', 'job:audio-notes', 'job:pdf-sign', 'tool:json', 'tool:csv', 'tool:qr']);
+    expect(g['Favorites']).toEqual(['tool:video', 'tool:pdf']);
+    expect(Object.keys(g)).toEqual(['Recently used', 'Favorites', 'Actions', 'Pages']);
+  });
+  it('keeps every group in one piece, and gives every row an icon', () => {
+    for (const q of ['', 'pdf', 'open', 'color', 'theme', 'convert', 'o']) {
+      const rows = search(index, q, { recent: ['pdf'], favorites: ['json'], actions: ['pdf-sign'] });
+      const order = rows.map((r) => r.group).filter((g, i, a) => g !== a[i - 1]);
+      expect(new Set(order).size, q).toBe(order.length);
+      for (const r of rows) expect(r.glyph && r.color, r.id).toBeTruthy();
+    }
+    expect(ids('open file')).toContain('act:open-file');
+    expect(ids(' Open a file')[0]).toBe('act:open-file');
+    expect(ids('feedback')[0]).toBe('page:feedback');
+  });
 });

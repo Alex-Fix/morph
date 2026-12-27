@@ -5,7 +5,7 @@ import { parseOverrides } from '../shortcuts/shortcut-keys';
 import { THEMES } from '../theme/theme.service';
 
 /** Everything Morph remembers about the person, and nothing else. Never the install id or the statistics choice. */
-export const BACKUP_KEYS = ['morph.favorites', 'morph.recent', 'morph.theme', 'morph.lang', 'morph.guide', 'morph.tour', 'morph.tour-banner', 'morph.shortcuts', 'morph.editor', 'morph.extension-tip'] as const;
+export const BACKUP_KEYS = ['morph.favorites', 'morph.recent', 'morph.recent-actions', 'morph.theme', 'morph.lang', 'morph.guide', 'morph.tour', 'morph.tour-banner', 'morph.shortcuts', 'morph.editor', 'morph.extension-tip'] as const;
 
 export const BACKUP_APP = 'morph-settings';
 export const MAX_BACKUP_BYTES = 64 * 1024;
@@ -40,7 +40,8 @@ function valid(key: string, v: string): boolean {
     case 'morph.theme': return THEMES.some((t) => t.id === v);
     case 'morph.lang': return LANGS.some((l) => l.id === v);
     case 'morph.favorites':
-    case 'morph.recent': return isIdList(v);
+    case 'morph.recent':
+    case 'morph.recent-actions': return isIdList(v);
     case 'morph.shortcuts': return Object.keys(parseOverrides(v)).length > 0;
     case 'morph.editor': return parseEditorPrefs(v, true) !== null;
     case 'morph.extension-tip': return v === EXTENSION_TIP_DISMISSED;

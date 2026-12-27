@@ -12,7 +12,7 @@ import { DEFAULT_LIMITS, EntryInfo, EntryType, Listing } from './archive-model';
 import { downloadName } from './archive-names';
 import { ARCHIVE_RUNNER } from './archive-runner';
 import { followTab } from '../../core/search/follow-tab';
-import { Tab } from '../../core/search/tabs';
+import { Tab, knownTab } from '../../core/search/tabs';
 import { FileDrop } from '../../shared/file-drop';
 import { ResultArea, resultView } from '../../shared/result-view';
 
@@ -86,8 +86,13 @@ export class ArchivePage {
       this.dropResult();
       this.release();
     });
-    const held = inject(FileHandoff).take('archive');
-    if (held?.[0]) void this.open(held[0]);
+    const held = inject(FileHandoff).takeWithMode('archive');
+    if (held?.files[0]) {
+      const tab = knownTab('archive', held.mode);
+      if (tab) this.setMode(tab);
+      if (this.mode() === 'create') this.addFiles(held.files);
+      else void this.open(held.files[0]);
+    }
     followTab('archive', (tab) => this.setMode(tab));
   }
 

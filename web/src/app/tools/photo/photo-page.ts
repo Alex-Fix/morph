@@ -17,7 +17,7 @@ import { RejectedFile, rejectedFileText, rejectedFilesText } from '../../core/fi
 import { MAX_OCR_BYTES, OCR_IMAGE, defaultOcrLanguage, ocrTextName, textRows } from './ocr-image';
 import { recognizeImage } from './ocr-image-run';
 import { followTab } from '../../core/search/follow-tab';
-import { Tab, tabList } from '../../core/search/tabs';
+import { Tab, knownTab, tabList } from '../../core/search/tabs';
 import { FileDrop } from '../../shared/file-drop';
 import { ResultArea, resultView } from '../../shared/result-view';
 
@@ -120,7 +120,9 @@ export class PhotoPage {
   constructor() {
     const held = inject(FileHandoff).takeWithMode('photo');
     if (held) {
-      if (held.mode === 'ocr') this.mode.set('ocr');
+      // Before the files: only "Images to PDF" takes more than one.
+      const tab = knownTab('photo', held.mode);
+      if (tab) this.setMode(tab);
       this.add(held.files);
     }
     inject(DestroyRef).onDestroy(() => {

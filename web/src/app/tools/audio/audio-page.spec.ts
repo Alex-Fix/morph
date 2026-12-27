@@ -64,7 +64,7 @@ describe('AudioPage result', () => {
     vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined);
     const run = vi.fn(async () => ({ blob: new Blob(['abc']) }));
     TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: AUDIO_RUNNER, useValue: { run } }, { provide: StatsService, useValue: { record: async () => undefined } }] });
-    TestBed.overrideProvider(FileHandoff, { useValue: { take: () => [new File(['x'], 'a.wav', { type: 'audio/wav' })] } });
+    TestBed.overrideProvider(FileHandoff, { useValue: { takeWithMode: () => ({ files: [new File(['x'], 'a.wav', { type: 'audio/wav' })] }) } });
     const f = TestBed.createComponent(AudioPage);
     const el = f.nativeElement as HTMLElement;
     document.body.append(el);
