@@ -5,7 +5,7 @@
 </header>
 
 <div class="found">
-  <input class="search" type="search" [attr.aria-label]="i18n.t('Search tools')" [placeholder]="i18n.t('Search tools')" autocomplete="off" autocapitalize="off" [ngModel]="query()" (ngModelChange)="query.set($event)" (keydown.enter)="openFirst($event)" />
+  <input class="search" type="search" [attr.aria-label]="i18n.t('Search tools')" [placeholder]="i18n.t('Search tools')" autocomplete="off" autocapitalize="off" spellcheck="false" [ngModel]="query()" (ngModelChange)="query.set($event)" (keydown.enter)="openFirst($event)" />
   <p class="sr-only" role="status">@if (corrected(); as c) { {{ c }}. }@if (jobCount(); as j) { {{ j }}, }{{ tools().length === 1 ? i18n.t('1 tool') : i18n.t('{n} tools', { n: tools().length }) }}</p>
   @if (corrected(); as c) { <p class="corrected" aria-hidden="true">{{ c }}</p> }
   @if (jobs().length) { <app-job-links [jobs]="jobs()" [enter]="true" /> }
@@ -20,10 +20,10 @@
       <ul class="chips"><ng-container *ngTemplateOutlet="chips; context: { $implicit: favorites() }" /></ul>
     </section>
   }
-  @if (recent().length) {
+  @if (recent().length || prefs.recentActions().length) {
     <section class="quick" aria-labelledby="rec-h">
       <div class="quick-head"><h2 id="rec-h">{{ i18n.t('Recently used') }}</h2><button type="button" class="link" (click)="prefs.clearRecent()">{{ i18n.t('Clear') }}</button></div>
-      <ul class="chips"><ng-container *ngTemplateOutlet="chips; context: { $implicit: recent() }" /></ul>
+      @if (recent().length) { <ul class="chips"><ng-container *ngTemplateOutlet="chips; context: { $implicit: recent() }" /></ul> }
     </section>
   }
   @if (!phone()) { <ng-container [ngTemplateOutlet]="about" /> }

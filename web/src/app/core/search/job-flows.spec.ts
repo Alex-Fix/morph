@@ -347,4 +347,21 @@ describe('recent actions', () => {
     await a.f.whenStable();
     expect(a.el.querySelector('app-palette li .label')!.textContent).toBe('Turn speech into text');
   });
+
+  it('"Clear" is there for recent actions without recent tools too', async () => {
+    localStorage.setItem('morph.recent-actions', '["pdf-sign"]');
+    const a = await open('/');
+    expect(a.el.querySelector('main ul.chips')).toBeNull();
+    Array.from(a.el.querySelectorAll<HTMLButtonElement>('main button')).find((b) => b.textContent === 'Clear')!.click();
+    await a.f.whenStable();
+    expect([stored(), a.el.querySelector('#rec-h')]).toEqual([null, null]);
+  });
+
+  it('the text typed in Ctrl+K is gone once it closes', async () => {
+    const a = await open('/json');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+    await a.type('app-palette input', 'secret words');
+    a.el.querySelector<HTMLDialogElement>('app-palette dialog')!.close();
+    await vi.waitFor(async () => { await a.f.whenStable(); expect(a.el.querySelector<HTMLInputElement>('app-palette input')!.value).toBe(''); });
+  });
 });

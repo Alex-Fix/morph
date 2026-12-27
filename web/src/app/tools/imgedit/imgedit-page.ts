@@ -192,9 +192,12 @@ export class ImgeditPage {
     slot.file.set({ name: file.name, size: sizeText(file.size), url: this.url(file) });
   }
 
-  /** One after the other: two large photos at once may not fit in a phone. */
+  /** One after the other: two large photos at once may not fit in a phone. Not the second when the page was left or that zone was used meanwhile. */
   private async compareAll(files: File[]) {
-    for (const [i, slot] of this.slots.entries()) if (files[i]) await this.compareWith(slot, [files[i]]);
+    const [first, second] = this.slots;
+    const round = second.check.round(); // also changes when the page is left
+    await this.compareWith(first, [files[0]]);
+    if (files[1] && !second.file() && second.check.round() === round) await this.compareWith(second, [files[1]]);
   }
 
   private async load(file: File) {

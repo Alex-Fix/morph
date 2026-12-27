@@ -69,4 +69,10 @@ describe('fileActions', () => {
       }
     }
   });
+
+  it('takes a .ts file for TypeScript, whatever type the system gives it', () => {
+    const tools = (size: number) => fileActions([{ name: 'app.ts', type: 'video/mp2t', size }]).map((a) => a.tool);
+    expect(tools(500)[0]).toBe('text');
+    expect(tools(50_000_000)[0]).toBe('video');
+  });
 });

@@ -135,6 +135,9 @@ export class Palette {
   }
 
   protected onClose() {
+    // What was typed does not stay behind a closed window.
+    this.query.set('');
+    this.active.set(0);
     // Give focus back to where it was, unless choosing an item already moved the user on.
     if (this.doc.activeElement === this.doc.body) {
       this.opener?.focus();

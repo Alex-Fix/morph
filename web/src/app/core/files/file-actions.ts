@@ -43,6 +43,8 @@ const ROWS: readonly Row[] = [
   { exts: ['tsv'], mime: /^text\/tab-separated-values$/, actions: [tool('csv'), 'sheet-excel'] },
   { exts: ['md', 'markdown'], actions: [tool('text'), tool('topdf', 'markdown')] },
   { exts: ['txt'], actions: [tool('text'), tool('topdf', 'text')] },
+  // Systems call these MPEG video by their ending, but nearly all are TypeScript. A real video is over the text limit.
+  { exts: ['ts'], actions: [tool('text')] },
   { exts: ['zip', 'tar', 'tgz', 'gz'], actions: ['archive-open'] },
 ];
 const ZIP = 'archive-create';

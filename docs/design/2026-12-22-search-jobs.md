@@ -165,7 +165,7 @@ More details **(detail)**:
 ## Build order
 
 1. After #225 merges: it translates the home card descriptions, which the matcher searches, and edits the same files.
-2. Not at the same time as #226 (home page on phones), because both change the home page. Since #226 the search box and the job links come before the info tiles on phones: after the introduction, and after Favorites and Recently used when the visitor has any (owner decision).
+2. Not at the same time as #226 (home page on phones), because both change the home page. Since #226 the search box and the job links come before the info tiles on phones: after the introduction, and after Favorites and Recently used when the visitor has any (owner decision). Since #306 the search box and the file area come first everywhere, before Favorites and Recently used, and the info tiles stand after them on wider windows.
 3. #227 will rename tools. The matcher reads names from the registry, so only words and phrase tests may need a change.
 
 One PR with these commits: matcher and job list with tests; the three boxes; `?do=` and the tool pages; translations; docs (README search sections, the "Find a tool" step in the Guide, implementation notes here).
