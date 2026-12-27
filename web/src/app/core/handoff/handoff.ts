@@ -75,12 +75,18 @@ export class Handoff {
   /** `replace`: swap the current history entry instead of adding one. A tool that is already open starts again with the text. `max`: a larger limit for a sender that has checked the size itself. `by`: see `isReentry`. */
   send(text: string, target: Target, replace = false, max = MAX_HANDOFF, by?: object): boolean {
     if (!text || text.length > max) return false;
+    void this.deliver(text, target, replace, max, by);
+    return true;
+  }
+
+  /** Like `send`, but says whether the tool opened with the text. If not, this hand-over is forgotten. */
+  deliver(text: string, target: Pick<Target, 'tool' | 'mode'>, replace = false, max = MAX_HANDOFF, by?: object): Promise<boolean> {
+    if (!text || text.length > max) return Promise.resolve(false);
     // The clock starts once the tool's page has opened: its code may take a while to load the first time, and it may ask something first.
     const mine: Pending = (this.pending = { tool: target.tool, text, mode: target.mode, at: Infinity });
     // If the move is cancelled or fails, do not keep the text around for a later visit.
-    const drop = () => { if (this.pending === mine) this.pending = null; };
-    enterTool(this.router, target.tool, replace, by).then((ok) => { if (ok) mine.at = Date.now(); else drop(); }, drop);
-    return true;
+    const drop = () => { if (this.pending === mine) this.pending = null; return false; };
+    return enterTool(this.router, target.tool, replace, by).then((ok) => { if (!ok) return drop(); mine.at = Date.now(); return true; }, drop);
   }
 
   /** Forgets text that no tool has taken yet (text a tool already took stays in that tool until the person leaves it). */

@@ -106,11 +106,16 @@ export class FileHandoff {
   send(tool: string, mode?: string, replace = false, by?: object): boolean {
     const files = this.held();
     if (files.length === 0) return false;
+    void this.deliver(files, tool, mode, replace, by);
+    return true;
+  }
+
+  /** Like `send`, for a sender that keeps the files itself: says whether the tool opened. If not, only this hand-over is forgotten. */
+  deliver(files: readonly File[], tool: string, mode?: string, replace = false, by?: object): Promise<boolean> {
     // The clock starts once the tool's page has opened: its code may take a while to load the first time, and it may ask something first.
     const mine: Pending = (this.pending = { tool, files: [...files], at: Infinity, mode });
-    const drop = () => { if (this.pending === mine) this.pending = null; this.forget(files); };
-    enterTool(this.router, tool, replace, by).then((ok) => { if (ok) mine.at = Date.now(); else drop(); }, drop);
-    return true;
+    const drop = () => { if (this.pending === mine) this.pending = null; this.forget(files); return false; };
+    return enterTool(this.router, tool, replace, by).then((ok) => { if (!ok) return drop(); mine.at = Date.now(); return true; }, drop);
   }
 
   /** The files waiting for this tool, if any. Returns them once. */

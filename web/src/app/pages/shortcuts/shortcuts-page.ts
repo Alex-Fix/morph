@@ -30,6 +30,7 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
     { keys: ['↑', '↓'], what: 'Move through the results' },
     { keys: ['Home', 'End'], what: 'Jump to the first or last result' },
     { keys: ['Enter'], what: 'Open the highlighted result' },
+    { keys: ['Ctrl+V'], what: 'Paste a file or text to see what you can do with it' },
   ] },
   { title: 'Guided tour', rows: [{ keys: ['Esc'], what: 'Stop the tour' }] },
   { title: 'Markdown editor', rows: [

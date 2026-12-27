@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { I18n } from '../i18n/i18n.service';
@@ -7,12 +7,25 @@ import { ThemeService } from '../theme/theme.service';
 import { TourService } from '../tour/tour.service';
 import { Shortcuts } from '../shortcuts/shortcuts.service';
 import { ToolPrefs } from '../tools/tool-prefs';
-import { FileHandoff } from '../files/file-handoff';
+import { FileHandoff, MAX_TEXT_FILE } from '../files/file-handoff';
+import { rejectedFileText } from '../files/rejected-file';
+import { fileProblemText, readTextFile } from '../files/text-file';
+import { Handoff, MAX_HANDOFF } from '../handoff/handoff';
+import { formatBytes } from '../offline/offline';
 import { Piece, highlight } from '../search/highlight';
 import { queryWords } from '../search/match';
 import { samePage } from '../search/search';
 import { ToolSearch } from '../search/tool-search';
-import { PaletteItem, search } from './palette-items';
+import { PaletteItem, fileItems, search, textItems } from './palette-items';
+import { Pasted, PastedKind, readPasted } from './pasted-text';
+
+/** What was dropped, pasted or chosen in the window, until a row is picked. In memory only. */
+type Held = { files: readonly File[] } | ({ text: string } & Extract<Pasted, { do: 'hold' }>);
+
+/** Browsers repeat `dragover` at least every 350 ms while a file is over the page. When it stops, the file has left. */
+const DRAG_GONE_MS = 600;
+
+const hasFiles = (dt: DataTransfer | null): dt is DataTransfer => !!dt && Array.from(dt.types).includes('Files');
 
 /** Whether this looks like a Mac, to show the right shortcut name. */
 export function shortcutLabel(platform: string): string {
@@ -26,7 +39,8 @@ export function isMac(): boolean {
 
 /**
  * Quick open: Ctrl+K (or ⌘K) opens a search box over the whole app. Type to find a tool, page or action, arrows to choose, Enter to go.
- * "Open a file" opens the system's file picker.
+ * A file that is chosen ("Open a file"), dropped or pasted here is held, and so is pasted text that is not a search; the rows then say
+ * what can be done with it. Typing, Remove and closing forget it. It is never stored or put in an address, and pasted text is not shown.
  * It is a native modal dialog with the combobox pattern, so focus is trapped, Escape closes it and the page behind is inert.
  */
 @Component({
@@ -36,16 +50,23 @@ export function isMac(): boolean {
   styleUrl: './palette.scss',
   template: `
     <dialog #dlg [attr.aria-label]="i18n.t('Quick open')" (close)="onClose()" (click)="onBackdrop($event)">
-      <div class="box">
+      <div class="box" [class.drop-over]="dragging()">
         <input #box type="text" role="combobox" [attr.aria-label]="i18n.t('Search tools, pages and actions')" aria-autocomplete="list" aria-controls="pal-list"
           [attr.aria-expanded]="results().length > 0" [attr.aria-activedescendant]="results().length ? 'pal-' + active() : null"
           [placeholder]="i18n.t('Search tools, pages and actions')" autocomplete="off" autocapitalize="off" spellcheck="false"
-          [ngModel]="query()" (ngModelChange)="query.set($event); active.set(0)" (keydown)="onKey($event)" />
+          [ngModel]="query()" (ngModelChange)="onType($event)" (keydown)="onKey($event)" />
+        @if (heldText(); as h) {
+          <div class="held">
+            <p id="pal-held"><b>{{ h.name }}</b><span> · {{ h.detail }}</span></p>
+            <button type="button" aria-describedby="pal-held" (click)="remove()"><span aria-hidden="true">✕ </span>{{ i18n.t('Remove') }}</button>
+          </div>
+        }
+        @if (problem(); as p) { <p class="problem" role="alert">{{ p }}</p> }
         @if (corrected(); as c) { <p class="corrected" aria-hidden="true">{{ c }}</p> }
-        <div id="pal-list" class="list" role="listbox" tabindex="-1" [attr.aria-label]="i18n.t('Results')">
+        <div id="pal-list" class="list" [class.for-held]="held()" role="listbox" tabindex="-1" [attr.aria-label]="i18n.t('Results')">
           @for (g of groups(); track g.name; let k = $index) {
             <div role="group" [attr.aria-labelledby]="'pal-group-' + k">
-              <div class="cap" role="presentation" [id]="'pal-group-' + k">{{ i18n.t(g.name) }}</div>
+              <div class="cap" [class.sr-only]="held()" role="presentation" [id]="'pal-group-' + k">{{ i18n.t(g.name) }}</div>
               <ul role="presentation">
                 @for (r of g.rows; track r.id) {
                   <li role="option" [id]="'pal-' + r.at" [attr.aria-selected]="r.at === active()" [class.on]="r.at === active()" [class.job]="r.kind === 'Job'" (pointermove)="hover($event, r.at)" (click)="choose(r)">
@@ -59,11 +80,11 @@ export function isMac(): boolean {
         </div>
         @if (!results().length) { <p class="none">{{ i18n.t('Nothing matches "{q}".', { q: query() }) }}</p> }
         <p class="keys" aria-hidden="true">{{ i18n.t('↑ ↓ to move · Enter to open · Esc to close') }}</p>
-        <p class="sr-only" role="status">@if (corrected(); as c) { {{ c }}. }@if (jobCount(); as j) { {{ j }}, }{{ results().length === 1 ? i18n.t('1 result') : i18n.t('{n} results', { n: results().length }) }}</p>
+        <p class="sr-only" role="status">@if (heldText(); as h) { {{ h.name }}, {{ h.detail }}. }@if (corrected(); as c) { {{ c }}. }@if (jobCount(); as j) { {{ j }}, }{{ results().length === 1 ? i18n.t('1 result') : i18n.t('{n} results', { n: results().length }) }}</p>
       </div>
+      <!-- Opened by the "Open a file" row, which is what people see and use. -->
+      <input #picker type="file" multiple hidden (change)="onPick()" />
     </dialog>
-    <!-- Opened by the "Open a file" row, which is what people see and use. -->
-    <input #picker type="file" multiple hidden (change)="onPick()" />
   `,
 })
 export class Palette {
@@ -71,6 +92,7 @@ export class Palette {
   private readonly doc = inject(DOCUMENT);
   private readonly prefs = inject(ToolPrefs);
   private readonly files = inject(FileHandoff);
+  private readonly handoff = inject(Handoff);
   private readonly keys = inject(Shortcuts);
   private readonly theme = inject(ThemeService);
   private readonly tour = inject(TourService);
@@ -83,11 +105,24 @@ export class Palette {
 
   protected readonly query = signal('');
   protected readonly active = signal(0);
+  protected readonly held = signal<Held | null>(null);
+  /** Why something could not be held or opened. */
+  protected readonly problem = signal<string | null>(null);
+  /** A file is being dragged over the open window. */
+  protected readonly dragging = signal(false);
+  private gone: ReturnType<typeof setTimeout> | undefined;
+  /** What is on its way to a tool, so that a second Enter does not send it twice. */
+  private sending: Held | null = null;
   protected readonly typing = computed(() => this.query().trim() !== '');
   /** The closest words Morph knows, when nothing fits what was typed. */
   private readonly better = computed(() => this.tools.correct(this.query()));
   protected readonly corrected = computed(() => { const b = this.better(); return b === null ? null : this.tools.correctedText(b); });
-  protected readonly results = computed(() => search(this.tools.index(), this.better() ?? this.query(), { recent: this.prefs.recent(), favorites: this.prefs.favorites(), actions: this.prefs.recentActions() }));
+  protected readonly results = computed(() => {
+    const h = this.held();
+    const t = this.tools.index().t;
+    if (h) return 'files' in h ? fileItems(t, h.files) : textItems(t, h.targets);
+    return search(this.tools.index(), this.better() ?? this.query(), { recent: this.prefs.recent(), favorites: this.prefs.favorites(), actions: this.prefs.recentActions() });
+  });
   /** The results under their headings, each with its place in the whole list and the letters that match. */
   protected readonly groups = computed(() => {
     const words = this.typing() ? queryWords(this.better() ?? this.query(), this.tools.index().filler) : [];
@@ -99,7 +134,19 @@ export class Palette {
     return groups;
   });
 
-  protected readonly jobCount = computed(() => this.tools.jobCount(this.results().filter((r) => r.kind === 'Job').length));
+  /** The name and size of a file; for pasted text only what it looks like and how long it is, because it can be a password. */
+  protected readonly heldText = computed(() => {
+    const h = this.held();
+    if (!h) return null;
+    if ('files' in h) {
+      const more = h.files.length - 1;
+      return { name: h.files[0].name, detail: formatBytes(h.files[0].size, this.i18n.shown()) + (more ? ` · ${this.i18n.t('and {n} more', { n: more })}` : '') };
+    }
+    const kind = this.kindName(h.kind);
+    return { name: this.i18n.t('Pasted text'), detail: `${kind ? `${kind} · ` : ''}${this.number(h.text.length)} ${this.i18n.t('characters')}` };
+  });
+
+  protected readonly jobCount = computed(() => this.held() ? null : this.tools.jobCount(this.results().filter((r) => r.kind === 'Job').length));
 
   constructor() {
     effect(() => {
@@ -108,7 +155,37 @@ export class Palette {
       this.results();
       queueMicrotask(() => this.doc.getElementById('pal-' + i)?.scrollIntoView?.({ block: 'nearest' }));
     });
+    // Before anything else on the page: tools listen for paste and drop on the document and the window, and must not get what is meant for this window.
+    // The focus can also be outside the box, for example after a click on the text at the bottom.
+    const win = this.doc.defaultView;
+    const listeners = { paste: (e: Event) => this.onPaste(e as ClipboardEvent), dragover: (e: Event) => this.onDrag(e as DragEvent), drop: (e: Event) => this.onDrop(e as DragEvent) };
+    for (const [name, f] of Object.entries(listeners)) win?.addEventListener(name, f, true);
+    inject(DestroyRef).onDestroy(() => {
+      for (const [name, f] of Object.entries(listeners)) win?.removeEventListener(name, f, true);
+      clearTimeout(this.gone);
+    });
   }
+
+  /** One literal per text, so the dictionary test sees every key. */
+  private kindName(kind: PastedKind): string {
+    switch (kind) {
+      case null: return '';
+      case 'json': return 'JSON';
+      case 'jwt': return 'JWT';
+      case 'base64': return 'Base64';
+      case 'csv': return 'CSV';
+      case 'xml': return 'XML';
+      case 'link': return this.i18n.t('Link');
+      case 'urlencoded': return this.i18n.t('URL-encoded text');
+      case 'timestamp': return this.i18n.t('Unix timestamp');
+      case 'color': return this.i18n.t('Color code');
+      case 'cron': return this.i18n.t('Cron expression');
+      case 'regex': return this.i18n.t('Regular expression');
+      case 'units': return ''; // goes into the box, see readPasted
+    }
+  }
+
+  private number(n: number): string { return n.toLocaleString(this.i18n.shown()); }
 
   @HostListener('document:keydown', ['$event'])
   protected onGlobalKey(e: KeyboardEvent) {
@@ -122,8 +199,7 @@ export class Palette {
     const d = this.dlg().nativeElement;
     if (d.open) return;
     this.opener = this.doc.activeElement instanceof HTMLElement ? this.doc.activeElement : null;
-    this.query.set('');
-    this.active.set(0);
+    this.clear();
     d.showModal();
     this.box().nativeElement.value = ''; // the bound value is written a tick later; typing right away must not append to the old text
     this.box().nativeElement.focus();
@@ -135,9 +211,8 @@ export class Palette {
   }
 
   protected onClose() {
-    // What was typed does not stay behind a closed window.
-    this.query.set('');
-    this.active.set(0);
+    // What was typed, dropped or pasted does not stay behind a closed window.
+    this.clear();
     // Give focus back to where it was, unless choosing an item already moved the user on.
     if (this.doc.activeElement === this.doc.body) {
       this.opener?.focus();
@@ -145,6 +220,77 @@ export class Palette {
       if (this.doc.activeElement === this.doc.body) (this.doc.querySelector<HTMLElement>('.topbar .menu:not([hidden])') ?? this.doc.getElementById('main'))?.focus();
     }
     this.opener = null;
+  }
+
+  /** Starts over: no text in the box, nothing held. */
+  private clear(held: Held | null = null) {
+    this.query.set('');
+    this.active.set(0);
+    this.problem.set(null);
+    this.dragging.set(false);
+    this.held.set(held);
+  }
+
+  protected onType(text: string) {
+    this.clear();
+    this.query.set(text);
+  }
+
+  private hold(held: Held) {
+    this.clear(held);
+    // On a touch screen the keyboard would cover the rows.
+    if (!this.doc.defaultView?.matchMedia?.('(hover: none) and (pointer: coarse)').matches) this.box().nativeElement.focus();
+  }
+
+  protected remove() {
+    this.clear();
+    this.box().nativeElement.focus(); // the button is gone
+  }
+
+  private onPaste(e: ClipboardEvent) {
+    if (!this.dlg().nativeElement.open) return;
+    e.stopPropagation();
+    const dt = e.clipboardData;
+    const text = dt?.getData('text/plain') ?? '';
+    if (!text.trim()) {
+      // Text wins over a file: a copy from a spreadsheet has a picture of the cells as well.
+      const files = Array.from(dt?.files ?? []);
+      if (!files.length) return;
+      e.preventDefault();
+      this.hold({ files });
+      return;
+    }
+    const p = readPasted(text);
+    if (p.do === 'type') {
+      const box = this.box().nativeElement;
+      if (e.target === box) return; // the browser puts it at the cursor
+      e.preventDefault();
+      this.onType(text.trim());
+      box.focus();
+      return;
+    }
+    e.preventDefault();
+    if (p.do === 'hold') this.hold({ ...p, text });
+    else this.problem.set(this.i18n.t('This text is too long to paste here (limit {n} characters).', { n: this.number(MAX_HANDOFF) }));
+  }
+
+  private onDrag(e: DragEvent) {
+    if (!this.dlg().nativeElement.open || !hasFiles(e.dataTransfer)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'copy';
+    this.dragging.set(true);
+    clearTimeout(this.gone);
+    this.gone = setTimeout(() => this.dragging.set(false), DRAG_GONE_MS);
+  }
+
+  private onDrop(e: DragEvent) {
+    if (!this.dlg().nativeElement.open || !hasFiles(e.dataTransfer)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    this.dragging.set(false);
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length) this.hold({ files });
   }
 
   protected onBackdrop(e: MouseEvent) {
@@ -166,18 +312,53 @@ export class Palette {
     if (e.movementX !== 0 || e.movementY !== 0) this.active.set(i);
   }
 
-  /** The next page says what can be done with the files. A page with unsaved changes asks first, and then stays. */
   protected onPick() {
     const el = this.picker().nativeElement;
     const list = Array.from(el.files ?? []);
     el.value = ''; // so the same file can be chosen again
-    if (list.length) void this.files.choose(list).then((ok) => { if (ok !== false) this.doc.getElementById('main')?.focus(); });
+    if (list.length) this.hold({ files: list });
+  }
+
+  /**
+   * Hands what is held to the tool of a row. The window stays until the tool has opened, so nothing is lost when a page with unsaved
+   * changes is not left, a file is not text or the tool cannot be loaded.
+   */
+  private async give(h: Held, to: NonNullable<PaletteItem['take']>) {
+    if (this.sending === h) return;
+    this.sending = h;
+    this.problem.set(null);
+    try {
+      let ok: boolean;
+      if ('text' in h) ok = await this.handoff.deliver(h.text, to);
+      else if (to.text) {
+        let text: string;
+        try {
+          text = await readTextFile(h.files[0], MAX_TEXT_FILE);
+        } catch (e) {
+          if (this.held() === h) this.problem.set(rejectedFileText(this.i18n, h.files[0].name, fileProblemText(this.i18n, e)));
+          return;
+        }
+        if (this.held() !== h) return; // removed, replaced or closed meanwhile
+        ok = await this.handoff.deliver(text, to);
+      } else ok = await this.files.deliver(h.files, to.tool, to.mode);
+      if (!ok) return;
+      if (to.job) this.prefs.visitAction(to.job);
+      // Something else may be in the window by now; then it stays.
+      if (this.held() === h) {
+        this.clear();
+        this.opener = null;
+        this.dlg().nativeElement.close();
+      }
+      if (!this.dlg().nativeElement.open) this.doc.getElementById('main')?.focus();
+    } finally {
+      if (this.sending === h) this.sending = null;
+    }
   }
 
   protected choose(it: PaletteItem) {
+    const h = this.held();
+    if (it.take) { if (h) void this.give(h, it.take); return; }
     if (it.action === 'open-file') {
-      // The opener stays: it gets the focus back when no file is chosen.
-      this.dlg().nativeElement.close();
       this.picker().nativeElement.click();
       return;
     }

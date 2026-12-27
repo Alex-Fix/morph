@@ -95,6 +95,20 @@ describe('real unsaved edits when a file is chosen for the same tool', () => {
     expect(a.main().textContent).not.toContain('second.csv');
     expect(TestBed.inject(FileHandoff).held()).toEqual([]);
 
+    // The same from Ctrl+K: on "no" the file is still in that window, and the table is as it was.
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
+    const pal = a.el.querySelector<HTMLDialogElement>('app-palette dialog')!;
+    dropFiles(pal, next);
+    await a.until(() => expect(pal.querySelector('#pal-held')?.textContent).toContain('second.csv'));
+    pal.querySelector<HTMLElement>('[role=option]')!.click();
+    await a.until(() => expect(confirm).toHaveBeenCalledTimes(2));
+    await a.f.whenStable();
+    expect(pal.open).toBe(true);
+    expect(pal.querySelector('#pal-held')?.textContent).toContain('second.csv');
+    expect(cells()).toContain('Grace');
+    expect(TestBed.inject(FileHandoff).take('csv')).toBeNull();
+    pal.close();
+
     confirm.mockReturnValue(true);
     await TestBed.inject(FileHandoff).choose([next]);
     await a.until(() => expect(a.action('Edit a CSV file')).toBeDefined());
