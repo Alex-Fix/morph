@@ -25,6 +25,8 @@ type Held = { files: readonly File[] } | Extract<Pasted, { do: 'hold' }>;
 
 /** Browsers repeat `dragover` at least every 350 ms while a file is over the page. When it stops, the file has left. */
 const DRAG_GONE_MS = 600;
+/** A tool that opens faster than this needs no "Opening…". */
+const SLOW_MS = 300;
 
 const hasFiles = (dt: DataTransfer | null): dt is DataTransfer => !!dt && Array.from(dt.types).includes('Files');
 
@@ -58,8 +60,8 @@ export function isMac(): boolean {
           [ngModel]="query()" (ngModelChange)="onType($event)" (keydown)="onKey($event)" />
         @if (heldText(); as h) {
           <div class="held">
-            <p id="pal-held"><b>{{ h.name }}</b><span> · {{ h.detail }}</span></p>
-            <button type="button" aria-describedby="pal-held" (click)="remove()"><span aria-hidden="true">✕ </span>{{ i18n.t('Remove') }}</button>
+            <p id="pal-held"><b>{{ h.name }}</b>&ngsp;<span>{{ h.detail }}</span></p>
+            <button type="button" aria-describedby="pal-held" (click)="remove()" (keydown)="onRemoveKey($event)"><span aria-hidden="true">✕</span><span class="word">{{ i18n.t('Remove') }}</span></button>
           </div>
         }
         @if (problem(); as p) { <p class="problem" role="alert">{{ p }}</p> }
@@ -72,7 +74,7 @@ export function isMac(): boolean {
                 @for (r of g.rows; track r.id) {
                   <li role="option" [id]="'pal-' + r.at" [attr.aria-selected]="r.at === active()" [class.on]="r.at === active()" [class.job]="r.kind === 'Job'" (pointermove)="hover($event, r.at)" (click)="choose(r)">
                     <span class="icon" [class.sign]="r.glyph.length === 1" [style.background]="r.color" aria-hidden="true">{{ r.glyph }}</span>
-                    <span class="kind">{{ i18n.t(r.kind) }}</span><span class="text"><span class="label" [class.plain]="typing()">@for (p of r.pieces; track $index) {@if (p.bold) {<b>{{ p.text }}</b>} @else {{{ p.text }}}}</span> <span class="hint">{{ r.hint }}</span></span>
+                    <span class="kind">{{ i18n.t(r.kind) }}</span><span class="text"><span class="label" [class.plain]="typing()">@for (p of r.pieces; track $index) {@if (p.bold) {<b>{{ p.text }}</b>} @else {{{ p.text }}}}</span> <span class="hint">{{ opening() === r.id ? i18n.t('Opening…') : r.hint }}</span></span>
                   </li>
                 }
               </ul>
@@ -81,7 +83,7 @@ export function isMac(): boolean {
         </div>
         @if (!results().length) { <p class="none">{{ i18n.t('Nothing matches "{q}".', { q: query() }) }}</p> }
         <p class="keys" aria-hidden="true">{{ i18n.t('↑ ↓ to move · Enter to open · Esc to close') }}</p>
-        <p class="sr-only" role="status">@if (heldText(); as h) { {{ h.name }}, {{ h.detail }}. }@if (corrected(); as c) { {{ c }}. }@if (jobCount(); as j) { {{ j }}, }{{ results().length === 1 ? i18n.t('1 result') : i18n.t('{n} results', { n: results().length }) }}</p>
+        <p class="sr-only" role="status">@if (opening()) { {{ i18n.t('Opening…') }} } @else { @if (heldText(); as h) { {{ h.name }}, {{ h.detail }}. }@if (corrected(); as c) { {{ c }}. }@if (jobCount(); as j) { {{ j }}, }{{ results().length === 1 ? i18n.t('1 result') : i18n.t('{n} results', { n: results().length }) }} }</p>
       </div>
       <!-- Opened by the "Open a file" row, which is what people see and use. -->
       <input #picker type="file" multiple hidden (change)="onPick()" />
@@ -112,6 +114,9 @@ export class Palette {
   /** A file is being dragged over the open window. */
   protected readonly dragging = signal(false);
   private gone: ReturnType<typeof setTimeout> | undefined;
+  /** The row whose tool takes a while to open. */
+  protected readonly opening = signal<string | null>(null);
+  private slow: ReturnType<typeof setTimeout> | undefined;
   /** What is on its way to a tool, so that a second Enter does not send it twice. */
   private sending: { held: Held; row: string; stop: AbortController } | null = null;
   protected readonly typing = computed(() => this.query().trim() !== '');
@@ -144,7 +149,7 @@ export class Palette {
       return { name: h.files[0].name, detail: formatBytes(h.files[0].size, this.i18n.shown()) + (more ? ` · ${this.i18n.t('and {n} more', { n: more })}` : '') };
     }
     const kind = this.kindName(h.kind);
-    return { name: this.i18n.t('Pasted text'), detail: `${kind ? `${kind} · ` : ''}${this.number(h.text.length)} ${this.i18n.t('characters')}` };
+    return { name: this.i18n.t('Pasted text'), detail: `${kind ? `${kind} · ` : ''}${this.i18n.t('Characters: {n}', { n: this.number(h.text.length) })}` };
   });
 
   protected readonly jobCount = computed(() => this.held() ? null : this.tools.jobCount(this.results().filter((r) => r.kind === 'Job').length));
@@ -242,12 +247,20 @@ export class Palette {
   private hold(held: Held) {
     this.clear(held);
     // On a touch screen the keyboard would cover the rows.
-    if (!this.doc.defaultView?.matchMedia?.('(hover: none) and (pointer: coarse)').matches) this.box().nativeElement.focus();
+    const box = this.box().nativeElement;
+    if (this.doc.defaultView?.matchMedia?.('(hover: none) and (pointer: coarse)').matches) box.blur(); else box.focus();
   }
 
   protected remove() {
     this.clear();
     this.box().nativeElement.focus(); // the button is gone
+  }
+
+  /** The arrow keys move through the rows from here too. */
+  protected onRemoveKey(e: KeyboardEvent) {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    this.box().nativeElement.focus();
+    this.onKey(e);
   }
 
   private onPaste(e: ClipboardEvent) {
@@ -274,7 +287,7 @@ export class Palette {
     }
     e.preventDefault();
     if (p.do === 'hold') this.hold(p);
-    else this.problem.set(this.i18n.t('This text is too long to paste here (limit {n} characters).', { n: this.number(MAX_HANDOFF) }));
+    else this.problem.set(this.i18n.t('The new text is too long to paste here (limit {n} characters).', { n: this.number(MAX_HANDOFF) }));
   }
 
   private onDrag(e: DragEvent) {
@@ -332,6 +345,7 @@ export class Palette {
     const stop = new AbortController();
     const signal = stop.signal;
     this.sending = { held: h, row, stop };
+    this.slow = setTimeout(() => this.opening.set(row), SLOW_MS);
     this.problem.set(null);
     let end: Entered;
     if ('files' in h && !to.text) end = await this.files.deliver(h.files, to.tool, to.mode, false, undefined, signal);
@@ -341,7 +355,7 @@ export class Palette {
         text = 'text' in h ? h.text : await readTextFile(h.files[0], MAX_TEXT_FILE);
       } catch (e) {
         if (signal.aborted) return;
-        this.sending = null;
+        this.settled();
         this.problem.set(rejectedFileText(this.i18n, (h as { files: readonly File[] }).files[0].name, fileProblemText(this.i18n, e)));
         return;
       }
@@ -349,7 +363,7 @@ export class Palette {
       end = await this.handoff.deliver(text, to, false, MAX_HANDOFF, undefined, signal);
     }
     if (signal.aborted) return;
-    this.sending = null;
+    this.settled();
     if (end === 'failed') this.problem.set(this.i18n.t('This tool could not be opened. Check your connection and try again.'));
     if (end !== 'opened') return;
     if (to.job) this.prefs.visitAction(to.job);
@@ -362,7 +376,13 @@ export class Palette {
   /** Stops a hand-over that is under way: nothing may arrive in a tool afterwards. */
   private cancel() {
     this.sending?.stop.abort();
+    this.settled();
+  }
+
+  private settled() {
     this.sending = null;
+    clearTimeout(this.slow);
+    this.opening.set(null);
   }
 
   protected choose(it: PaletteItem) {

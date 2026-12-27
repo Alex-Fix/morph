@@ -80,7 +80,7 @@ describe('files in Ctrl+K', () => {
   it('a dropped file shows its name, size and actions, and nothing reaches the page behind', async () => {
     const a = await start('/image');
     expect(await a.drop(pdf())).toBe(true);
-    expect(a.heldLine()).toBe('report.pdf · 1.1 MB');
+    expect(a.heldLine()).toBe('report.pdf 1.1 MB');
     expect(a.rows().slice(0, 3)).toEqual(['Make a PDF smaller', 'Sign a PDF', 'Split a PDF']);
     expect(a.pal.querySelector('[role=status]')!.textContent).toContain('report.pdf, 1.1 MB');
     expect(behind).not.toHaveBeenCalled();
@@ -193,19 +193,41 @@ describe('files in Ctrl+K', () => {
   }, 30_000);
 });
 
+describe('keyboard and touch with a file in Ctrl+K', () => {
+  it('the arrow keys work from the Remove button', async () => {
+    const a = await start();
+    await a.drop(pdf());
+    const remove = a.pal.querySelector<HTMLButtonElement>('.held button')!;
+    remove.focus();
+    await a.press('ArrowDown', remove);
+    expect(document.activeElement).toBe(a.box);
+    expect(a.row('Sign a PDF').getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('on a touch screen the box lets go of the focus, so the keyboard closes', async () => {
+    const a = await start();
+    expect(document.activeElement).toBe(a.box);
+    const real = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes('coarse') })) as unknown as typeof window.matchMedia;
+    try { await a.drop(pdf()); } finally { window.matchMedia = real; }
+    expect(document.activeElement).not.toBe(a.box);
+    expect(a.heldLine()).toContain('report.pdf');
+  });
+});
+
 describe('text in Ctrl+K', () => {
   it('shows the kind and the length, never the text', async () => {
     const a = await start();
     expect(await a.paste({ text: `{"password":"hunter2","x":"${'y'.repeat(1200)}"}` })).toBe(true);
-    expect(a.heldLine()).toBe('Pasted text · JSON · 1,229 characters');
+    expect(a.heldLine()).toBe('Pasted text JSON · Characters: 1,229');
     expect(a.rows()[0]).toBe('JSON formatter');
     expect(a.el.innerHTML).not.toContain('hunter2');
     expect(a.box.value).toBe('');
     await a.paste({ text: 'https://example.com/zyx' });
-    expect(a.heldLine()).toBe('Pasted text · Link · 23 characters');
+    expect(a.heldLine()).toBe('Pasted text Link · Characters: 23');
     expect(a.rows()).toEqual(['Make a QR code', 'Encode and decode text']);
     await a.paste({ text: 'two\nlines' });
-    expect(a.heldLine()).toBe('Pasted text · 9 characters');
+    expect(a.heldLine()).toBe('Pasted text Characters: 9');
     expect(behind).not.toHaveBeenCalled();
   });
 
@@ -218,7 +240,7 @@ describe('text in Ctrl+K', () => {
     await a.until(() => expect(a.box.value).toBe('merge pdf'));
     expect(a.rows()[0]).toBe('Merge PDFs');
     expect(await a.paste({ text: 'a'.repeat(2_000_001) })).toBe(true);
-    expect(a.pal.querySelector('.problem')!.textContent).toContain('limit 2,000,000 characters');
+    expect(a.pal.querySelector('.problem')!.textContent).toContain('The new text is too long to paste here (limit 2,000,000 characters)');
     expect(a.heldLine()).toBeNull();
     expect(behind).not.toHaveBeenCalled();
   });
@@ -226,12 +248,12 @@ describe('text in Ctrl+K', () => {
   it('text wins over a picture of it, but not when there are no letters', async () => {
     const a = await start();
     await a.paste({ text: 'a\tb\n1\t2', files: [png()] });
-    expect(a.heldLine()).toBe('Pasted text · CSV · 7 characters');
+    expect(a.heldLine()).toBe('Pasted text CSV · Characters: 7');
     await a.paste({ text: '\n', files: [png()] });
     expect(a.heldLine()).toContain('image.png');
     // Some systems put the name of a copied file there as text.
     await a.paste({ text: 'report.pdf', files: [pdf()] });
-    expect(a.heldLine()).toBe('report.pdf · 1.1 MB');
+    expect(a.heldLine()).toBe('report.pdf 1.1 MB');
   });
 
   it('a link arrives without the spaces around it', async () => {
@@ -348,6 +370,21 @@ describe('a hand-over from Ctrl+K that is still under way', () => {
     await a.until(() => expect(a.pal.open).toBe(false));
     expect(a.router.url).toBe('/qr');
     expect(TestBed.inject(Handoff).take('json')).toBeNull();
+  }, 30_000);
+
+  it('says "Opening…" when the tool takes a while, and not after a cancel', async () => {
+    const a = await slow();
+    const status = () => a.pal.querySelector('[role=status]')!.textContent!.trim();
+    await a.drop(pdf());
+    a.row('Sign a PDF').click();
+    await a.loading('pdf');
+    expect(status()).toContain('report.pdf');
+    await vi.waitFor(() => expect(a.row('Sign a PDF').querySelector('.hint')!.textContent).toBe('Opening…'), { timeout: 3000 });
+    expect(status()).toBe('Opening…');
+    expect(a.row('Split a PDF').querySelector('.hint')!.textContent).toBe('PDF tools');
+    a.pal.querySelector<HTMLButtonElement>('.held button')!.click();
+    await a.settle();
+    expect(a.pal.textContent).not.toContain('Opening…');
   }, 30_000);
 
   it('says that a tool could not be loaded, and keeps the file', async () => {

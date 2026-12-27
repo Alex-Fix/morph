@@ -235,7 +235,10 @@ Phase 2 (#307), built 2026-12-27. What differs from the text above, or was settl
 - **"Open a file"** no longer goes to `/open`; that page is still used by the home page and the installed app.
 - **The heading over the rows** is only for screen readers, as in the mockup.
 - **Recent actions** are written only after the tool has opened. Tools for pasted text are not jobs, so they are not written there; the tool is in "Recently used", as after every visit.
-- **On touch screens** the box does not take the focus when something is held, so the keyboard does not cover the rows.
+- **The length** of pasted text is a label ("Characters: 41"), which needs no plural forms.
+- **A tool that takes over 300 ms to open** shows "Opening…" on its row, and the status line says it.
+- **Small windows:** only the name of a file is cut (two lines, one in a low window), never its size. Up to 480 px high the dialog uses the whole height and leaves out the line about the keys.
+- **On touch screens** the box lets go of the focus when something is held, so the keyboard does not cover the rows.
 - **"Text wins"** has one exception: text that is only the names of the files beside it. Some systems put those on the clipboard with a copied file, and then the file is held.
 - **A hand-over under way can be cancelled.** Until the tool has opened, Remove, typing, closing the window, other content and another row stop the navigation and forget what was handed over. A tool that is already open and has been left by then starts again without it.
 - **When a tool cannot be loaded** a line says so. Staying on a page with unsaved changes gives no message.
