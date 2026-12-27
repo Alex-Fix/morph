@@ -8,7 +8,8 @@ import { Source, cropped, decode, squareIcon, toBlob, transformed } from './canv
 import { I18n } from '../../core/i18n/i18n.service';
 import { copyText } from '../../core/platform/clipboard';
 import { followTab } from '../../core/search/follow-tab';
-import { Tab, tabList } from '../../core/search/tabs';
+import { Tab, knownTab, tabList } from '../../core/search/tabs';
+import { FileHandoff } from '../../core/files/file-handoff';
 import { FileCheck, OVERTAKEN } from '../../core/files/file-check';
 import { ANY_IMAGE, checkImage, checkImageFile, decodeProblem, firstImage, imageProblemText } from '../../core/files/image-check';
 import { rejectedFileText } from '../../core/files/rejected-file';
@@ -126,6 +127,13 @@ export class ImgeditPage {
       ctx.strokeStyle = '#fff';
       ctx.strokeRect(rr.x, rr.y, rr.w, rr.h);
     });
+    const held = inject(FileHandoff).takeWithMode('imgedit');
+    if (held) {
+      const tab = knownTab('imgedit', held.mode);
+      if (tab) this.setMode(tab);
+      if (this.mode() === 'compare') void this.compareAll(held.files);
+      else void this.load(held.files[0]);
+    }
     followTab('imgedit', (tab) => this.setMode(tab));
   }
 
@@ -182,6 +190,11 @@ export class ImgeditPage {
     this.view.cancel();
     this.release(slot.file()?.url);
     slot.file.set({ name: file.name, size: sizeText(file.size), url: this.url(file) });
+  }
+
+  /** One after the other: two large photos at once may not fit in a phone. */
+  private async compareAll(files: File[]) {
+    for (const [i, slot] of this.slots.entries()) if (files[i]) await this.compareWith(slot, [files[i]]);
   }
 
   private async load(file: File) {

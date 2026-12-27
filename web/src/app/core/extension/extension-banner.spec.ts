@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { FileHandoff } from '../files/file-handoff';
 import { StatsService } from '../stats/stats.service';
 import { ExtensionArrival } from './extension-arrival';
 import { ExtensionBanner } from './extension-banner';
@@ -127,6 +128,19 @@ describe('ExtensionBanner', () => {
     el.querySelector<HTMLButtonElement>('.acts button')!.click();
     fixture.detectChanges();
     expect(document.activeElement).toBe(el.querySelector('dialog button.row'));
+    el.remove();
+  });
+
+  it('hands an image to another tab of the tool that is open, and keeps the banner', async () => {
+    const { router, arrival, el } = await show();
+    arrival.receive({ kind: 'image', bytes: new Uint8Array(3), mime: 'image/png', name: 'a.png' });
+    arrival.open({ tool: 'photo' }, true);
+    await vi.waitFor(() => expect(router.url).toBe('/photo'));
+    expect(TestBed.inject(FileHandoff).take('photo')).toHaveLength(1);
+    arrival.open({ tool: 'photo', mode: 'ocr' });
+    await vi.waitFor(() => { expect(router.url).toBe('/photo'); expect(router.currentNavigation()).toBeNull(); });
+    expect(arrival.held()).not.toBeNull();
+    expect(TestBed.inject(FileHandoff).takeWithMode('photo')).toMatchObject({ mode: 'ocr', files: [{ name: 'a.png' }] });
     el.remove();
   });
 

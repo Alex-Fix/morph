@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, injec
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
+import { isReentry } from '../handoff/enter-tool';
 import { I18n } from '../i18n/i18n.service';
 import { formatBytes } from '../offline/offline';
 import { TOOLS } from '../tools/tool-registry';
@@ -134,6 +135,7 @@ export class ExtensionBanner {
 
   constructor() {
     this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe((e) => {
+      if (isReentry(this.router)) return; // the same tool starts again with this content
       const path = pathOf(e.urlAfterRedirects);
       this.path.set(path);
       const h = this.arrival.held();

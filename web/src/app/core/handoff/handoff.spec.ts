@@ -20,7 +20,7 @@ describe('Handoff', () => {
   const navigate = vi.fn(() => Promise.resolve(true));
   beforeEach(() => {
     navigate.mockClear();
-    TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: { navigate } }] });
+    TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: { navigate, url: '/' } }] });
     h = TestBed.inject(Handoff);
   });
 

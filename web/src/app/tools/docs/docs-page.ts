@@ -11,7 +11,7 @@ import { FileHandoff } from '../../core/files/file-handoff';
 import { firstFile } from '../../core/files/first-file';
 import { rejectedFileText } from '../../core/files/rejected-file';
 import { followTab } from '../../core/search/follow-tab';
-import { Tab, tabList } from '../../core/search/tabs';
+import { Tab, knownTab, tabList } from '../../core/search/tabs';
 import { formatBytes } from '../../core/offline/offline';
 import { WORD_ACCEPT, isWordFile, wordFileProblem } from './word-file';
 import { WordPdfPanel } from './word-pdf-panel';
@@ -86,8 +86,12 @@ export class DocsPage {
   });
 
   constructor() {
-    const held = inject(FileHandoff).take('docs');
-    if (held) void this.openWord(held[0], false);
+    const held = inject(FileHandoff).takeWithMode('docs');
+    if (held) {
+      const tab = knownTab('docs', held.mode);
+      if (tab) this.setMode(tab);
+      void this.openWord(held.files[0], false);
+    }
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.mdTimer);
       this.revoke();

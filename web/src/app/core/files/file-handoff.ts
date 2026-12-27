@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { enterTool } from '../handoff/enter-tool';
 import { TOOLS } from '../tools/tool-registry';
 
 /** A tool that can open a file, and what kind of file. `text` files go over as text (see Handoff), the rest as the file itself. */
@@ -33,6 +34,9 @@ const RULES: readonly Rule[] = [
 ];
 
 export interface FileMatch { tool: string; text: boolean }
+
+/** Tools that take the text of a file, not the file. */
+export const TEXT_FILE_TOOLS: ReadonlySet<string> = new Set(RULES.filter((r) => r.text).map((r) => r.tool));
 
 /** Tools that open several files at once; the rest take the first file only. */
 export const MULTI_FILE_TOOLS: ReadonlySet<string> = new Set(['pdf', 'photo']);
@@ -85,14 +89,26 @@ export class FileHandoff {
     this.pending = null;
   }
 
-  /** Moves to the tool and offers it the held files. */
+  /** Shows what can be done with these files. They are forgotten when the page that is open does not let go (unsaved changes). */
+  choose(files: readonly File[]): Promise<unknown> {
+    this.hold(files);
+    return this.router.navigate(['/open']).then((ok) => {
+      if (ok === false && this.held() === files) this.clear();
+      return ok;
+    });
+  }
+
+  /**
+   * Moves to the tool and offers it the held files. `mode` is a tab or setting name that the tool compares with its own list.
+   * A tool that is already open starts again with them; when it has unsaved changes and the person stays, the files are forgotten.
+   */
   send(tool: string, mode?: string, replace = false): boolean {
     const files = this.held();
     if (files.length === 0) return false;
-    const mine = (this.pending = { tool, files: [...files], at: Date.now(), mode });
+    // The clock starts once the tool's page has opened: its code may take a while to load the first time, and it may ask something first.
+    const mine: Pending = (this.pending = { tool, files: [...files], at: Infinity, mode });
     const drop = () => { if (this.pending === mine) this.pending = null; };
-    // The clock starts once the tool's page has opened: its code may take a while to load the first time.
-    this.router.navigate(['/', tool], { replaceUrl: replace }).then((ok) => { if (ok) mine.at = Date.now(); else drop(); }, drop);
+    enterTool(this.router, tool, replace).then((ok) => { if (ok) mine.at = Date.now(); else drop(); }, drop);
     return true;
   }
 
@@ -112,15 +128,14 @@ export class FileHandoff {
 }
 
 /** Opens files given to the installed app by the system ("Open with Morph"). Does nothing where the API is missing. */
-export function listenForLaunchFiles(files: FileHandoff, router: Router, win: Window = window) {
+export function listenForLaunchFiles(files: FileHandoff, win: Window = window) {
   interface Handle { getFile(): Promise<File> }
   const lq = (win as unknown as { launchQueue?: { setConsumer(f: (p: { files?: Handle[] }) => void): void } }).launchQueue;
   if (!lq) return;
   lq.setConsumer(async (params) => {
     if (!params.files?.length) return;
     try {
-      files.hold(await Promise.all(params.files.map((h) => h.getFile())));
-      await router.navigate(['/open']);
+      await files.choose(await Promise.all(params.files.map((h) => h.getFile())));
     } catch {
       // The file could not be read; leave the app where it is.
     }

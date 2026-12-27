@@ -26,7 +26,7 @@ describe('PdfPage result', () => {
     vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined);
     TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: PDF_RUNNER, useValue: { run } }, { provide: StatsService, useValue: { record: async () => undefined } }] });
     const pdf = (name: string) => new File(['%PDF-'], name, { type: 'application/pdf' });
-    TestBed.overrideProvider(FileHandoff, { useValue: { take: () => [pdf('a.pdf'), pdf('b.pdf')] } });
+    TestBed.overrideProvider(FileHandoff, { useValue: { takeWithMode: () => ({ files: [pdf('a.pdf'), pdf('b.pdf')] }) } });
     f = TestBed.createComponent(PdfPage);
     el = f.nativeElement;
     document.body.append(el);

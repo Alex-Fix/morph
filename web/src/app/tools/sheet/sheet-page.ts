@@ -18,7 +18,7 @@ import { exportName } from './sheet-names';
 import { SHEET_RUNNER } from './sheet-runner';
 import { WorkbookKind } from './sheet-read';
 import { followTab } from '../../core/search/follow-tab';
-import { Tab } from '../../core/search/tabs';
+import { Tab, knownTab } from '../../core/search/tabs';
 import { FileDrop } from '../../shared/file-drop';
 import { ResultArea, resultView } from '../../shared/result-view';
 
@@ -118,8 +118,12 @@ export class SheetPage {
       this.dropCreated();
       this.release();
     });
-    const held = inject(FileHandoff).take('sheet');
-    if (held?.[0]) void this.open(held[0]);
+    const held = inject(FileHandoff).takeWithMode('sheet');
+    if (held?.files[0]) {
+      const tab = knownTab('sheet', held.mode);
+      if (tab) this.setMode(tab);
+      void (this.mode() === 'create' ? this.loadCsv(held.files[0]) : this.open(held.files[0]));
+    }
     followTab('sheet', (tab) => this.setMode(tab));
   }
 

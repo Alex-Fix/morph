@@ -2,7 +2,7 @@ import { DestroyRef, inject, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { filter, take } from 'rxjs';
-import { Tab, TabTool, tabList } from './tabs';
+import { Tab, TabTool, knownTab } from './tabs';
 
 /**
  * Opens the tab a job link asks for (`/pdf?do=sign`) and takes `do` out of the address again, without a new history entry.
@@ -21,8 +21,8 @@ export function followTab<T extends TabTool>(tool: T, open: (tab: Tab<T>) => voi
   route.queryParamMap.pipe(takeUntilDestroyed(destroyRef)).subscribe((q) => {
     if (!q.has('do')) return;
     const values = q.getAll('do');
-    const tab = values.length === 1 ? tabList(tool).find((t) => t.id === values[0]) : undefined;
-    if (tab) open(tab.id);
+    const tab = values.length === 1 ? knownTab(tool, values[0]) : undefined;
+    if (tab) open(tab);
     // The page is made and told about new values while the navigation still runs; the clean-up is a navigation of its own.
     if (untracked(router.currentNavigation)) {
       router.events.pipe(filter((e) => e instanceof NavigationEnd), take(1), takeUntilDestroyed(destroyRef)).subscribe(() => queueMicrotask(() => { if (!destroyRef.destroyed) clean(); }));

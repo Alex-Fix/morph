@@ -5,6 +5,7 @@ import { StatsService } from '../../core/stats/stats.service';
 import { EXT, OutFormat, baseName, formatBytes, limitPixels } from '../photo/photo';
 import { decode, reencode } from '../photo/canvas';
 import { buildZip, uniqueNames, ZipError } from '../../core/files/zip';
+import { FileHandoff } from '../../core/files/file-handoff';
 import { ANY_IMAGE, ImageRule, checkImageFile, imageProblemText } from '../../core/files/image-check';
 import { RejectedFile, rejectedFilesText } from '../../core/files/rejected-file';
 import { FileDrop } from '../../shared/file-drop';
@@ -54,6 +55,8 @@ export class BatchPage {
   protected readonly lossy = computed(() => this.format() !== 'png');
 
   constructor() {
+    const held = inject(FileHandoff).take('batch');
+    if (held) this.add(held);
     inject(DestroyRef).onDestroy(() => {
       this.runId++;
       this.revoke();

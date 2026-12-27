@@ -41,6 +41,7 @@ export const jobs: Readonly<Record<string, string>> = {
   'Make placeholder text': 'Створити текст-заповнювач',
   'Run C# code': 'Запустити код C#',
   'Convert a video to MP4, WebM or GIF': 'Перетворити відео на MP4, WebM або GIF',
+  'Turn a GIF into an MP4 video': 'Перетворити GIF на відео MP4',
   'Trim a video': 'Обрізати відео',
   'Get the text out of a PDF (no Word file)': 'Отримати текст із PDF (без файлу Word)',
   'Open a HEIC photo (if this browser can)': 'Відкрити фото HEIC (якщо браузер уміє)',

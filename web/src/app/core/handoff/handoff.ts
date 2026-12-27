@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { enterTool } from './enter-tool';
 import { TOOLS } from '../tools/tool-registry';
 
 /** A place a result can be sent. `mode` is a tool-specific setting the receiving page applies. */
@@ -71,14 +72,14 @@ export class Handoff {
   private readonly router = inject(Router);
   private pending: Pending | null = null;
 
-  /** `replace`: swap the current history entry instead of adding one (used to reload the page the user is already on). `max`: a larger limit for a sender that has checked the size itself. */
+  /** `replace`: swap the current history entry instead of adding one. A tool that is already open starts again with the text. `max`: a larger limit for a sender that has checked the size itself. */
   send(text: string, target: Target, replace = false, max = MAX_HANDOFF): boolean {
     if (!text || text.length > max) return false;
     this.pending = { tool: target.tool, text, mode: target.mode, at: Date.now() };
     const mine = this.pending;
     // If the move is cancelled or fails, do not keep the text around for a later visit.
     const drop = () => { if (this.pending === mine) this.pending = null; };
-    this.router.navigate(['/', target.tool], { replaceUrl: replace }).then((ok) => { if (!ok) drop(); }, drop);
+    enterTool(this.router, target.tool, replace).then((ok) => { if (!ok) drop(); }, drop);
     return true;
   }
 

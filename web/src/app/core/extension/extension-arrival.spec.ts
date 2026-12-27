@@ -16,7 +16,7 @@ describe('ExtensionArrival', () => {
     navigate.mockClear();
     record.mockClear();
     putBack.mockClear();
-    TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: { navigate } }, { provide: StatsService, useValue: { record } }, { provide: ExtensionBridge, useValue: { putBack } }] });
+    TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: { navigate, url: '/open' } }, { provide: StatsService, useValue: { record } }, { provide: ExtensionBridge, useValue: { putBack } }] });
     arrival = TestBed.inject(ExtensionArrival);
   });
 

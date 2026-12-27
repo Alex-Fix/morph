@@ -41,6 +41,7 @@ export const jobs: Readonly<Record<string, string>> = {
   'Make placeholder text': 'Yer tutucu metin oluştur',
   'Run C# code': 'C# kodu çalıştır',
   'Convert a video to MP4, WebM or GIF': 'Videoyu MP4, WebM veya GIF’e dönüştür',
+  'Turn a GIF into an MP4 video': 'GIF’i MP4 videoya dönüştür',
   'Trim a video': 'Videoyu kırp',
   'Get the text out of a PDF (no Word file)': 'PDF’den metin al (Word dosyası değil)',
   'Open a HEIC photo (if this browser can)': 'HEIC fotoğrafı aç (tarayıcı destekliyorsa)',

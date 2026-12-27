@@ -89,7 +89,7 @@ export class App implements OnInit {
     // Tell the browser extension (when there is one) which tools are pinned and recent: ids only.
     inject(ExtensionSync);
     // Files opened from the installed app ("Open with Morph") go to the Open with page.
-    listenForLaunchFiles(inject(FileHandoff), this.router);
+    listenForLaunchFiles(inject(FileHandoff));
     // While the menu panel is open the page behind it must not scroll.
     effect(() => {
       this.doc.body.style.overflow = this.menuOpen() ? 'hidden' : '';

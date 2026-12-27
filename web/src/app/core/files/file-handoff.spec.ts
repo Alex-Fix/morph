@@ -74,7 +74,7 @@ describe('FileHandoff mode', () => {
     const { TestBed } = await import('@angular/core/testing');
     const { Router } = await import('@angular/router');
     const { FileHandoff } = await import('./file-handoff');
-    TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: { navigate: () => Promise.resolve(true) } }] });
+    TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: { url: '/', navigate: () => Promise.resolve(true) } }] });
     const h = TestBed.inject(FileHandoff);
     h.hold([new File(['x'], 'a.png', { type: 'image/png' })]);
     h.send('photo', 'ocr');
