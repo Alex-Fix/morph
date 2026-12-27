@@ -38,7 +38,7 @@ COPY deploy/notices/ /deploy/notices/
 RUN /deploy/fetch-models.sh /data/models && /deploy/fetch-ocr-data.sh /data/ocr-lang
 
 # The slim variant: nginx and its start scripts without curl, njs and the extra modules, which Morph does not use.
-FROM public.ecr.aws/nginx/nginx-unprivileged:1.30-alpine-slim AS base
+FROM public.ecr.aws/nginx/nginx-unprivileged:1.31-alpine-slim AS base
 
 FROM base AS system
 USER root
