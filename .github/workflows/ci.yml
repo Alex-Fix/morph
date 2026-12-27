@@ -18,14 +18,14 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
       # The engine of the C# sandbox (web/csharp) is built from source, with exactly the SDK its lock files belong to.
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: web/csharp/global.json
       - run: npm ci
@@ -52,8 +52,8 @@ jobs:
   image-licences:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: node --test scripts/image-licences.test.mjs scripts/image-sources.test.mjs
@@ -61,8 +61,8 @@ jobs:
   server:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
       - run: |
@@ -82,8 +82,8 @@ jobs:
       run:
         working-directory: extension
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -106,13 +106,13 @@ jobs:
           test "$(jq 'has("key")' dist/manifest.json)" = true
       # Zips for download: the development build (stable key, for "Load unpacked" tests) and the store build (for the Web Store upload).
       - run: npm run package
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: morph-extension-dev
           path: extension/dist-zips/morph-extension-*-dev.zip
           retention-days: 14
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: morph-extension-store
           path: extension/dist-zips/morph-extension-*-store.zip
