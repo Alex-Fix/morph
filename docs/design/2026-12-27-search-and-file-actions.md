@@ -223,3 +223,17 @@ Phase 1 (#306), built 2026-12-27. What differs from the text above, or was settl
 - **`.ts` files** are treated as text first: systems call them MPEG video by their ending.
 - **Recent actions** are written by the job links, Enter, Ctrl+K and `/open`. Only actions that are also a job are remembered.
 - **Tour:** its text does not mention Enter, because the tour never asks for a key that a phone does not have.
+
+Phase 2 (#307), built 2026-12-27. What differs from the text above, or was settled while building:
+
+- **Where the events are caught.** The dialog listens on the window, in the capture phase and only while it is open. A listener on the dialog itself would miss a paste while the focus is outside the box, and the tools listen on the document and the window.
+- **The rules for pasted text** are in `core/palette/pasted-text.ts` (pure). Spaces and line breaks at the ends do not count, so a copied spreadsheet cell is still short text. Text of only spaces and line breaks does not win over a file.
+- **A link** wins over "URL-encoded text"; with percent signs in it, "Encode and decode text" opens on Decode.
+- **Each tool stands once** in the list for text: for a regular expression the "Count" tab has no second row with the same name.
+- **Short text pasted while the focus is not in the box** replaces what is in the box.
+- **The window stays open until the tool has opened.** When a page with unsaved changes is not left, the tool cannot be loaded, or a file for a text tool is not text, the content is still in the window, the last one with the message of `/open`. The hand-over itself is forgotten, so no tool gets it later. "On "no" the file is forgotten" above still holds for `/open` and the home page.
+- **"Open a file"** no longer goes to `/open`; that page is still used by the home page and the installed app.
+- **The heading over the rows** is only for screen readers, as in the mockup.
+- **Recent actions** are written only after the tool has opened. Tools for pasted text are not jobs, so they are not written there; the tool is in "Recently used", as after every visit.
+- **On touch screens** the box does not take the focus when something is held, so the keyboard does not cover the rows.
+- **"Text wins"** has one case to know about: some systems put the name of a copied file on the clipboard as text. Then the name is pasted, not the file. Dropping it and "Open a file" work.
