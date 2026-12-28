@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Entered, enterTool } from '../handoff/enter-tool';
+import { Intake } from '../handoff/intake';
 import { TOOLS } from '../tools/tool-registry';
 
 /** A tool that can open a file, and what kind of file. `text` files go over as text (see Handoff), the rest as the file itself. */
@@ -69,9 +70,11 @@ export class FileHandoff {
   private readonly router = inject(Router);
   /** What the "Open with" page shows. */
   readonly held = signal<readonly File[]>([]);
+  private readonly intake = inject(Intake);
   private pending: Pending | null = null;
 
   hold(files: readonly File[]) {
+    if (files.length) this.intake.used.set(true);
     this.held.set(files);
   }
 
@@ -112,6 +115,7 @@ export class FileHandoff {
 
   /** Like `send`, for a sender that keeps the files itself: says how it ended. When the tool did not open, or `signal` cancels it, only this hand-over is forgotten. */
   deliver(files: readonly File[], tool: string, mode?: string, replace = false, by?: object, signal?: AbortSignal): Promise<Entered> {
+    this.intake.used.set(true);
     // The clock starts once the tool's page has opened: its code may take a while to load the first time, and it may ask something first.
     const mine: Pending = (this.pending = { tool, files: [...files], at: Infinity, mode });
     const drop = () => { if (this.pending === mine) this.pending = null; this.forget(files); };

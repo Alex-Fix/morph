@@ -4,6 +4,7 @@ import { GROUPS, TOOLS } from '../tools/tool-registry';
 import { HOME_DESCRIPTION, HOME_TITLE, LICENCES_DESCRIPTION, LICENCES_TITLE, FEEDBACK_DESCRIPTION, FEEDBACK_TITLE, GUIDE_DESCRIPTION, GUIDE_TITLE, OFFLINE_DESCRIPTION, OFFLINE_TITLE, SHORTCUTS_DESCRIPTION, SHORTCUTS_TITLE, PRIVACY_DESCRIPTION, PRIVACY_TITLE, seoDescription, seoTitle } from './seo-text';
 import { pageMeta } from './seo.service';
 import { LANGS } from '../i18n/i18n';
+import { OFFER_TEXTS } from '../i18n/language-offer';
 import { DICTS } from '../i18n/test-dicts';
 
 // The tests run from web/. node:fs is loaded dynamically so the browser tsconfig needs no node types.
@@ -202,6 +203,10 @@ describe('icons and manifest', () => {
     expect(icons[icons.length - 1]).toContain('favicon.svg');
     expect(icons.find((i) => i.includes('favicon.ico'))).not.toContain('sizes="any"');
   });
+  it('a 96x96 png icon is declared for search results', () => {
+    expect(template).toContain('<link rel="icon" type="image/png" sizes="96x96" href="icons/favicon-96.png" />');
+    expect(pngSize('icons/favicon-96.png')).toEqual([96, 96]);
+  });
   it('the social image exists at 1200x630', () => {
     expect(pngSize('og-image.png')).toEqual([1200, 630]);
     expect(fs.readFileSync(pub('og-image.png')).length).toBeLessThan(300_000);
@@ -273,6 +278,11 @@ describe('translated SEO texts', () => {
     const home = lib.renderPage(template, { kind: 'home', tools, site: SITE, lang: { code: 'de', data: JSON.parse(read(`${dir}/de.json`)) }, langs: ['de'] });
     expect(home).toContain('<link rel="canonical" href="https://morph.example/de/" />');
     expect(home).toContain('href="/de/json"');
+  });
+  it('do not hold the bar that offers another language', () => {
+    const home = lib.renderPage(template, { kind: 'home', tools, site: SITE, langs: [] });
+    expect(home).not.toContain('app-language-offer');
+    for (const t of Object.values(OFFER_TEXTS)) expect(home).not.toContain(t.view);
   });
   it('list every language in the sitemap with alternates', () => {
     const x = lib.sitemapXml(tools, SITE, ['de', 'pl', 'uk'])!;

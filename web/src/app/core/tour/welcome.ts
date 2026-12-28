@@ -37,8 +37,9 @@ export class Welcome implements OnDestroy {
 
   constructor() {
     effect(() => {
-      // Wait a moment so the page paints first. Not on the guide itself, and not while a tour is already running.
-      if (this.tour.showBanner() && !this.tour.active()) this.schedule();
+      // Wait a moment so the page paints first. Not on the guide itself, not while a tour is already running,
+      // and not over the offer of another language: the greeting then comes in the language the person ends up with.
+      if (this.tour.showBanner() && !this.tour.active() && !this.i18n.offer()) this.schedule();
       else this.cancel();
     });
     this.router.events.subscribe((e) => { if (e instanceof NavigationEnd && /^\/guide(\/|\?|#|$)/.test(e.urlAfterRedirects)) this.close(); });

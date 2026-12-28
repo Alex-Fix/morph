@@ -27,6 +27,11 @@ describe('settings backup', () => {
     expect(file('["pdf-sign"]')).toEqual({ ok: true, settings: { 'morph.recent-actions': '["pdf-sign"]' } });
     expect(file('{"a":1}').ok).toBe(false);
   });
+  it('keeps that the language offer was closed, and only that', () => {
+    const file = (v: string) => parseBackup(JSON.stringify({ app: 'morph-settings', version: 1, settings: { 'morph.lang-offer': v } }));
+    expect(file('closed')).toEqual({ ok: true, settings: { 'morph.lang-offer': 'closed' } });
+    expect(file('other').ok).toBe(false);
+  });
   it('ignores unknown keys and non-text values', () => {
     const r = parseBackup(JSON.stringify({ app: 'morph-settings', version: 1, settings: { 'morph.installId': 'x', 'morph.theme': 5, 'morph.lang': 'de', __proto__: { a: 1 } } }));
     expect(r).toEqual({ ok: true, settings: { 'morph.lang': 'de' } });

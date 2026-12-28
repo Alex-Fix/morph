@@ -42,6 +42,8 @@ export const privacy: Dict = {
   'If you pick a theme other than Auto, that choice is kept in this browser only (key morph.theme). It is never sent to us.': 'Si eliges un tema distinto de Automático, esa elección se guarda solo en este navegador (clave morph.theme). Nunca se nos envía.',
   'Language choice': 'Elección del idioma',
   'If you pick an interface language, that choice is kept in this browser only (key morph.lang). It is never sent to us. This is separate from your browser language, which is part of the statistics above.': 'Si eliges un idioma de la interfaz, esa elección se guarda solo en este navegador (clave morph.lang). Nunca se nos envía. Es independiente del idioma de tu navegador, que forma parte de las estadísticas de arriba.',
+  'Language offer': 'Oferta de idioma',
+  'If your browser is set to another language Morph has, a bar offers that language. Your browser’s languages are compared on this device. If you close the bar, that is kept in this browser only (key morph.lang-offer) and is never sent to us.': 'Si tu navegador está configurado en otro idioma que Morph tiene, una barra te ofrece ese idioma. Los idiomas de tu navegador se comparan en este dispositivo. Si cierras la barra, eso se guarda solo en este navegador (clave morph.lang-offer) y nunca se nos envía.',
   'Save settings file': 'Guardar archivo de ajustes',
   'Load settings file': 'Cargar archivo de ajustes',
   'Settings file saved. It holds your favorites, recent tools, theme, language, guide progress and other choices about how Morph looks and works.': 'Archivo de ajustes guardado. Contiene tus favoritos, herramientas recientes, tema, idioma, progreso de la guía y otras opciones sobre el aspecto y el funcionamiento de Morph.',

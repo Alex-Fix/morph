@@ -6,6 +6,7 @@ type Fs = { readFileSync(p: string, enc: string): string; existsSync(p: string):
 const LATER = [
   'core/palette/palette.ts', 'core/palette/palette-held.ts', 'core/palette/pasted-text.ts', 'core/files/file-actions.ts', 'core/search/highlight.ts',
   'core/help/help-panel.ts', 'core/help/help-data.ts', 'core/units/conversion.ts', 'core/units/units.ts', 'core/tour/tour.ts', 'core/tour/welcome.ts',
+  'core/i18n/language-offer.ts',
 ];
 
 describe('start code', () => {

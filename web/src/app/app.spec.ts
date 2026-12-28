@@ -48,6 +48,30 @@ describe('menu entry of the browser extension', () => {
   });
 });
 
+describe('language offer', () => {
+  afterEach(() => { vi.restoreAllMocks(); localStorage.clear(); sessionStorage.clear(); });
+
+  const open = async (languages: string[]) => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(languages);
+    Element.prototype.scrollIntoView ??= () => undefined;
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: SwUpdate, useValue: { isEnabled: false, versionUpdates: EMPTY, unrecoverable: EMPTY } }, { provide: CHROME_RUNTIME, useValue: null }],
+    });
+    const f = TestBed.createComponent(App);
+    await f.whenStable(); // the later parts have loaded
+    return (f.nativeElement as HTMLElement).querySelector('app-language-offer');
+  };
+
+  it('makes the bar only when there is an offer', async () => {
+    expect(await open(['pt-BR'])).not.toBeNull();
+    TestBed.resetTestingModule();
+    expect(await open(['en-US'])).toBeNull();
+    TestBed.resetTestingModule();
+    localStorage.setItem('morph.lang-offer', 'closed');
+    expect(await open(['pt-BR'])).toBeNull();
+  });
+});
+
 describe('menu search', () => {
   beforeEach(() => {
     Element.prototype.scrollIntoView ??= () => undefined;

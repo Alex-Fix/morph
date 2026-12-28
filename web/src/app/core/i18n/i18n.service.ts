@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject, signal } from '@angular/core';
 import { LOADERS } from './dictionaries';
-import { LANG_KEY, Lang, RichPart, langFromPath, pickLang, splitRich, stripLang, translate } from './i18n';
+import { LANG_KEY, LANG_OFFER_CLOSED, LANG_OFFER_KEY, Lang, RichPart, browserLangs, langFromPath, langOffer, pickLang, readChoice, splitRich, stripLang, translate, withLang } from './i18n';
 
 /** The interface language. Remembered in this browser only (key morph.lang) and never sent anywhere. */
 @Injectable({ providedIn: 'root' })
@@ -15,6 +15,10 @@ export class I18n {
   /** The language of the texts on screen. It follows `lang` once that language's texts have loaded, so `lang` attributes never claim more than is shown. */
   private readonly _shown = signal<Lang>('en');
   readonly shown = this._shown.asReadonly();
+
+  /** The browser's language, while it is offered to a visitor who is reading another one (`LanguageOffer`). */
+  private readonly _offer = signal<Lang | null>(langOffer(this.path(), this._lang(), readChoice(LANG_KEY), !!readChoice(LANG_OFFER_KEY), browserLangs(this.doc.defaultView?.navigator)));
+  readonly offer = this._offer.asReadonly();
 
   constructor() {
     void this.load(this._lang());
@@ -47,20 +51,40 @@ export class I18n {
 
   set(lang: Lang): void {
     this._lang.set(lang);
+    this._offer.set(null);
     void this.load(lang); // the previous texts stay until the new ones have loaded
-    // Kept for the next visit; the session copy still stops a redirect back when permanent storage is blocked.
-    try { localStorage.setItem(LANG_KEY, lang); } catch { /* blocked storage */ }
-    try { sessionStorage.setItem(LANG_KEY, lang); } catch { /* blocked storage */ }
+    this.keep(LANG_KEY, lang);
+  }
+
+  /** Remembers the choice and opens the same page at that language's address (and keeps what is after the path). */
+  switchTo(lang: Lang): void {
+    this.set(lang);
+    const loc = this.doc.defaultView?.location;
+    if (!loc || langFromPath(loc.pathname) === (lang === 'en' ? null : lang)) return;
+    const target = withLang(loc.pathname, lang);
+    if (target.startsWith('/') && !target.startsWith('//')) loc.assign(target + loc.search + loc.hash);
+  }
+
+  /** The visitor does not want the offered language; it is not offered again. */
+  closeOffer(): void {
+    this._offer.set(null);
+    this.keep(LANG_OFFER_KEY, LANG_OFFER_CLOSED);
+  }
+
+  /** Kept for the next visit; the session copy still counts when permanent storage is blocked. */
+  private keep(key: string, value: string): void {
+    try { localStorage.setItem(key, value); } catch { /* blocked storage */ }
+    try { sessionStorage.setItem(key, value); } catch { /* blocked storage */ }
+  }
+
+  private path(): string {
+    return this.doc.defaultView?.location?.pathname ?? '/';
   }
 
   /** The language in the address (`/pl/...`); the unprefixed site is English, except /open, which is never moved (see `langRedirect`) and follows the visitor's own language. */
   private initial(): Lang {
-    const loc = this.doc.defaultView?.location;
-    const fromPath = langFromPath(loc?.pathname ?? '/');
-    if (fromPath || !loc || stripLang(loc.pathname) !== '/open') return fromPath ?? 'en';
-    let stored: string | null = null;
-    try { stored = localStorage.getItem(LANG_KEY) ?? sessionStorage.getItem(LANG_KEY); } catch { /* blocked */ }
-    const nav = this.doc.defaultView?.navigator;
-    return pickLang(stored, nav?.languages?.length ? nav.languages : nav?.language ? [nav.language] : []);
+    const path = this.path();
+    if (langFromPath(path) || stripLang(path) !== '/open') return langFromPath(path) ?? 'en';
+    return pickLang(readChoice(LANG_KEY), readChoice(LANG_OFFER_KEY) ? [] : browserLangs(this.doc.defaultView?.navigator));
   }
 }

@@ -1,5 +1,6 @@
-<div class="shell" [class.has-update]="update.ready() || update.broken()" [class.is-offline]="!offline.online()">
+<div class="shell" [class.has-update]="update.ready() || update.broken() || i18n.offer()" [class.is-offline]="!offline.online()">
   <a class="skip" href="#main" (click)="skipToMain($event)">{{ i18n.t('Skip to content') }}</a>
+  <ng-container #offerSlot />
   <header class="topbar">
     <a class="brand" routerLink="/" (click)="menuOpen.set(false)"><img class="logo" src="icons/icon.svg" alt="" width="28" height="28" /><span>Morph</span></a>
     <a class="guide-link" routerLink="/guide" routerLinkActive="active" [attr.aria-label]="tour.finished() ? i18n.t('Guide: how to use Morph') : i18n.t('Guide: how to use Morph') + ' (' + i18n.t('tour not finished') + ')'" (click)="menuOpen.set(false)"><span class="q" aria-hidden="true">?</span><span class="word">{{ i18n.t('Guide') }}</span>@if (!tour.finished()) { <span class="dot" aria-hidden="true"></span> }</a>
@@ -94,10 +95,10 @@
     </div>
   }
 </div>
-@if (tourFailed()) {
+@if (tour.failed()) {
   <div class="update" role="alert">
     <span>{{ i18n.t('This could not be loaded. Check your connection and try again.') }}</span>
-    <button type="button" (click)="tourFailed.set(false)">{{ i18n.t('Close') }}</button>
+    <button type="button" (click)="tour.failed.set(false)">{{ i18n.t('Close') }}</button>
   </div>
 }
 <ng-container #tourSlot />

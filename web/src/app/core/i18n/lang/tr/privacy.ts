@@ -42,6 +42,8 @@ export const privacy: Dict = {
   'If you pick a theme other than Auto, that choice is kept in this browser only (key morph.theme). It is never sent to us.': 'Otomatik dışında bir tema seçerseniz bu seçim yalnızca bu tarayıcıda tutulur (anahtar morph.theme). Bize asla gönderilmez.',
   'Language choice': 'Dil seçimi',
   'If you pick an interface language, that choice is kept in this browser only (key morph.lang). It is never sent to us. This is separate from your browser language, which is part of the statistics above.': 'Bir arayüz dili seçerseniz bu seçim yalnızca bu tarayıcıda tutulur (anahtar morph.lang). Bize asla gönderilmez. Bu, yukarıdaki istatistiklerin parçası olan tarayıcı dilinizden ayrıdır.',
+  'Language offer': 'Dil önerisi',
+  'If your browser is set to another language Morph has, a bar offers that language. Your browser’s languages are compared on this device. If you close the bar, that is kept in this browser only (key morph.lang-offer) and is never sent to us.': 'Tarayıcınız Morph’ta bulunan başka bir dile ayarlıysa bir çubuk o dili önerir. Tarayıcınızın dilleri bu cihazda karşılaştırılır. Çubuğu kapatırsanız bu yalnızca bu tarayıcıda saklanır (anahtar morph.lang-offer) ve bize asla gönderilmez.',
   'Save settings file': 'Ayar dosyasını kaydet',
   'Load settings file': 'Ayar dosyasını yükle',
   'Settings file saved. It holds your favorites, recent tools, theme, language, guide progress and other choices about how Morph looks and works.': 'Ayar dosyası kaydedildi. Favorilerinizi, son araçlarınızı, temanızı, dilinizi, rehber ilerlemenizi ve Morph\'un görünümü ile çalışmasına ilişkin diğer tercihlerinizi içerir.',

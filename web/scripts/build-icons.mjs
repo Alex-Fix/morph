@@ -18,6 +18,7 @@ const out = [
   ["web/public/icons/icon-192.png", icon, 192],
   ["web/public/icons/icon-512.png", icon, 512],
   ["web/public/icons/favicon-32.png", favicon, 32],
+  ["web/public/icons/favicon-96.png", favicon, 96], // for search results: Google asks for a multiple of 48
   ["extension/icons/icon-16.png", favicon, 16],
   ["extension/icons/icon-32.png", favicon, 32],
   ["extension/icons/icon-48.png", favicon, 48],

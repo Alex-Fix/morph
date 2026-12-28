@@ -23,6 +23,7 @@ import { AppUpdate } from './core/update/app-update';
 import { OfflineService } from './core/offline/offline.service';
 import { SeoService } from './core/seo/seo.service';
 import { I18n } from './core/i18n/i18n.service';
+import { watchIntake } from './core/i18n/offer-guard';
 import { LanguagePicker } from './core/i18n/language-picker';
 import { QuickOpen } from './core/palette/quick-open';
 import { isMac } from './core/platform/mac';
@@ -47,11 +48,11 @@ export class App implements OnInit {
   protected readonly tourOverlay = lazyPart(() => import('./core/tour/tour').then((m) => m.TourOverlay), this.tourSlot);
   /** The greeting of the first visit. */
   protected readonly welcome = lazyPart(() => import('./core/tour/welcome').then((m) => m.Welcome), this.tourSlot);
-  protected readonly tourFailed = signal(false);
   protected readonly prefs = inject(ToolPrefs);
   protected readonly update = inject(AppUpdate);
   private readonly seo = inject(SeoService);
   protected readonly i18n = inject(I18n);
+  private readonly offerSlot = viewChild.required('offerSlot', { read: ViewContainerRef });
   protected readonly offline = inject(OfflineService);
   private readonly installPrompt = inject(InstallPrompt); // starts listening for the install offer early
   /** Phone layout only: whether the tool menu is expanded. Closes when a link is chosen. */
@@ -92,10 +93,15 @@ export class App implements OnInit {
   constructor() {
     // Tell the browser extension (when there is one) which tools are pinned and recent: ids only.
     inject(ExtensionSync);
+    // The bar that offers the browser's language: loaded only for someone who gets the offer.
+    if (this.i18n.offer()) {
+      watchIntake();
+      lazyPart(() => import('./core/i18n/language-offer').then((m) => m.LanguageOffer), this.offerSlot);
+    }
     // Files opened from the installed app ("Open with Morph") go to the Open with page.
     listenForLaunchFiles(inject(FileHandoff));
     // A tour that nobody can see (offline before it was saved) ends at once, and a line says so.
-    effect(() => { if (this.tour.active()) void this.tourOverlay.get().then((shown) => { this.tourFailed.set(!shown); if (!shown) this.tour.stop(false); }); });
+    effect(() => { if (this.tour.active()) void this.tourOverlay.get().then((shown) => { this.tour.failed.set(!shown); if (!shown) this.tour.stop(false); }); });
     // While the menu panel is open the page behind it must not scroll.
     effect(() => {
       this.doc.body.style.overflow = this.menuOpen() ? 'hidden' : '';

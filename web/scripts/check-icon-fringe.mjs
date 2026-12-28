@@ -10,6 +10,7 @@ const TILE = [0x0e, 0x4f, 0x4a];
 const FILES = [
   "web/public/favicon.ico",
   "web/public/icons/favicon-32.png",
+  "web/public/icons/favicon-96.png",
   "web/public/icons/icon-192.png",
   "web/public/icons/icon-512.png",
   "web/public/icons/apple-touch-icon.png",
