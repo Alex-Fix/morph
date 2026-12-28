@@ -22,12 +22,23 @@ export function isLang(v: unknown): v is Lang {
 
 /** What is remembered in this browser; the session copy counts when permanent storage is blocked. */
 export function readChoice(key: string): string | null {
-  try { return localStorage.getItem(key) ?? sessionStorage.getItem(key); } catch { return null; }
+  for (const store of [() => localStorage, () => sessionStorage]) {
+    try {
+      const v = store().getItem(key);
+      if (v !== null) return v;
+    } catch { /* blocked storage */ }
+  }
+  return null;
 }
 
 /** The visitor's languages, most wanted first. Only compared here on the device. */
 export function browserLangs(nav: Pick<Navigator, 'language' | 'languages'> | undefined): readonly string[] {
   return nav?.languages?.length ? nav.languages : nav?.language ? [nav.language] : [];
+}
+
+/** The browser languages to go by without asking: in the installed app, unless the visitor closed the offer of another language. On the web none. */
+export function followLangs(installed: boolean, closed: boolean, browser: readonly string[]): readonly string[] {
+  return installed && !closed ? browser : [];
 }
 
 /** The first browser language we have, or null. "ua" and "uk" both mean Ukrainian. */
@@ -96,7 +107,7 @@ export function baseFor(pathname: string): string {
 
 /**
  * Where to send someone who opens an unprefixed address: to the language they chose. Null stays on English.
- * `follow` holds browser languages to go by without a choice; only the installed app passes them (see main.ts).
+ * `follow` holds browser languages to go by without a choice; only the installed app has any (`followLangs`).
  * On the web a browser language never moves anyone, because search engines advise against it: `langOffer` offers it instead.
  */
 export function langRedirect(pathname: string, stored: string | null, follow: readonly string[] = []): string | null {

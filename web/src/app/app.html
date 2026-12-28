@@ -95,10 +95,10 @@
     </div>
   }
 </div>
-@if (tourFailed()) {
+@if (tour.failed()) {
   <div class="update" role="alert">
     <span>{{ i18n.t('This could not be loaded. Check your connection and try again.') }}</span>
-    <button type="button" (click)="tourFailed.set(false)">{{ i18n.t('Close') }}</button>
+    <button type="button" (click)="tour.failed.set(false)">{{ i18n.t('Close') }}</button>
   </div>
 }
 <ng-container #tourSlot />

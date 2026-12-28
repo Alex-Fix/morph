@@ -39,6 +39,8 @@ export class TourService {
   readonly active = computed(() => this._index() !== null);
   readonly step = computed(() => { const i = this._index(); return i === null ? null : TOUR_STEPS[i]; });
   readonly finished = signal(this.read());
+  /** The tour could not be loaded, and a message says so. */
+  readonly failed = signal(false);
   private readonly bannerDismissed = signal(this.readKey(BANNER_KEY) === 'dismissed');
   /** The home page invites first-time visitors to the tour until they take it or dismiss the invitation. */
   readonly showBanner = computed(() => !this.finished() && !this.bannerDismissed());

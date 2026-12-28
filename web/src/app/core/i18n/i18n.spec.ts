@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TOOLS, GROUPS } from '../tools/tool-registry';
 import { DICTS } from './test-dicts';
-import { LANGS, baseFor, isLang, langFromPath, langOffer, langRedirect, pickLang, splitRich, stripLang, translate, withLang } from './i18n';
+import { LANGS, baseFor, isLang, followLangs, langFromPath, langOffer, langRedirect, pickLang, splitRich, stripLang, translate, withLang } from './i18n';
 
 const langs = LANGS.filter((l) => l.id !== 'en').map((l) => l.id);
 const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(',');
@@ -105,6 +105,20 @@ describe('language addresses', () => {
     expect(langRedirect('/json', 'xx')).toBeNull();
     expect(langRedirect('/', null, ['pt-BR'])).toBe('/pt/');
     expect(langRedirect('/json', null, ['en-US'])).toBeNull();
+  });
+});
+
+describe('followLangs', () => {
+  const start = (installed: boolean, closed: boolean, stored: string | null = null) => langRedirect('/', stored, followLangs(installed, closed, ['pt-BR']));
+  it('lets only the installed app follow the browser, until the offer was closed', () => {
+    expect(start(true, false)).toBe('/pt/');
+    expect(start(true, true)).toBeNull();
+    expect(start(false, false)).toBeNull();
+    expect(start(false, true)).toBeNull();
+  });
+  it('gives way to a choice', () => {
+    expect(start(true, false, 'pl')).toBe('/pl/');
+    expect(start(true, false, 'en')).toBeNull();
   });
 });
 

@@ -6,8 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OfflineService } from '../offline/offline.service';
 import { TourService } from '../tour/tour.service';
 import { AppUpdate } from '../update/app-update';
-import { LANGS, LANG_KEY, LANG_OFFER_KEY, Lang } from './i18n';
+import { FileHandoff } from '../files/file-handoff';
+import { Handoff } from '../handoff/handoff';
+import { LANGS, LANG_KEY, LANG_OFFER_KEY, Lang, readChoice } from './i18n';
 import { I18n } from './i18n.service';
+import { watchIntake } from './offer-guard';
 import { LanguageOffer, OFFER_TEXTS } from './language-offer';
 
 const clear = () => { for (const s of [localStorage, sessionStorage]) { s.removeItem(LANG_KEY); s.removeItem(LANG_OFFER_KEY); } };
@@ -64,12 +67,38 @@ describe('language offer in I18n', () => {
   });
 });
 
+describe('blocked storage', () => {
+  const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
+  beforeEach(clear);
+  afterEach(() => { vi.unstubAllGlobals(); clear(); });
+
+  it('reads the session copy when only permanent storage is blocked', () => {
+    vi.stubGlobal('localStorage', blocked);
+    expect(readChoice(LANG_KEY)).toBeNull();
+    sessionStorage.setItem(LANG_KEY, 'pt');
+    expect(readChoice(LANG_KEY)).toBe('pt');
+  });
+
+  it('closes the offer for this page when nothing can be kept', () => {
+    vi.stubGlobal('localStorage', blocked);
+    vi.stubGlobal('sessionStorage', blocked);
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['pt-BR']);
+    expect(readChoice(LANG_KEY)).toBeNull();
+    TestBed.resetTestingModule();
+    const i18n = TestBed.inject(I18n);
+    expect(i18n.offer()).toBe('pt');
+    i18n.closeOffer();
+    expect(i18n.offer()).toBeNull();
+    vi.restoreAllMocks();
+  });
+});
+
 describe('language offer bar', () => {
   const offer = signal<Lang | null>('pt');
   const i18n = { offer, switchTo: vi.fn(), closeOffer: vi.fn(() => offer.set(null)) };
   const update = { ready: signal(false), broken: signal(false) };
   const offline = { online: signal(true) };
-  const tour = { active: signal(false) };
+  const tour = { active: signal(false), failed: signal(false) };
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -85,6 +114,7 @@ describe('language offer bar', () => {
   afterEach(() => { vi.useRealTimers(); document.getElementById('main')?.remove(); });
 
   const open = () => {
+    TestBed.runInInjectionContext(watchIntake); // the app does this
     const f = TestBed.createComponent(LanguageOffer);
     f.detectChanges();
     const el = f.nativeElement as HTMLElement;
@@ -126,9 +156,9 @@ describe('language offer bar', () => {
     expect(document.activeElement).toBe(main);
   });
 
-  it('makes room for an update message, the offline message and the tour', () => {
+  it('makes room for an update message, the offline message, the tour and its error', () => {
     const { bar } = shown();
-    for (const [s, busy] of [[update.ready, true], [update.broken, true], [offline.online, false], [tour.active, true]] as const) {
+    for (const [s, busy] of [[update.ready, true], [update.broken, true], [offline.online, false], [tour.active, true], [tour.failed, true]] as const) {
       s.set(busy);
       expect(bar()).toBeNull();
       s.set(!busy);
@@ -136,12 +166,45 @@ describe('language offer bar', () => {
     }
   });
 
-  it('is away on the Open page, whose files a new address would lose', async () => {
+  it('keeps the focus of the page clear of it, only while it is there', () => {
+    const { bar } = shown();
+    bar();
+    expect(document.documentElement.style.scrollPaddingBottom).toBe('32px'); // jsdom has no heights
+    offer.set(null);
+    expect(bar()).toBeNull();
+    expect(document.documentElement.style.scrollPaddingBottom).toBe('');
+  });
+
+  it('stays away once a file or text has come in', () => {
+    const drop = (type: string, files: unknown[]) => Object.assign(new Event(type, { bubbles: true }), { dataTransfer: { files } });
+    const given: [string, () => void][] = [
+      ['hold', () => TestBed.inject(FileHandoff).hold([new File(['{}'], 'a.json')])],
+      ['text', () => void TestBed.inject(Handoff).deliver('{}', { tool: 'json' })],
+      ['drop', () => document.body.dispatchEvent(drop('drop', [new File([''], 'a')]))],
+      ['paste', () => document.body.dispatchEvent(new Event('paste', { bubbles: true }))],
+      ['choose', () => { const el = document.createElement('input'); Object.defineProperty(el, 'files', { value: [new File([''], 'a')] }); document.body.append(el); el.dispatchEvent(new Event('change', { bubbles: true })); el.remove(); }],
+    ];
+    const providers = [provideRouter([{ path: '**', children: [] }]), { provide: I18n, useValue: i18n }, { provide: AppUpdate, useValue: update }, { provide: OfflineService, useValue: offline }, { provide: TourService, useValue: tour }];
+    for (const [name, act] of given) {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers });
+      const { bar } = shown();
+      document.body.dispatchEvent(drop('drop', []));
+      document.body.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(bar(), name).not.toBeNull();
+      act();
+      expect(bar(), name).toBeNull();
+    }
+  });
+
+  it('stays away once the Open page was visited', async () => {
     const { bar } = shown();
     const router = TestBed.inject(Router);
-    await router.navigateByUrl('/open?text=x');
-    expect(bar()).toBeNull();
     await router.navigateByUrl('/openapi');
     expect(bar()).not.toBeNull();
+    await router.navigateByUrl('/open?text=x');
+    expect(bar()).toBeNull();
+    await router.navigateByUrl('/json');
+    expect(bar()).toBeNull();
   });
 });

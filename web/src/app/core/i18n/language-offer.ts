@@ -1,8 +1,6 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router } from '@angular/router';
-import { filter } from 'rxjs';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, signal } from '@angular/core';
+import { Intake } from '../handoff/intake';
 import { OfflineService } from '../offline/offline.service';
 import { TourService } from '../tour/tour.service';
 import { AppUpdate } from '../update/app-update';
@@ -41,7 +39,7 @@ export const OFFER_TEXTS: Readonly<Record<Lang, { view: string; close: string }>
           <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="8" cy="8" r="6.3" /><path d="M1.7 8h12.6M8 1.7c4 3.8 4 8.8 0 12.6M8 1.7c-4 3.8-4 8.8 0 12.6" /></svg>
           <span>{{ texts[l].view }}</span>
         </button>
-        <button type="button" class="x" [attr.aria-label]="texts[l].close" [attr.title]="texts[l].close" (click)="close()">
+        <button type="button" class="x" [attr.aria-label]="texts[l].close" (click)="close()">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
         </button>
       </div>
@@ -49,13 +47,18 @@ export const OFFER_TEXTS: Readonly<Record<Lang, { view: string; close: string }>
   `,
   styles: `
     :host { position: fixed; z-index: 20; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); width: fit-content; margin-inline: auto; }
-    .bar { display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25), 0 0 0 1px var(--hairline); }
+    .bar { display: flex; align-items: center; gap: 4px; box-sizing: border-box; max-width: 100%; padding: 4px; border-radius: 14px; background: var(--surface); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25), 0 0 0 1px var(--hairline); }
     button { min-height: 44px; border: 0; border-radius: 10px; background: transparent; font: 600 15px var(--font); cursor: pointer; }
-    button:hover { background: var(--hover); }
+    .x:hover { background: var(--hover); }
+    /* No grey behind it: in the light theme the link colour would drop below 4.5:1. */
+    .view:hover { text-decoration: underline; }
     button:focus-visible { outline: 3px solid var(--focus); outline-offset: 0; }
-    .view { display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--link); text-align: start; }
+    .view { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--link); text-align: start; }
+    .view span { min-width: 0; overflow-wrap: anywhere; }
     svg { flex: none; }
     .x { flex: none; display: grid; place-items: center; width: 44px; padding: 0; color: var(--text-2); }
+    /* Where app.scss shows the 248px sidebar: in the middle of the page beside it. */
+    @media not ((max-width: 720px) or ((max-height: 480px) and (pointer: coarse))) { :host { left: calc(248px + 16px); } }
     @media (forced-colors: active) { .bar { border: 1px solid CanvasText; } }
     @media print { :host { display: none; } }
   `,
@@ -65,23 +68,34 @@ export class LanguageOffer {
   private readonly update = inject(AppUpdate);
   private readonly offline = inject(OfflineService);
   private readonly tour = inject(TourService);
-  private readonly router = inject(Router);
   private readonly doc = inject(DOCUMENT);
   protected readonly texts = OFFER_TEXTS;
   /** The bar comes a moment after its live region: a region that is added together with its text is often not read. */
   private readonly ready = signal(false);
-  private readonly moved = toSignal(this.router.events.pipe(filter((e) => e instanceof NavigationEnd)));
 
-  /** Not over the messages that use the same place, not in the tour, and not on the Open page, whose files a new address would lose. */
+  private readonly intake = inject(Intake);
+
+  /**
+   * Not over the messages that use the same place, not in the tour (which is active while it still says "Opening…"), and not once a
+   * file or text has come in, which the new page would lose.
+   */
   protected readonly shown = computed(() => {
-    this.moved();
-    const busy = this.update.ready() || this.update.broken() || !this.offline.online() || this.tour.active() || /^\/open(?:[?#]|$)/.test(this.router.url);
+    const busy = this.update.ready() || this.update.broken() || !this.offline.online() || this.tour.active() || this.tour.failed() || this.intake.used();
     return this.ready() && !busy ? this.i18n.offer() : null;
   });
 
   constructor() {
     const timer = setTimeout(() => this.ready.set(true), 100);
-    inject(DestroyRef).onDestroy(() => clearTimeout(timer));
+    // What gets the focus by keyboard must not end up under the bar.
+    const page = this.doc.documentElement.style;
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const injector = inject(Injector);
+    effect(() => {
+      const on = this.shown() !== null;
+      // Measured once it is drawn. (`afterRenderEffect` would do both, but adds 1 kB to the first download.)
+      afterNextRender(() => { page.scrollPaddingBottom = on ? `${host.offsetHeight + 32}px` : ''; }, { injector });
+    });
+    inject(DestroyRef).onDestroy(() => { clearTimeout(timer); page.scrollPaddingBottom = ''; });
   }
 
   protected close(): void {
