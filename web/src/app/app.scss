@@ -51,7 +51,7 @@ main:focus { outline: 0; }
 .update button { min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 .update button.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
 .update button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-/* Keep the end of the page and of the open menu clear of the update banner. */
+/* Keep the end of the page and of the open menu clear of the update banner and the language offer. */
 .shell.has-update main { padding-bottom: 110px; }
 .shell.has-update nav { padding-bottom: 110px; }
 

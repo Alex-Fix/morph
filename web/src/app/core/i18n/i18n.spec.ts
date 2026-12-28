@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TOOLS, GROUPS } from '../tools/tool-registry';
 import { DICTS } from './test-dicts';
-import { LANGS, baseFor, isLang, langFromPath, langRedirect, pickLang, splitRich, stripLang, translate, withLang } from './i18n';
+import { LANGS, baseFor, isLang, langFromPath, langOffer, langRedirect, pickLang, splitRich, stripLang, translate, withLang } from './i18n';
 
 const langs = LANGS.filter((l) => l.id !== 'en').map((l) => l.id);
 const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(',');
@@ -91,14 +91,39 @@ describe('language addresses', () => {
     expect(stripLang('')).toBe('/');
   });
   it('leaves /open where it is', () => {
-    expect(langRedirect('/open', 'pl', [])).toBeNull();
+    expect(langRedirect('/open', 'pl')).toBeNull();
     expect(langRedirect('/open', null, ['de'])).toBeNull();
   });
-  it('redirects only unprefixed addresses to a non-English choice', () => {
-    expect(langRedirect('/json', 'pl', [])).toBe('/pl/json');
-    expect(langRedirect('/', null, ['de-DE'])).toBe('/de/');
+  it('redirects only unprefixed addresses to a chosen language that is not English', () => {
+    expect(langRedirect('/json', 'pl')).toBe('/pl/json');
+    expect(langRedirect('/', 'de')).toBe('/de/');
     expect(langRedirect('/json', 'en', ['pl'])).toBeNull();
+    expect(langRedirect('/pl/json', 'de')).toBeNull();
+  });
+  it('never moves a visitor without a choice, except where the browser languages are passed (the installed app)', () => {
+    expect(langRedirect('/', null)).toBeNull();
+    expect(langRedirect('/json', 'xx')).toBeNull();
+    expect(langRedirect('/', null, ['pt-BR'])).toBe('/pt/');
     expect(langRedirect('/json', null, ['en-US'])).toBeNull();
-    expect(langRedirect('/pl/json', 'de', [])).toBeNull();
+  });
+});
+
+describe('langOffer', () => {
+  it('offers the first browser language Morph has', () => {
+    expect(langOffer('/json', 'en', null, false, ['pt-BR', 'pt', 'en'])).toBe('pt');
+    expect(langOffer('/', 'en', null, false, ['ja', 'uk-UA'])).toBe('uk');
+    expect(langOffer('/pl/json', 'pl', null, false, ['en-US'])).toBe('en');
+  });
+  it('never offers the language shown, or one Morph does not have', () => {
+    expect(langOffer('/json', 'en', null, false, ['en-GB', 'pt'])).toBeNull();
+    expect(langOffer('/pt/json', 'pt', null, false, ['pt-PT', 'en'])).toBeNull();
+    expect(langOffer('/pl/json', 'pl', null, false, ['ja'])).toBeNull();
+    expect(langOffer('/pl/json', 'pl', null, false, [])).toBeNull();
+  });
+  it('is over after a choice or after closing it, and never on the Open page', () => {
+    expect(langOffer('/json', 'en', 'en', false, ['pt'])).toBeNull();
+    expect(langOffer('/json', 'en', 'xx', false, ['pt'])).toBe('pt');
+    expect(langOffer('/json', 'en', null, true, ['pt'])).toBeNull();
+    expect(langOffer('/pl/open', 'pl', null, false, ['pt'])).toBeNull();
   });
 });

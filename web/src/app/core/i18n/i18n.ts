@@ -12,20 +12,37 @@ export const LANGS: readonly { id: Lang; name: string }[] = [
   { id: 'tr', name: 'Türkçe' },
 ];
 export const LANG_KEY = 'morph.lang';
+/** Set to LANG_OFFER_CLOSED when the visitor closed the bar that offers their browser's language. */
+export const LANG_OFFER_KEY = 'morph.lang-offer';
+export const LANG_OFFER_CLOSED = 'closed';
 
 export function isLang(v: unknown): v is Lang {
   return typeof v === 'string' && LANGS.some((l) => l.id === v);
 }
 
-/** The stored choice if valid, else the first browser language we have, else English. "ua" and "uk" both mean Ukrainian. */
-export function pickLang(stored: string | null, browser: readonly string[]): Lang {
-  if (isLang(stored)) return stored;
+/** What is remembered in this browser; the session copy counts when permanent storage is blocked. */
+export function readChoice(key: string): string | null {
+  try { return localStorage.getItem(key) ?? sessionStorage.getItem(key); } catch { return null; }
+}
+
+/** The visitor's languages, most wanted first. Only compared here on the device. */
+export function browserLangs(nav: Pick<Navigator, 'language' | 'languages'> | undefined): readonly string[] {
+  return nav?.languages?.length ? nav.languages : nav?.language ? [nav.language] : [];
+}
+
+/** The first browser language we have, or null. "ua" and "uk" both mean Ukrainian. */
+function matchLang(browser: readonly string[]): Lang | null {
   for (const b of browser) {
     const base = b.toLowerCase().split('-')[0];
     const id = base === 'ua' ? 'uk' : base;
     if (isLang(id)) return id;
   }
-  return 'en';
+  return null;
+}
+
+/** The stored choice if valid, else the first browser language we have, else English. */
+export function pickLang(stored: string | null, browser: readonly string[]): Lang {
+  return isLang(stored) ? stored : matchLang(browser) ?? 'en';
 }
 
 /** Looks the text up; an unknown text or language gives the English text. `{name}` placeholders are filled from `params`. */
@@ -77,11 +94,23 @@ export function baseFor(pathname: string): string {
   return l ? `/${l}/` : '/';
 }
 
-/** Where to send a first-time visitor on an unprefixed address: the stored choice, else the browser language. Null stays on English. */
-export function langRedirect(pathname: string, stored: string | null, browser: readonly string[]): string | null {
+/**
+ * Where to send someone who opens an unprefixed address: to the language they chose. Null stays on English.
+ * `follow` holds browser languages to go by without a choice; only the installed app passes them (see main.ts).
+ * On the web a browser language never moves anyone, because search engines advise against it: `langOffer` offers it instead.
+ */
+export function langRedirect(pathname: string, stored: string | null, follow: readonly string[] = []): string | null {
   if (langFromPath(pathname)) return null;
   // Files opened with the installed app arrive with the launch of this very address; moving elsewhere would lose them.
   if (stripLang(pathname) === '/open') return null;
-  const lang = pickLang(stored, browser);
+  const lang = pickLang(stored, follow);
   return lang === 'en' ? null : withLang(pathname, lang);
+}
+
+/** The browser's language, when it is worth offering: we have it, it is not the one shown, and the visitor has neither chosen a language nor closed the offer. */
+export function langOffer(pathname: string, shown: Lang, stored: string | null, closed: boolean, browser: readonly string[]): Lang | null {
+  // The Open page already follows the browser's language, and changing its address would lose the files or text it holds.
+  if (isLang(stored) || closed || stripLang(pathname) === '/open') return null;
+  const lang = matchLang(browser);
+  return lang === shown ? null : lang;
 }

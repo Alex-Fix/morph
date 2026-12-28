@@ -52,6 +52,7 @@ export class App implements OnInit {
   protected readonly update = inject(AppUpdate);
   private readonly seo = inject(SeoService);
   protected readonly i18n = inject(I18n);
+  private readonly offerSlot = viewChild.required('offerSlot', { read: ViewContainerRef });
   protected readonly offline = inject(OfflineService);
   private readonly installPrompt = inject(InstallPrompt); // starts listening for the install offer early
   /** Phone layout only: whether the tool menu is expanded. Closes when a link is chosen. */
@@ -92,6 +93,8 @@ export class App implements OnInit {
   constructor() {
     // Tell the browser extension (when there is one) which tools are pinned and recent: ids only.
     inject(ExtensionSync);
+    // The bar that offers the browser's language: loaded only for someone who gets the offer.
+    if (this.i18n.offer()) lazyPart(() => import('./core/i18n/language-offer').then((m) => m.LanguageOffer), this.offerSlot);
     // Files opened from the installed app ("Open with Morph") go to the Open with page.
     listenForLaunchFiles(inject(FileHandoff));
     // A tour that nobody can see (offline before it was saved) ends at once, and a line says so.

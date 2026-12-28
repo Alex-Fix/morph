@@ -1,11 +1,11 @@
 import { EDITOR_PREFS_KEY, parseEditorPrefs, serializeEditorPrefs } from '../code-editor/editor-prefs';
 import { EXTENSION_TIP_DISMISSED } from '../extension/get-extension';
-import { LANGS } from '../i18n/i18n';
+import { LANGS, LANG_OFFER_CLOSED } from '../i18n/i18n';
 import { parseOverrides } from '../shortcuts/shortcut-keys';
 import { THEMES } from '../theme/theme.service';
 
 /** Everything Morph remembers about the person, and nothing else. Never the install id or the statistics choice. */
-export const BACKUP_KEYS = ['morph.favorites', 'morph.recent', 'morph.recent-actions', 'morph.theme', 'morph.lang', 'morph.guide', 'morph.tour', 'morph.tour-banner', 'morph.shortcuts', 'morph.editor', 'morph.extension-tip'] as const;
+export const BACKUP_KEYS = ['morph.favorites', 'morph.recent', 'morph.recent-actions', 'morph.theme', 'morph.lang', 'morph.lang-offer', 'morph.guide', 'morph.tour', 'morph.tour-banner', 'morph.shortcuts', 'morph.editor', 'morph.extension-tip'] as const;
 
 export const BACKUP_APP = 'morph-settings';
 export const MAX_BACKUP_BYTES = 64 * 1024;
@@ -39,6 +39,7 @@ function valid(key: string, v: string): boolean {
   switch (key) {
     case 'morph.theme': return THEMES.some((t) => t.id === v);
     case 'morph.lang': return LANGS.some((l) => l.id === v);
+    case 'morph.lang-offer': return v === LANG_OFFER_CLOSED;
     case 'morph.favorites':
     case 'morph.recent':
     case 'morph.recent-actions': return isIdList(v);
