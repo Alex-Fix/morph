@@ -17,6 +17,12 @@ export interface Source {
   host: string;
 }
 
+/**
+ * `page`, `link`: the text is the address of the page or of a link (QR entries). `entered`: typed or pasted in the
+ * extension, so it is not from the page. Morph labels it; an older Morph ignores it.
+ */
+export type Via = "page" | "link" | "entered";
+
 export interface TextResponse {
   ok: true;
   v: 1;
@@ -26,8 +32,7 @@ export interface TextResponse {
   source?: Source;
   /** Present when the selection came from an editable field: the one-time id for `morph.putback`. */
   putback?: { id: string };
-  /** QR entries only: whether the text is the address of the page or of a link (Morph labels it; an older Morph ignores it). */
-  via?: "page" | "link";
+  via?: Via;
 }
 
 export interface ImageResponse {
@@ -39,6 +44,7 @@ export interface ImageResponse {
   name?: string;
   tool?: string;
   source?: Source;
+  via?: "entered";
 }
 
 export interface FailureResponse {

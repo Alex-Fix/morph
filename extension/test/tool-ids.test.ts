@@ -1,29 +1,27 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { resolveTool } from "../../web/src/app/core/extension/tool-map.ts";
 import { MENU_ENTRIES } from "../src/menus.ts";
 import { PROTOCOL_ALIASES } from "../src/tools.ts";
 
-const toolMap = readFileSync(new URL("../../web/src/app/core/extension/tool-map.ts", import.meta.url), "utf8");
-
-/** Names Morph's tool-map accepts: the keys of its alias tables, and the tools in its text list. */
-const accepted = new Set([
-  ...[...toolMap.matchAll(/^ {2}(\w+): \{ tool:/gm)].map((m) => m[1]),
-  ...[...toolMap.matchAll(/\{ tool: '(\w+)'/g)].map((m) => m[1]),
-]);
+/** Morph's own rule for a name: the tool it opens, or nothing (then the picker). */
+const accepted = (name: string) =>
+  [{ kind: "text" } as const, { kind: "image", mime: "image/png", name: "a.png" } as const].some(
+    (content) => resolveTool(content, name) !== null,
+  );
 
 describe("tool names sent to Morph", () => {
   it("reads the tool map", () => {
     for (const name of ["json", "hash", "base64", "jwt", "url", "diff", "image", "photo", "bgremove", "ocr"])
-      expect(accepted.has(name), name).toBe(true);
+      expect(accepted(name), name).toBe(true);
   });
 
   it("every tool a menu entry sends is a name Morph's tool-map accepts", () => {
     for (const entry of MENU_ENTRIES)
-      if (entry.tool !== undefined) expect(accepted.has(entry.tool), `${entry.id}: ${entry.tool}`).toBe(true);
+      if (entry.tool !== undefined) expect(accepted(entry.tool), `${entry.id}: ${entry.tool}`).toBe(true);
   });
 
   it("every protocol alias the extension knows is accepted by Morph", () => {
-    for (const name of Object.keys(PROTOCOL_ALIASES)) expect(accepted.has(name), name).toBe(true);
+    for (const name of Object.keys(PROTOCOL_ALIASES)) expect(accepted(name), name).toBe(true);
   });
 
   it("entries that differ only by mode send different names", () => {

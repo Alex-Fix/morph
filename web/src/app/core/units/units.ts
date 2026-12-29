@@ -51,8 +51,8 @@ export const CATEGORIES: readonly Category[] = [
 
 // Fuel economy is not linear: kilometers per liter and miles per gallon are the inverse of liters per 100 km.
 const FUEL_K: Record<string, number> = { kpl: 100, mpgus: 235.214583333, mpguk: 282.480936331 };
-const toL100 = (v: number, u: string) => (u === 'l100' ? v : FUEL_K[u] / v);
-const fromL100 = (l: number, u: string) => (u === 'l100' ? l : FUEL_K[u] / l);
+const toL100 = (v: number, u: string) => (u === 'l100' ? v : FUEL_K[u]! / v);
+const fromL100 = (l: number, u: string) => (u === 'l100' ? l : FUEL_K[u]! / l);
 
 export class UnitError extends Error {}
 
@@ -112,8 +112,8 @@ export function parseQuantity(text: string): Conversion | null {
   const m = /^([-+]?\d+(?:[.,]\d+)?)\s?(.{1,8})$/.exec(text.trim().slice(0, 64));
   if (!m) return null;
   // "1,000" and "2,500" (one to three digits, then exactly three) are thousands; "1,5" and "0,25" are decimals.
-  const amount = Number(/^[-+]?\d{1,3},\d{3}$/.test(m[1]) ? m[1].replace(',', '') : m[1].replace(',', '.'));
-  const word = m[2].replace(/\s+/g, '').toLowerCase();
+  const amount = Number(/^[-+]?\d{1,3},\d{3}$/.test(m[1]!) ? m[1]!.replace(',', '') : m[1]!.replace(',', '.'));
+  const word = m[2]!.replace(/\s+/g, '').toLowerCase();
   const id = UNIT_WORDS[word] ?? word;
   for (const c of CATEGORIES) {
     const u = c.units.find((x) => x.id === id) ?? c.units.find((x) => x.id.toLowerCase() === id);

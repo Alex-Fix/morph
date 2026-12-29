@@ -22,9 +22,10 @@ type Translate = (key: string, substitution?: string) => string;
 
 /** A row: what it does, then where: the tool, or the page in front. */
 function describe(row: Row, finder: Finder, t: Translate): string {
+  const tool = finder.toolOf(row);
   let more: string;
-  if (row.kind === "action") more = t("omniboxOnPage");
-  else if (row.kind === "job") more = finder.toolName(row.job.tool);
+  if (tool === undefined) more = t("omniboxOnPage");
+  else if (row.kind !== "tool") more = finder.toolName(tool);
   else more = row.text === "" ? row.tool.route : t("omniboxWithText");
   return `<match>${escapeXml(finder.label(row))}</match> <dim>· ${escapeXml(more)}</dim>`;
 }

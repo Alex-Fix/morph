@@ -56,7 +56,7 @@
     "message": "otwórz z tekstem po nazwie"
   },
   "popupSearch": {
-    "message": "Szukaj narzędzi i działań"
+    "message": "Szukaj albo wklej obraz lub tekst"
   },
   "popupRecent": {
     "message": "Ostatnie"
@@ -322,5 +322,55 @@
   },
   "searchQrPage": {
     "message": "qr qrcode | strona strony stronę witryna witryny karta karty page webpage website site tab | kod zrób utwórz stwórz wygeneruj pokaż code make create generate show"
+  },
+  "popupPastedText": {
+    "message": "Wklejony tekst"
+  },
+  "popupPastedImage": {
+    "message": "Wklejony obraz"
+  },
+  "popupCharacters": {
+    "message": "Znaki: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupRemove": {
+    "message": "Usuń"
+  },
+  "popupHeldHeading": {
+    "message": "Co chcesz z tym zrobić?"
+  },
+  "popupLink": {
+    "message": "Link"
+  },
+  "popupUrlEncoded": {
+    "message": "Tekst zakodowany jak w adresie URL"
+  },
+  "popupTimestamp": {
+    "message": "Znacznik czasu Unix"
+  },
+  "popupColor": {
+    "message": "Kod koloru"
+  },
+  "popupCron": {
+    "message": "Wyrażenie crona"
+  },
+  "popupRegex": {
+    "message": "Wyrażenie regularne"
+  },
+  "popupTextTooLong": {
+    "message": "Ten tekst jest za długi, aby go tu wkleić."
+  },
+  "popupImageTooLarge": {
+    "message": "Ten obraz jest większy niż 25 MB."
+  },
+  "popupPasteUnsupported": {
+    "message": "Można tu wkleić tylko tekst lub jeden obraz (PNG, JPEG, WebP, GIF, BMP lub AVIF)."
+  },
+  "popupOpenFailed": {
+    "message": "Nie udało się. Spróbuj ponownie."
   }
 }

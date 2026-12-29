@@ -56,7 +56,7 @@
     "message": "відкрити з текстом після назви"
   },
   "popupSearch": {
-    "message": "Пошук інструментів і дій"
+    "message": "Шукайте або вставте зображення чи текст"
   },
   "popupRecent": {
     "message": "Нещодавні"
@@ -322,5 +322,55 @@
   },
   "searchQrPage": {
     "message": "qr qrcode | сторінка сторінки сторінку сайт сайту вкладка вкладки page webpage website site tab | код коду створити зробити згенерувати показати code make create generate show"
+  },
+  "popupPastedText": {
+    "message": "Вставлений текст"
+  },
+  "popupPastedImage": {
+    "message": "Вставлене зображення"
+  },
+  "popupCharacters": {
+    "message": "Символи: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupRemove": {
+    "message": "Вилучити"
+  },
+  "popupHeldHeading": {
+    "message": "Що ви хочете з цим зробити?"
+  },
+  "popupLink": {
+    "message": "Посилання"
+  },
+  "popupUrlEncoded": {
+    "message": "Текст, закодований як в URL"
+  },
+  "popupTimestamp": {
+    "message": "Позначка часу Unix"
+  },
+  "popupColor": {
+    "message": "Код кольору"
+  },
+  "popupCron": {
+    "message": "Вираз cron"
+  },
+  "popupRegex": {
+    "message": "Регулярний вираз"
+  },
+  "popupTextTooLong": {
+    "message": "Цей текст задовгий, щоб вставити його тут."
+  },
+  "popupImageTooLarge": {
+    "message": "Це зображення більше за 25 МБ."
+  },
+  "popupPasteUnsupported": {
+    "message": "Сюди можна вставити лише текст або одне зображення (PNG, JPEG, WebP, GIF, BMP чи AVIF)."
+  },
+  "popupOpenFailed": {
+    "message": "Не вдалося. Спробуйте ще раз."
   }
 }

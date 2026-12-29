@@ -1,5 +1,6 @@
 // The service worker: registers the listeners and builds the real browser dependencies for handlers.ts.
 import { createApplier } from "../apply.ts";
+import { CLEAN_UP_MESSAGE, createCleanUp } from "../clean-up.ts";
 import { MIN_REGION_PX, PICKER_TIMEOUT_MS, REGION_MESSAGE } from "../capture.ts";
 import { pickRegion } from "../picker.ts";
 import { captureVisible, render } from "./capture-canvas.ts";
@@ -235,14 +236,12 @@ async function refreshSettings(): Promise<void> {
 
 /**
  * Expired payloads are deleted. A worker that went to sleep cannot run the timer from handoff(), so this runs whenever
- * the worker wakes. Only expired rows are touched, so a click that woke the worker is not disturbed. Morph
+ * the worker wakes, and arms a timer for what still waits. The popup asks for it too. Only expired rows are touched, so a click that woke the worker is not disturbed. Morph
  * never took such a payload, so its panel shows nothing worth keeping: it goes back to the home page.
  */
-async function cleanUp(): Promise<void> {
-  await store.sweep((stored, id) => {
-    if (stored.panelTabId !== undefined) void resetHandover(chrome, __MORPH_ORIGIN__, stored.panelTabId, { id });
-  });
-}
+const cleanUp = createCleanUp(store, (stored, id) => {
+  if (stored.panelTabId !== undefined) void resetHandover(chrome, __MORPH_ORIGIN__, stored.panelTabId, { id });
+});
 
 // A closed panel goes back to Morph's home, so that opening it again does not load an address with a used one-time id.
 // Not done earlier: changing the address reloads an open panel. Switching tabs hides a panel without closing it.
@@ -272,6 +271,11 @@ chrome.runtime.onMessage.addListener((message: unknown, sender) => {
   // From the picker that this extension put in a tab: the dragged rectangle.
   if (type === REGION_MESSAGE) {
     void handlers.onRegionMessage(message, { tab: sender.tab, frameId: sender.frameId }).catch(() => undefined);
+    return false;
+  }
+  // From the popup: it opened, or it stored content that Morph may never take.
+  if (type === CLEAN_UP_MESSAGE) {
+    void cleanUp().catch(() => undefined);
     return false;
   }
   // From the popup (an extension page, so no tab): an action on the tab it was opened on.

@@ -1,4 +1,4 @@
-// What the popup lists: the recent tools (or a short quick start) for an empty box, else what the search finds.
+// What the popup lists: the recent tools (or a short quick start) for an empty box, else what the search finds (an answer first).
 import type { Finder, Row } from "../finder.ts";
 import type { Tool } from "../tools.ts";
 

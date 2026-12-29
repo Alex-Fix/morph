@@ -1,6 +1,6 @@
-import { DetectKind } from '../detect/detect';
-import { Target, pickerRows } from '../extension/tool-map';
-import { MAX_HANDOFF } from '../handoff/handoff';
+import type { DetectKind } from '../detect/detect';
+import { type Target, pickerRows } from '../extension/tool-map';
+import { MAX_HANDOFF } from '../handoff/limits';
 import { MAX_QUERY } from '../search/match';
 
 /** What pasted text is called: what it looks like, a web address, or null for plain text. */
@@ -38,5 +38,5 @@ export function readPasted(text: string): Pasted {
   // An amount such as "10 km" is something to search for.
   if (kind === 'units' || (kind === null && t.length <= MAX_QUERY && !/[\r\n]/.test(t))) return TYPE;
   // The tool that fits goes first, and stands there once.
-  return { do: 'hold', text, kind, targets: rows.filter((r, i) => i === 0 || r.tool !== rows[0].tool).map((r) => ({ tool: r.tool, mode: r.mode })) };
+  return { do: 'hold', text, kind, targets: rows.filter((r, i) => i === 0 || r.tool !== rows[0]!.tool).map((r) => ({ tool: r.tool, mode: r.mode })) };
 }

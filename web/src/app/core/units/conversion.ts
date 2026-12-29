@@ -1,5 +1,5 @@
 import { fold } from '../search/match';
-import { CATEGORIES, Conversion, UnitError, convertUnit, formatNumber, usualTarget } from './units';
+import { CATEGORIES, type Conversion, UnitError, convertUnit, formatNumber, usualTarget } from './units';
 
 /**
  * "10 km in miles" typed in a search box. Pure: no Angular, no DOM. It reads the words of the converter's units in English and in the
@@ -114,18 +114,18 @@ const START = /^([-+−–]?)\s?(\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)|\d*)((?:
 
 /** "1.234,5", "1,234.5", "1 234,5", "1,5" and ".5". "1.000" and "1,000" depend on the language. Null when it is no number. */
 function parseAmount(whole: string, rest: string, lang: string): number | null {
-  const parts = Array.from(rest.matchAll(/([.,])(\d+)/g), (m) => ({ sign: m[1], digits: m[2] }));
+  const parts = Array.from(rest.matchAll(/([.,])(\d+)/g), (m) => ({ sign: m[1]!, digits: m[2]! }));
   const digits = whole.replace(/\D/g, '');
   if (!digits && parts.length !== 1) return null;
   const last = parts.at(-1);
   if (!last) return Number(digits);
   const spaced = digits !== whole;
   const groups = parts.slice(0, -1);
-  const grouped = (all: typeof parts) => !spaced && /^[1-9]\d{0,2}$/.test(digits) && all.every((p) => p.digits.length === 3 && p.sign === all[0].sign);
+  const grouped = (all: typeof parts) => !spaced && /^[1-9]\d{0,2}$/.test(digits) && all.every((p) => p.digits.length === 3 && p.sign === all[0]!.sign);
   if (!groups.length) return grouped(parts) && GROUPING[lang] === last.sign ? Number(digits + last.digits) : Number(`${digits || 0}.${last.digits}`);
   if (!grouped(groups)) return null;
   const front = digits + groups.map((p) => p.digits).join('');
-  if (last.sign !== groups[0].sign) return Number(`${front}.${last.digits}`);
+  if (last.sign !== groups[0]!.sign) return Number(`${front}.${last.digits}`);
   return last.digits.length === 3 ? Number(front + last.digits) : null;
 }
 
@@ -138,11 +138,11 @@ const OTHER = /(?<!\p{L})(?:mW|[KMGT]b)(?!\p{L})/u;
  */
 export function parseConversion(text: string, words: UnitWords, lang = 'en'): Conversion | null {
   const m = START.exec(text.slice(0, MAX_LENGTH).trim());
-  if (!m || OTHER.test(m[4])) return null;
-  const size = parseAmount(m[2], m[3], lang);
+  if (!m || OTHER.test(m[4]!)) return null;
+  const size = parseAmount(m[2]!, m[3]!, lang);
   if (size === null) return null;
-  const amount = /[-−–]/.test(m[1]) && size !== 0 ? -size : size;
-  const w = clean(m[4]).split(' ');
+  const amount = /[-−–]/.test(m[1]!) && size !== 0 ? -size : size;
+  const w = clean(m[4]!).split(' ');
   const phrase = (from: number, to: number) => w.slice(from, to).join(' ');
   for (let i = 1; i < w.length; i++) for (let j = i + 1; j <= w.length; j++) {
     if (!words.join.has(phrase(i, j))) continue;
@@ -189,5 +189,5 @@ export function readConversion(text: string): Conversion | null {
   const [category, n, from, to, ...rest] = text.split(' ');
   const units = CATEGORIES.find((c) => c.id === category)?.units;
   const amount = Number(n);
-  return units && n && !rest.length && Number.isFinite(amount) && units.some((u) => u.id === from) && units.some((u) => u.id === to) ? { category, amount, from, to } : null;
+  return units && n && !rest.length && Number.isFinite(amount) && units.some((u) => u.id === from) && units.some((u) => u.id === to) ? { category: category!, amount, from: from!, to: to! } : null;
 }

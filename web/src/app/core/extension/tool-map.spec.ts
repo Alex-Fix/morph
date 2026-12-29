@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TOOLS } from '../tools/tool-registry';
-import { SUGGESTED, TEXT_TARGETS, pickerRows, resolveTool, rowName } from './tool-map';
+import { SUGGESTED, TEXT_TARGETS, pickerRows, resolveTool, rowName, textToolName } from './tool-map';
 
 const text = { kind: 'text' as const };
 const png = { kind: 'image' as const, mime: 'image/png', name: 'a.png' };
@@ -13,10 +13,19 @@ describe('resolveTool', () => {
     expect(resolveTool(text, 'hash')).toEqual({ tool: 'hash', mode: 'hash' });
     expect(resolveTool(text, 'url')).toEqual({ tool: 'encode' });
     expect(resolveTool(text, 'diff')).toEqual({ tool: 'format' });
+    expect(resolveTool(text, 'units')).toEqual({ tool: 'utils', mode: 'units' });
     expect(resolveTool(png, 'bgremove')).toEqual({ tool: 'bgremove' });
     expect(resolveTool(png, 'ocr')).toEqual({ tool: 'photo', mode: 'ocr' });
     expect(resolveTool(png, 'photo')).toEqual({ tool: 'photo' });
     expect(resolveTool(png, 'image')).toEqual({ tool: 'image' });
+  });
+  it('has a name for every tool and setting that a text can go to, and reads it back', () => {
+    expect(resolveTool(text, 'urldecode')).toEqual({ tool: 'encode', mode: 'url-decode' });
+    expect(resolveTool(text, 'timestamp')).toEqual({ tool: 'time', mode: 'time' });
+    expect(resolveTool(text, 'cron')).toEqual({ tool: 'time', mode: 'cron' });
+    expect(resolveTool(text, 'color')).toEqual({ tool: 'color' });
+    expect(resolveTool(text, 'regex')).toEqual({ tool: 'text', mode: 'regex' });
+    for (const t of [...Object.values(SUGGESTED), ...TEXT_TARGETS]) expect(resolveTool(text, textToolName(t)), textToolName(t)).toEqual(t);
   });
   it('also takes a tool id from the registry when the tool takes this content', () => {
     expect(resolveTool(text, 'yaml')).toEqual({ tool: 'yaml' });

@@ -63,9 +63,11 @@ describe("one-time payload store", () => {
     await store.put("old", text);
     clock += PAYLOAD_TTL_MS + 1;
     await store.put("new", text);
-    expect(await store.sweep()).toBe(1);
+    clock += 1000;
+    expect(await store.sweep()).toEqual({ removed: 1, next: PAYLOAD_TTL_MS - 1000 });
     expect(await store.take("old")).toBeUndefined();
     expect(await store.take("new")).toEqual(text);
+    expect(await store.sweep()).toEqual({ removed: 0, next: undefined });
   });
 
   it("deletes the row even when the take transaction fails, and answers as gone", async () => {

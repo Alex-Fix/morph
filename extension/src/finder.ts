@@ -13,9 +13,13 @@ import { everyWordFits, MAX_QUERY, queryWords } from "../../web/src/app/core/sea
 import { findAction, findActions, type Action } from "./actions.ts";
 import { NAMES_EXACTLY, parseInput, rankTools, scoreTool } from "./names.ts";
 import { findTool, TOOLS, type Tool } from "./tools.ts";
+import { createUnitAnswers, UNITS_PAGE, type UnitAnswer } from "./units.ts";
 
 export type Row =
-  { kind: "action"; action: Action } | { kind: "job"; job: Job } | { kind: "tool"; tool: Tool; text: string };
+  | { kind: "answer"; answer: UnitAnswer }
+  | { kind: "action"; action: Action }
+  | { kind: "job"; job: Job }
+  | { kind: "tool"; tool: Tool; text: string };
 /** What Enter in the address bar does: a row, or Morph's picker with the text (no text: the home page). */
 export type Target = Row | { kind: "text"; text: string };
 
@@ -32,6 +36,8 @@ export interface Finder {
   rows(query: string, limit: number, options?: RowOptions): Row[];
   target(input: string): Target;
   label(row: Row): string;
+  /** The tool a row opens, or that has its job or answer; undefined for an action, which is on the page. */
+  toolOf(row: Row): string | undefined;
   /** The name of a tool in the browser's language. */
   toolName(id: string): string;
 }
@@ -42,6 +48,8 @@ const CHOSEN = /^(action|job|tool):(\S+)(?:\s([\s\S]*))?$/;
 
 /** What `onInputEntered` receives for a row: a fixed id, so choosing a row never goes through the rules for typed text. */
 export function rowContent(row: Row): string {
+  // Only a name for the row: the answer is always what Enter does, so the address bar never lists it below that.
+  if (row.kind === "answer") return "answer";
   if (row.kind === "action") return `action:${row.action.id}`;
   if (row.kind === "job") return `job:${row.job.id}`;
   return row.text === "" ? row.tool.id : `tool:${row.tool.id} ${row.text}`;
@@ -92,6 +100,7 @@ function wordsFrom(message: string): Map<string, string> {
 export function createFinder(t: (key: string) => string): Finder {
   const texts = wordsFrom(t("searchWords"));
   const index: SearchIndex = buildIndex((text) => texts.get(text) ?? text);
+  const answerTo = createUnitAnswers(t);
   const toolRow = (tool: Tool, text = ""): Row => ({ kind: "tool", tool, text });
 
   function rows(
@@ -103,6 +112,12 @@ export function createFinder(t: (key: string) => string): Finder {
     if (q === "") return [];
     const list: Row[] = [];
     if (isSearch(q)) {
+      const answer = answerTo(q);
+      // Nothing else is meant. The converter's own row stays: the address bar shows the answer as its first row only
+      // when another row follows.
+      const converter = findTool(UNITS_PAGE);
+      if (answer !== undefined && converter !== undefined)
+        return [{ kind: "answer", answer } as const, toolRow(converter)].slice(0, limit);
       const named = rankTools(q, TOOLS);
       const found = find(index, q, { recent, favorites: [] });
       const tools = found.tools.map((tool) => findTool(tool.id)).filter((tool) => tool !== undefined);
@@ -129,11 +144,16 @@ export function createFinder(t: (key: string) => string): Finder {
     return [...new Map(list.map((row) => [rowContent(row), row])).values()].slice(0, limit);
   }
 
-  /** The first rule that fits (docs/design/2026-12-29-extension-search.md, "Enter in the address bar"). */
+  /**
+   * The first rule that fits (docs/design/2026-12-29-extension-search.md, "Enter in the address bar"). An amount with a
+   * unit comes before them: the one short name that starts with a digit, "2fa", has no unit.
+   */
   function target(input: string): Target {
     const q = input.trim();
     const row = chosen(input.trimStart());
     if (row) return row;
+    const answer = isSearch(q) ? answerTo(q) : undefined;
+    if (answer !== undefined) return { kind: "answer", answer };
     const { tool: named, text } = parseInput(input, TOOLS);
     if (named !== undefined && (text === "" || isContent(text))) return toolRow(named, text);
     const search = isSearch(q);
@@ -161,9 +181,15 @@ export function createFinder(t: (key: string) => string): Finder {
   }
 
   const toolName = (id: string) => index.t(findTool(id)?.name ?? id);
+  const toolOf = (row: Row) => {
+    if (row.kind === "action") return undefined;
+    if (row.kind === "answer") return UNITS_PAGE;
+    return row.kind === "job" ? row.job.tool : row.tool.id;
+  };
   const label = (row: Row) => {
+    if (row.kind === "answer") return row.answer.text;
     if (row.kind === "action") return t(row.action.title);
     return row.kind === "job" ? index.t(row.job.label) : toolName(row.tool.id);
   };
-  return { rows, target, label, toolName };
+  return { rows, target, label, toolOf, toolName };
 }

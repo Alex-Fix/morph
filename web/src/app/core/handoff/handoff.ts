@@ -3,11 +3,13 @@ import { Router } from '@angular/router';
 import { Entered, enterTool } from './enter-tool';
 import { Intake } from './intake';
 import { TOOLS } from '../tools/tool-registry';
+import { MAX_HANDOFF } from './limits';
+
+export { MAX_HANDOFF };
 
 /** A place a result can be sent. `mode` is a tool-specific setting the receiving page applies. */
 export interface Target { tool: string; label: string; mode?: string }
 
-export const MAX_HANDOFF = 2_000_000;
 const MAX_AGE_MS = 10_000;
 
 /** Which tools can take a text result from which. Only pairs where the text really is the other tool's input. */

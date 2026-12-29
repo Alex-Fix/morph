@@ -171,6 +171,8 @@ export async function resetHandover(
     const id = handoverId((await api.sidePanel.getOptions({ tabId })).path);
     if (id === undefined || (only.id !== undefined && only.id !== id)) return;
     if ((await only.waiting?.(id)) === true) return;
+    // The popup points the panel too, and `moves` counts this page's own calls only: look once more, right before.
+    if (handoverId((await api.sidePanel.getOptions({ tabId })).path) !== id) return;
   } catch {
     return; // the tab is gone, or the id cannot be checked: better an old address than lost content
   }

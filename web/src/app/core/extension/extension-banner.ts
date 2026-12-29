@@ -15,7 +15,7 @@ import { PickerRow, pickerRows, rowName } from './tool-map';
 const pathOf = (url: string) => url.split(/[?#]/)[0].replace(/^\/(pl|uk|de|es|fr|pt|it|tr)(?=\/|$)/, '') || '/';
 
 /**
- * "From the page you were on. Nothing was uploaded": shown above a tool while content from the browser extension is in it
+ * "From the page you were on. Nothing was uploaded" (or "From the extension", for what was typed or pasted there): shown above a tool while content from the browser extension is in it
  * (mockup 04). "Choose another tool" hands the same content to a different tool; Dismiss forgets it.
  * Leaving for a tool of your own choosing also forgets it, and so does giving the tool something else.
  */
@@ -33,7 +33,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0].replace(/^\/(pl|uk|de|es|fr
           <span class="shield" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.8l5 2v4c0 3.2-2.4 5-5 6.2C5.4 12.8 3 11 3 7.8v-4z" /></svg>
           </span>
-          <b class="tx">{{ i18n.t('From the page you were on. Nothing was uploaded') }}</b>
+          <b class="tx">{{ title() }}</b>
           <button type="button" class="x" [attr.aria-label]="i18n.t('Dismiss')" (click)="dismiss()">
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
           </button>
@@ -86,12 +86,17 @@ export class ExtensionBanner {
   private readonly path = signal(pathOf(this.router.url));
   protected readonly onOpenPage = computed(() => this.path() === '/open');
 
+  protected readonly title = computed(() => this.i18n.t(this.held()?.via === 'entered' ? 'From the extension. Nothing was uploaded' : 'From the page you were on. Nothing was uploaded'));
+
   protected readonly meta = computed(() => {
     const h = this.held();
     if (!h) return '';
     // An address: no character count, and for a link not the page's host (the link may go elsewhere).
     if (h.via === 'link') return this.i18n.t('Link address');
     if (h.via === 'page') return h.host ? `${this.i18n.t('Page address')} · ${h.host}` : this.i18n.t('Page address');
+    // The amount of an answer comes in fixed words that nobody typed: their length says nothing.
+    if (h.via === 'entered' && h.opened?.mode === 'units') return '';
+    if (h.via === 'entered' && h.kind === 'text') return this.i18n.t('Characters: {n}', { n: h.size });
     const what = h.kind === 'text'
       ? this.i18n.t('Selection · {n} characters', { n: h.size })
       : this.i18n.t('Image · {name} · {type} · {size}', { name: h.name, type: h.mime.slice(6).toUpperCase(), size: formatBytes(h.size) });
@@ -124,7 +129,7 @@ export class ExtensionBanner {
     if (!this.held() || this.onOpenPage()) return '';
     const st = this.status().s;
     const done = st === 'done' || st === 'sending' ? ` ${this.putbackMessage()}` : '';
-    return `${this.i18n.t('From the page you were on. Nothing was uploaded')}. ${this.meta()}${done}`;
+    return `${this.title()}. ${this.meta()}${done}`;
   });
 
   protected readonly rows = computed<PickerRow[]>(() => {

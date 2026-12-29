@@ -15,7 +15,7 @@ export function findTool(id: string | undefined): Tool | undefined {
 }
 
 /**
- * Names the menu sends that are not registry ids (protocol.md "Tool ids"): Morph's tool-map turns them into a tool and
+ * Names the menu and the popup send that are not registry ids (protocol.md "Tool ids"): Morph's tool-map turns them into a tool and
  * a mode. The value is the page of the tool, for opening without content.
  */
 export const PROTOCOL_ALIASES: Readonly<Record<string, string>> = {
@@ -24,7 +24,19 @@ export const PROTOCOL_ALIASES: Readonly<Record<string, string>> = {
   url: "/encode",
   diff: "/format",
   ocr: "/photo",
+  units: "/utils",
+  urldecode: "/encode",
+  timestamp: "/time",
+  cron: "/time",
+  regex: "/text",
 };
+
+/** The registry id behind a tool name the extension may send ("jwt" is "hash"); an unknown name stays as it is. */
+export function toolIdOf(name: string): string {
+  if (findTool(name) !== undefined) return name;
+  const route = routeOf(name);
+  return TOOLS.find((tool) => tool.route === route)?.id ?? name;
+}
 
 /** The route of a tool name the extension may send (registry id or protocol alias). */
 export function routeOf(name: string | undefined): string | undefined {

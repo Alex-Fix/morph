@@ -26,12 +26,17 @@
         data-i18n-label="popupSearch"
         data-i18n-placeholder="popupSearch"
       />
+      <div id="held" class="held" hidden>
+        <p id="held-text"></p>
+        <button type="button" id="held-remove" aria-describedby="held-text" data-i18n="popupRemove"></button>
+      </div>
+      <p id="problem" class="problem" role="alert"></p>
       <h2 id="heading" class="muted"></h2>
-      <ul id="list" role="listbox" aria-labelledby="heading"></ul>
+      <ul id="list" role="listbox" tabindex="-1" aria-labelledby="heading"></ul>
       <p id="empty" class="muted" data-i18n="popupNoResults" hidden></p>
       <p id="count" class="visually-hidden" role="status"></p>
     </main>
-    <section class="capture" aria-labelledby="capture-h">
+    <section id="capture" class="capture" aria-labelledby="capture-h">
       <h2 id="capture-h" data-i18n="popupCapture"></h2>
       <div class="buttons">
         <button type="button" id="capture-region" disabled data-i18n="popupCaptureRegion"></button>

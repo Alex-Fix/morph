@@ -36,7 +36,7 @@ function isColor(t: string): boolean {
   const m = FN_COLOR.exec(t);
   if (!m) return false;
   const hsl = t.charAt(0).toLowerCase() === 'h';
-  return [m[1], m[2], m[3]].every((v, i) => {
+  return [m[1]!, m[2]!, m[3]!].every((v, i) => {
     const n = parseFloat(v);
     if (n < 0) return false;
     if (v.endsWith('%')) return n <= 100;
@@ -51,10 +51,10 @@ function isCron(t: string): boolean {
   if (f.length !== 5) return false;
   let special = false;
   for (let i = 0; i < 5; i++) {
-    const x = f[i];
+    const x = f[i]!;
     if (/[*?/]/.test(x)) special = true;
     if (CRON_NUM.test(x)) {
-      if ((x.match(/\d+/g) ?? []).some((n) => Number(n) > CRON_MAX[i])) return false;
+      if ((x.match(/\d+/g) ?? []).some((n) => Number(n) > CRON_MAX[i]!)) return false;
     } else if (i >= 3 && CRON_NAME.test(x) && x.split(/[,-]/).every((n) => NAMES.test(n))) {
       special = true;
     } else return false;
@@ -68,7 +68,7 @@ export function splitRegex(t: string): { pattern: string; flags: string } | null
   const lit = /^\/(.+)\/([dgimsuvy]{0,8})$/.exec(t);
   let pattern: string, flags: string;
   if (lit) {
-    pattern = lit[1]; flags = lit[2];
+    pattern = lit[1]!; flags = lit[2]!;
     // Inside a literal every slash must be escaped; "/usr/bin/" is a path.
     if (/(?:^|[^\\])\//.test(pattern.replace(/\[(?:[^\]\\]|\\.)*\]/g, '')) || !REGEX_META.test(pattern)) return null;
   } else if (t.startsWith('^') && t.endsWith('$') && t.length >= 4 && !/\s/.test(t)) {
@@ -98,8 +98,8 @@ function isCsv(head: string, truncated: boolean): boolean {
   if (rows.length < 2) return false;
   for (const d of [',', ';', '\t', '|']) {
     const counts = rows.map((l) => countOutsideQuotes(l, d));
-    if (counts[0] < 1 || counts.some((c) => c !== counts[0])) continue;
-    if (d !== ',' || counts[0] >= 2) return true;
+    if (counts[0]! < 1 || counts.some((c) => c !== counts[0])) continue;
+    if (d !== ',' || counts[0]! >= 2) return true;
     // Two columns with commas is also what a few short sentences look like.
     if (rows.length >= 3 && !rows.some((l) => /[.!?]\s*$/.test(l))) return true;
   }

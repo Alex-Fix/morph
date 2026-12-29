@@ -63,6 +63,8 @@ Test with a real mouse and keyboard; automated tests could not cover these:
 - [ ] Select text in a text field, right-click, "Hash (SHA-256)", then "Put result back".
 - [ ] `m`, a space and `json` in the address bar. `m edit` only suggests tools ("Edit a CSV file", "Markdown editor"); Enter opens the picker with the word as text.
 - [ ] `m merge pdf`: the first row says "Merge PDFs"; Enter opens the PDF tool on its Merge tab in the side panel.
+- [ ] `m 10 km to miles`: the first row is "10 km = 6.213711922 mi"; Enter opens the unit converter filled in, in the side panel, also after a minute without using the extension.
+- [ ] With the popup switched on (settings page): copy a picture, press Ctrl+V in the popup, "Copy the text from a picture"; Morph opens in the side panel with it. Again with some JSON.
 - [ ] `m screenshot` on a web page: Enter starts the region picker; drag, and the picture opens in Morph. Again, but click the page and press Escape: the picker goes away.
 - [ ] `m qr page` on a web page: Enter opens the QR code of that page's address.
 - [ ] Start Chrome in another language (for example `google-chrome --lang=de --user-data-dir=<new folder>`; on Linux with `LANGUAGE=de`, on macOS set Chrome's language in the system settings) and load the extension: the hint after `m` and a space is in that language, `m pdf verkleinern` opens the Compress tab and `m bildschirmfoto` starts the region picker.

@@ -56,7 +56,7 @@
     "message": "apri con il testo dopo il nome"
   },
   "popupSearch": {
-    "message": "Cerca strumenti e azioni"
+    "message": "Cerca, o incolla un’immagine o un testo"
   },
   "popupRecent": {
     "message": "Recenti"
@@ -322,5 +322,55 @@
   },
   "searchQrPage": {
     "message": "qr qrcode | pagina sito web scheda page webpage website site tab | codice creare crea generare genera fare mostra code make create generate show"
+  },
+  "popupPastedText": {
+    "message": "Testo incollato"
+  },
+  "popupPastedImage": {
+    "message": "Immagine incollata"
+  },
+  "popupCharacters": {
+    "message": "Caratteri: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupRemove": {
+    "message": "Rimuovi"
+  },
+  "popupHeldHeading": {
+    "message": "Che cosa vuoi farne?"
+  },
+  "popupLink": {
+    "message": "Link"
+  },
+  "popupUrlEncoded": {
+    "message": "Testo codificato per URL"
+  },
+  "popupTimestamp": {
+    "message": "Timestamp Unix"
+  },
+  "popupColor": {
+    "message": "Codice colore"
+  },
+  "popupCron": {
+    "message": "Espressione cron"
+  },
+  "popupRegex": {
+    "message": "Espressione regolare"
+  },
+  "popupTextTooLong": {
+    "message": "Questo testo è troppo lungo per essere incollato qui."
+  },
+  "popupImageTooLarge": {
+    "message": "Questa immagine supera i 25 MB."
+  },
+  "popupPasteUnsupported": {
+    "message": "Qui si può incollare solo testo o una sola immagine (PNG, JPEG, WebP, GIF, BMP o AVIF)."
+  },
+  "popupOpenFailed": {
+    "message": "Non ha funzionato. Riprova."
   }
 }

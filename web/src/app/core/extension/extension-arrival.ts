@@ -4,7 +4,7 @@ import { ExtensionBridge } from './extension-bridge';
 import { Handoff } from '../handoff/handoff';
 import { StatsService } from '../stats/stats.service';
 import { DetectKind } from '../detect/detect';
-import { Arrival, MAX_TEXT_BYTES, PutbackError, sizeBand } from './extension-protocol';
+import { Arrival, MAX_TEXT_BYTES, PutbackError, Via, sizeBand } from './extension-protocol';
 import { Target } from './tool-map';
 
 /** What came from the page, kept in this tab's memory only (never in the address, local storage or IndexedDB). */
@@ -16,8 +16,8 @@ export interface Held {
   mime: string;
   size: number;
   host?: string;
-  /** Set when the text is the address of the page or of a link (the extension's QR entries): the banner says so instead of "Selection". */
-  via?: 'page' | 'link';
+  /** Set when this is not a selection or an image of the page: the banner says so. */
+  via?: Via;
   /** The tool it was handed to; null while the person still has to pick one. */
   opened: Target | null;
   /** Text that was selected in an editable field of the page: the one-time id to write a result back, and the extension that gave it. In memory only. */
@@ -53,7 +53,7 @@ export class ExtensionArrival {
     this._bannerClosed.set(false);
     const h: Held = a.kind === 'text'
       ? { kind: 'text', text: a.text, name: '', mime: 'text/plain', size: a.text.length, host: a.host, opened: null, ...(a.via ? { via: a.via } : {}), ...(a.putback && extId ? { putback: { id: a.putback, extId } } : {}) }
-      : { kind: 'image', file: new File([a.bytes], a.name, { type: a.mime }), name: a.name, mime: a.mime, size: a.bytes.length, host: a.host, opened: null };
+      : { kind: 'image', file: new File([a.bytes], a.name, { type: a.mime }), name: a.name, mime: a.mime, size: a.bytes.length, host: a.host, opened: null, ...(a.via ? { via: a.via } : {}) };
     this._held.set(h);
     return h;
   }

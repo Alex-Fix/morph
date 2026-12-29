@@ -56,7 +56,7 @@
     "message": "abrir con el texto tras el nombre"
   },
   "popupSearch": {
-    "message": "Buscar herramientas y acciones"
+    "message": "Busca o pega una imagen o un texto"
   },
   "popupRecent": {
     "message": "Recientes"
@@ -322,5 +322,55 @@
   },
   "searchQrPage": {
     "message": "qr qrcode | página web sitio pestaña page webpage website site tab | código crear hacer generar mostrar code make create generate show"
+  },
+  "popupPastedText": {
+    "message": "Texto pegado"
+  },
+  "popupPastedImage": {
+    "message": "Imagen pegada"
+  },
+  "popupCharacters": {
+    "message": "Caracteres: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupRemove": {
+    "message": "Quitar"
+  },
+  "popupHeldHeading": {
+    "message": "¿Qué quieres hacer con él?"
+  },
+  "popupLink": {
+    "message": "Enlace"
+  },
+  "popupUrlEncoded": {
+    "message": "Texto codificado como URL"
+  },
+  "popupTimestamp": {
+    "message": "Marca de tiempo Unix"
+  },
+  "popupColor": {
+    "message": "Código de color"
+  },
+  "popupCron": {
+    "message": "Expresión cron"
+  },
+  "popupRegex": {
+    "message": "Expresión regular"
+  },
+  "popupTextTooLong": {
+    "message": "Este texto es demasiado largo para pegarlo aquí."
+  },
+  "popupImageTooLarge": {
+    "message": "Esta imagen ocupa más de 25 MB."
+  },
+  "popupPasteUnsupported": {
+    "message": "Aquí solo se puede pegar texto o una imagen (PNG, JPEG, WebP, GIF, BMP o AVIF)."
+  },
+  "popupOpenFailed": {
+    "message": "No ha funcionado. Inténtalo de nuevo."
   }
 }

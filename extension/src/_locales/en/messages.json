@@ -56,7 +56,7 @@
     "message": "open with the text after the tool name"
   },
   "popupSearch": {
-    "message": "Search tools and actions"
+    "message": "Search, or paste an image or text"
   },
   "popupRecent": {
     "message": "Recent"
@@ -322,5 +322,55 @@
   },
   "searchQrPage": {
     "message": "qr qrcode | page webpage website site tab | code make create generate show"
+  },
+  "popupPastedText": {
+    "message": "Pasted text"
+  },
+  "popupPastedImage": {
+    "message": "Pasted image"
+  },
+  "popupCharacters": {
+    "message": "Characters: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupRemove": {
+    "message": "Remove"
+  },
+  "popupHeldHeading": {
+    "message": "What do you want to do with it?"
+  },
+  "popupLink": {
+    "message": "Link"
+  },
+  "popupUrlEncoded": {
+    "message": "URL-encoded text"
+  },
+  "popupTimestamp": {
+    "message": "Unix timestamp"
+  },
+  "popupColor": {
+    "message": "Color code"
+  },
+  "popupCron": {
+    "message": "Cron expression"
+  },
+  "popupRegex": {
+    "message": "Regular expression"
+  },
+  "popupTextTooLong": {
+    "message": "This text is too long to paste here."
+  },
+  "popupImageTooLarge": {
+    "message": "This image is larger than 25 MB."
+  },
+  "popupPasteUnsupported": {
+    "message": "Only text or one image can be pasted here (PNG, JPEG, WebP, GIF, BMP or AVIF)."
+  },
+  "popupOpenFailed": {
+    "message": "That did not work. Please try again."
   }
 }

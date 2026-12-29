@@ -81,6 +81,36 @@ li[aria-selected="true"] {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
+.held {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding-left: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.held[hidden] {
+  display: none;
+}
+.held p {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.held button {
+  flex-shrink: 0;
+  border-color: transparent;
+  color: var(--link);
+}
+.problem:not(:empty) {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--muted);
+  border-radius: 10px;
+  background: var(--surface);
+}
 .capture {
   margin-top: 4px;
 }
