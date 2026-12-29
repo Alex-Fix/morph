@@ -69,6 +69,7 @@ describe("locales", () => {
       "omnibox.ts",
       "background/index.ts",
       "popup/popup.ts",
+      "popup/paste.ts",
       "options/options.ts",
     ]
       .map((f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"))
@@ -94,6 +95,7 @@ describe("locales", () => {
       "omnibox.ts",
       "background/index.ts",
       "popup/popup.ts",
+      "popup/paste.ts",
       "popup/popup.html",
       "options/options.ts",
       "options/options.html",

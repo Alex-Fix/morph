@@ -70,15 +70,20 @@ when the name is unknown or the tool cannot take the content, so a wrong or new 
 | Compress or convert | `photo` | Resize a photo, default mode |
 | QR code of this page / of this link | `qr` | Make a QR code, the address as the text (see below) |
 | An amount with a unit in the address bar or popup ("10 km to miles") | `units` | Unit converter, filled in (see below) |
+| Pasted in the popup | see "Pasted content" below | the tool the person picked there |
 | Open in Morph... (no tool) | none | the picker |
 | Capture visible area / Capture a region (a screenshot, an image) | the person's choice in the settings or popup: `ocr`, `bgremove`, `photo`, or none | OCR, Remove background, Resize a photo, or the picker |
 
-- Text names: `json`, `hash`, `base64`, `jwt`, `url`, `diff`, plus any Morph tool id that takes text (`yaml`, `data`, `query`, `format`, `types`, `encode`, `qr`, `text`).
+- Text names: `json`, `hash`, `base64`, `jwt`, `url`, `diff`, `units`, `urldecode` (Encode & decode, URL, decode), `timestamp` and `cron` (Timestamps, time zones and cron), `color` (Color codes), `regex` (Compare or count text, regular expression), plus any Morph tool id that takes text (`yaml`, `data`, `query`, `format`, `types`, `encode`, `qr`, `text`).
 - `units` takes the text `<category> <amount> <from> <to>` with the fixed names of `core/units/units.ts` (`length 10 km mi`), never what was typed. An older Morph does not know the name and shows its picker. Design: `docs/design/2026-12-29-extension-unit-answers.md`.
 - Image names: `image`, `photo`, `bgremove`, `ocr`, plus other ready Morph image tools (`datauri`).
 - One name means one tool and mode; entries that differ only by mode have their own name. The omnibox sends registry ids (`m jwt` finds the tool by name).
 - Failure responses carry no `tool`; Morph uses the `&tool=` of the fragment for the error states and for the drop zone after `unreadable`.
 - Tests: `extension/test/tool-ids.test.ts` reads `web/.../tool-map.ts` as text and fails if a name the extension sends is not accepted there.
+
+## Pasted content
+
+Design: `docs/design/2026-12-29-extension-popup-paste.md`. An image or text pasted into the popup is an ordinary payload with `via: 'entered'`, no `source` and the `tool` the person picked. The popup writes it to the same one-time store as the worker and then opens Morph; the take is unchanged. Text uses the names above (`urldecode`, `timestamp`, `cron`, `color` and `regex` are new), images `photo`, `ocr`, `image`, `datauri` and `bgremove`. An older Morph shows its picker for a new name, with the tool that fits first. There is no message, no field and no permission for the clipboard.
 
 ## Opening a tool on a tab
 

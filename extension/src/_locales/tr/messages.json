@@ -322,5 +322,55 @@
   },
   "searchQrPage": {
     "message": "karekod qr qrcode | sayfa sayfayı sayfası sayfanın site sitenin sekme page webpage website tab | kod kodu oluştur yap üret göster code make create generate show"
+  },
+  "popupPastedText": {
+    "message": "Yapıştırılan metin"
+  },
+  "popupPastedImage": {
+    "message": "Yapıştırılan görsel"
+  },
+  "popupCharacters": {
+    "message": "Karakter: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupRemove": {
+    "message": "Kaldır"
+  },
+  "popupHeldHeading": {
+    "message": "Bununla ne yapmak istersiniz?"
+  },
+  "popupLink": {
+    "message": "Bağlantı"
+  },
+  "popupUrlEncoded": {
+    "message": "URL kodlu metin"
+  },
+  "popupTimestamp": {
+    "message": "Unix zaman damgası"
+  },
+  "popupColor": {
+    "message": "Renk kodu"
+  },
+  "popupCron": {
+    "message": "Cron ifadesi"
+  },
+  "popupRegex": {
+    "message": "Düzenli ifade"
+  },
+  "popupTextTooLong": {
+    "message": "Bu metin buraya yapıştırılamayacak kadar uzun."
+  },
+  "popupImageTooLarge": {
+    "message": "Bu görsel 25 MB'tan büyük."
+  },
+  "popupPasteUnsupported": {
+    "message": "Buraya yalnızca metin veya tek bir görsel yapıştırılabilir (PNG, JPEG, WebP, GIF, BMP veya AVIF)."
+  },
+  "popupOpenFailed": {
+    "message": "Bu işe yaramadı. Lütfen tekrar deneyin."
   }
 }

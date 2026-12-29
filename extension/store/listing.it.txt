@@ -17,6 +17,7 @@ CHE COSA FA
 - Rimetti il risultato: seleziona del testo in un campo di testo, aprilo in Morph dal menu contestuale e fai clic su «Rimetti il risultato». Funziona con gli strumenti per JSON, codifica, hash e maiuscole/minuscole.
 - Scorciatoie: Alt+M apre la selezione, Alt+Maiusc+M la pagina iniziale di Morph, Alt+Maiusc+S cattura un'area e Alt+Maiusc+V l'area visibile. Puoi cambiarle nelle impostazioni del browser.
 - Ricerca: scrivi «m» e uno spazio nella barra degli indirizzi, poi che cosa vuoi fare, ad esempio unire pdf o cattura schermo. Il popup facoltativo della barra degli strumenti ha la stessa ricerca. Trova strumenti, attività quotidiane e tre azioni per la pagina («Cattura un'area…», «Cattura l'area visibile» e «Codice QR di questa pagina»), nella lingua del tuo browser. Scrivi una quantità, ad esempio 10 km in miglia, e la risposta compare subito; con Invio si apre il convertitore di unità già compilato.
+- Incolla: nel popup della barra degli strumenti incolla un’immagine o un testo copiato e scegli uno strumento, ad esempio OCR, foto più piccola, JSON o Base64. Il popup legge gli appunti solo quando incolli e dimentica il contenuto quando lo chiudi.
 - Prima i tuoi strumenti: il menu contestuale inizia con un massimo di cinque strumenti fissati o usati di recente in Morph. Puoi disattivarlo.
 
 Morph si apre nel pannello laterale. Nelle impostazioni puoi scegliere una scheda, nascondere voci del menu o far mostrare al pulsante della barra una piccola ricerca di strumenti.

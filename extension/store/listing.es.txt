@@ -17,6 +17,7 @@ QUÉ HACE
 - Devolver el resultado: selecciona texto en un campo de texto, ábrelo en Morph desde el menú contextual y haz clic en «Devolver el resultado». Funciona con las herramientas de JSON, codificación, hash y mayúsculas y minúsculas.
 - Atajos: Alt+M abre la selección, Alt+Mayús+M abre la página de inicio de Morph, Alt+Mayús+S captura una región y Alt+Mayús+V el área visible. Puedes cambiarlos en los ajustes del navegador.
 - Búsqueda: escribe «m» y un espacio en la barra de direcciones y después lo que quieres hacer, por ejemplo unir pdf o captura de pantalla. La ventana emergente opcional de la barra de herramientas tiene la misma búsqueda. Encuentra herramientas, tareas habituales y tres acciones para la página («Capturar una región…», «Capturar el área visible» y «Código QR de esta página»), en el idioma de tu navegador. Escribe una cantidad, por ejemplo 10 km en millas, y la respuesta aparece al momento; con Intro se abre el conversor de unidades con ella.
+- Pegar: en la ventana emergente de la barra de herramientas, pega una imagen o un texto copiado y elige una herramienta, por ejemplo OCR, reducir una foto, JSON o Base64. La ventana solo lee el portapapeles cuando pegas y olvida el contenido al cerrarla.
 - Tus herramientas primero: el menú contextual empieza con hasta cinco herramientas que fijaste o usaste hace poco en Morph. Puedes desactivarlo.
 
 Morph se abre en el panel lateral. En los ajustes puedes elegir una pestaña, ocultar entradas del menú o hacer que el botón de la barra muestre un pequeño buscador de herramientas.

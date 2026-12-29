@@ -322,5 +322,55 @@
   },
   "searchQrPage": {
     "message": "qr qrcode | seite webseite internetseite tab page webpage website site | erstellen erzeugen machen anzeigen code make create generate show"
+  },
+  "popupPastedText": {
+    "message": "Eingefügter Text"
+  },
+  "popupPastedImage": {
+    "message": "Eingefügtes Bild"
+  },
+  "popupCharacters": {
+    "message": "Zeichen: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupRemove": {
+    "message": "Entfernen"
+  },
+  "popupHeldHeading": {
+    "message": "Was möchten Sie damit tun?"
+  },
+  "popupLink": {
+    "message": "Link"
+  },
+  "popupUrlEncoded": {
+    "message": "URL-codierter Text"
+  },
+  "popupTimestamp": {
+    "message": "Unix-Zeitstempel"
+  },
+  "popupColor": {
+    "message": "Farbcode"
+  },
+  "popupCron": {
+    "message": "Cron-Ausdruck"
+  },
+  "popupRegex": {
+    "message": "Regulärer Ausdruck"
+  },
+  "popupTextTooLong": {
+    "message": "Dieser Text ist zu lang, um ihn hier einzufügen."
+  },
+  "popupImageTooLarge": {
+    "message": "Dieses Bild ist größer als 25 MB."
+  },
+  "popupPasteUnsupported": {
+    "message": "Hier lässt sich nur Text oder ein einzelnes Bild einfügen (PNG, JPEG, WebP, GIF, BMP oder AVIF)."
+  },
+  "popupOpenFailed": {
+    "message": "Das hat nicht funktioniert. Bitte versuchen Sie es erneut."
   }
 }

@@ -56,6 +56,15 @@ Both READMEs, `protocol.md`, store listing (9), store privacy and dashboard text
 ## Not built
 Paste button, drag and drop, PDFs and other files, several images.
 
+## Implementation notes
+
+- **Probe (Chrome 159, Linux):** a 25 MB write from the popup takes about 0.13 s, and the side panel opens after it. It still opens 4 s after the click; from about 5 s the browser refuses it and Morph opens in a tab. The browser closes the popup as soon as the panel shows, so everything is written before Morph opens.
+- `matchTools` moved to `core/files/file-match.ts` and `MAX_HANDOFF` to `core/handoff/limits.ts`; the old files export them too. `tool-map.ts` has `textToolName`, the reverse of `resolveTool` for text.
+- Size: +20 KB in `popup.js`, almost none in `background.js`.
+- While content is held the capture buttons give way to the list, so all five image tools show.
+- Text over 5,000,000 bytes (possible below 2,000,000 characters) is also too long: the hand-over takes no more.
+- Several files at once give the same message as another file.
+- Recent tools get the registry id behind a name ("jwt" is kept as "hash"); before, such names were kept but never shown.
+
 ## Not verified
-- That the side panel still opens after a 25 MB write. Probe this first; the fallback is a tab.
 - Pasting copied image files on Windows and macOS.

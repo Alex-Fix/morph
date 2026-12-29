@@ -54,5 +54,13 @@ Both READMEs, `protocol.md`, store listing (9), store privacy text, the "Not bui
 ## Not built
 Copy button, currency, maths.
 
+## Implementation notes
+
+- Code: `extension/src/units.ts`, `finder.ts`, `search-words.mjs`; the popup's hand-over is `src/popup/hand-over.ts`. The two website files needed type-only fixes for the extension's stricter compiler settings.
+- Size: +18.5 KB in `background.js`, +22 KB in `popup.js` (the units, and the one-time store that the popup now writes to).
+- Text over 100 characters or with line breaks gives no answer, like the search.
+- For typed or pasted text the banner's second line says "Characters: n" instead of "Selection"; for an amount it is empty, because the fixed words are not what was typed.
+- Run with real typing in Chrome 159 (Linux), English and German, with an awake and a sleeping worker: the side panel opens on the filled-in converter.
+
 ## Not verified
 How narrow windows cut the row; Edge and Brave.

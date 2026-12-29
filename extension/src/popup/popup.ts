@@ -19,6 +19,7 @@ import { TOOLS } from "../tools.ts";
 import { UNITS_TOOL } from "../units.ts";
 import { handOver } from "./hand-over.ts";
 import { popupView } from "./model.ts";
+import { describeHeld, forTool, judgeFiles, judgeText, toolLabel, type Held } from "./paste.ts";
 
 declare const __MORPH_ORIGIN__: string;
 
@@ -33,55 +34,104 @@ const list = el("list", HTMLUListElement);
 const heading = el("heading", HTMLElement);
 const empty = el("empty", HTMLElement);
 const count = el("count", HTMLElement);
+const capture = el("capture", HTMLElement);
+const heldBox = el("held", HTMLElement);
+const heldText = el("held-text", HTMLElement);
+const problem = el("problem", HTMLElement);
 
 let recent: string[] = [];
 const captureButtons = [el("capture-region", HTMLButtonElement), el("capture-visible", HTMLButtonElement)];
 /** The tab the popup was opened on, with the address cut to its origin (Morph is told the host name only). The actions work once it is known. */
 let page: { id?: number | undefined; windowId: number; url?: string | undefined } | undefined;
 
-let shown: Row[] = [];
+/** A row of the list: a search result, or a tool for what was pasted. */
+interface Item {
+  id: string;
+  label: string;
+  /** The tool or the page, after the label. */
+  where?: string;
+  choose(): void;
+}
+let shown: Item[] = [];
+/** Pasted content that waits for a tool, in memory only: typing, Remove and closing the popup forget it. */
+let held: Held | undefined;
 const finder = createFinder(t);
 const store = createPayloadStore();
 let active = 0;
+/** Counts what was pasted or typed, to drop an image that is read too late. */
+let pastes = 0;
+let opening = false;
 let openIn: OpenIn = "panel";
 
 translatePage();
 
-function render(): void {
+function rowItem(row: Row): Item {
+  const item: Item = {
+    id: rowContent(row),
+    label: finder.label(row),
+    choose: () => {
+      choose(row);
+    },
+  };
+  if (row.kind === "tool") return item;
+  const tool = finder.toolOf(row);
+  return { ...item, where: tool === undefined ? t("omniboxOnPage") : finder.toolName(tool) };
+}
+
+/** What the list shows, and its heading (none for search results). */
+function content(): { items: Item[]; title: string } {
+  if (held !== undefined) {
+    const now = held;
+    const items = now.tools.map((tool): Item => {
+      const choose = () => void openWith(forTool(now, tool));
+      return { id: `held-${tool}`, label: toolLabel(now, tool, finder), choose };
+    });
+    return { items, title: t("popupHeldHeading") };
+  }
   const view = popupView(query.value, recent, TOOLS, finder, /^https?:/.test(page?.url ?? ""));
-  shown = view.rows;
+  const titles = { results: "", recent: t("popupRecent"), quickStart: t("popupQuickStart") };
+  return { items: view.rows.map(rowItem), title: titles[view.heading] };
+}
+
+function render(): void {
+  const { items, title } = content();
+  shown = items;
   active = Math.min(active, Math.max(shown.length - 1, 0));
-  heading.textContent =
-    view.heading === "results" ? "" : t(view.heading === "recent" ? "popupRecent" : "popupQuickStart");
-  heading.hidden = view.heading === "results";
+  heading.textContent = title;
+  heading.hidden = title === "";
+  const pasted = held === undefined ? "" : describeHeld(held, t, chrome.i18n.getUILanguage());
+  heldBox.hidden = pasted === "";
+  heldText.textContent = pasted;
+  // The list for pasted content needs the room, and a screenshot is something else.
+  capture.hidden = pasted !== "";
   list.replaceChildren(
     ...shown.map((row, index) => {
       const item = document.createElement("li");
-      item.id = `row-${rowContent(row)}`;
+      item.id = `row-${row.id}`;
       item.setAttribute("role", "option");
       item.setAttribute("aria-selected", String(index === active));
-      item.append(finder.label(row));
-      if (row.kind !== "tool") {
-        const tool = finder.toolOf(row);
+      item.append(row.label);
+      if (row.where !== undefined) {
         const where = document.createElement("span");
         where.className = "muted";
-        where.textContent = tool === undefined ? t("omniboxOnPage") : finder.toolName(tool);
+        where.textContent = row.where;
         item.append(where);
       }
       item.addEventListener("click", () => {
-        choose(row);
+        row.choose();
       });
       return item;
     }),
   );
   // A hidden heading has no text; the number of results names the list then.
-  list.setAttribute("aria-labelledby", view.heading === "results" ? "count" : "heading");
+  list.setAttribute("aria-labelledby", title === "" ? "count" : "heading");
   list.children[active]?.scrollIntoView({ block: "nearest" });
   const current = shown[active];
-  if (current) query.setAttribute("aria-activedescendant", `row-${rowContent(current)}`);
+  if (current) query.setAttribute("aria-activedescendant", `row-${current.id}`);
   else query.removeAttribute("aria-activedescendant");
   empty.hidden = shown.length > 0;
-  count.textContent = view.heading === "results" ? t("popupResults", String(shown.length)) : "";
+  const results = t("popupResults", String(shown.length));
+  count.textContent = pasted === "" ? (title === "" ? results : "") : `${pasted}. ${results}`;
 }
 
 function choose(row: Row): void {
@@ -90,17 +140,62 @@ function choose(row: Row): void {
   else void open(row, openIn);
 }
 
-/** Opens Morph with content (an amount). */
+/** Opens Morph with content: an amount, or what was pasted. */
 async function openWith(stored: Stored): Promise<void> {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  await handOver(stored, openIn, tab?.id, {
-    store,
-    newId,
-    morphOrigin: __MORPH_ORIGIN__,
-    open: (url, where, tabId) => openMorph(chrome, url, where, tabId),
-    remember: rememberTool,
-  });
-  window.close();
+  // A second click or Enter while a large image is being written.
+  if (opening) return;
+  opening = true;
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    await handOver(stored, openIn, tab?.id, {
+      store,
+      newId,
+      morphOrigin: __MORPH_ORIGIN__,
+      open: (url, where, tabId) => openMorph(chrome, url, where, tabId),
+      remember: rememberTool,
+    });
+    window.close();
+  } catch {
+    problem.textContent = t("popupOpenFailed");
+  } finally {
+    opening = false;
+  }
+}
+
+/** Holds pasted content, or nothing. What was typed, pasted or complained about before goes. */
+function hold(next: Held | undefined, message = ""): void {
+  pastes++;
+  held = next;
+  active = 0;
+  problem.textContent = message;
+  render();
+}
+
+/** The browser gives the content with this event, so no permission is needed and nothing is read before a paste. */
+async function onPaste(event: ClipboardEvent): Promise<void> {
+  const text = event.clipboardData?.getData("text/plain") ?? "";
+  const files = [...(event.clipboardData?.files ?? [])];
+  const judged = judgeText(text, files);
+  if (judged?.do === "nothing") return;
+  if (judged?.do === "type") {
+    // In the box it goes where the cursor is.
+    if (event.target === query) return;
+    event.preventDefault();
+    query.value = judged.text;
+    hold(undefined);
+    query.focus();
+    return;
+  }
+  event.preventDefault();
+  query.value = "";
+  hold(undefined);
+  query.focus();
+  const mine = pastes;
+  const pasted = judged ?? (await judgeFiles(files));
+  // Something newer was typed or pasted while the image was read.
+  if (mine !== pastes) return;
+  if (pasted.do === "hold") hold(pasted.held);
+  else if (pasted.do === "problem") hold(undefined, t(pasted.message));
 }
 
 async function open(row: Extract<Row, { kind: "job" | "tool" }> | undefined, where: OpenIn): Promise<void> {
@@ -152,8 +247,14 @@ document.querySelector("#capture-visible")?.addEventListener("click", () => {
 });
 
 query.addEventListener("input", () => {
-  active = 0;
-  render();
+  hold(undefined);
+});
+document.addEventListener("paste", (event) => {
+  void onPaste(event);
+});
+el("held-remove", HTMLButtonElement).addEventListener("click", () => {
+  hold(undefined);
+  query.focus();
 });
 query.addEventListener("keydown", (event) => {
   if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -163,7 +264,7 @@ query.addEventListener("keydown", (event) => {
   } else if (event.key === "Enter") {
     const row = shown[active];
     // Not the Enter that confirms text of an input method.
-    if (row && !event.isComposing) choose(row);
+    if (row && !event.isComposing) row.choose();
   }
 });
 document.querySelector("#panel")?.addEventListener("click", () => {
