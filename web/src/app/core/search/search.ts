@@ -1,7 +1,7 @@
-import { TOOLS, ToolInfo } from '../tools/tool-registry';
+import { TOOLS, type ToolInfo } from '../tools/tool-registry';
 import { ALIASES } from './aliases';
-import { FILLER, JOBS, Job } from './jobs';
-import { Hit, Places, Words, inOrder, isPlural, matchWord, queryWords, rankAll, split } from './match';
+import { FILLER, JOBS, type Job } from './jobs';
+import { type Hit, type Places, type Words, everyWordFits, inOrder, isPlural, matchWord, queryWords, rankAll, split } from './match';
 import { tabLabels } from './tabs';
 
 /** At most this many job links are shown. */
@@ -100,6 +100,12 @@ export function find(index: SearchIndex, query: string, habits: Habits): Found {
   // The tool of a job link is always listed: tools with all the words first, then these, then the weaker ones.
   const tools = new Set([...exact, ...jobs.map((j) => TOOLS.find((t) => t.id === j.tool)!), ...inside, ...hits.map((h) => h.item.tool)]);
   return { jobs, tools: [...tools] };
+}
+
+/** Whether every word of the query fits this job or tool, one that `find` gave for the same query (see `everyWordFits`). */
+export function fitsFully(index: SearchIndex, query: string, item: Job | ToolInfo): boolean {
+  const entry = index.jobs.find((e) => e.job === item) ?? index.tools.find((e) => e.tool === item);
+  return entry !== undefined && everyWordFits(query, index.filler, entry.places.flat());
 }
 
 /** Whether two addresses are the same page, whatever their parameters. A job of the tool that is open replaces the history entry, so Back never seems dead. */

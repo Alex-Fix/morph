@@ -16,7 +16,7 @@ WHAT IT DOES
 - QR codes: right-click a page or a link, choose "QR code of this page" or "QR code of this link", and scan it with your phone.
 - Put the result back: select text in a text field, open it in Morph from the right-click menu, and click "Put result back". Works with the JSON, encoding, hash and upper/lower case tools.
 - Shortcuts: Alt+M opens the selection, Alt+Shift+M opens Morph's home page, Alt+Shift+S captures a region and Alt+Shift+V the visible area. You can change them in the browser's settings.
-- Address bar: type "m", a space and the name of a tool.
+- Search: type "m" and a space in the address bar, then what you want to do, for example merge pdf or screenshot. The optional toolbar popup has the same search. It finds tools, everyday jobs and three actions for the page ("Capture a region…", "Capture visible area" and "QR code of this page"), in your browser's language.
 - Your tools first: the right-click menu starts with up to five tools you pinned or used lately in Morph. You can turn this off.
 
 Morph opens in the side panel. In the settings you can choose a tab instead, hide menu entries, or let the toolbar button show a small tool search.
@@ -24,7 +24,7 @@ Morph opens in the side panel. In the settings you can choose a tab instead, hid
 PRIVATE BY DESIGN
 - The tools run in your browser. What you select is handed to Morph on your device and is never uploaded.
 - The extension reads a page only when you use it there, and only what you picked.
-- It hands your selection to Morph once, with the page’s host name and an image’s file name. It keeps it for about two minutes at most, then deletes it; if the browser has put the extension to sleep, deletion waits until it wakes. Text you type after "m" in the address bar takes the same path.
+- It hands your selection to Morph once, with the page’s host name and an image’s file name. It keeps it for about two minutes at most, then deletes it; if the browser has put the extension to sleep, deletion waits until it wakes. Text you type after "m" in the address bar that is handed to Morph takes the same path. The search runs inside the extension, which does not store what you type to search; a page's address is read for a QR code only when you choose that.
 - When you open text from a text field with the right-click menu, the selected text also stays in that page’s memory for "Put result back": usable for up to 30 minutes, gone when you close or reload the page.
 - To read an image you pick, the extension first requests it from its site without cookies. If that fails, it asks from inside the page, which can send that site’s cookies and needs no extra permission. Some images from other sites can only be read with an optional permission, off until you allow it in the settings; the request then includes that site’s cookies.
 - No account, no ads and no analytics in the extension. The Morph website counts anonymously which tools are used, never your content. You can switch that off at morph.alexfix.dev/privacy

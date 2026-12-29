@@ -8,6 +8,8 @@
 export interface PickerLabels {
   /** The hint shown on the overlay and read out to assistive technology. */
   hint: string;
+  /** The same while the keyboard is not on the page (after Enter in the address bar): Escape works after a click there. */
+  hintNoFocus: string;
   /** The overlay's accessible name. */
   label: string;
 }
@@ -47,7 +49,7 @@ export function pickRegion(labels: PickerLabels, minSize: number, timeoutMs: num
 
   const hint = document.createElement("div");
   hint.setAttribute("role", "status");
-  hint.textContent = labels.hint;
+  hint.textContent = document.hasFocus() ? labels.hint : labels.hintNoFocus;
   const hintStyle = hint.style;
   hintStyle.position = "fixed";
   hintStyle.top = "16px";
@@ -83,6 +85,7 @@ export function pickRegion(labels: PickerLabels, minSize: number, timeoutMs: num
     clearTimeout(timer);
     window.removeEventListener("keydown", onKey, true);
     window.removeEventListener("pagehide", cancel, true);
+    window.removeEventListener("focus", onFocus);
     root[slot] = undefined;
     host.remove();
   };
@@ -99,6 +102,10 @@ export function pickRegion(labels: PickerLabels, minSize: number, timeoutMs: num
     event.preventDefault();
     event.stopPropagation();
     cancel();
+  }
+
+  function onFocus(event: FocusEvent): void {
+    if (event.isTrusted) hint.textContent = labels.hint;
   }
 
   host.addEventListener("pointerdown", (event) => {
@@ -165,6 +172,7 @@ export function pickRegion(labels: PickerLabels, minSize: number, timeoutMs: num
 
   window.addEventListener("keydown", onKey, true);
   window.addEventListener("pagehide", cancel, true);
+  window.addEventListener("focus", onFocus);
   document.documentElement.append(host);
   host.focus({ preventScroll: true });
 }

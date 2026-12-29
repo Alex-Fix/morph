@@ -1,12 +1,16 @@
 import { IDBFactory } from "fake-indexeddb";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { createFinder } from "../src/finder.ts";
+import { message } from "./helpers.ts";
 import { createHandlers, type Deps, type MenuClick } from "../src/handlers.ts";
 import { buildMenu, findEntry, MAX_SYNCED_ENTRIES, MENU_ENTRIES } from "../src/menus.ts";
 import { isQrAddress, MAX_QR_ADDRESS } from "../src/qr.ts";
 import { DEFAULT_SETTINGS } from "../src/settings.ts";
 import { createPutbackStore } from "../src/putback-store.ts";
 import { createPayloadStore } from "../src/store.ts";
+
+const FINDER = createFinder(message("en"));
 
 const ORIGIN = "https://morph.alexfix.dev";
 const ID = "A".repeat(22);
@@ -19,6 +23,10 @@ function setup() {
   const deps = {
     localMorph: undefined,
     morphOrigin: ORIGIN,
+    finder: () => FINDER,
+    frontTab: (then: (tab: undefined) => void) => {
+      then(undefined);
+    },
     store: createPayloadStore(new IDBFactory()),
     putbacks: createPutbackStore(new IDBFactory()),
     loadSettings: () => Promise.resolve(DEFAULT_SETTINGS),

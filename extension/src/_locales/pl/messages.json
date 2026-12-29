@@ -39,10 +39,10 @@
     "message": "Porównaj z…"
   },
   "omniboxHint": {
-    "message": "Wpisz nazwę narzędzia, na przykład json, pdf lub qr"
+    "message": "Wpisz, co chcesz zrobić, na przykład połącz pdf lub zrzut ekranu"
   },
   "omniboxSearch": {
-    "message": "Szukaj narzędzi Morph: $QUERY$",
+    "message": "Wybierz narzędzie w Morph dla: $QUERY$",
     "placeholders": {
       "query": {
         "content": "$1"
@@ -56,7 +56,7 @@
     "message": "otwórz z tekstem po nazwie"
   },
   "popupSearch": {
-    "message": "Szukaj narzędzi"
+    "message": "Szukaj narzędzi i działań"
   },
   "popupRecent": {
     "message": "Ostatnie"
@@ -68,7 +68,7 @@
     "message": "Brak pasujących narzędzi"
   },
   "popupResults": {
-    "message": "Narzędzi: $COUNT$",
+    "message": "Wyniki: $COUNT$",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -306,6 +306,21 @@
     "message": "Na linku"
   },
   "optionsQrHelp": {
-    "message": "„Kod QR tej strony” i „Kod QR tego linku” wysyłają do Morph adres strony lub klikniętego prawym przyciskiem linku bez zmian (może zawierać zapytanie lub hasło), tylko po kliknięciu wpisu. Adres zostaje na tym urządzeniu i nigdy nie jest przesyłany. Wysyłane są tylko adresy http i https stron i linków; chrome://, file:// i inne nie są oferowane. W ramce strony wysyłany jest adres całej strony."
+    "message": "„Kod QR tej strony” i „Kod QR tego linku” wysyłają do Morph adres strony lub klikniętego prawym przyciskiem linku bez zmian (może zawierać zapytanie lub hasło), tylko po wybraniu jednego z tych wpisów albo „Kod QR tej strony” w pasku adresu lub w okienku. Adres zostaje na tym urządzeniu i nigdy nie jest przesyłany. Wysyłane są tylko adresy http i https stron i linków; chrome://, file:// i inne nigdy nie są wysyłane. W ramce strony wysyłany jest adres całej strony."
+  },
+  "omniboxOnPage": {
+    "message": "na tej stronie"
+  },
+  "pickerHintNoFocus": {
+    "message": "Przeciągnij, aby zaznaczyć obszar. Aby anulować, kliknij stronę, a potem naciśnij Esc."
+  },
+  "searchCaptureRegion": {
+    "message": "zrzut przechwyć przechwycić przechwytywanie screen screenshot screengrab snapshot capture snip | obszar obszaru region fragment część zaznaczenie zaznacz ekran ekranu zrób zrobić area part section selection select screen take grab make"
+  },
+  "searchCaptureVisible": {
+    "message": "zrzut przechwyć przechwycić przechwytywanie screen widoczny widoczna screenshot screengrab snapshot capture visible | obszar część strona strony stronę witryna witryny karta karty okno okna widok ekran ekranu zrób zrobić area part screen page webpage website site tab window view take grab make"
+  },
+  "searchQrPage": {
+    "message": "qr qrcode | strona strony stronę witryna witryny karta karty page webpage website site tab | kod zrób utwórz stwórz wygeneruj pokaż code make create generate show"
   }
 }

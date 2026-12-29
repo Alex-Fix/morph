@@ -58,7 +58,7 @@ export function pickLang(stored: string | null, browser: readonly string[]): Lan
 
 /** Looks the text up; an unknown text or language gives the English text. `{name}` placeholders are filled from `params`. */
 export function translate(dict: Readonly<Record<string, string>> | undefined, text: string, params?: Readonly<Record<string, string | number>>): string {
-  const out = dict && Object.prototype.hasOwnProperty.call(dict, text) ? dict[text] : text;
+  const out = dict && Object.prototype.hasOwnProperty.call(dict, text) ? dict[text]! : text;
   return params ? out.replace(/\{(\w+)\}/g, (m, k: string) => (Object.prototype.hasOwnProperty.call(params, k) ? String(params[k]) : m)) : out;
 }
 
@@ -71,7 +71,7 @@ export function splitRich(text: string): RichPart[] {
   let last = 0;
   for (let m = re.exec(text); m; m = re.exec(text)) {
     if (m.index > last) out.push({ text: text.slice(last, m.index), link: false });
-    out.push({ text: m[1], link: true });
+    out.push({ text: m[1]!, link: true });
     last = m.index + m[0].length;
   }
   if (last < text.length) out.push({ text: text.slice(last), link: false });

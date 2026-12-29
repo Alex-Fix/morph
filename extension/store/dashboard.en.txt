@@ -3,7 +3,7 @@ How to use this file: docs/extension-publishing.md. Each block is at most 1,000 
 instructions at most 500 (test/store-listing.test.ts).
 
 === Single purpose ===
-Work on something the user picks on a web page (selected text, an image, a screenshot, or the address of a page or link) with private tools beside that page. The extension reads the item the user picked, hands it to the Morph tools (morph.alexfix.dev) in the side panel on the same device, with the page's host name and an image's file name, and can write a text result back into the field it came from. The right-click menu, keyboard shortcuts, toolbar button and address-bar keyword are ways to start this one task; text typed after the keyword goes the same way.
+Work on something the user picks on a web page (selected text, an image, a screenshot, or the address of a page or link) with private tools beside that page. The extension reads the item the user picked, hands it to the Morph tools (morph.alexfix.dev) in the side panel on the same device, with the page's host name and an image's file name, and can write a text result back into the field it came from. The right-click menu, keyboard shortcuts, toolbar button and popup, and address-bar keyword are ways to start this one task; a search there finds the tool or action, and typed text that is handed to Morph goes the same way.
 
 === contextMenus ===
 Adds the Morph entries to the right-click menu for selected text, images, pages and links. This is the main way to start the extension.
@@ -12,7 +12,7 @@ Adds the Morph entries to the right-click menu for selected text, images, pages 
 Shows the Morph tools in the browser's side panel, next to the page the user is reading, so the user can work on the selection without leaving the page.
 
 === activeTab ===
-Gives access to the current tab only after the user clicks a Morph menu entry, presses a Morph shortcut or uses the toolbar popup. The extension uses it to read the clicked image, to read the selected text or image after the "open the selection" shortcut, to remember the text field that a selection came from so the result can be put back, and to take the screenshot the user asked for (tabs.captureVisibleTab). It gives no access to other tabs and none before the user acts.
+Gives access to the current tab only after the user clicks a Morph menu entry, presses a Morph shortcut, uses the toolbar popup or presses Enter after the address-bar keyword. The extension uses it to read the clicked image, to read the selected text or image after the "open the selection" shortcut, to remember the text field a selection came from so the result can be put back, to take the screenshot asked for (tabs.captureVisibleTab), and to read the page address for a QR code chosen in the address bar or popup. It gives no access to other tabs and none before the user acts.
 
 === scripting ===
 Used only with activeTab, after a user action, to run small functions that are part of the package:

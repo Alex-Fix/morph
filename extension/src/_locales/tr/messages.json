@@ -39,10 +39,10 @@
     "message": "Şununla karşılaştır…"
   },
   "omniboxHint": {
-    "message": "Bir araç adı yazın, örneğin json, pdf veya qr"
+    "message": "Ne yapmak istediğinizi yazın, örneğin pdf birleştir veya ekran görüntüsü"
   },
   "omniboxSearch": {
-    "message": "Morph araçlarında ara: $QUERY$",
+    "message": "Morph'ta bir araç seçin: $QUERY$",
     "placeholders": {
       "query": {
         "content": "$1"
@@ -56,7 +56,7 @@
     "message": "araç adından sonraki metinle aç"
   },
   "popupSearch": {
-    "message": "Araç ara"
+    "message": "Araç ve işlem ara"
   },
   "popupRecent": {
     "message": "Son kullanılanlar"
@@ -68,7 +68,7 @@
     "message": "Eşleşen araç yok"
   },
   "popupResults": {
-    "message": "$COUNT$ araç",
+    "message": "Sonuç: $COUNT$",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -306,6 +306,21 @@
     "message": "Bir bağlantıda"
   },
   "optionsQrHelp": {
-    "message": "“Bu sayfanın QR kodu” ve “Bu bağlantının QR kodu” girişleri, sayfanın ya da sağ tıkladığınız bağlantının adresini olduğu gibi (sorgu ya da parola içerebilir), yalnızca girişe tıkladığınızda Morph'a gönderir. Adres bu cihazda kalır ve asla yüklenmez. Yalnızca sayfa ve bağlantıların http ve https adresleri gönderilir; chrome://, file:// ve diğerleri sunulmaz. Bir sayfanın çerçevesinde tüm sayfanın adresi gönderilir."
+    "message": "“Bu sayfanın QR kodu” ve “Bu bağlantının QR kodu” girişleri, sayfanın ya da sağ tıkladığınız bağlantının adresini olduğu gibi (sorgu ya da parola içerebilir), yalnızca bu girişlerden birini ya da adres çubuğunda veya açılır pencerede “Bu sayfanın QR kodu” seçeneğini seçtiğinizde Morph'a gönderir. Adres bu cihazda kalır ve asla yüklenmez. Yalnızca sayfa ve bağlantıların http ve https adresleri gönderilir; chrome://, file:// ve diğerleri asla gönderilmez. Bir sayfanın çerçevesinde tüm sayfanın adresi gönderilir."
+  },
+  "omniboxOnPage": {
+    "message": "bu sayfada"
+  },
+  "pickerHintNoFocus": {
+    "message": "Bir alan seçmek için sürükleyin. İptal etmek için önce sayfaya tıklayın, sonra Esc'ye basın."
+  },
+  "searchCaptureRegion": {
+    "message": "ekran yakala yakalama screenshot screengrab snapshot capture snip | alan alanı bölge bölgeyi bölgesi kısım parça seçim seç görüntüsü görüntü al area region part section selection select screen take grab make"
+  },
+  "searchCaptureVisible": {
+    "message": "ekran yakala yakalama görünen görünür screenshot screengrab snapshot capture visible | alan alanı kısım sayfa sayfayı sayfası sayfanın site sitenin sekme pencere görünüm görüntüsü görüntü al area part screen page webpage website tab window view take grab make"
+  },
+  "searchQrPage": {
+    "message": "karekod qr qrcode | sayfa sayfayı sayfası sayfanın site sitenin sekme page webpage website tab | kod kodu oluştur yap üret göster code make create generate show"
   }
 }

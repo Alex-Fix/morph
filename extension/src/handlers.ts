@@ -12,8 +12,9 @@ import {
 import { OPEN_HOME_COMMAND, OPEN_SELECTION_COMMAND } from "./commands.ts";
 import { readImage, type ImageReaders } from "./image-read.ts";
 import { findEntry, type MenuEntry } from "./menus.ts";
-import { buildQrPayload, isQrAddress } from "./qr.ts";
-import { parseInput } from "./omnibox.ts";
+import { buildQrPayload, isQrAddress, QR_TOOL } from "./qr.ts";
+import type { ActionId } from "./actions.ts";
+import { jobAddress, type Finder } from "./finder.ts";
 import { isAllowedOrigin } from "./origins.ts";
 import { openUrl, type Opened } from "./open.ts";
 import type { SelectionSnapshot } from "./selection-page.ts";
@@ -38,7 +39,6 @@ import type { SettingsHint } from "./settings-hint.ts";
 import type { PutbackStore } from "./putback-store.ts";
 import type { PayloadStore } from "./store.ts";
 import { normalizeSynced, type Kind, type OpenIn, type Settings, type SyncedTools } from "./settings.ts";
-import { TOOLS } from "./tools.ts";
 
 /** An image that takes longer than this to read is reported as unreadable instead of keeping Morph waiting. */
 export const IMAGE_READ_TIMEOUT_MS = 20_000;
@@ -50,6 +50,8 @@ export interface Deps {
   devMorph?: string | undefined;
   /** Where Morph opens. */
   morphOrigin: string;
+  /** The search behind the address bar, in the browser's language. Answers at once. */
+  finder(): Finder;
   store: PayloadStore;
   /** The one-time put-back records (a tab, a frame, an expiry; no content). */
   putbacks: PutbackStore;
@@ -95,6 +97,11 @@ export interface Deps {
   lastTool(kind: Kind): Promise<string | undefined>;
   /** Remembers a tool name for a kind of content (never content). */
   rememberKind(kind: Kind, tool: string): Promise<void>;
+  /**
+   * Calls `then`, inside an extension API callback (see peekSettings), with the tab in front. Its address is known only
+   * after the person used Morph on that tab.
+   */
+  frontTab(then: (tab: CaptureTab | undefined) => void): void;
   /** The id of the active tab of a window. */
   activeTabId(windowId: number | undefined): Promise<number | undefined>;
   /** Records a live picker in a tab, valid until the given time (ms). */
@@ -518,17 +525,8 @@ export function createHandlers(deps: Deps) {
     settings: SettingsHint,
   ): Promise<void> {
     if (entry.qr !== undefined) {
-      // The address (nothing stripped) through the one-time handoff like any other text. Not remembered as "the tool last used
-      // for text" (the keyboard shortcut would then open a selection in the QR tool).
-      const address = entry.qr === "link" ? info.linkUrl : (info.pageUrl ?? tab?.url);
-      // A refused address names no tool: nothing is remembered as "recently used" and Morph shows its plain error.
-      const tool = isQrAddress(address) ? entry.tool : undefined;
-      await handoff(
-        () => Promise.resolve(buildQrPayload(address, entry.qr ?? "page", { tool, pageUrl: info.pageUrl ?? tab?.url })),
-        tool,
-        settings.openIn,
-        tabId,
-      );
+      const pageUrl = info.pageUrl ?? tab?.url;
+      await openQr(entry.qr, entry.qr === "link" ? info.linkUrl : pageUrl, pageUrl, settings.openIn, tabId);
       return;
     }
     // A synced tool on a plain page: open the tool itself, with no content.
@@ -554,6 +552,52 @@ export function createHandlers(deps: Deps) {
   }
 
   /**
+   * The address (nothing stripped) through the one-time handoff like any other text. Not remembered as "the tool last
+   * used for text" (the keyboard shortcut would then open a selection in the QR tool).
+   */
+  function openQr(
+    via: "page" | "link",
+    address: string | undefined,
+    pageUrl: string | undefined,
+    openIn: OpenIn,
+    tabId: number | undefined,
+  ): Promise<void> {
+    // A refused address names no tool: nothing is remembered as "recently used" and Morph shows its plain error.
+    const tool = isQrAddress(address) ? QR_TOOL : undefined;
+    return handoff(() => Promise.resolve(buildQrPayload(address, via, { tool, pageUrl })), tool, openIn, tabId);
+  }
+
+  /**
+   * An action from the address bar or the popup, on the tab in front. `known` is that tab as far as the caller knows
+   * it. The tab is asked for once more, now that the person's choice gives access to its address, in the same turn as
+   * the capture, so Morph still opens one callback deep. `newTab` (Alt+Enter) counts for the QR code only:
+   * captures follow the setting everywhere.
+   */
+  function onPageAction(action: ActionId, known?: CaptureTab, newTab = false): Promise<void> {
+    const tab: CaptureTab = { ...known };
+    /** For the QR code: only what the browser says now, never the shortened address the popup knows. */
+    let address: string | undefined;
+    primeSettings();
+    return new Promise((resolve, reject) => {
+      const start = (): Promise<void> => {
+        if (action === "capture-region") return capture("region", tab);
+        if (action === "capture-visible") return deliverCapture(tab);
+        return withSettings((settings) => openQr("page", address, address, newTab ? "tab" : settings.openIn, tab.id));
+      };
+      // The visible area needs no tab id, the picker needs only that; the QR code needs the address.
+      const waits = action === "qr-page" || (action === "capture-region" && tab.id === undefined);
+      deps.frontTab((front) => {
+        if (tab.id === undefined || tab.id === front?.id) {
+          Object.assign(tab, front);
+          address = front?.url;
+        }
+        if (waits) start().then(resolve, reject);
+      });
+      if (!waits) start().then(resolve, reject);
+    });
+  }
+
+  /**
    * The toolbar button (no popup set) and its shortcut: Morph's home. A panel that is open on handed-over content keeps
    * it: loading the home page there would throw the person's work away. A panel on a hand-over that failed has none, so
    * it goes to the home page; that is a database read, so it comes after the panel was opened.
@@ -575,16 +619,25 @@ export function createHandlers(deps: Deps) {
     });
   }
 
-  /** Opens a tool (popup, omnibox), with typed text when there is some. */
+  /** Opens a tool, with typed text when there is some. */
   function openTool(toolId: string | undefined, text: string, tabId: number | undefined, forceTab = false) {
+    if (text === "") return openPage(openUrl(deps.morphOrigin, undefined, toolId), toolId, tabId, forceTab);
+    return withSettings((settings) =>
+      handoff(
+        () => Promise.resolve(buildTextPayload(text, { tool: toolId })),
+        toolId,
+        forceTab ? "tab" : settings.openIn,
+        tabId,
+        "text",
+      ),
+    );
+  }
+
+  /** Opens a page of Morph without content: a tool, one of its tabs, or the home page. */
+  function openPage(url: string, toolId: string | undefined, tabId: number | undefined, forceTab: boolean) {
     return withSettings(async (settings) => {
-      const openIn: OpenIn = forceTab ? "tab" : settings.openIn;
-      if (text !== "") {
-        await handoff(() => Promise.resolve(buildTextPayload(text, { tool: toolId })), toolId, openIn, tabId, "text");
-        return;
-      }
       // Opened first: remembering the tool is a database write, and the panel must not wait for it.
-      const opened = deps.open(openUrl(deps.morphOrigin, undefined, toolId), openIn, tabId);
+      const opened = deps.open(url, forceTab ? "tab" : settings.openIn, tabId);
       if (toolId !== undefined) {
         await deps.remember(toolId).catch(() => undefined);
         await deps.rememberKind("none", toolId).catch(() => undefined);
@@ -593,10 +646,21 @@ export function createHandlers(deps: Deps) {
     });
   }
 
-  /** onInputEntered: `<tool> [text]`; a new-tab disposition (Shift or Alt+Enter) opens a tab. */
-  async function onOmniboxEntered(input: string, newTab: boolean, tabId: number | undefined): Promise<void> {
-    const { tool, text } = parseInput(input, TOOLS);
-    await openTool(tool?.id, text, tabId, newTab);
+  /** onInputEntered: typed text or the id of a chosen row; a new-tab disposition (Alt+Enter) opens a tab. */
+  function onOmniboxEntered(input: string, newTab: boolean, tab: CaptureTab | undefined): Promise<void> {
+    const target = deps.finder().target(input);
+    if (target.kind === "action") return onPageAction(target.action.id, tab, newTab);
+    const open = (tabId: number | undefined) =>
+      target.kind === "job"
+        ? openPage(jobAddress(deps.morphOrigin, target.job), target.job.tool, tabId, newTab)
+        : openTool(target.kind === "tool" ? target.tool.id : undefined, target.text, tabId, newTab);
+    if (tab?.id !== undefined) return open(tab.id);
+    primeSettings();
+    return new Promise((resolve, reject) => {
+      deps.frontTab((front) => {
+        open(front?.id).then(resolve, reject);
+      });
+    });
   }
 
   /**
@@ -716,6 +780,7 @@ export function createHandlers(deps: Deps) {
     onRegionMessage,
     onMenuClick,
     onActionClicked,
+    onPageAction,
     onOmniboxEntered,
     onExternalMessage,
     openTool,

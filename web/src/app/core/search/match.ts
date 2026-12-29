@@ -17,7 +17,7 @@ export function fold(s: string): string {
     .replace(/(?<![\p{L}\p{N}])\.net(?![\p{L}\p{N}])/gu, ' dotnet')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
-    .replace(/[łßıœæøґ]/g, (c) => LETTERS[c])
+    .replace(/[łßıœæøґ]/g, (c) => LETTERS[c]!)
     // Inside a Ukrainian word the apostrophe is part of the spelling (об'єднати): every kind of it, and none, are the same.
     // Elsewhere it separates words (l'image, PDF'yi), which `split` does for every kind.
     .replace(/(\p{Script=Cyrillic})['’‘ʼ`´](?=\p{Script=Cyrillic})/gu, '$1')
@@ -62,12 +62,12 @@ export function inOrder(query: readonly string[], text: readonly string[]): numb
   for (const q of query) {
     let diagonal = 0;
     for (let i = 1; i <= text.length; i++) {
-      const above = best[i];
-      best[i] = matchWord(q, text[i - 1]) >= 0 ? diagonal + 1 : Math.max(above, best[i - 1]);
+      const above = best[i]!;
+      best[i] = matchWord(q, text[i - 1]!) >= 0 ? diagonal + 1 : Math.max(above, best[i - 1]!);
       diagonal = above;
     }
   }
-  return best[text.length];
+  return best[text.length]!;
 }
 
 export interface Match {
@@ -92,7 +92,7 @@ export function match(query: readonly string[], places: Places): Match | null {
   for (const q of query) {
     let best = Infinity;
     for (let p = 0; p < places.length && p * 2 < best; p++) {
-      for (const text of places[p]) for (const w of text) {
+      for (const text of places[p]!) for (const w of text) {
         const m = matchWord(q, w);
         if (m >= 0) best = Math.min(best, p * 2 + m);
       }
@@ -107,6 +107,16 @@ export function match(query: readonly string[], places: Places): Match | null {
   }
   if (!found.length) return null;
   return { misses, rank, found, inLabel, order: Math.max(...places.flat().map((text) => inOrder(query, text))) };
+}
+
+/**
+ * Whether every word of the query is in one of these texts, for opening a result without asking. Stricter than `match`: no miss, a word of one or two
+ * letters has to be the whole word ("jpg to p"), and filler alone, or a query too long to be read in full, never fits.
+ */
+export function everyWordFits(query: string, filler: ReadonlySet<string>, texts: Words): boolean {
+  if (query.length > MAX_QUERY) return false;
+  const words = queryWords(query, filler).filter((w) => !filler.has(w));
+  return words.length > 0 && words.every((q) => texts.some((text) => text.some((w) => (q.length > 2 ? matchWord(q, w) >= 0 : w === q))));
 }
 
 export interface Hit<T> { item: T; match: Match }

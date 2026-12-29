@@ -39,10 +39,10 @@
     "message": "Vergleichen mit…"
   },
   "omniboxHint": {
-    "message": "Geben Sie einen Tool-Namen ein, zum Beispiel json, pdf oder qr"
+    "message": "Geben Sie ein, was Sie tun möchten, zum Beispiel pdf zusammenfügen oder bildschirmfoto"
   },
   "omniboxSearch": {
-    "message": "Morph-Tools suchen: $QUERY$",
+    "message": "Tool in Morph auswählen für $QUERY$",
     "placeholders": {
       "query": {
         "content": "$1"
@@ -56,7 +56,7 @@
     "message": "mit dem Text nach dem Tool-Namen öffnen"
   },
   "popupSearch": {
-    "message": "Tools suchen"
+    "message": "Tools und Aktionen suchen"
   },
   "popupRecent": {
     "message": "Zuletzt verwendet"
@@ -68,7 +68,7 @@
     "message": "Kein Tool passt"
   },
   "popupResults": {
-    "message": "$COUNT$ Tools",
+    "message": "Ergebnisse: $COUNT$",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -306,6 +306,21 @@
     "message": "Auf einem Link"
   },
   "optionsQrHelp": {
-    "message": "„QR-Code dieser Seite“ und „QR-Code dieses Links“ schicken die Adresse der Seite oder des angeklickten Links unverändert an Morph (sie kann eine Abfrage oder ein Passwort enthalten), nur wenn Sie den Eintrag anklicken. Sie bleibt auf diesem Gerät und wird nie hochgeladen. Es werden nur http- und https-Adressen von Seiten und Links gesendet; chrome://, file:// und andere Adressen werden nicht angeboten. In einem Frame wird die Adresse der ganzen Seite gesendet."
+    "message": "„QR-Code dieser Seite“ und „QR-Code dieses Links“ schicken die Adresse der Seite oder des angeklickten Links unverändert an Morph (sie kann eine Abfrage oder ein Passwort enthalten), nur wenn Sie einen dieser Einträge wählen oder „QR-Code dieser Seite“ in der Adressleiste oder im Popup. Sie bleibt auf diesem Gerät und wird nie hochgeladen. Es werden nur http- und https-Adressen von Seiten und Links gesendet; chrome://, file:// und andere Adressen werden nie gesendet. In einem Frame wird die Adresse der ganzen Seite gesendet."
+  },
+  "omniboxOnPage": {
+    "message": "auf dieser Seite"
+  },
+  "pickerHintNoFocus": {
+    "message": "Ziehen, um einen Bereich auszuwählen. Zum Abbrechen erst auf die Seite klicken, dann Esc drücken."
+  },
+  "searchCaptureRegion": {
+    "message": "bildschirmfoto bildschirmausschnitt aufnehmen erfassen screenshot screengrab snapshot capture snip | bereich ausschnitt teil auswahl auswählen bildschirm erstellen machen area region part section selection select screen take grab make"
+  },
+  "searchCaptureVisible": {
+    "message": "bildschirmfoto aufnehmen erfassen sichtbar sichtbare sichtbaren screenshot screengrab snapshot capture visible | bereich teil seite webseite internetseite tab fenster ansicht bildschirm erstellen machen area part screen page webpage website site window view take grab make"
+  },
+  "searchQrPage": {
+    "message": "qr qrcode | seite webseite internetseite tab page webpage website site | erstellen erzeugen machen anzeigen code make create generate show"
   }
 }

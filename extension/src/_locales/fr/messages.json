@@ -39,10 +39,10 @@
     "message": "Comparer avec…"
   },
   "omniboxHint": {
-    "message": "Saisissez un nom d'outil, par exemple json, pdf ou qr"
+    "message": "Saisissez ce que vous voulez faire, par exemple fusionner pdf ou capture d'écran"
   },
   "omniboxSearch": {
-    "message": "Chercher un outil Morph : $QUERY$",
+    "message": "Choisir un outil dans Morph pour $QUERY$",
     "placeholders": {
       "query": {
         "content": "$1"
@@ -56,7 +56,7 @@
     "message": "ouvrir avec le texte après le nom"
   },
   "popupSearch": {
-    "message": "Rechercher un outil"
+    "message": "Rechercher un outil ou une action"
   },
   "popupRecent": {
     "message": "Récents"
@@ -68,7 +68,7 @@
     "message": "Aucun outil trouvé"
   },
   "popupResults": {
-    "message": "$COUNT$ outils",
+    "message": "Résultats : $COUNT$",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -306,6 +306,21 @@
     "message": "Sur un lien"
   },
   "optionsQrHelp": {
-    "message": "« Code QR de cette page » et « Code QR de ce lien » envoient à Morph l'adresse de la page, ou du lien sur lequel vous faites un clic droit, telle quelle (elle peut contenir une requête ou un mot de passe), uniquement quand vous cliquez sur l'entrée. Elle reste sur cet appareil et n'est jamais envoyée en ligne. Seules les adresses http et https de pages et de liens sont envoyées ; chrome://, file:// et les autres ne sont pas proposées. Dans un cadre d'une page, l'adresse de la page entière est envoyée."
+    "message": "« Code QR de cette page » et « Code QR de ce lien » envoient à Morph l'adresse de la page, ou du lien sur lequel vous faites un clic droit, telle quelle (elle peut contenir une requête ou un mot de passe), uniquement quand vous choisissez l'une de ces entrées, ou « Code QR de cette page » dans la barre d'adresse ou la fenêtre contextuelle. Elle reste sur cet appareil et n'est jamais envoyée en ligne. Seules les adresses http et https de pages et de liens sont envoyées ; chrome://, file:// et les autres ne sont jamais envoyées. Dans un cadre d'une page, l'adresse de la page entière est envoyée."
+  },
+  "omniboxOnPage": {
+    "message": "sur cette page"
+  },
+  "pickerHintNoFocus": {
+    "message": "Faites glisser pour sélectionner une zone. Pour annuler, cliquez sur la page, puis appuyez sur Échap."
+  },
+  "searchCaptureRegion": {
+    "message": "capture capturer screenshot screengrab snapshot snip | région zone partie sélection sélectionner écran faire prendre area region part section selection select screen take grab make"
+  },
+  "searchCaptureVisible": {
+    "message": "capture capturer visible screenshot screengrab snapshot | zone partie page site onglet fenêtre vue écran faire prendre area part screen webpage website tab window view take grab make"
+  },
+  "searchQrPage": {
+    "message": "qr qrcode | page site onglet webpage website tab | code créer faire générer afficher make create generate show"
   }
 }

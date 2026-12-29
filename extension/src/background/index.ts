@@ -4,11 +4,13 @@ import { MIN_REGION_PX, PICKER_TIMEOUT_MS, REGION_MESSAGE } from "../capture.ts"
 import { pickRegion } from "../picker.ts";
 import { captureVisible, render } from "./capture-canvas.ts";
 import { armPicker, takePicker } from "../picker-state.ts";
+import { findAction } from "../actions.ts";
 import { createHandlers, type CaptureTab, type Deps } from "../handlers.ts";
 import { noteFailed, wasFailed } from "../failed-store.ts";
 import { fetchBytes, pageReadImage, type ImageReaders, type ReadResult } from "../image-read.ts";
 import { newId } from "../ids.ts";
-import { buildSuggestions, escapeXml } from "../omnibox.ts";
+import { createFinder, type Finder } from "../finder.ts";
+import { buildSuggestions, describeEnter } from "../omnibox.ts";
 import { LOCAL_ORIGIN } from "../origins.ts";
 import { handoverId, openMorph, openMorphLater, resetHandover } from "../open.ts";
 import { base64Decode } from "../payload.ts";
@@ -40,6 +42,10 @@ declare const __MORPH_ORIGIN__: string;
 const sidePanel = chrome.sidePanel as typeof chrome.sidePanel | undefined;
 /** Chrome 142 and later report a closed side panel. */
 const onPanelClosed = sidePanel?.onClosed;
+
+/** Made at the first use: most worker starts need no search. */
+let madeFinder: Finder | undefined;
+const finder = (): Finder => (madeFinder ??= createFinder(t));
 
 const store = createPayloadStore();
 const putbacks = createPutbackStore();
@@ -77,6 +83,7 @@ const deps: Deps = {
   localMorph: __DEV__ ? LOCAL_ORIGIN : undefined,
   devMorph: __DEV__ ? __MORPH_ORIGIN__ : undefined,
   morphOrigin: __MORPH_ORIGIN__,
+  finder,
   store,
   putbacks,
   loadSettings,
@@ -134,6 +141,13 @@ const deps: Deps = {
       return undefined;
     }
   },
+  // A callback, where Enter still counts for sidePanel.open. The address is there only because Enter or the popup gave
+  // activeTab for that tab.
+  frontTab: (then) => {
+    chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
+      then(tab === undefined ? undefined : { id: tab.id, windowId: tab.windowId, url: tab.url });
+    });
+  },
   activeTabId: async (windowId) => {
     const [active] = await chrome.tabs.query({ active: true, ...(windowId === undefined ? {} : { windowId }) });
     return active?.id;
@@ -147,7 +161,12 @@ const deps: Deps = {
       {
         target: { tabId },
         func: pickRegion,
-        args: [{ hint: t("pickerHint"), label: t("pickerLabel") }, MIN_REGION_PX, PICKER_TIMEOUT_MS, REGION_MESSAGE],
+        args: [
+          { hint: t("pickerHint"), hintNoFocus: t("pickerHintNoFocus"), label: t("pickerLabel") },
+          MIN_REGION_PX,
+          PICKER_TIMEOUT_MS,
+          REGION_MESSAGE,
+        ],
       },
       () => {
         then(chrome.runtime.lastError === undefined);
@@ -255,12 +274,12 @@ chrome.runtime.onMessage.addListener((message: unknown, sender) => {
     void handlers.onRegionMessage(message, { tab: sender.tab, frameId: sender.frameId }).catch(() => undefined);
     return false;
   }
-  // From the popup (an extension page, so no tab): capture the tab it was opened on. The popup names the tab, because
-  // looking it up here would use up the one callback in which its click still counts.
-  if (type === "capture" && sender.tab === undefined) {
-    const { mode, tab } = message as { mode?: unknown; tab?: CaptureTab };
-    if ((mode === "visible" || mode === "region") && typeof tab?.id === "number")
-      void handlers.capture(mode, tab).catch(() => undefined);
+  // From the popup (an extension page, so no tab): an action on the tab it was opened on.
+  if (type === "page-action" && sender.tab === undefined) {
+    const { action, tab } = message as { action?: unknown; tab?: CaptureTab };
+    const known = findAction(action);
+    if (known !== undefined && typeof tab?.id === "number")
+      void handlers.onPageAction(known.id, tab).catch(() => undefined);
     return false;
   }
   if (typeof message === "object" && message !== null && (message as { type?: unknown }).type === "settings-changed") {
@@ -307,49 +326,38 @@ chrome.runtime.onMessageExternal.addListener((message: unknown, sender, sendResp
 });
 
 // Omnibox: "m" then a space.
-let omniboxTabId: number | undefined;
+let omniboxTab: CaptureTab | undefined;
 chrome.omnibox.onInputStarted.addListener(() => {
   void chrome.tabs
     .query({ active: true, currentWindow: true })
     .then(([active]) => {
-      omniboxTabId = active?.id;
+      omniboxTab = active && { id: active.id, windowId: active.windowId };
     })
     .catch(() => undefined);
-  void chrome.omnibox.setDefaultSuggestion({ description: escapeXml(t("omniboxHint")) });
+  void chrome.omnibox.setDefaultSuggestion({ description: describeEnter("", finder(), t) });
 });
 chrome.omnibox.onInputChanged.addListener((text, suggest) => {
-  const input = text.trim();
-  void chrome.omnibox.setDefaultSuggestion({
-    description: input === "" ? escapeXml(t("omniboxHint")) : t("omniboxSearch", `<match>${escapeXml(input)}</match>`),
-  });
+  void chrome.omnibox.setDefaultSuggestion({ description: describeEnter(text, finder(), t) });
   void loadRecent()
     .catch(() => [])
     .then((recent) => {
-      suggest(buildSuggestions(text, TOOLS, recent, (key) => t(key)));
+      suggest(buildSuggestions(text, finder(), recent, TOOLS, t));
     });
 });
 chrome.omnibox.onInputEntered.addListener((text, disposition) => {
-  // The omnibox event names no tab. The active tab was looked up when the person started typing (onInputStarted). If the
-  // worker slept in between, it is looked up here, in a callback, where Enter still counts for sidePanel.open.
-  const cached = omniboxTabId;
-  omniboxTabId = undefined;
-  const enter = (tabId: number | undefined) => {
-    void handlers.onOmniboxEntered(text, disposition !== "currentTab", tabId).catch(() => undefined);
-  };
-  if (cached !== undefined) {
-    enter(cached);
-    return;
-  }
-  handlers.primeSettings();
-  chrome.tabs.query({ active: true, currentWindow: true }, ([active]) => {
-    enter(active?.id);
-  });
+  // The omnibox event names no tab. The active tab was looked up when the person started typing (onInputStarted); if the
+  // worker slept in between, the handler asks again.
+  const tab = omniboxTab;
+  omniboxTab = undefined;
+  void handlers.onOmniboxEntered(text, disposition !== "currentTab", tab).catch(() => undefined);
 });
 chrome.omnibox.onInputCancelled.addListener(() => {
-  omniboxTabId = undefined;
+  omniboxTab = undefined;
 });
 
 // Development builds only (removed from the store build): lets a test drive the handlers without a native menu.
 if (__DEV__) {
-  Object.assign(globalThis, { morphTest: { ...handlers, store, applyAll, loadSettings, buildSuggestions, TOOLS } });
+  Object.assign(globalThis, {
+    morphTest: { ...handlers, store, applyAll, loadSettings, buildSuggestions, finder, TOOLS },
+  });
 }

@@ -1,4 +1,4 @@
-import { Tab, TabTool } from './tabs';
+import type { Tab, TabTool } from './tabs';
 
 interface JobText {
   /** Stable, never shown. Its translated search words are under the key `search:<id>`. */

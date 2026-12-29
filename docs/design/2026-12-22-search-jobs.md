@@ -6,6 +6,8 @@ Date: 2026-12-22 · Issue #224 · From the #206 UX audit. Mockup: `search/01-job
 
 **Later change:** #306 added Enter on the home page, the correction of typing mistakes, groups in Ctrl+K and recent actions (`2026-12-27-search-and-file-actions.md`). #308 added the answer to "10 km in miles" above the results. The matching rules of this note did not change.
 
+**Later change:** #314 to #316 made the extension's address bar and popup use this search, and added Ukrainian "компрес" (`2026-12-29-extension-search.md`).
+
 **Status:** approved by the owner (2026-12-22, "as recommended"). Built in #224; what differs is under "Implementation notes". Points marked **(detail)** were settled while writing this note and were not part of what the owner approved.
 
 ## Problem

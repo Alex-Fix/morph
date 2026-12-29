@@ -63,7 +63,14 @@ describe("locales", () => {
   });
 
   it("covers every key the code and the pages use", () => {
-    const sources = ["menus.ts", "omnibox.ts", "background/index.ts", "popup/popup.ts", "options/options.ts"]
+    const sources = [
+      "menus.ts",
+      "actions.ts",
+      "omnibox.ts",
+      "background/index.ts",
+      "popup/popup.ts",
+      "options/options.ts",
+    ]
       .map((f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"))
       .concat(
         ["popup/popup.html", "options/options.html"].map((f) =>
@@ -74,7 +81,7 @@ describe("locales", () => {
     const keys = new Set<string>();
     for (const m of sources.matchAll(/(?:data-i18n(?:-label|-placeholder)?="|\bt\(\s*"|title: ")([A-Za-z]+)"/g))
       keys.add(m[1] ?? "");
-    for (const m of sources.matchAll(/"((?:menu|omnibox|popup|options)[A-Z][A-Za-z]*)"/g)) keys.add(m[1] ?? "");
+    for (const m of sources.matchAll(/"((?:menu|omnibox|popup|options|search)[A-Z][A-Za-z]*)"/g)) keys.add(m[1] ?? "");
     expect(keys.size).toBeGreaterThan(40);
     for (const key of keys) expect(en, key).toHaveProperty(key);
     for (const key of ["extName", "extDescription", "actionTitle"]) expect(en).toHaveProperty(key);
@@ -83,6 +90,7 @@ describe("locales", () => {
   it("has a translation for every English key that the code uses (no unused keys)", () => {
     const sources = [
       "menus.ts",
+      "actions.ts",
       "omnibox.ts",
       "background/index.ts",
       "popup/popup.ts",

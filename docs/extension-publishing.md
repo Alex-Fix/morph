@@ -62,6 +62,10 @@ Test with a real mouse and keyboard; automated tests could not cover these:
 - [ ] Alt+M with text selected, Alt+Shift+M, Alt+Shift+V, and Alt+Shift+S (drag a rectangle). Also "Capture a region…" from the page's right-click menu.
 - [ ] Select text in a text field, right-click, "Hash (SHA-256)", then "Put result back".
 - [ ] `m`, a space and `json` in the address bar. `m edit` only suggests tools ("Edit a CSV file", "Markdown editor"); Enter opens the picker with the word as text.
+- [ ] `m merge pdf`: the first row says "Merge PDFs"; Enter opens the PDF tool on its Merge tab in the side panel.
+- [ ] `m screenshot` on a web page: Enter starts the region picker; drag, and the picture opens in Morph. Again, but click the page and press Escape: the picker goes away.
+- [ ] `m qr page` on a web page: Enter opens the QR code of that page's address.
+- [ ] Start Chrome in another language (for example `google-chrome --lang=de --user-data-dir=<new folder>`; on Linux with `LANGUAGE=de`, on macOS set Chrome's language in the system settings) and load the extension: the hint after `m` and a space is in that language, `m pdf verkleinern` opens the Compress tab and `m bildschirmfoto` starts the region picker.
 - [ ] Settings page: allow and stop "Allow reading images from other sites", hide a menu entry, switch the toolbar button to the popup.
 
 ## 4. Account

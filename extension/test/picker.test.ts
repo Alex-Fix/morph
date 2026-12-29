@@ -12,6 +12,7 @@ describe("region picker", () => {
       'host.addEventListener("pointermove", (event) => {',
       'host.addEventListener("pointerup", (event) => {',
       "function onKey(event: KeyboardEvent): void {",
+      "function onFocus(event: FocusEvent): void {",
     ]) {
       const at = source.indexOf(handler);
       expect(at, handler).toBeGreaterThan(-1);

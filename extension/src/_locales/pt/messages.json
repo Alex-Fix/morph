@@ -39,10 +39,10 @@
     "message": "Comparar com…"
   },
   "omniboxHint": {
-    "message": "Digite o nome de uma ferramenta, por exemplo json, pdf ou qr"
+    "message": "Digite o que você quer fazer, por exemplo juntar pdf ou captura de tela"
   },
   "omniboxSearch": {
-    "message": "Buscar ferramentas do Morph: $QUERY$",
+    "message": "Escolher uma ferramenta no Morph para $QUERY$",
     "placeholders": {
       "query": {
         "content": "$1"
@@ -56,7 +56,7 @@
     "message": "abrir com o texto após o nome"
   },
   "popupSearch": {
-    "message": "Buscar ferramentas"
+    "message": "Buscar ferramentas e ações"
   },
   "popupRecent": {
     "message": "Recentes"
@@ -68,7 +68,7 @@
     "message": "Nenhuma ferramenta corresponde"
   },
   "popupResults": {
-    "message": "$COUNT$ ferramentas",
+    "message": "Resultados: $COUNT$",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -306,6 +306,21 @@
     "message": "Em um link"
   },
   "optionsQrHelp": {
-    "message": "“Código QR desta página” e “Código QR deste link” enviam ao Morph o endereço da página, ou do link em que você clica com o botão direito, exatamente como está (pode conter uma consulta ou uma senha), só quando você clica na entrada. Ele fica neste dispositivo e nunca é enviado. Só são enviados endereços http e https de páginas e links; chrome://, file:// e outros não são oferecidos. Em um quadro de uma página, é enviado o endereço da página inteira."
+    "message": "“Código QR desta página” e “Código QR deste link” enviam ao Morph o endereço da página, ou do link em que você clica com o botão direito, exatamente como está (pode conter uma consulta ou uma senha), só quando você escolhe uma dessas entradas, ou “Código QR desta página” na barra de endereços ou no pop-up. Ele fica neste dispositivo e nunca é enviado. Só são enviados endereços http e https de páginas e links; chrome://, file:// e outros nunca são enviados. Em um quadro de uma página, é enviado o endereço da página inteira."
+  },
+  "omniboxOnPage": {
+    "message": "nesta página"
+  },
+  "pickerHintNoFocus": {
+    "message": "Arraste para selecionar uma área. Para cancelar, clique na página e depois pressione Esc."
+  },
+  "searchCaptureRegion": {
+    "message": "captura capturar print screenshot screengrab snapshot capture snip | região área zona parte seleção selecionar tela fazer tirar area region part section selection select screen take grab make"
+  },
+  "searchCaptureVisible": {
+    "message": "captura capturar print visível screenshot screengrab snapshot capture visible | área zona parte página site guia aba janela visão tela fazer tirar area part screen page webpage website tab window view take grab make"
+  },
+  "searchQrPage": {
+    "message": "qr qrcode | página site guia aba page webpage website tab | código criar fazer gerar mostrar code make create generate show"
   }
 }

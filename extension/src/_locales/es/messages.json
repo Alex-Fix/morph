@@ -39,10 +39,10 @@
     "message": "Comparar con…"
   },
   "omniboxHint": {
-    "message": "Escribe el nombre de una herramienta, por ejemplo json, pdf o qr"
+    "message": "Escribe lo que quieres hacer, por ejemplo unir pdf o captura de pantalla"
   },
   "omniboxSearch": {
-    "message": "Buscar herramientas de Morph: $QUERY$",
+    "message": "Elegir una herramienta en Morph para $QUERY$",
     "placeholders": {
       "query": {
         "content": "$1"
@@ -56,7 +56,7 @@
     "message": "abrir con el texto tras el nombre"
   },
   "popupSearch": {
-    "message": "Buscar herramientas"
+    "message": "Buscar herramientas y acciones"
   },
   "popupRecent": {
     "message": "Recientes"
@@ -68,7 +68,7 @@
     "message": "Ninguna herramienta coincide"
   },
   "popupResults": {
-    "message": "$COUNT$ herramientas",
+    "message": "Resultados: $COUNT$",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -306,6 +306,21 @@
     "message": "En un enlace"
   },
   "optionsQrHelp": {
-    "message": "«Código QR de esta página» y «Código QR de este enlace» envían a Morph la dirección de la página, o del enlace sobre el que haces clic derecho, tal cual (puede contener una consulta o una contraseña), solo cuando pulsas la entrada. Se queda en este dispositivo y nunca se sube. Solo se envían direcciones http y https de páginas y enlaces; chrome://, file:// y otras no se ofrecen. En un marco de una página se envía la dirección de la página completa."
+    "message": "«Código QR de esta página» y «Código QR de este enlace» envían a Morph la dirección de la página, o del enlace sobre el que haces clic derecho, tal cual (puede contener una consulta o una contraseña), solo cuando eliges una de estas entradas, o «Código QR de esta página» en la barra de direcciones o en la ventana emergente. Se queda en este dispositivo y nunca se sube. Solo se envían direcciones http y https de páginas y enlaces; chrome://, file:// y otras nunca se envían. En un marco de una página se envía la dirección de la página completa."
+  },
+  "omniboxOnPage": {
+    "message": "en esta página"
+  },
+  "pickerHintNoFocus": {
+    "message": "Arrastre para seleccionar un área. Para cancelar, haga clic en la página y pulse Esc."
+  },
+  "searchCaptureRegion": {
+    "message": "captura capturar pantallazo screenshot screengrab snapshot capture snip | región área zona parte selección seleccionar pantalla hacer sacar tomar area region part section selection select screen take grab make"
+  },
+  "searchCaptureVisible": {
+    "message": "captura capturar pantallazo visible screenshot screengrab snapshot capture | área zona parte página web sitio pestaña ventana vista pantalla hacer sacar tomar area part screen page webpage website site tab window view take grab make"
+  },
+  "searchQrPage": {
+    "message": "qr qrcode | página web sitio pestaña page webpage website site tab | código crear hacer generar mostrar code make create generate show"
   }
 }
