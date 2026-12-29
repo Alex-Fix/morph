@@ -1,0 +1,72 @@
+# Extension: search that finds jobs, actions and your language
+
+Date: 2026-12-29 · Issues #314, #315, #316 (one PR) · Status: approved by the owner 2026-12-29 (yes to all four decisions) · Builds on `2026-12-22-search-jobs.md`, `2026-12-22-extension-capture.md`, `2026-12-22-extension-qr.md`
+
+## What it is
+
+The address bar (`m`) and the popup use the website's search: jobs in any word order, three actions for the current page, words in nine languages. No new permission, dependency or network request.
+
+## UI
+
+The rows and the popup list keep their look.
+
+- Order: actions, then up to 3 jobs, then tools; 5 rows in the address bar, 8 in the popup. An exact tool id or alias stays first.
+- Actions: "Capture a region…", "Capture visible area", "QR code of this page".
+- Row text: the label, then the tool name (job) or "on this page" (action). The first address-bar row says what Enter will do.
+- Popup: Enter opens the marked row. The QR row is hidden on pages that are not http(s). The capture buttons stay.
+- Hints: "Type what you want to do, for example merge pdf or screenshot"; "Search tools and actions".
+
+## How it works
+
+- **Shared search:** the extension imports `web/src/app/core/search/search.ts` (plain TypeScript). A few type-only fixes there; behaviour unchanged. `tools.json` stays for its short aliases.
+- **Languages:** `build.mjs` takes the texts the search uses from the website's dictionaries and adds them, as one JSON message per language, to `dist/_locales`. The build fails on a missing text. `chrome.i18n` answers at once, which the side panel gesture needs. Action words are three new messages. "компрес" is added to the website's Ukrainian words.
+- **Jobs** open `/<tool>?do=<tab>`, fixed names only, added to `protocol.md`; unknown names are ignored.
+- **Enter in the address bar**, first rule that fits:
+  1. One word that is an id or alias, or the start of one: that tool.
+  2. Every word fits an action or job: open it ("qr code" alone is not the page action).
+  3. First word is an exact id or alias: that tool, the rest as text ("jwt eyJ…").
+  4. Two or more words that all fit a tool: that tool.
+  5. Otherwise Morph's picker gets the text.
+  Rules 2 and 4 never apply over 100 characters or with line breaks. A chosen row returns a fixed id.
+- **Actions:** `activeTab` (plus `scripting` for the region), one API callback before Morph opens. Shift/Alt+Enter opens a tab (captures follow "Open in").
+
+## Options
+
+- **A (recommended):** import the search, generate words at build time. No drift; a website change can break the extension's CI. Size: +28 KB in `background.js` and `popup.js`, 23 to 34 KB of words per language (198 KB total, ~67 KB zipped).
+- B: commit a generated file checked by a test (~200 KB of generated text in the repo).
+- C: mirror by hand (two matchers, nine word lists).
+
+## Privacy
+
+No permission change. The page address is read for the QR action only when chosen, and checked again by `isQrAddress`. Typed text is never stored.
+
+## Docs
+
+`_locales` (9), `extension/README.md`, `README.md`, `protocol.md`, store listing, dashboard and privacy texts, website privacy page (9).
+
+## Tests
+
+Ticket phrases and the website's phrase table in nine languages; every Enter rule; generated messages and regional variants; handlers (one callback, blocked and non-web pages); `manifest.test.ts` unchanged; headed Chrome with real keys; popup keyboard, German, Ukrainian, light and dark.
+
+## Decisions for the owner
+
+1. Enter opens the best match when every word fits? (yes)
+2. Enter on "screenshot" starts the region picker? (yes)
+3. Follow the browser's language, no new setting? (yes)
+4. Tool names translated in popup and address bar? (yes; right-click menu stays English)
+
+## Not built
+
+Typo correction, unit answers (#319), a language setting, full-page capture, translated right-click menu.
+
+## Checked before building (Chrome 159, Linux, real input)
+
+- Enter in the address bar grants `activeTab`: actions ship in both places. On `chrome://` pages `executeScript` is refused but `captureVisibleTab` works.
+- A 34 KB message reads correctly, in the worker too. `getMessage` treats `$` specially: the build doubles every `$`, and a test compares the round trip.
+- After an address-bar Enter the focus stays in the address bar, so the first Escape does not reach the region picker. When the page lacks focus the picker's hint says "Drag to select. Click the page, then Escape cancels" (new message, nine languages).
+
+Not verified: re-choosing a job with its panel open; Edge, Brave, Windows, macOS.
+
+## Build split
+
+extension-developer probe → web-developer (type fixes, "every word fits" helper, Ukrainian words) → extension-developer (build step, Enter rules, actions, popup; a commit per ticket) → i18n-docs → code-reviewer, tester, security-reviewer, ui-reviewer → release-ops after "merge".
