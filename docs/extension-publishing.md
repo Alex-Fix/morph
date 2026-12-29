@@ -84,7 +84,7 @@ In the [developer dashboard](https://chrome.google.com/webstore/devconsole), sig
 
 Open the item in the dashboard.
 
-**Package**: upload the inner store zip. Do this even if the draft already has a package, because that one is older. A new package needs a higher version than the last one; this is why the version went from 0.1.0 to 0.1.1. The current version is 0.1.2 (#282). If the dashboard still refuses it, see "Updates".
+**Package**: upload the inner store zip. Do this even if the draft already has a package, because that one is older. A new package needs a higher version than the last one; this is why the version went from 0.1.0 to 0.1.1. The current version is 0.2.0 (search, actions, unit answers, paste and the welcome page, #314–#319). If the dashboard still refuses it, see "Updates".
 
 **Store listing**
 
