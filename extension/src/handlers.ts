@@ -570,7 +570,7 @@ export function createHandlers(deps: Deps) {
   /**
    * An action from the address bar or the popup, on the tab in front. `known` is that tab as far as the caller knows
    * it. The tab is asked for once more, now that the person's choice gives access to its address, in the same turn as
-   * the capture, so Morph still opens one callback deep. `newTab` (Shift or Alt+Enter) counts for the QR code only:
+   * the capture, so Morph still opens one callback deep. `newTab` (Alt+Enter) counts for the QR code only:
    * captures follow the setting everywhere.
    */
   function onPageAction(action: ActionId, known?: CaptureTab, newTab = false): Promise<void> {
@@ -646,7 +646,7 @@ export function createHandlers(deps: Deps) {
     });
   }
 
-  /** onInputEntered: typed text or the id of a chosen row; a new-tab disposition (Shift or Alt+Enter) opens a tab. */
+  /** onInputEntered: typed text or the id of a chosen row; a new-tab disposition (Alt+Enter) opens a tab. */
   function onOmniboxEntered(input: string, newTab: boolean, tab: CaptureTab | undefined): Promise<void> {
     const target = deps.finder().target(input);
     if (target.kind === "action") return onPageAction(target.action.id, tab, newTab);

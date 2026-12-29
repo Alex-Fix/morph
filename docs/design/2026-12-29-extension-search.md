@@ -28,7 +28,7 @@ The rows and the popup list keep their look.
   4. First word is an exact id or alias: that tool, the rest as text ("jwt eyJ…"). When the rest has symbols the search would drop ("html <a></a>", "hex #") or no word at all, this comes before rule 2.
   5. Otherwise Morph's picker gets the text.
   Rules 2 and 3 never apply over 100 characters or with line breaks. Of the website's 490 test phrases, 11 open something else than the website's first result (52 before the change). A chosen row returns a fixed id.
-- **Actions:** `activeTab` (plus `scripting` for the region), one API callback before Morph opens. One exception: a region capture when the sleeping worker forgot the tab and the page refuses the picker is two callbacks deep, so the browser refuses the panel and Morph opens in a tab. Shift/Alt+Enter opens a tab (captures follow "Open in").
+- **Actions:** `activeTab` (plus `scripting` for the region), one API callback before Morph opens. One exception: a region capture when the sleeping worker forgot the tab and the page refuses the picker is two callbacks deep, so the browser refuses the panel and Morph opens in a tab. Alt+Enter opens a tab (captures follow "Open in"); Chrome reports Shift+Enter as a plain Enter.
 
 ## Options
 

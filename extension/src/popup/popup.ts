@@ -67,6 +67,9 @@ function render(): void {
       return item;
     }),
   );
+  // A hidden heading has no text; the number of results names the list then.
+  list.setAttribute("aria-labelledby", view.heading === "results" ? "count" : "heading");
+  list.children[active]?.scrollIntoView({ block: "nearest" });
   const current = shown[active];
   if (current) query.setAttribute("aria-activedescendant", `row-${rowContent(current)}`);
   else query.removeAttribute("aria-activedescendant");

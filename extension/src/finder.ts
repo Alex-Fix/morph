@@ -115,7 +115,9 @@ export function createFinder(t: (key: string) => string): Finder {
       list.push(...found.jobs.map((job): Row => ({ kind: "job", job })));
       list.push(...[...tools, ...named].map((tool) => toolRow(tool)));
     }
-    if (withText && /\s/.test(q)) {
+    const enter = target(q);
+    // Not when all words fit a job, an action or a tool: "pdf" in "merge pdf" is no text to hand over.
+    if (withText && /\s/.test(q) && (enter.kind === "text" || (enter.kind === "tool" && enter.text !== ""))) {
       const { tool, text } = parseInput(q, TOOLS);
       const word = /^\S+/.exec(q)?.[0] ?? "";
       const byFirstWord = rankTools(word, TOOLS);

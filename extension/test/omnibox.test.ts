@@ -121,6 +121,12 @@ describe("suggestions", () => {
 
   it("returns fixed ids, with the text only for a tool named by the first word", () => {
     expect(suggest("jwt eyJ.x.y").map((r) => r.content)).toEqual(["tool:gen eyJ.x.y"]);
+    // All words fit a job or a tool: no row hands the rest over as text.
+    for (const query of ["merge pdf", "text to pdf", "convert video"])
+      expect(
+        suggest(query).filter((r) => r.content.startsWith("tool:")),
+        query,
+      ).toEqual([]);
     // Nothing else to offer: the tools the first word may mean, with everything that was typed.
     expect(suggest("conv hello")[0]?.content).toMatch(/^tool:\w+ conv hello$/);
     expect(suggest("compress a photo").some((r) => r.content === "job:photo-resize")).toBe(false);

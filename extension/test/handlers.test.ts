@@ -313,7 +313,7 @@ describe("toolbar and omnibox", () => {
     });
   });
 
-  it("Shift or Alt+Enter opens a tab", async () => {
+  it("Alt+Enter opens a tab", async () => {
     const { handlers, opened } = setup();
     await handlers.onOmniboxEntered("qr", true, { id: 5, windowId: 1 });
     expect(opened[0]).toMatchObject({ url: `${ORIGIN}/qr`, openIn: "tab" });
@@ -412,7 +412,7 @@ describe("actions on the page in front (#315)", () => {
     expect(pickers).toEqual([5]);
     expect(opened).toEqual([]);
     await handlers.onOmniboxEntered("action:capture-visible", true, known);
-    // Captures follow "Open in", also with Shift or Alt+Enter.
+    // Captures follow "Open in", also with Alt+Enter.
     expect(opened).toEqual([{ url: `${ORIGIN}/open#x=${id}`, openIn: "panel", tabId: 5 }]);
     expect(await handlers.onExternalMessage(take(id), ORIGIN)).toMatchObject({
       kind: "image",
