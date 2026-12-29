@@ -310,7 +310,29 @@ describe("toolbar and omnibox", () => {
     expect(await handlers.onExternalMessage(take("A".repeat(22)), ORIGIN)).toMatchObject({
       text: "eyJhbGci.e30.x",
       tool: "hash",
+      via: "entered",
     });
+  });
+
+  it("an amount with a unit opens the converter filled in, by fixed names, as something typed here", async () => {
+    const { handlers, opened, remembered, deps } = setup();
+    const rememberKind = vi.spyOn(deps, "rememberKind");
+    await handlers.onOmniboxEntered("10 km to miles", false, { id: 5, windowId: 1 });
+    const id = "A".repeat(22);
+    expect(opened).toEqual([{ url: `${ORIGIN}/open#x=${id}&tool=units`, openIn: "panel", tabId: 5 }]);
+    expect(await handlers.onExternalMessage(take(id), ORIGIN)).toEqual({
+      ok: true,
+      v: 1,
+      kind: "text",
+      text: "length 10 km mi",
+      tool: "units",
+      via: "entered",
+    });
+    // Alt+M would open every selection there.
+    expect(rememberKind).not.toHaveBeenCalled();
+    expect(remembered).toEqual(["units"]);
+    await handlers.onOmniboxEntered("10 km", true, { id: 5, windowId: 1 });
+    expect(opened[1]?.openIn).toBe("tab");
   });
 
   it("Alt+Enter opens a tab", async () => {
@@ -456,6 +478,8 @@ describe("actions on the page in front (#315)", () => {
       ["action:capture-visible", known],
       ["action:capture-visible", undefined],
       ["job:pdf-merge", undefined],
+      ["10 km to miles", known],
+      ["10 km to miles", undefined],
     ] as const) {
       const { handlers, opened, deps } = setup();
       const callbacks: (() => void)[] = [];

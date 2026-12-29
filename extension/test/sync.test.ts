@@ -72,8 +72,8 @@ describe("tool kinds", () => {
     const image = [...new Set(toolsIn("IMAGE_ALIASES"))].filter((id) => ready.has(id));
     expect([...TEXT_TOOLS].sort()).toEqual(text.sort());
     expect([...IMAGE_TOOLS].sort()).toEqual(image.sort());
-    // Names Morph accepts for text through its alias table are the same tools.
-    for (const id of toolsIn("TEXT_ALIASES")) expect(TEXT_TOOLS, id).toContain(id);
+    // Names Morph accepts for text through its alias table are the same tools, and one that reads only an amount.
+    for (const id of toolsIn("TEXT_ALIASES")) expect([...TEXT_TOOLS, "utils"], id).toContain(id);
   });
 
   it("lists only tools that are ready in Morph, so a menu entry never opens an unfinished tool", () => {

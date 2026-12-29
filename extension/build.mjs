@@ -7,7 +7,7 @@ import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import process from "node:process";
 import { buildManifest } from "./src/manifest.ts";
 import { MORPH_ORIGIN } from "./src/origins.ts";
-import { SEARCH_WORDS, searchWords } from "./search-words.mjs";
+import { SEARCH_WORDS, searchWords, UNIT_WORDS, unitWords } from "./search-words.mjs";
 
 const watch = process.argv.includes("--watch");
 const store = process.argv.includes("--store");
@@ -43,11 +43,13 @@ for (const file of ["popup/popup.html", "popup/popup.css", "options/options.html
 }
 // Translated manifest strings, menu titles and page text for chrome.i18n.
 await cp("src/_locales", "dist/_locales", { recursive: true });
-// The search's words in each language, from the website's dictionaries (fails when one is missing or a language is new).
+// The words of the search and of the units in each language, from the website's dictionaries (fails when one is missing or a language is new).
+const units = await unitWords();
 for (const [lang, message] of Object.entries(await searchWords())) {
   const file = `dist/_locales/${lang}/messages.json`;
   const messages = JSON.parse(await readFile(file, "utf8"));
-  await writeFile(file, JSON.stringify({ ...messages, [SEARCH_WORDS]: { message } }, null, 2) + "\n");
+  const added = { [SEARCH_WORDS]: { message }, [UNIT_WORDS]: { message: units[lang] } };
+  await writeFile(file, JSON.stringify({ ...messages, ...added }, null, 2) + "\n");
 }
 for (const size of [16, 32, 48, 128]) await cp(`icons/icon-${String(size)}.png`, `dist/icons/icon-${String(size)}.png`);
 

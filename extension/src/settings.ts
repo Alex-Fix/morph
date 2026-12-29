@@ -1,7 +1,7 @@
 // Settings and the "recent" list, in the extension's IndexedDB (no `storage` permission, nothing synced to an account).
 import { KV, openDb, transact, wrap } from "./db.ts";
 import { MAX_SYNC_IDS } from "./protocol.ts";
-import { findTool, routeOf } from "./tools.ts";
+import { findTool, routeOf, toolIdOf } from "./tools.ts";
 
 export type OpenIn = "panel" | "tab" | "app";
 export type Toolbar = "panel" | "popup";
@@ -88,9 +88,9 @@ export async function loadRecent(): Promise<string[]> {
   return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === "string").slice(0, MAX_RECENT) : [];
 }
 
-/** Records a tool id (never text or an image). */
-export async function rememberTool(id: string): Promise<void> {
-  await writeKey("recent", pushRecent(await loadRecent(), id));
+/** Records a tool id (never text or an image). The lists show registry ids only, so "jwt" is kept as "hash". */
+export async function rememberTool(name: string): Promise<void> {
+  await writeKey("recent", pushRecent(await loadRecent(), toolIdOf(name)));
 }
 
 /** What a selection is: text, an image, or nothing (Morph opened without content). */

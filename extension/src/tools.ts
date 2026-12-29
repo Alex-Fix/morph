@@ -24,7 +24,15 @@ export const PROTOCOL_ALIASES: Readonly<Record<string, string>> = {
   url: "/encode",
   diff: "/format",
   ocr: "/photo",
+  units: "/utils",
 };
+
+/** The registry id behind a tool name the extension may send ("jwt" is "hash"); an unknown name stays as it is. */
+export function toolIdOf(name: string): string {
+  if (findTool(name) !== undefined) return name;
+  const route = routeOf(name);
+  return TOOLS.find((tool) => tool.route === route)?.id ?? name;
+}
 
 /** The route of a tool name the extension may send (registry id or protocol alias). */
 export function routeOf(name: string | undefined): string | undefined {

@@ -2,7 +2,9 @@ import { t, translatePage } from "../i18n.ts";
 import type { ActionId } from "../actions.ts";
 import { createFinder, jobAddress, rowContent, type Row } from "../finder.ts";
 import { wasFailed } from "../failed-store.ts";
+import { newId } from "../ids.ts";
 import { openMorph, openUrl, showsHandover } from "../open.ts";
+import { buildTextPayload, entered, type Stored } from "../payload.ts";
 import {
   CAPTURE_TOOLS,
   loadRecent,
@@ -12,7 +14,10 @@ import {
   saveSettings,
   type OpenIn,
 } from "../settings.ts";
+import { createPayloadStore } from "../store.ts";
 import { TOOLS } from "../tools.ts";
+import { UNITS_TOOL } from "../units.ts";
+import { handOver } from "./hand-over.ts";
 import { popupView } from "./model.ts";
 
 declare const __MORPH_ORIGIN__: string;
@@ -36,6 +41,7 @@ let page: { id?: number | undefined; windowId: number; url?: string | undefined 
 
 let shown: Row[] = [];
 const finder = createFinder(t);
+const store = createPayloadStore();
 let active = 0;
 let openIn: OpenIn = "panel";
 
@@ -56,9 +62,10 @@ function render(): void {
       item.setAttribute("aria-selected", String(index === active));
       item.append(finder.label(row));
       if (row.kind !== "tool") {
+        const tool = finder.toolOf(row);
         const where = document.createElement("span");
         where.className = "muted";
-        where.textContent = row.kind === "action" ? t("omniboxOnPage") : finder.toolName(row.job.tool);
+        where.textContent = tool === undefined ? t("omniboxOnPage") : finder.toolName(tool);
         item.append(where);
       }
       item.addEventListener("click", () => {
@@ -79,10 +86,24 @@ function render(): void {
 
 function choose(row: Row): void {
   if (row.kind === "action") pageAction(row.action.id);
+  else if (row.kind === "answer") void openWith(entered(buildTextPayload(row.answer.handover, { tool: UNITS_TOOL })));
   else void open(row, openIn);
 }
 
-async function open(row: Exclude<Row, { kind: "action" }> | undefined, where: OpenIn): Promise<void> {
+/** Opens Morph with content (an amount). */
+async function openWith(stored: Stored): Promise<void> {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  await handOver(stored, openIn, tab?.id, {
+    store,
+    newId,
+    morphOrigin: __MORPH_ORIGIN__,
+    open: (url, where, tabId) => openMorph(chrome, url, where, tabId),
+    remember: rememberTool,
+  });
+  window.close();
+}
+
+async function open(row: Extract<Row, { kind: "job" | "tool" }> | undefined, where: OpenIn): Promise<void> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   // "Open side panel" with the panel already open on handed-over content: it keeps that content. (In a page like this
   // one a click counts for some seconds, so these two answers can be waited for; nothing slow comes before the open.)

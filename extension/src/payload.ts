@@ -9,6 +9,7 @@ import {
   type Source,
   type TakeResponse,
   type TextResponse,
+  type Via,
 } from "./protocol.ts";
 
 /**
@@ -17,8 +18,16 @@ import {
  * goes back to Morph's home. It is never sent to Morph (toResponse picks fields by name).
  */
 export type Stored = (
-  | { kind: "text"; text: string; tool?: string; source?: Source; putback?: string; via?: "page" | "link" }
-  | { kind: "image"; mime: ImageMime; bytes: ArrayBuffer; name?: string; tool?: string; source?: Source }
+  | { kind: "text"; text: string; tool?: string; source?: Source; putback?: string; via?: Via }
+  | {
+      kind: "image";
+      mime: ImageMime;
+      bytes: ArrayBuffer;
+      name?: string;
+      tool?: string;
+      source?: Source;
+      via?: "entered";
+    }
   | { kind: "error"; error: Exclude<FailureReason, "gone">; tool?: string; source?: Source }
 ) & { panelTabId?: number };
 
@@ -59,6 +68,11 @@ export function buildTextPayload(text: string | undefined, ctx: Context): Stored
   if (text.length > MAX_TEXT_BYTES || encoder.encode(text).length > MAX_TEXT_BYTES)
     return errorPayload("too_large", ctx);
   return withContext({ kind: "text" as const, text }, ctx);
+}
+
+/** Typed or pasted in the extension: Morph then does not say that it came from the page. */
+export function entered(stored: Stored): Stored {
+  return stored.kind === "error" ? stored : { ...stored, via: "entered" };
 }
 
 function ascii(bytes: Uint8Array, from: number, to: number): string {
@@ -215,6 +229,7 @@ export function toResponse(stored: Stored): TakeResponse {
       if (stored.name !== undefined) out.name = stored.name;
       if (stored.tool !== undefined) out.tool = stored.tool;
       if (stored.source !== undefined) out.source = stored.source;
+      if (stored.via !== undefined) out.via = stored.via;
       return out;
     }
     case "error":

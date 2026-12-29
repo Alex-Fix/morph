@@ -1,19 +1,23 @@
-// The website's translations of the texts that its search uses (names, descriptions, search words), one JSON object per
-// language for chrome.i18n: that answers at once, in the browser's language, also in a worker that just woke.
+// The website's translations of the texts that its search uses (names, descriptions, search words) and its unit answers,
+// one JSON object per language for chrome.i18n: that answers at once, in the browser's language, also in a worker that just woke.
 import { build } from "esbuild";
 import { Buffer } from "node:buffer";
 import { fileURLToPath, URL } from "node:url";
 
-/** The message that holds them (src/finder.ts reads it). */
+/** The messages that hold them (src/finder.ts and src/units.ts read them). */
 export const SEARCH_WORDS = "searchWords";
+export const UNIT_WORDS = "unitWords";
 
 const core = fileURLToPath(new URL("../web/src/app/core", import.meta.url));
 
-/** The website's search and dictionaries, bundled in memory (they import each other without file extensions). */
-async function website() {
+let loaded;
+/** The website's search, units and dictionaries, bundled once in memory (they import each other without file extensions). */
+const website = () => (loaded ??= load());
+async function load() {
   const { outputFiles } = await build({
     stdin: {
-      contents: `export { buildIndex } from "./search/search"; export { LOADERS } from "./i18n/dictionaries";`,
+      contents: `export { buildIndex } from "./search/search"; export { LOADERS } from "./i18n/dictionaries";
+        export { answerText, unitWords } from "./units/conversion";`,
       resolveDir: core,
     },
     bundle: true,
@@ -56,17 +60,34 @@ export function pickTexts(dicts, keys) {
  */
 export const toMessage = (texts) => JSON.stringify(texts).replaceAll("$", "\\u0024");
 
-/** `{ de: "<message>", ... }`. English is the search's own language, so its object is empty; the message must exist. */
-export async function searchWords() {
-  const { buildIndex, LOADERS } = await website();
+/** The texts that `use` asks its translate function for, in each language. English is their own language: empty. */
+async function textsOf(use) {
+  const { LOADERS } = await website();
   const keys = new Set();
-  // The search asks for every text it takes words from.
-  buildIndex((key) => {
+  use((key) => {
     keys.add(key);
     return key;
   });
   const dicts = {};
   for (const [lang, load] of Object.entries(LOADERS)) if (load !== undefined) dicts[lang] = await load();
-  const texts = { en: {}, ...pickTexts(dicts, [...keys]) };
-  return Object.fromEntries(Object.entries(texts).map(([lang, own]) => [lang, toMessage(own)]));
+  return Object.entries({ en: {}, ...pickTexts(dicts, [...keys]) });
+}
+
+/** `{ de: "<message>", ... }` for the search, which asks for every text it takes words from. */
+export async function searchWords() {
+  const { buildIndex } = await website();
+  return Object.fromEntries((await textsOf(buildIndex)).map(([lang, texts]) => [lang, toMessage(texts)]));
+}
+
+/** The same for the unit answers. The language goes with the texts: "1.000 km" is read by it. */
+export async function unitWords() {
+  const { answerText, unitWords: wordsOf } = await website();
+  const texts = await textsOf((t) => {
+    // Every unit that has a word, once as an answer: the ones without a symbol are written with their name.
+    for (const places of wordsOf(t).units.values())
+      for (const [category, id] of places) answerText({ category, amount: 1, from: id, to: id }, t);
+    // The one amount without a result: below absolute zero.
+    answerText({ category: "temp", amount: -300, from: "C", to: "K" }, t);
+  });
+  return Object.fromEntries(texts.map(([lang, own]) => [lang, toMessage({ lang, texts: own })]));
 }

@@ -5,9 +5,10 @@ import { PROTOCOL_ALIASES } from "../src/tools.ts";
 
 const toolMap = readFileSync(new URL("../../web/src/app/core/extension/tool-map.ts", import.meta.url), "utf8");
 
-/** Names Morph's tool-map accepts: the keys of its alias tables, and the tools in its text list. */
+/** Names Morph's tool-map accepts: the keys of its two alias tables, and the tools in its text list. */
+const aliases = [...toolMap.matchAll(/^const \w+_ALIASES[^{]*\{\n([\s\S]*?)^\};/gm)].map((m) => m[1]).join("");
 const accepted = new Set([
-  ...[...toolMap.matchAll(/^ {2}(\w+): \{ tool:/gm)].map((m) => m[1]),
+  ...[...aliases.matchAll(/^ {2}(\w+): \{ tool:/gm)].map((m) => m[1]),
   ...[...toolMap.matchAll(/\{ tool: '(\w+)'/g)].map((m) => m[1]),
 ]);
 

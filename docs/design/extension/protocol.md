@@ -24,12 +24,15 @@ Shared contract between the extension (`extension/`) and the Morph page (`/open`
 Request: `{ v: 1, type: 'morph.take', id: string }`
 
 Response, one of:
-- `{ ok: true, v: 1, kind: 'text', text: string, tool?: string, source?: { host: string }, putback?: { id: string } }` (`putback`: the selection came from an editable field of the page; `id` is a one-time 128-bit id, 22 characters, for `morph.putback` below)
-- `{ ok: true, v: 1, kind: 'image', mime: 'image/png'|'image/jpeg'|'image/webp'|'image/gif'|'image/avif'|'image/bmp', base64: string, name?: string, tool?: string, source?: { host: string } }`
+- `{ ok: true, v: 1, kind: 'text', text: string, tool?: string, source?: { host: string }, putback?: { id: string }, via?: 'page' | 'link' | 'entered' }` (`putback`: the selection came from an editable field of the page; `id` is a one-time 128-bit id, 22 characters, for `morph.putback` below)
+- `{ ok: true, v: 1, kind: 'image', mime: 'image/png'|'image/jpeg'|'image/webp'|'image/gif'|'image/avif'|'image/bmp', base64: string, name?: string, tool?: string, source?: { host: string }, via?: 'entered' }`
 - `{ ok: false, v: 1, error: 'gone' | 'too_large' | 'unreadable' | 'unsupported' | 'blocked' }` (`unreadable`: the image could not be read without
   host permission; Morph then shows the drop-zone state from mockup 09. `blocked`: a screenshot was asked for on a page the browser does
   not let extensions capture (chrome:// pages, the Web Store, other extensions' pages, the built-in PDF viewer); Morph says so and shows
   the same drop zone. An older Morph does not know `blocked` and shows its message for `unsupported`, which is still correct)
+
+`via` says where the content is from when it is not a selection or an image of the page: `page` and `link` (see "QR code of a page or link"), or `entered`: it was typed or pasted
+in the extension. Such an answer has no `source`, and Morph's chip says "From the extension. Nothing was uploaded". Morph ignores any other value, and an older Morph ignores `entered`.
 
 Limits (decimal, the same numbers in the extension and in Morph): text 5 MB = 5,000,000 bytes, image 25 MB = 25,000,000 bytes decoded (about 33.4 MB as base64, under the 64 MiB message limit). `source.host` is only the page's host name (never the URL,
 the page title or the selection's surroundings) and is shown to the user, never stored or sent to stats.
@@ -66,10 +69,12 @@ when the name is unknown or the tool cannot take the content, so a wrong or new 
 | Extract text (OCR) | `ocr` | Resize a photo, in OCR mode |
 | Compress or convert | `photo` | Resize a photo, default mode |
 | QR code of this page / of this link | `qr` | Make a QR code, the address as the text (see below) |
+| An amount with a unit in the address bar or popup ("10 km to miles") | `units` | Unit converter, filled in (see below) |
 | Open in Morph... (no tool) | none | the picker |
 | Capture visible area / Capture a region (a screenshot, an image) | the person's choice in the settings or popup: `ocr`, `bgremove`, `photo`, or none | OCR, Remove background, Resize a photo, or the picker |
 
 - Text names: `json`, `hash`, `base64`, `jwt`, `url`, `diff`, plus any Morph tool id that takes text (`yaml`, `data`, `query`, `format`, `types`, `encode`, `qr`, `text`).
+- `units` takes the text `<category> <amount> <from> <to>` with the fixed names of `core/units/units.ts` (`length 10 km mi`), never what was typed. An older Morph does not know the name and shows its picker. Design: `docs/design/2026-12-29-extension-unit-answers.md`.
 - Image names: `image`, `photo`, `bgremove`, `ocr`, plus other ready Morph image tools (`datauri`).
 - One name means one tool and mode; entries that differ only by mode have their own name. The omnibox sends registry ids (`m jwt` finds the tool by name).
 - Failure responses carry no `tool`; Morph uses the `&tool=` of the fragment for the error states and for the drop zone after `unreadable`.
@@ -103,7 +108,7 @@ Rules: the extension answers only a sender whose `sender.origin` is an allowed M
 
 ## QR code of a page or link
 
-Design: `docs/design/2026-12-22-extension-qr.md`. Sent from the two right-click entries, or for the page from "QR code of this page" in the address bar or popup (`docs/design/2026-12-29-extension-search.md`). No new message or field: the address is an ordinary `kind: 'text'` payload with `tool: 'qr'`, `source.host` is the host of the page, and the text answer carries an optional `via: 'page' | 'link'` (Morph's banner says "Page address" or "Link address", with no character count, and shows the page host only for a page; an older Morph ignores `via`, and Morph ignores any other value). The text is the address as the browser reported it (`info.pageUrl` or `info.linkUrl` from the menu, the tab's address from the address bar or popup, put in the URL parser's own form, which is normally the same string; nothing is stripped or cut). A click inside a frame sends the address of the top page (`pageUrl`), not the frame's. The extension sends only `http:` and `https:` addresses of at most 8,192 characters; anything else is answered `{ ok: false, error: 'unsupported' }` and names no `tool` (it is not counted as a recently used tool) (Morph: "There was nothing Morph can open"). Morph's QR tool shows the text and, when the address is too long for a code, its own "too long" message. The address never goes in the fragment or in any other address.
+Design: `docs/design/2026-12-22-extension-qr.md`. Sent from the two right-click entries, or for the page from "QR code of this page" in the address bar or popup (`docs/design/2026-12-29-extension-search.md`). No new message or field: the address is an ordinary `kind: 'text'` payload with `tool: 'qr'`, `source.host` is the host of the page, and the text answer carries an optional `via: 'page' | 'link'` (Morph's banner says "Page address" or "Link address", with no character count, and shows the page host only for a page; an older Morph ignores `via`, and Morph ignores a value it does not know). The text is the address as the browser reported it (`info.pageUrl` or `info.linkUrl` from the menu, the tab's address from the address bar or popup, put in the URL parser's own form, which is normally the same string; nothing is stripped or cut). A click inside a frame sends the address of the top page (`pageUrl`), not the frame's. The extension sends only `http:` and `https:` addresses of at most 8,192 characters; anything else is answered `{ ok: false, error: 'unsupported' }` and names no `tool` (it is not counted as a recently used tool) (Morph: "There was nothing Morph can open"). Morph's QR tool shows the text and, when the address is too long for a code, its own "too long" message. The address never goes in the fragment or in any other address.
 
 ## Pinned and recent tools
 

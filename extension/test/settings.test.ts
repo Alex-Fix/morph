@@ -56,6 +56,10 @@ describe("recent tools", () => {
     await rememberTool("json");
     await rememberTool("hash");
     expect(await loadRecent()).toEqual(["hash", "json"]);
+    // The names sent to Morph are kept as the tool they open: the lists know registry ids only.
+    await rememberTool("units");
+    await rememberTool("jwt");
+    expect(await loadRecent()).toEqual(["hash", "utils", "json"]);
   });
 });
 

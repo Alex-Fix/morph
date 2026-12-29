@@ -57,7 +57,7 @@ Ticket phrases and the website's phrase table in nine languages; every Enter rul
 
 ## Not built
 
-Typo correction, unit answers (#319), a language setting, full-page capture, translated right-click menu.
+Typo correction, a language setting, full-page capture, translated right-click menu. Unit answers (#319) followed in `2026-12-29-extension-unit-answers.md`; they come before the Enter rules above.
 
 ## Checked before building (Chrome 159, Linux, real input)
 

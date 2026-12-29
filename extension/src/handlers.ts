@@ -18,7 +18,15 @@ import { jobAddress, type Finder } from "./finder.ts";
 import { isAllowedOrigin } from "./origins.ts";
 import { openUrl, type Opened } from "./open.ts";
 import type { SelectionSnapshot } from "./selection-page.ts";
-import { buildImagePayload, buildTextPayload, errorPayload, type Context, type Stored, toResponse } from "./payload.ts";
+import {
+  buildImagePayload,
+  buildTextPayload,
+  entered,
+  errorPayload,
+  type Context,
+  type Stored,
+  toResponse,
+} from "./payload.ts";
 import {
   PAYLOAD_TTL_MS,
   failure,
@@ -38,6 +46,7 @@ import type { ApplyOutcome } from "./putback-page.ts";
 import type { SettingsHint } from "./settings-hint.ts";
 import type { PutbackStore } from "./putback-store.ts";
 import type { PayloadStore } from "./store.ts";
+import { UNITS_TOOL, type UnitAnswer } from "./units.ts";
 import { normalizeSynced, type Kind, type OpenIn, type Settings, type SyncedTools } from "./settings.ts";
 
 /** An image that takes longer than this to read is reported as unreadable instead of keeping Morph waiting. */
@@ -619,12 +628,18 @@ export function createHandlers(deps: Deps) {
     });
   }
 
+  /** An answer opens the converter filled in. Not "the tool last used for text": Alt+M would open selections there. */
+  function openAnswer(answer: UnitAnswer, tabId: number | undefined, newTab: boolean): Promise<void> {
+    const build = () => Promise.resolve(entered(buildTextPayload(answer.handover, { tool: UNITS_TOOL })));
+    return withSettings((settings) => handoff(build, UNITS_TOOL, newTab ? "tab" : settings.openIn, tabId));
+  }
+
   /** Opens a tool, with typed text when there is some. */
   function openTool(toolId: string | undefined, text: string, tabId: number | undefined, forceTab = false) {
     if (text === "") return openPage(openUrl(deps.morphOrigin, undefined, toolId), toolId, tabId, forceTab);
     return withSettings((settings) =>
       handoff(
-        () => Promise.resolve(buildTextPayload(text, { tool: toolId })),
+        () => Promise.resolve(entered(buildTextPayload(text, { tool: toolId }))),
         toolId,
         forceTab ? "tab" : settings.openIn,
         tabId,
@@ -650,10 +665,12 @@ export function createHandlers(deps: Deps) {
   function onOmniboxEntered(input: string, newTab: boolean, tab: CaptureTab | undefined): Promise<void> {
     const target = deps.finder().target(input);
     if (target.kind === "action") return onPageAction(target.action.id, tab, newTab);
-    const open = (tabId: number | undefined) =>
-      target.kind === "job"
+    const open = (tabId: number | undefined) => {
+      if (target.kind === "answer") return openAnswer(target.answer, tabId, newTab);
+      return target.kind === "job"
         ? openPage(jobAddress(deps.morphOrigin, target.job), target.job.tool, tabId, newTab)
         : openTool(target.kind === "tool" ? target.tool.id : undefined, target.text, tabId, newTab);
+    };
     if (tab?.id !== undefined) return open(tab.id);
     primeSettings();
     return new Promise((resolve, reject) => {
