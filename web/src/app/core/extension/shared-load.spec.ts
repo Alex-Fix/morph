@@ -32,6 +32,8 @@ describe('SHARED_LOAD', () => {
       expect(freshBed.inject(fresh.SHARED_LOAD)).toBe(true);
     } finally {
       history.replaceState(null, '', before);
+      // Specs share the module cache (isolate: false): drop the copy that read `?text=x`, or it silences the bridge in later specs.
+      vi.resetModules();
     }
   });
 });
