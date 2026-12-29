@@ -23,12 +23,12 @@ The rows and the popup list keep their look.
 - **Jobs** open `/<tool>?do=<tab>`, fixed names only, added to `protocol.md`; unknown names are ignored.
 - **Enter in the address bar**, first rule that fits:
   1. One word that is an id or alias, or the start of one: that tool.
-  2. Every word fits an action or job: open it ("qr code" alone is not the page action).
-  3. First word is an exact id or alias: that tool, the rest as text ("jwt eyJ…").
+  2. Every word fits an action or job: open it ("qr code" alone is not the page action). An action needs whole words, or a start of at least 5 letters with at most 2 missing, so "cap" or German "bild" captures nothing.
+  3. First word is an exact id or alias: that tool, the rest as text ("jwt eyJ…"). When the rest has symbols the search would drop ("html <a></a>", "hex #") or no word at all, this comes before rule 2.
   4. Two or more words that all fit a tool: that tool.
   5. Otherwise Morph's picker gets the text.
   Rules 2 and 4 never apply over 100 characters or with line breaks. A chosen row returns a fixed id.
-- **Actions:** `activeTab` (plus `scripting` for the region), one API callback before Morph opens. Shift/Alt+Enter opens a tab (captures follow "Open in").
+- **Actions:** `activeTab` (plus `scripting` for the region), one API callback before Morph opens. One exception: a region capture when the sleeping worker forgot the tab and the page refuses the picker is two callbacks deep, so the browser refuses the panel and Morph opens in a tab. Shift/Alt+Enter opens a tab (captures follow "Open in").
 
 ## Options
 
@@ -38,7 +38,7 @@ The rows and the popup list keep their look.
 
 ## Privacy
 
-No permission change. The page address is read for the QR action only when chosen, and checked again by `isQrAddress`. Typed text is never stored.
+No permission change. The page address is read for the QR action only when chosen, and checked again by `isQrAddress`. What is typed is not stored as a search. Text that is handed to a tool or to the picker is kept like any other handed-over text, until Morph takes it (about two minutes at most).
 
 ## Docs
 

@@ -68,6 +68,28 @@ describe("Enter in the address bar", () => {
     expect(enter(input)).toBe(expected);
   });
 
+  it.each([
+    ["html <a></a>", "tool:format <a></a>"],
+    ["html &", "tool:format &"],
+    ["hex #", "tool:color #"],
+    ["merge pdf & zip", "tool:pdf pdf & zip"],
+    ["qr page 🎉", "tool:qr page 🎉"],
+    ["hash !", "tool:hash !"],
+  ])("keeps the symbols after a tool's name: %j gives %j", (input, expected) => {
+    expect(enter(input)).toBe(expected);
+    expect(finder.target(expected)).toEqual(finder.target(input));
+  });
+
+  it.each([
+    ["merge pdf.", "job:pdf-merge"],
+    ["merge (pdf)", "job:pdf-merge"],
+    ["csv/json", "job:docs-csvjson"],
+    ["compile c#", "job:csharp-run"],
+    ["dotnet run c# code", "job:csharp-run"],
+  ])("still searches with ordinary punctuation and C#: %j gives %j", (input, expected) => {
+    expect(enter(input)).toBe(expected);
+  });
+
   it("does not take one real word and filler for a tool's name", () => {
     expect(enter("the database")).toBe("text=the database");
   });
@@ -119,6 +141,19 @@ describe("actions (#315)", () => {
         rows(query).filter((row) => row.startsWith("action:")),
         query,
       ).toEqual([]);
+  });
+
+  it("need the whole word, or its start with at least 5 letters and at most 2 to go", () => {
+    for (const query of ["cap", "capt", "sna", "snap", "scr", "scree", "screen", "screens", "vis", "visi", "qr pag"]) {
+      expect(
+        rows(query).filter((row) => row.startsWith("action:")),
+        query,
+      ).toEqual([]);
+      expect(enter(query), query).not.toMatch(/^action:/);
+    }
+    for (const query of ["captu", "snapsh", "screensh", "screenshots"])
+      expect(enter(query), query).toBe("action:capture-region");
+    expect(enter("visib")).toBe("action:capture-visible");
   });
 
   it("leave out the QR code where the page has no web address", () => {

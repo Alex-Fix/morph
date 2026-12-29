@@ -1,6 +1,6 @@
 // The three things the search offers for the page in front. Their words are messages, so they follow the browser's
 // language: groups separated by "|". Every message holds the English words too (a test checks it).
-import { everyWordFits, split } from "../../web/src/app/core/search/match.ts";
+import { isPlural, queryWords, split } from "../../web/src/app/core/search/match.ts";
 
 export type ActionId = "capture-region" | "capture-visible" | "qr-page";
 
@@ -22,18 +22,31 @@ export const ACTIONS: readonly Action[] = [
 
 export const findAction = (id: unknown): Action | undefined => ACTIONS.find((action) => action.id === id);
 
+/**
+ * Whether a typed word is this one. Stricter than the search for tools, because Enter then acts on the page: the whole
+ * word, its plural with s, or its start with at least 5 letters and at most 2 to go. So "screensh" is a screenshot, but
+ * "cap" is not "capture" and "bild" (picture) is not "bildschirmfoto".
+ */
+const isWord = (typed: string, word: string): boolean =>
+  typed === word ||
+  isPlural(typed, word) ||
+  (typed.length >= 5 && word.length - typed.length <= 2 && word.startsWith(typed));
+
 /** The actions that every word of the query fits: those named like that first, then in list order. */
 export function findActions(query: string, filler: ReadonlySet<string>, t: (key: string) => string): Action[] {
-  const words = split(query);
-  const fits = (text: string, texts: readonly (readonly string[])[]) => everyWordFits(text, filler, texts);
+  const words = queryWords(query, filler).filter((word) => !filler.has(word));
+  if (words.length === 0) return [];
+  const isIn = (word: string, group: readonly string[]) => group.some((x) => isWord(word, x));
   const title = (action: Action) => split(t(action.title));
+  const named = (action: Action) => words.every((word) => isIn(word, title(action)));
   return ACTIONS.filter((action) => {
     const groups = t(action.words)
       .split("|")
       .map((group) => split(group));
-    const needed = groups.slice(0, action.needs);
+    const all = [...title(action), ...groups.flat()];
     return (
-      fits(query, [title(action), ...groups]) && needed.every((group) => words.some((word) => fits(word, [group])))
+      words.every((word) => isIn(word, all)) &&
+      groups.slice(0, action.needs).every((group) => words.some((word) => isIn(word, group)))
     );
-  }).sort((a, b) => Number(fits(query, [title(b)])) - Number(fits(query, [title(a)])));
+  }).sort((a, b) => Number(named(b)) - Number(named(a)));
 }

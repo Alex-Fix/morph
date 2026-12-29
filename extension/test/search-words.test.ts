@@ -78,6 +78,14 @@ describe("search in nine languages (#316)", () => {
     expect(enter(lang, screenshot)).toBe("action:capture-region");
   });
 
+  it("does not take an everyday word for a screenshot", () => {
+    for (const word of ["bild", "bilder", "bilds", "bildschirm", "aufnahme", "sicht"])
+      expect(enter("de", word), word).not.toMatch(/^action:/);
+    for (const lang of LANGUAGES)
+      for (const word of ["cap", "sna", "scr", "vis"])
+        expect(enter(lang, word), `${lang} ${word}`).not.toMatch(/^action:/);
+  });
+
   it("names jobs and tools in the browser's language", () => {
     const row = describeEnter("pdf verkleinern", finderFor("de"), message("de"));
     expect(row).toMatch(/^<match>PDF verkleinern<\/match> <dim>· PDF-Werkzeuge<\/dim>$/);

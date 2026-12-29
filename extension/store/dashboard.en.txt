@@ -3,7 +3,7 @@ How to use this file: docs/extension-publishing.md. Each block is at most 1,000 
 instructions at most 500 (test/store-listing.test.ts).
 
 === Single purpose ===
-Work on something the user picks on a web page (selected text, an image, a screenshot, or the address of a page or link) with private tools beside that page. The extension reads the item the user picked, hands it to the Morph tools (morph.alexfix.dev) in the side panel on the same device, with the page's host name and an image's file name, and can write a text result back into the field it came from. The right-click menu, keyboard shortcuts, toolbar button and popup, and address-bar keyword are ways to start this one task; a search there finds the tool or action, and text typed after the keyword for a tool goes the same way.
+Work on something the user picks on a web page (selected text, an image, a screenshot, or the address of a page or link) with private tools beside that page. The extension reads the item the user picked, hands it to the Morph tools (morph.alexfix.dev) in the side panel on the same device, with the page's host name and an image's file name, and can write a text result back into the field it came from. The right-click menu, keyboard shortcuts, toolbar button and popup, and address-bar keyword are ways to start this one task; a search there finds the tool or action, and typed text that is handed to Morph goes the same way.
 
 === contextMenus ===
 Adds the Morph entries to the right-click menu for selected text, images, pages and links. This is the main way to start the extension.

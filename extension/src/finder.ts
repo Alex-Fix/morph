@@ -69,6 +69,16 @@ export const jobAddress = (origin: string, job: Job): string => `${origin}${jobU
 /** Longer or pasted text is content to hand over, not a search. */
 const isSearch = (query: string): boolean => query.length <= MAX_QUERY && !/[\n\r\u2028\u2029]/.test(query);
 
+/** Everything but letters, digits, spaces and ordinary punctuation. */
+const SYMBOL = /[^\p{L}\p{M}\p{N}\s.,;:!?'’‘ʼ"“”„«»()\-–—…/]/u;
+
+/**
+ * Whether the text after a tool's name is content whatever its words are: the search drops symbols, so "html <a></a>" or
+ * "hex #" would open a job and lose them. "c#" is a word that the search knows. A text without any word is content too.
+ */
+const isContent = (text: string): boolean =>
+  SYMBOL.test(text.replace(/(?<![\p{L}\p{N}])c ?#/giu, "c")) || !/[\p{L}\p{N}]/u.test(text);
+
 /** The website's texts in the browser's language, put there by the build (search-words.mjs). Without them: English. */
 function wordsFrom(message: string): Map<string, string> {
   try {
@@ -123,7 +133,7 @@ export function createFinder(t: (key: string) => string): Finder {
     const row = chosen(input.trimStart());
     if (row) return row;
     const { tool: named, text } = parseInput(input, TOOLS);
-    if (named !== undefined && text === "") return toolRow(named);
+    if (named !== undefined && (text === "" || isContent(text))) return toolRow(named, text);
     const search = isSearch(q);
     const [action] = search ? findActions(q, index.filler, t) : [];
     if (action !== undefined) return { kind: "action", action };
