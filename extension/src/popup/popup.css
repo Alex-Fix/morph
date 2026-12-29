@@ -59,9 +59,6 @@ li[aria-selected="true"] {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
-li .muted {
-  font-size: 12px;
-}
 .capture {
   margin-top: 4px;
 }

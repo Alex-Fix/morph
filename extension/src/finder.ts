@@ -32,7 +32,7 @@ export interface Finder {
   rows(query: string, limit: number, options?: RowOptions): Row[];
   target(input: string): Target;
   label(row: Row): string;
-  /** The name of a tool. */
+  /** The name of a tool in the browser's language. */
   toolName(id: string): string;
 }
 
@@ -69,9 +69,19 @@ export const jobAddress = (origin: string, job: Job): string => `${origin}${jobU
 /** Longer or pasted text is content to hand over, not a search. */
 const isSearch = (query: string): boolean => query.length <= MAX_QUERY && !/[\n\r\u2028\u2029]/.test(query);
 
-/** `t` is chrome.i18n: the names and search words of the actions. */
+/** The website's texts in the browser's language, put there by the build (search-words.mjs). Without them: English. */
+function wordsFrom(message: string): Map<string, string> {
+  try {
+    return new Map(Object.entries(JSON.parse(message) as Record<string, string>));
+  } catch {
+    return new Map();
+  }
+}
+
+/** `t` is chrome.i18n: the names and search words of the actions, and the website's texts. */
 export function createFinder(t: (key: string) => string): Finder {
-  const index: SearchIndex = buildIndex();
+  const texts = wordsFrom(t("searchWords"));
+  const index: SearchIndex = buildIndex((text) => texts.get(text) ?? text);
   const toolRow = (tool: Tool, text = ""): Row => ({ kind: "tool", tool, text });
 
   function rows(

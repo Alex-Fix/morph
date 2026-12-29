@@ -62,7 +62,7 @@ Typo correction, unit answers (#319), a language setting, full-page capture, tra
 ## Checked before building (Chrome 159, Linux, real input)
 
 - Enter in the address bar grants `activeTab`: actions ship in both places. On `chrome://` pages `executeScript` is refused but `captureVisibleTab` works.
-- A 34 KB message reads correctly, in the worker too. `getMessage` treats `$` specially: the build doubles every `$`, and a test compares the round trip.
+- A 34 KB message reads correctly, in the worker too. `getMessage` treats `$` specially, and doubling it is not enough: Chrome refuses the whole extension for a message with `$$NAME$$`. So the build writes `$` as the JSON escape `\u0024`, and a test compares the round trip.
 - After an address-bar Enter the focus stays in the address bar, so the first Escape does not reach the region picker. When the page lacks focus the picker's hint says "Drag to select. Click the page, then Escape cancels" (new message, nine languages).
 
 Not verified: re-choosing a job with its panel open; Edge, Brave, Windows, macOS.
