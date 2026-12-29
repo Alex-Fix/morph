@@ -5,9 +5,9 @@ import { createHandlers, type Deps } from "../src/handlers.ts";
 import { createPutbackStore } from "../src/putback-store.ts";
 import { createPayloadStore } from "../src/store.ts";
 import { DEFAULT_SETTINGS, type Kind, type OpenIn } from "../src/settings.ts";
-import { PNG, toBase64 } from "./helpers.ts";
+import { PNG, toBase64, message } from "./helpers.ts";
 
-const FINDER = createFinder();
+const FINDER = createFinder(message("en"));
 
 const ORIGIN = "https://morph.alexfix.dev";
 const ID = "A".repeat(22);
@@ -29,6 +29,9 @@ function setup(
     localMorph: undefined,
     morphOrigin: ORIGIN,
     finder: () => FINDER,
+    frontTab: (then) => {
+      then(undefined);
+    },
     store: createPayloadStore(new IDBFactory()),
     putbacks: createPutbackStore(new IDBFactory()),
     loadSettings: () => Promise.resolve({ ...DEFAULT_SETTINGS, openIn: over.openIn ?? "panel" }),
@@ -219,8 +222,8 @@ describe("remembering the tool per kind", () => {
 
   it("records an omnibox tool without text as 'none', with text as 'text'", async () => {
     const { handlers, remembered } = setup();
-    await handlers.onOmniboxEntered("json", false, 7);
-    await handlers.onOmniboxEntered("hash abc", false, 7);
+    await handlers.onOmniboxEntered("json", false, { id: 7, windowId: 1 });
+    await handlers.onOmniboxEntered("hash abc", false, { id: 7, windowId: 1 });
     expect(remembered).toEqual([
       ["none", "json"],
       ["text", "hash"],

@@ -10,28 +10,39 @@ import {
 } from "../../web/src/app/core/search/search.ts";
 import { JOBS, type Job } from "../../web/src/app/core/search/jobs.ts";
 import { MAX_QUERY, queryWords } from "../../web/src/app/core/search/match.ts";
+import { findAction, findActions, type Action } from "./actions.ts";
 import { NAMES_EXACTLY, parseInput, rankTools, scoreTool } from "./names.ts";
 import { findTool, TOOLS, type Tool } from "./tools.ts";
 
-export type Row = { kind: "job"; job: Job } | { kind: "tool"; tool: Tool; text: string };
+export type Row =
+  { kind: "action"; action: Action } | { kind: "job"; job: Job } | { kind: "tool"; tool: Tool; text: string };
 /** What Enter in the address bar does: a row, or Morph's picker with the text (no text: the home page). */
 export type Target = Row | { kind: "text"; text: string };
 
+export interface RowOptions {
+  recent?: readonly string[];
+  /** Offer the text after a tool's name to that tool (the address bar). */
+  withText?: boolean;
+  /** False where the page is known to have no web address: no "QR code of this page". */
+  webPage?: boolean;
+}
+
 export interface Finder {
   /** The rows for a query, best first, at most `limit`. */
-  rows(query: string, limit: number, options?: { recent?: readonly string[]; withText?: boolean }): Row[];
+  rows(query: string, limit: number, options?: RowOptions): Row[];
   target(input: string): Target;
   label(row: Row): string;
-  /** The translated name of a tool. */
+  /** The name of a tool. */
   toolName(id: string): string;
 }
 
 const NO_HABITS: Habits = { recent: [], favorites: [] };
 /** A name typed by the build of a row (rowContent), never by a person. */
-const CHOSEN = /^(job|tool):(\S+)(?:\s([\s\S]*))?$/;
+const CHOSEN = /^(action|job|tool):(\S+)(?:\s([\s\S]*))?$/;
 
 /** What `onInputEntered` receives for a row: a fixed id, so choosing a row never goes through the rules for typed text. */
 export function rowContent(row: Row): string {
+  if (row.kind === "action") return `action:${row.action.id}`;
   if (row.kind === "job") return `job:${row.job.id}`;
   return row.text === "" ? row.tool.id : `tool:${row.tool.id} ${row.text}`;
 }
@@ -42,7 +53,12 @@ function chosen(input: string): Row | undefined {
     const tool = findTool(id);
     return tool && { kind, tool, text };
   }
-  if (kind !== "job" || text !== "") return undefined;
+  if (text !== "") return undefined;
+  if (kind === "action") {
+    const action = findAction(id);
+    return action && { kind, action };
+  }
+  if (kind !== "job") return undefined;
   const job = JOBS.find((j) => j.id === id);
   return job && { kind, job };
 }
@@ -53,14 +69,15 @@ export const jobAddress = (origin: string, job: Job): string => `${origin}${jobU
 /** Longer or pasted text is content to hand over, not a search. */
 const isSearch = (query: string): boolean => query.length <= MAX_QUERY && !/[\n\r\u2028\u2029]/.test(query);
 
-export function createFinder(): Finder {
+/** `t` is chrome.i18n: the names and search words of the actions. */
+export function createFinder(t: (key: string) => string): Finder {
   const index: SearchIndex = buildIndex();
   const toolRow = (tool: Tool, text = ""): Row => ({ kind: "tool", tool, text });
 
   function rows(
     query: string,
     limit: number,
-    { recent = [], withText = false }: { recent?: readonly string[]; withText?: boolean } = {},
+    { recent = [], withText = false, webPage = true }: RowOptions = {},
   ): Row[] {
     const q = query.trim();
     if (q === "") return [];
@@ -73,6 +90,8 @@ export function createFinder(): Finder {
       list.push(
         ...named.slice(0, 1).flatMap((x) => (scoreTool(x, q.toLowerCase()) >= NAMES_EXACTLY ? [toolRow(x)] : [])),
       );
+      const actions = findActions(q, index.filler, t).filter((action) => webPage || action.id !== "qr-page");
+      list.push(...actions.map((action): Row => ({ kind: "action", action })));
       list.push(...found.jobs.map((job): Row => ({ kind: "job", job })));
       list.push(...[...tools, ...named].map((tool) => toolRow(tool)));
     }
@@ -96,6 +115,8 @@ export function createFinder(): Finder {
     const { tool: named, text } = parseInput(input, TOOLS);
     if (named !== undefined && text === "") return toolRow(named);
     const search = isSearch(q);
+    const [action] = search ? findActions(q, index.filler, t) : [];
+    if (action !== undefined) return { kind: "action", action };
     const { jobs, tools } = search ? find(index, q, NO_HABITS) : { jobs: [], tools: [] };
     const [job] = jobs;
     if (job !== undefined && fitsFully(index, q, job)) return { kind: "job", job };
@@ -107,6 +128,9 @@ export function createFinder(): Finder {
   }
 
   const toolName = (id: string) => index.t(findTool(id)?.name ?? id);
-  const label = (row: Row) => (row.kind === "job" ? index.t(row.job.label) : toolName(row.tool.id));
+  const label = (row: Row) => {
+    if (row.kind === "action") return t(row.action.title);
+    return row.kind === "job" ? index.t(row.job.label) : toolName(row.tool.id);
+  };
   return { rows, target, label, toolName };
 }

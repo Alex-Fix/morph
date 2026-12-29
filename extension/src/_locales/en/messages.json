@@ -39,7 +39,7 @@
     "message": "Compare with…"
   },
   "omniboxHint": {
-    "message": "Type a tool name, for example json, pdf or qr"
+    "message": "Type what you want to do, for example merge pdf or screenshot"
   },
   "omniboxSearch": {
     "message": "Choose a tool in Morph for $QUERY$",
@@ -56,7 +56,7 @@
     "message": "open with the text after the tool name"
   },
   "popupSearch": {
-    "message": "Search tools"
+    "message": "Search tools and actions"
   },
   "popupRecent": {
     "message": "Recent"
@@ -307,5 +307,20 @@
   },
   "optionsQrHelp": {
     "message": "“QR code of this page” and “QR code of this link” send the address of the page, or of the link you right-click, to Morph exactly as it is (it can contain a query or a password), only when you click the entry. It stays on this device and is never uploaded. Only http and https page and link addresses are ever sent; chrome://, file:// and other addresses are not offered. In a frame of a page, the address of the whole page is sent."
+  },
+  "omniboxOnPage": {
+    "message": "on this page"
+  },
+  "pickerHintNoFocus": {
+    "message": "Drag to select. Click the page, then Escape cancels."
+  },
+  "searchCaptureRegion": {
+    "message": "screenshot screengrab snapshot capture snip | area region part section selection select screen take grab make"
+  },
+  "searchCaptureVisible": {
+    "message": "screenshot screengrab snapshot capture visible | area part screen page webpage website site tab window view take grab make"
+  },
+  "searchQrPage": {
+    "message": "qr qrcode | page webpage website site tab | code make create generate show"
   }
 }

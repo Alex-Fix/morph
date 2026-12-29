@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { createFinder } from "../src/finder.ts";
+import { message } from "./helpers.ts";
 import { parseInput, rankTools, scoreTool } from "../src/names.ts";
 import { buildSuggestions, describeEnter, escapeXml, MAX_SUGGESTIONS } from "../src/omnibox.ts";
 import { TOOLS } from "../src/tools.ts";
 
 const t = (key: string, sub?: string) => (sub === undefined ? key : `${key}(${sub})`);
-const finder = createFinder();
+const finder = createFinder(message("en"));
 const suggest = (input: string, recent: readonly string[] = []) => buildSuggestions(input, finder, recent, TOOLS, t);
 const ids = (term: string) => rankTools(term, TOOLS).map((tool) => tool.id);
 

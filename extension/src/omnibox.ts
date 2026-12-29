@@ -20,10 +20,12 @@ export function escapeXml(text: string): string {
 
 type Translate = (key: string, substitution?: string) => string;
 
-/** A row: what it does, then the tool it belongs to. */
+/** A row: what it does, then where: the tool, or the page in front. */
 function describe(row: Row, finder: Finder, t: Translate): string {
-  const more =
-    row.kind === "job" ? finder.toolName(row.job.tool) : row.text === "" ? row.tool.route : t("omniboxWithText");
+  let more: string;
+  if (row.kind === "action") more = t("omniboxOnPage");
+  else if (row.kind === "job") more = finder.toolName(row.job.tool);
+  else more = row.text === "" ? row.tool.route : t("omniboxWithText");
   return `<match>${escapeXml(finder.label(row))}</match> <dim>· ${escapeXml(more)}</dim>`;
 }
 

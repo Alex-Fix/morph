@@ -17,8 +17,14 @@ function byIds(ids: readonly string[], tools: readonly Tool[]): Row[] {
   });
 }
 
-export function popupView(query: string, recent: readonly string[], tools: readonly Tool[], finder: Finder): View {
-  if (query.trim() !== "") return { heading: "results", rows: finder.rows(query, MAX_RESULTS, { recent }) };
+export function popupView(
+  query: string,
+  recent: readonly string[],
+  tools: readonly Tool[],
+  finder: Finder,
+  webPage = true,
+): View {
+  if (query.trim() !== "") return { heading: "results", rows: finder.rows(query, MAX_RESULTS, { recent, webPage }) };
   const known = byIds(recent, tools);
   return known.length > 0
     ? { heading: "recent", rows: known }

@@ -1,7 +1,7 @@
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createFinder } from "../src/finder.ts";
-import { createHandlers, type Deps } from "../src/handlers.ts";
+import { createHandlers, type CaptureTab, type Deps } from "../src/handlers.ts";
 import { LOCAL_ORIGIN } from "../src/origins.ts";
 import type { ImageReaders } from "../src/image-read.ts";
 import type { SettingsHint } from "../src/settings-hint.ts";
@@ -9,7 +9,7 @@ import { DEFAULT_SETTINGS, type Settings } from "../src/settings.ts";
 import { createPutbackStore } from "../src/putback-store.ts";
 import { createPayloadStore } from "../src/store.ts";
 import type { Region } from "../src/capture.ts";
-import { PNG, toBase64 } from "./helpers.ts";
+import { PNG, toBase64, message } from "./helpers.ts";
 
 const JPEG_OR_PNG = PNG;
 
@@ -30,6 +30,7 @@ function setup(
     takePicker?: () => Promise<boolean>;
     armed?: boolean;
     pickerBlocked?: boolean;
+    frontTab?: CaptureTab;
   } = {},
 ) {
   const opened: { url: string; openIn: string; tabId: number | undefined; keepPage?: boolean }[] = [];
@@ -91,6 +92,11 @@ function setup(
     localMorph: over.dev === true ? LOCAL_ORIGIN : undefined,
     morphOrigin: ORIGIN,
     finder: () => FINDER,
+    frontTab: (then) => {
+      queueMicrotask(() => {
+        then(over.frontTab);
+      });
+    },
     store: createPayloadStore(new IDBFactory()),
     putbacks: createPutbackStore(new IDBFactory()),
     markTarget: () => Promise.resolve(false),
@@ -292,14 +298,14 @@ describe("toolbar and omnibox", () => {
 
   it("a tool name alone opens the tool's page", async () => {
     const { handlers, opened, remembered } = setup();
-    await handlers.onOmniboxEntered("json", false, 5);
+    await handlers.onOmniboxEntered("json", false, { id: 5, windowId: 1 });
     expect(opened).toEqual([{ url: `${ORIGIN}/json`, openIn: "panel", tabId: 5 }]);
     expect(remembered).toEqual(["json"]);
   });
 
   it("a tool name and text hands the text over like a selection", async () => {
     const { handlers, opened } = setup();
-    await handlers.onOmniboxEntered("jwt eyJhbGci.e30.x", false, 5);
+    await handlers.onOmniboxEntered("jwt eyJhbGci.e30.x", false, { id: 5, windowId: 1 });
     expect(opened[0]?.url).toBe(`${ORIGIN}/open#x=${"A".repeat(22)}&tool=hash`);
     expect(await handlers.onExternalMessage(take("A".repeat(22)), ORIGIN)).toMatchObject({
       text: "eyJhbGci.e30.x",
@@ -309,14 +315,14 @@ describe("toolbar and omnibox", () => {
 
   it("Shift or Alt+Enter opens a tab", async () => {
     const { handlers, opened } = setup();
-    await handlers.onOmniboxEntered("qr", true, 5);
+    await handlers.onOmniboxEntered("qr", true, { id: 5, windowId: 1 });
     expect(opened[0]).toMatchObject({ url: `${ORIGIN}/qr`, openIn: "tab" });
   });
 
   it("words that all fit a job open its tab, by fixed names, and remember the tool", async () => {
     const { handlers, opened, remembered } = setup();
-    await handlers.onOmniboxEntered("merge pdf", false, 5);
-    await handlers.onOmniboxEntered("job:pdf-merge", true, 5);
+    await handlers.onOmniboxEntered("merge pdf", false, { id: 5, windowId: 1 });
+    await handlers.onOmniboxEntered("job:pdf-merge", true, { id: 5, windowId: 1 });
     expect(opened).toEqual([
       { url: `${ORIGIN}/pdf?do=merge`, openIn: "panel", tabId: 5 },
       { url: `${ORIGIN}/pdf?do=merge`, openIn: "tab", tabId: 5 },
@@ -326,7 +332,7 @@ describe("toolbar and omnibox", () => {
 
   it("no matching tool opens the picker with the text", async () => {
     const { handlers, opened } = setup();
-    await handlers.onOmniboxEntered("zzzz hello", false, 5);
+    await handlers.onOmniboxEntered("zzzz hello", false, { id: 5, windowId: 1 });
     expect(opened[0]?.url).toBe(`${ORIGIN}/open#x=${"A".repeat(22)}`);
   });
 });
@@ -394,6 +400,95 @@ describe("image read timeout", () => {
   });
 });
 
+describe("actions on the page in front (#315)", () => {
+  const url = "https://shop.example.com/cart?token=secret";
+  const known = { id: 5, windowId: 2 };
+  const front = { ...known, url };
+  const id = "A".repeat(22);
+
+  it("Enter on a screenshot starts the picker, or captures the visible area, and names the host only", async () => {
+    const { handlers, opened, pickers } = setup({ frontTab: front });
+    await handlers.onOmniboxEntered("screenshot", true, known);
+    expect(pickers).toEqual([5]);
+    expect(opened).toEqual([]);
+    await handlers.onOmniboxEntered("action:capture-visible", true, known);
+    // Captures follow "Open in", also with Shift or Alt+Enter.
+    expect(opened).toEqual([{ url: `${ORIGIN}/open#x=${id}`, openIn: "panel", tabId: 5 }]);
+    expect(await handlers.onExternalMessage(take(id), ORIGIN)).toMatchObject({
+      kind: "image",
+      source: { host: "shop.example.com" },
+    });
+  });
+
+  it("sends the page's address to the QR tool, never in Morph's address", async () => {
+    const { handlers, opened } = setup({ frontTab: front });
+    await handlers.onOmniboxEntered("qr code of this page", false, known);
+    expect(opened).toEqual([{ url: `${ORIGIN}/open#x=${id}&tool=qr`, openIn: "panel", tabId: 5 }]);
+    expect(await handlers.onExternalMessage(take(id), ORIGIN)).toMatchObject({ text: url, tool: "qr", via: "page" });
+    await handlers.onOmniboxEntered("action:qr-page", true, known);
+    expect(opened[1]?.openIn).toBe("tab");
+  });
+
+  it.each([{ ...known, url: "chrome://settings/" }, { ...known, url: undefined }, { ...front, id: 9 }, undefined])(
+    "sends nothing for a page without a web address, or another tab: %j",
+    async (tab) => {
+      const { handlers, opened, remembered } = setup(tab === undefined ? {} : { frontTab: tab });
+      // The popup knows the origin only: that is never made into a QR code.
+      await handlers.onPageAction("qr-page", { ...known, url: "https://shop.example.com" });
+      expect(opened[0]?.url).toBe(`${ORIGIN}/open#x=${id}`);
+      expect(remembered).toEqual([]);
+      expect(await handlers.onExternalMessage(take(id), ORIGIN)).toEqual({ ok: false, v: 1, error: "unsupported" });
+    },
+  );
+
+  it("shows Morph's blocked state when the picker is refused", async () => {
+    const { handlers, opened } = setup({ frontTab: front, pickerBlocked: true });
+    await handlers.onOmniboxEntered("screenshot", false, known);
+    expect(opened).toHaveLength(1);
+    expect(await handlers.onExternalMessage(take(id), ORIGIN)).toMatchObject({ error: "blocked" });
+  });
+
+  it("opens Morph inside the first callback, with the settings and the tab asked for in the turn of Enter", () => {
+    // Callbacks are run by hand: whatever is not asked for in Enter's own turn, or opens one callback deeper, is missing.
+    for (const [input, tab] of [
+      ["action:qr-page", known],
+      ["action:qr-page", undefined],
+      ["action:capture-visible", known],
+      ["action:capture-visible", undefined],
+      ["job:pdf-merge", undefined],
+    ] as const) {
+      const { handlers, opened, deps } = setup();
+      const callbacks: (() => void)[] = [];
+      deps.peekSettings = (then) =>
+        callbacks.push(() => {
+          then({ openIn: "panel", captureTool: "" });
+        });
+      deps.frontTab = (then) =>
+        callbacks.push(() => {
+          then(front);
+        });
+      deps.captureVisible = (_window, then) =>
+        callbacks.push(() => {
+          then(Promise.resolve(PNG));
+        });
+      void handlers.onOmniboxEntered(input, false, tab);
+      const asked = callbacks.splice(0);
+      for (const callback of asked) callback();
+      expect(opened, input).toHaveLength(1);
+      expect(opened[0]?.tabId, input).toBe(5);
+      expect(callbacks, input).toEqual([]);
+    }
+  });
+
+  it("starts the picker at once when the tab is known, else after asking for it", async () => {
+    const { handlers, pickers } = setup({ frontTab: front });
+    void handlers.onOmniboxEntered("screenshot", false, known);
+    expect(pickers).toEqual([5]);
+    await handlers.onOmniboxEntered("screenshot", false, undefined);
+    expect(pickers).toEqual([5, 5]);
+  });
+});
+
 describe("the click's gesture", () => {
   it("opens Morph in the same turn as the click once the settings are in memory", () => {
     const { handlers, opened, deps } = setup();
@@ -403,7 +498,7 @@ describe("the click's gesture", () => {
     // No await before this line: open() was already called, with the cached setting.
     expect(opened).toEqual([{ url: expect.stringContaining("/open#x=") as string, openIn: "tab", tabId: 7 }]);
     expect(slow).not.toHaveBeenCalled();
-    void handlers.onOmniboxEntered("json", false, 7);
+    void handlers.onOmniboxEntered("json", false, { id: 7, windowId: 1 });
     expect(slow).not.toHaveBeenCalled();
   });
 
@@ -412,7 +507,7 @@ describe("the click's gesture", () => {
     deps.loadSettings = () => new Promise(() => undefined);
     const tab = { id: 7, windowId: 1, url: "https://a.test/" };
     await handlers.onMenuClick({ menuItemId: "text-json", selectionText: "x" }, 7);
-    await handlers.onOmniboxEntered("json", false, 7);
+    await handlers.onOmniboxEntered("json", false, { id: 7, windowId: 1 });
     await handlers.onActionClicked(7);
     await handlers.capture("visible", tab);
     expect(opened.map((o) => o.openIn)).toEqual(["tab", "tab", "tab", "tab"]);
@@ -447,7 +542,7 @@ describe("the click's gesture", () => {
   it("opens an omnibox tool before it remembers it", () => {
     const { handlers, opened } = setup();
     handlers.setSettings(DEFAULT_SETTINGS);
-    void handlers.onOmniboxEntered("json", false, 7);
+    void handlers.onOmniboxEntered("json", false, { id: 7, windowId: 1 });
     expect(opened).toHaveLength(1);
   });
 
@@ -492,7 +587,7 @@ describe("the click's gesture", () => {
 
 import { IMAGE_READ_TIMEOUT_MS } from "../src/handlers.ts";
 
-const FINDER = createFinder();
+const FINDER = createFinder(message("en"));
 
 beforeEach(() => {
   vi.useRealTimers();

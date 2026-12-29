@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { PHRASES } from "../../web/src/app/core/search/test-phrases.ts";
+import { ACTIONS } from "../src/actions.ts";
 import { createFinder, jobAddress, rowContent, type Target } from "../src/finder.ts";
+import { message } from "./helpers.ts";
 
-const finder = createFinder();
+const LANGUAGES = ["en", "de", "es", "fr", "it", "pl", "pt", "tr", "uk"];
+
+const finder = createFinder(message("en"));
 /** A target in one string: the content of its row, or `text=` and what the picker gets. */
 const show = (target: Target) => (target.kind === "text" ? `text=${target.text}` : rowContent(target));
 const enter = (input: string) => show(finder.target(input));
@@ -35,6 +39,16 @@ describe("Enter in the address bar", () => {
     ["merge pdf", "job:pdf-merge"],
     ["how to make my pdf smaller", "job:pdf-compress"],
     ["unzip", "job:archive-open"],
+    // 2. Every word fits an action, which stands before a job.
+    ["screenshot", "action:capture-region"],
+    ["take a screenshot", "action:capture-region"],
+    ["capture visible area", "action:capture-visible"],
+    ["screenshot of this page", "action:capture-visible"],
+    ["qr code of this page", "action:qr-page"],
+    ["screenshot to text", "job:photo-ocr"],
+    // "qr code" alone is not the page action, nor is "page" a screenshot, nor can Morph capture a full page.
+    ["qr code", "tool:qr code"],
+    ["full page screenshot", "text=full page screenshot"],
     // 3. The first word is an exact id or alias: the rest is text, with its line breaks.
     ["jwt eyJ.abc.def", "tool:hash eyJ.abc.def"],
     ["text a\nb", "tool:text a\nb"],
@@ -68,13 +82,74 @@ describe("Enter in the address bar", () => {
   });
 
   it("opens exactly the row that was chosen, whatever its words are", () => {
-    for (const query of ["convert", "pdf", "text to pdf", "jwt eyJ.x", "conv hello", "make"])
+    for (const query of ["convert", "pdf", "screenshot", "qr page", "text to pdf", "jwt eyJ.x", "conv hello", "make"])
       for (const row of finder.rows(query, 50, { withText: true })) expect(finder.target(rowContent(row))).toEqual(row);
   });
 
   it("takes an unknown id for text", () => {
-    for (const input of ["job:nope", "job:toString", "tool:nope x", "job:pdf-merge now"])
+    for (const input of [
+      "job:nope",
+      "job:toString",
+      "tool:nope x",
+      "job:pdf-merge now",
+      "action:nope",
+      "action:qr-page x",
+    ])
       expect(finder.target(input).kind).toBe("text");
+  });
+});
+
+describe("actions (#315)", () => {
+  const rows = (query: string, webPage?: boolean) =>
+    finder.rows(query, 8, webPage === undefined ? {} : { webPage }).map(rowContent);
+
+  it("stand above jobs and tools, but below an exact id or alias", () => {
+    expect(rows("screenshot").slice(0, 3)).toEqual([
+      "action:capture-region",
+      "action:capture-visible",
+      "job:photo-ocr",
+    ]);
+    expect(rows("qr page")[0]).toBe("action:qr-page");
+    expect(rows("qr")).not.toContain("action:qr-page");
+  });
+
+  it("need a word for the action itself", () => {
+    for (const query of ["page", "area", "this page", "take a window"])
+      expect(
+        rows(query).filter((row) => row.startsWith("action:")),
+        query,
+      ).toEqual([]);
+  });
+
+  it("leave out the QR code where the page has no web address", () => {
+    expect(rows("qr page", true)).toContain("action:qr-page");
+    expect(rows("qr page", false)).not.toContain("action:qr-page");
+    expect(rows("screenshot", false)).toContain("action:capture-visible");
+  });
+
+  it.each(LANGUAGES)("are found by their names in %s", (lang) => {
+    const t = message(lang);
+    const local = createFinder(t);
+    const open = (input: string) => show(local.target(input));
+    for (const action of ACTIONS) expect(open(t(action.title)), t(action.title)).toBe(`action:${action.id}`);
+    expect(open("screenshot")).toBe("action:capture-region");
+    expect(open("qr page")).toBe("action:qr-page");
+    expect(open("qr")).toBe("qr");
+  });
+
+  it.each(LANGUAGES)("have the English words too in %s, group by group", (lang) => {
+    for (const { words, needs } of ACTIONS) {
+      const groups = (l: string) =>
+        message(l)(words)
+          .split(" | ")
+          .map((group) => group.split(" "));
+      const [own, english] = [groups(lang), groups("en")];
+      expect(own).toHaveLength(english.length);
+      expect(own.length).toBeGreaterThanOrEqual(needs);
+      english.forEach((group, i) => {
+        expect(own[i], words).toEqual(expect.arrayContaining(group));
+      });
+    }
   });
 });
 

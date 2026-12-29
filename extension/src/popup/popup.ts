@@ -1,4 +1,5 @@
 import { t, translatePage } from "../i18n.ts";
+import type { ActionId } from "../actions.ts";
 import { createFinder, jobAddress, rowContent, type Row } from "../finder.ts";
 import { wasFailed } from "../failed-store.ts";
 import { openMorph, openUrl, showsHandover } from "../open.ts";
@@ -29,15 +30,19 @@ const empty = el("empty", HTMLElement);
 const count = el("count", HTMLElement);
 
 let recent: string[] = [];
+const captureButtons = [el("capture-region", HTMLButtonElement), el("capture-visible", HTMLButtonElement)];
+/** The tab the popup was opened on, with the address cut to its origin (Morph is told the host name only). The actions work once it is known. */
+let page: { id?: number | undefined; windowId: number; url?: string | undefined } | undefined;
+
 let shown: Row[] = [];
-const finder = createFinder();
+const finder = createFinder(t);
 let active = 0;
 let openIn: OpenIn = "panel";
 
 translatePage();
 
 function render(): void {
-  const view = popupView(query.value, recent, TOOLS, finder);
+  const view = popupView(query.value, recent, TOOLS, finder, /^https?:/.test(page?.url ?? ""));
   shown = view.rows;
   active = Math.min(active, Math.max(shown.length - 1, 0));
   heading.textContent =
@@ -53,11 +58,11 @@ function render(): void {
       if (row.kind !== "tool") {
         const where = document.createElement("span");
         where.className = "muted";
-        where.textContent = finder.toolName(row.job.tool);
+        where.textContent = row.kind === "action" ? t("omniboxOnPage") : finder.toolName(row.job.tool);
         item.append(where);
       }
       item.addEventListener("click", () => {
-        void open(row, openIn);
+        choose(row);
       });
       return item;
     }),
@@ -69,7 +74,12 @@ function render(): void {
   count.textContent = view.heading === "results" ? t("popupResults", String(shown.length)) : "";
 }
 
-async function open(row: Row | undefined, where: OpenIn): Promise<void> {
+function choose(row: Row): void {
+  if (row.kind === "action") pageAction(row.action.id);
+  else void open(row, openIn);
+}
+
+async function open(row: Exclude<Row, { kind: "action" }> | undefined, where: OpenIn): Promise<void> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   // "Open side panel" with the panel already open on handed-over content: it keeps that content. (In a page like this
   // one a click counts for some seconds, so these two answers can be waited for; nothing slow comes before the open.)
@@ -82,20 +92,20 @@ async function open(row: Row | undefined, where: OpenIn): Promise<void> {
   window.close();
 }
 
-const captureButtons = [el("capture-region", HTMLButtonElement), el("capture-visible", HTMLButtonElement)];
-/** The tab the popup was opened on, with the address cut to its origin (Morph is told the host name only). The capture buttons work once it is known. */
-let page: { id?: number | undefined; windowId: number; url?: string | undefined } | undefined;
 void chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
   if (tab === undefined) return;
   const url = tab.url !== undefined && URL.canParse(tab.url) ? new URL(tab.url).origin : undefined;
   page = { id: tab.id, windowId: tab.windowId, url };
   for (const button of captureButtons) button.disabled = tab.id === undefined;
+  // "QR code of this page" is offered from now on if it is a web page.
+  render();
 });
 
-/** Takes the picture in the worker (the popup's click gave it activeTab for this tab), then closes the popup. */
-function capture(mode: "visible" | "region"): void {
+/** Runs in the worker (opening the popup gave it activeTab for this tab); then the popup closes. */
+function pageAction(action: ActionId): void {
+  if (page?.id === undefined) return;
   void chrome.runtime
-    .sendMessage({ type: "capture", mode, tab: page })
+    .sendMessage({ type: "page-action", action, tab: page })
     .catch(() => undefined)
     .then(() => {
       window.close();
@@ -111,10 +121,10 @@ captureTool.addEventListener("change", () => {
   })();
 });
 document.querySelector("#capture-region")?.addEventListener("click", () => {
-  capture("region");
+  pageAction("capture-region");
 });
 document.querySelector("#capture-visible")?.addEventListener("click", () => {
-  capture("visible");
+  pageAction("capture-visible");
 });
 
 query.addEventListener("input", () => {
@@ -129,7 +139,7 @@ query.addEventListener("keydown", (event) => {
   } else if (event.key === "Enter") {
     const row = shown[active];
     // Not the Enter that confirms text of an input method.
-    if (row && !event.isComposing) void open(row, openIn);
+    if (row && !event.isComposing) choose(row);
   }
 });
 document.querySelector("#panel")?.addEventListener("click", () => {
