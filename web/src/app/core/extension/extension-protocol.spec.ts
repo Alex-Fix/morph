@@ -35,10 +35,14 @@ describe('decodeBase64', () => {
 });
 
 describe('validateResponse', () => {
-  it('takes via only as page or link', () => {
+  it('takes via only as page, link or entered, and for an image only as entered', () => {
     const arr = (via: unknown) => { const r = validateResponse(ok({ kind: 'text', text: 'https://a.example/', via })); return r.ok ? (r.arrival as { via?: string }).via : 'bad'; };
     expect(arr('page')).toBe('page');
     expect(arr('link')).toBe('link');
+    expect(arr('entered')).toBe('entered');
+    const image = (via: unknown) => { const r = validateResponse(ok({ kind: 'image', mime: 'image/png', base64: btoa('\x89PNG\r\n\x1a\n'), via })); return r.ok ? r.arrival.via : 'bad'; };
+    expect(image('entered')).toBe('entered');
+    expect(image('page')).toBeUndefined();
     expect(arr('other')).toBeUndefined();
     expect(arr({})).toBeUndefined();
   });

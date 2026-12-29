@@ -13,6 +13,7 @@ describe('resolveTool', () => {
     expect(resolveTool(text, 'hash')).toEqual({ tool: 'hash', mode: 'hash' });
     expect(resolveTool(text, 'url')).toEqual({ tool: 'encode' });
     expect(resolveTool(text, 'diff')).toEqual({ tool: 'format' });
+    expect(resolveTool(text, 'units')).toEqual({ tool: 'utils', mode: 'units' });
     expect(resolveTool(png, 'bgremove')).toEqual({ tool: 'bgremove' });
     expect(resolveTool(png, 'ocr')).toEqual({ tool: 'photo', mode: 'ocr' });
     expect(resolveTool(png, 'photo')).toEqual({ tool: 'photo' });

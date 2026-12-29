@@ -64,7 +64,7 @@
 } @else if (waiting(); as w) {
   <section class="card" [attr.aria-label]="i18n.t('What you opened')">
     @if (w.kind === 'text') {
-      <div class="what"><strong>{{ i18n.t('Selected text') }}</strong><span>{{ w.size }} {{ i18n.t('characters') }}</span></div>
+      <div class="what"><strong>{{ i18n.t(w.via === 'entered' ? 'Text' : 'Selected text') }}</strong><span>{{ w.size }} {{ i18n.t('characters') }}</span></div>
       <pre>{{ (w.text ?? '').slice(0, 400) }}</pre>
     } @else {
       <div class="what"><strong>{{ w.name }}</strong><span>{{ bytes(w.size) }}</span></div>

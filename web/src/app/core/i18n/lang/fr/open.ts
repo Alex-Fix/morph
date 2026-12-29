@@ -15,6 +15,7 @@ export const open: Dict = {
   'Nothing to open. Drop a file on the home page, or choose a tool from the menu.': 'Rien à ouvrir. Déposez un fichier sur la page d’accueil ou choisissez un outil dans le menu.',
   'Drop the file to see what you can do with it': 'Déposez le fichier pour voir ce que vous pouvez en faire',
   'From the page you were on. Nothing was uploaded': 'De la page où vous étiez. Rien n\'a été envoyé',
+  'From the extension. Nothing was uploaded': 'De l\'extension. Rien n\'a été envoyé',
   'Dismiss': 'Fermer le message',
   'Choose another tool': 'Choisir un autre outil',
   'Put result back': 'Remettre le résultat',

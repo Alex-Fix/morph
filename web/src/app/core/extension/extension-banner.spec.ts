@@ -54,6 +54,25 @@ describe('ExtensionBanner', () => {
     expect(el.textContent).not.toContain('page.example');
   });
 
+  it('says that what was typed or pasted in the extension came from there, not from the page', async () => {
+    const { router, arrival, fixture, el } = await show();
+    arrival.receive({ kind: 'text', text: 'hello', via: 'entered' });
+    fixture.detectChanges();
+    expect(el.querySelector('b.tx')?.textContent).toBe('From the extension. Nothing was uploaded');
+    expect(el.querySelector('small.meta')?.textContent).toBe('Characters: 5');
+    // An amount comes in fixed words that nobody typed.
+    arrival.receive({ kind: 'text', text: 'length 10 km mi', via: 'entered' });
+    arrival.open({ tool: 'utils', mode: 'units' }, true);
+    await vi.waitFor(() => expect(router.url).toBe('/utils'));
+    fixture.detectChanges();
+    expect(el.querySelector('small.meta')?.textContent).toBe('');
+    expect(el.querySelector('[role=status]')?.textContent).toContain('From the extension. Nothing was uploaded');
+    arrival.receive({ kind: 'image', mime: 'image/png', bytes: new Uint8Array(4), name: 'image.png', via: 'entered' });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('From the extension. Nothing was uploaded');
+    expect(el.querySelector('small.meta')?.textContent).toContain('image.png');
+  });
+
   it('dismiss forgets the content and moves focus to the main content', async () => {
     const { router, arrival, fixture, el } = await show();
     const main = document.createElement('main');

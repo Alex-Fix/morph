@@ -19,6 +19,7 @@ const TEXT_ALIASES: Record<string, Target> = {
   jwt: { tool: 'hash', mode: 'jwt' },
   url: { tool: 'encode' },
   diff: { tool: 'format' },
+  units: { tool: 'utils', mode: 'units' },
 };
 const IMAGE_ALIASES: Record<string, Target> = {
   image: { tool: 'image' },
