@@ -47,13 +47,18 @@ describe("Enter in the address bar", () => {
     ["qr code of this page", "action:qr-page"],
     ["screenshot to text", "job:photo-ocr"],
     // "qr code" alone is not the page action, nor is "page" a screenshot, nor can Morph capture a full page.
-    ["qr code", "tool:qr code"],
+    ["qr code", "qr"],
     ["full page screenshot", "text=full page screenshot"],
-    // 3. The first word is an exact id or alias: the rest is text, with its line breaks.
+    // 4. The first word is an exact id or alias: the rest is text, with its line breaks.
     ["jwt eyJ.abc.def", "tool:hash eyJ.abc.def"],
     ["text a\nb", "tool:text a\nb"],
     ["hash password", "tool:hash password"],
-    // 4. Two or more words that all fit a tool.
+    // 3. Two or more words that all fit a tool, also when the first one names another tool.
+    ["jpg to png", "image"],
+    ["text to pdf", "topdf"],
+    ["convert video", "video"],
+    ["PDF tools", "pdf"],
+    ["json formatter", "json"],
     ["shrink video", "video"],
     ["remove background", "bgremove"],
     // 5. Anything else is text for the picker.
@@ -88,6 +93,26 @@ describe("Enter in the address bar", () => {
     ["dotnet run c# code", "job:csharp-run"],
   ])("still searches with ordinary punctuation and C#: %j gives %j", (input, expected) => {
     expect(enter(input)).toBe(expected);
+  });
+
+  // A single word opens a job only when it means that one job.
+  it.each([
+    ["unzip", "job:archive-open"],
+    ["sign", "job:pdf-sign"],
+    ["please sign", "job:pdf-sign"],
+    // No other job has this word.
+    ["app", "job:imgedit-icons"],
+    // In the labels of several jobs, or only among the search words of several.
+    ["picture", "text=picture"],
+    ["page", "text=page"],
+    ["make", "text=make"],
+  ])("a single word: %j gives %j", (input, expected) => {
+    expect(enter(input)).toBe(expected);
+  });
+
+  it("still hands a token over, whatever tool names stand before it", () => {
+    const token = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.dGVzdC1zaWduYXR1cmU";
+    for (const name of ["jwt", "hash", "base64"]) expect(enter(`${name} ${token}`)).toBe(`tool:hash ${token}`);
   });
 
   it("does not take one real word and filler for a tool's name", () => {

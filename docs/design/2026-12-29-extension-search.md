@@ -21,13 +21,13 @@ The rows and the popup list keep their look.
 - **Shared search:** the extension imports `web/src/app/core/search/search.ts` (plain TypeScript). A few type-only fixes there; behaviour unchanged. `tools.json` stays for its short aliases.
 - **Languages:** `build.mjs` takes the texts the search uses from the website's dictionaries and adds them, as one JSON message per language, to `dist/_locales`. The build fails on a missing text. `chrome.i18n` answers at once, which the side panel gesture needs. Action words are three new messages. "компрес" is added to the website's Ukrainian words.
 - **Jobs** open `/<tool>?do=<tab>`, fixed names only, added to `protocol.md`; unknown names are ignored.
-- **Enter in the address bar**, first rule that fits:
+- **Enter in the address bar**, first rule that fits (the single-word rule in 2 and the order of 3 and 4 were changed with the owner's approval, 2026-12-29):
   1. One word that is an id or alias, or the start of one: that tool.
-  2. Every word fits an action or job: open it ("qr code" alone is not the page action). An action needs whole words, or a start of at least 5 letters with at most 2 missing, so "cap" or German "bild" captures nothing.
-  3. First word is an exact id or alias: that tool, the rest as text ("jwt eyJ…"). When the rest has symbols the search would drop ("html <a></a>", "hex #") or no word at all, this comes before rule 2.
-  4. Two or more words that all fit a tool: that tool.
+  2. Every word fits an action or job: open it ("qr code" alone is not the page action). An action needs whole words, or a start of at least 5 letters with at most 2 missing, so "cap" or German "bild" captures nothing. A single word opens a job only if no other job fits it, or if just one job has it in its label or `must` words: "unzip" and "sign" do, "picture" and "page" do not.
+  3. Two or more words that all fit a tool: that tool ("text to pdf", "jpg to png").
+  4. First word is an exact id or alias: that tool, the rest as text ("jwt eyJ…"). When the rest has symbols the search would drop ("html <a></a>", "hex #") or no word at all, this comes before rule 2.
   5. Otherwise Morph's picker gets the text.
-  Rules 2 and 4 never apply over 100 characters or with line breaks. A chosen row returns a fixed id.
+  Rules 2 and 3 never apply over 100 characters or with line breaks. Of the website's 490 test phrases, 11 open something else than the website's first result (52 before the change). A chosen row returns a fixed id.
 - **Actions:** `activeTab` (plus `scripting` for the region), one API callback before Morph opens. One exception: a region capture when the sleeping worker forgot the tab and the page refuses the picker is two callbacks deep, so the browser refuses the panel and Morph opens in a tab. Shift/Alt+Enter opens a tab (captures follow "Open in").
 
 ## Options

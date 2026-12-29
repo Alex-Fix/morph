@@ -9,7 +9,7 @@ import {
   type SearchIndex,
 } from "../../web/src/app/core/search/search.ts";
 import { JOBS, type Job } from "../../web/src/app/core/search/jobs.ts";
-import { MAX_QUERY, queryWords } from "../../web/src/app/core/search/match.ts";
+import { everyWordFits, MAX_QUERY, queryWords } from "../../web/src/app/core/search/match.ts";
 import { findAction, findActions, type Action } from "./actions.ts";
 import { NAMES_EXACTLY, parseInput, rankTools, scoreTool } from "./names.ts";
 import { findTool, TOOLS, type Tool } from "./tools.ts";
@@ -138,13 +138,24 @@ export function createFinder(t: (key: string) => string): Finder {
     const [action] = search ? findActions(q, index.filler, t) : [];
     if (action !== undefined) return { kind: "action", action };
     const { jobs, tools } = search ? find(index, q, NO_HABITS) : { jobs: [], tools: [] };
-    const [job] = jobs;
-    if (job !== undefined && fitsFully(index, q, job)) return { kind: "job", job };
-    if (named !== undefined) return toolRow(named, text);
+    const words = queryWords(q, index.filler).filter((word) => !index.filler.has(word));
+    const job = words.length === 1 ? jobOfWord(q, jobs) : jobs.slice(0, 1).find((x) => fitsFully(index, q, x));
+    if (job !== undefined) return { kind: "job", job };
     const [best] = tools;
-    const words = search ? queryWords(q, index.filler).filter((word) => !index.filler.has(word)) : [];
     const tool = best !== undefined && words.length >= 2 && fitsFully(index, q, best) ? findTool(best.id) : undefined;
-    return tool ? toolRow(tool) : { kind: "text", text: q };
+    if (tool !== undefined) return toolRow(tool);
+    return named !== undefined ? toolRow(named, text) : { kind: "text", text: q };
+  }
+
+  /**
+   * The job that a single word means: the only one it fits, or the only one that has it in its label or its `must`
+   * words. "unzip" and "sign" name a job; "picture" and "page" are in the labels of several, so they name none.
+   */
+  function jobOfWord(word: string, found: readonly Job[]): Job | undefined {
+    const fitting = index.jobs.filter((entry) => fitsFully(index, word, entry.job));
+    const strong = fitting.filter(({ places, must }) => everyWordFits(word, index.filler, [...places[0], ...must]));
+    const [only] = [fitting, strong].find((entries) => entries.length === 1) ?? [];
+    return found.find((job) => job === only?.job);
   }
 
   const toolName = (id: string) => index.t(findTool(id)?.name ?? id);

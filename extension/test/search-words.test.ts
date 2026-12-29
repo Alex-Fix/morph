@@ -52,6 +52,25 @@ describe("search in nine languages (#316)", () => {
     }
   });
 
+  it("opens with Enter what the website shows first, for all but a few phrases", () => {
+    const finders = new Map(LANGUAGES.map((lang) => [lang, finderFor(lang)]));
+    const others = PHRASES.filter(([lang, phrase, first]) => {
+      const target = finders.get(lang)?.target(phrase);
+      const opened = target === undefined || target.kind === "text" ? "text" : rowContent(target);
+      return opened !== (first.startsWith("tool:") ? first.slice(5) : `job:${first}`);
+    }).map(([lang, phrase]) => `${lang}: ${phrase}`);
+    expect(PHRASES.length).toBeGreaterThanOrEqual(490);
+    // 11 of 490 on 2026-12-29 (52 while the text after a tool's name came before the tool that all words fit): mostly
+    // phrases where a word is unknown, which go to Morph's picker. A little room for new phrases of the website.
+    expect(others.length, others.join("\n")).toBeLessThanOrEqual(15);
+  });
+
+  it("does not open a job for a word that several share", () => {
+    expect(enter("de", "seite")).toBe("text");
+    expect(enter("fr", "page")).toBe("text");
+    for (const lang of LANGUAGES) expect(enter(lang, "unzip"), lang).toBe("job:archive-open");
+  });
+
   it("finds the ticket's words", () => {
     const rows = (lang: string, query: string) => finderFor(lang).rows(query, 5).map(rowContent);
     expect(rows("uk", "компрес")).toContain("job:pdf-compress");
