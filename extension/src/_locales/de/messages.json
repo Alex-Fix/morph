@@ -372,5 +372,60 @@
   },
   "popupOpenFailed": {
     "message": "Das hat nicht funktioniert. Bitte versuchen Sie es erneut."
+  },
+  "welcomeTitle": {
+    "message": "Morph ist jetzt in Ihrem Browser"
+  },
+  "welcomeLead": {
+    "message": "Dateien und Text umwandeln, verkleinern, auslesen und reparieren. Alles geschieht auf Ihrem Gerät."
+  },
+  "welcomeMenu": {
+    "message": "Rechtsklick"
+  },
+  "welcomeMenuText": {
+    "message": "Klicken Sie mit der rechten Maustaste auf Text, ein Bild, einen Link oder die Seite und wählen Sie dann $APP$.",
+    "placeholders": {
+      "app": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeAddress": {
+    "message": "Adressleiste"
+  },
+  "welcomeAddressText": {
+    "message": "Geben Sie $KEY$ und ein Leerzeichen ein, dann was Sie tun möchten:",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeExampleJob": {
+    "message": "pdf zusammenfügen"
+  },
+  "welcomeExampleUnits": {
+    "message": "10 km in Meilen"
+  },
+  "welcomeAddressSecrets": {
+    "message": "Geben Sie dort keine Passwörter oder anderen Geheimnisse ein."
+  },
+  "welcomeKeys": {
+    "message": "Tastatur"
+  },
+  "welcomePin": {
+    "message": "Schaltfläche anheften"
+  },
+  "welcomePinText": {
+    "message": "Klicken Sie auf das Puzzle-Symbol neben der Adressleiste und dann auf die Stecknadel neben Morph."
+  },
+  "welcomePrivacy": {
+    "message": "Privat von Anfang an"
+  },
+  "welcomePrivacyText": {
+    "message": "Nichts verlässt Ihr Gerät. Morph liest eine Seite nur, wenn Sie es dort benutzen."
+  },
+  "welcomeOpen": {
+    "message": "Morph öffnen"
   }
 }

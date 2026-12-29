@@ -372,5 +372,60 @@
   },
   "popupOpenFailed": {
     "message": "Bu işe yaramadı. Lütfen tekrar deneyin."
+  },
+  "welcomeTitle": {
+    "message": "Morph tarayıcınıza eklendi"
+  },
+  "welcomeLead": {
+    "message": "Dosyaları ve metinleri dönüştürün, küçültün, okuyun ve düzeltin. Her şey cihazınızda gerçekleşir."
+  },
+  "welcomeMenu": {
+    "message": "Sağ tık"
+  },
+  "welcomeMenuText": {
+    "message": "Bir metne, görsele, bağlantıya veya sayfaya sağ tıklayın, ardından $APP$ öğesini seçin.",
+    "placeholders": {
+      "app": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeAddress": {
+    "message": "Adres çubuğu"
+  },
+  "welcomeAddressText": {
+    "message": "$KEY$ ve bir boşluk yazın, ardından ne yapmak istediğinizi girin:",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeExampleJob": {
+    "message": "pdf birleştir"
+  },
+  "welcomeExampleUnits": {
+    "message": "10 km kaç mil"
+  },
+  "welcomeAddressSecrets": {
+    "message": "Oraya parola veya başka gizli bilgiler yazmayın."
+  },
+  "welcomeKeys": {
+    "message": "Klavye"
+  },
+  "welcomePin": {
+    "message": "Düğmeyi sabitleyin"
+  },
+  "welcomePinText": {
+    "message": "Adres çubuğunun yanındaki yapboz simgesine, ardından Morph’un yanındaki raptiyeye tıklayın."
+  },
+  "welcomePrivacy": {
+    "message": "Tasarımı gereği gizli"
+  },
+  "welcomePrivacyText": {
+    "message": "Hiçbir şey cihazınızdan çıkmaz. Morph bir sayfayı yalnızca siz onu orada kullandığınızda okur."
+  },
+  "welcomeOpen": {
+    "message": "Morph’u aç"
   }
 }

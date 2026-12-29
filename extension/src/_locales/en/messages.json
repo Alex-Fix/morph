@@ -372,5 +372,60 @@
   },
   "popupOpenFailed": {
     "message": "That did not work. Please try again."
+  },
+  "welcomeTitle": {
+    "message": "Morph is added to your browser"
+  },
+  "welcomeLead": {
+    "message": "Convert, resize, read and fix files and text. It all happens on your device."
+  },
+  "welcomeMenu": {
+    "message": "Right-click"
+  },
+  "welcomeMenuText": {
+    "message": "Right-click text, an image, a link or the page, then choose $APP$.",
+    "placeholders": {
+      "app": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeAddress": {
+    "message": "Address bar"
+  },
+  "welcomeAddressText": {
+    "message": "Type $KEY$, a space, then what you want:",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeExampleJob": {
+    "message": "merge pdf"
+  },
+  "welcomeExampleUnits": {
+    "message": "10 km to miles"
+  },
+  "welcomeAddressSecrets": {
+    "message": "Don't type passwords or other secrets there."
+  },
+  "welcomeKeys": {
+    "message": "Keyboard"
+  },
+  "welcomePin": {
+    "message": "Pin the button"
+  },
+  "welcomePinText": {
+    "message": "Click the puzzle icon next to the address bar, then the pin beside Morph."
+  },
+  "welcomePrivacy": {
+    "message": "Private by design"
+  },
+  "welcomePrivacyText": {
+    "message": "Nothing leaves your device. Morph reads a page only when you use it there."
+  },
+  "welcomeOpen": {
+    "message": "Open Morph"
   }
 }

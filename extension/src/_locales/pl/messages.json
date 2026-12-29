@@ -372,5 +372,60 @@
   },
   "popupOpenFailed": {
     "message": "Nie udało się. Spróbuj ponownie."
+  },
+  "welcomeTitle": {
+    "message": "Morph jest już w Twojej przeglądarce"
+  },
+  "welcomeLead": {
+    "message": "Konwertuj, zmniejszaj, odczytuj i naprawiaj pliki oraz tekst. Wszystko dzieje się na Twoim urządzeniu."
+  },
+  "welcomeMenu": {
+    "message": "Prawy przycisk myszy"
+  },
+  "welcomeMenuText": {
+    "message": "Kliknij prawym przyciskiem tekst, obraz, link lub stronę, a potem wybierz $APP$.",
+    "placeholders": {
+      "app": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeAddress": {
+    "message": "Pasek adresu"
+  },
+  "welcomeAddressText": {
+    "message": "Wpisz $KEY$, spację, a potem to, co chcesz zrobić:",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeExampleJob": {
+    "message": "połącz pdf"
+  },
+  "welcomeExampleUnits": {
+    "message": "10 km w milach"
+  },
+  "welcomeAddressSecrets": {
+    "message": "Nie wpisuj tam haseł ani innych sekretów."
+  },
+  "welcomeKeys": {
+    "message": "Klawiatura"
+  },
+  "welcomePin": {
+    "message": "Przypnij przycisk"
+  },
+  "welcomePinText": {
+    "message": "Kliknij ikonę puzzla obok paska adresu, a potem pinezkę obok Morph."
+  },
+  "welcomePrivacy": {
+    "message": "Prywatność od podstaw"
+  },
+  "welcomePrivacyText": {
+    "message": "Nic nie opuszcza Twojego urządzenia. Morph odczytuje stronę tylko wtedy, gdy go na niej używasz."
+  },
+  "welcomeOpen": {
+    "message": "Otwórz Morph"
   }
 }

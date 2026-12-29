@@ -1,0 +1,89 @@
+/* On body: Chrome gives the body of an extension page 75% of the size set on html. */
+body {
+  font-size: 15px;
+}
+main {
+  max-width: 652px;
+  margin: 0 auto;
+  padding: 28px 16px;
+}
+h1 {
+  font-size: 26px;
+  letter-spacing: -0.4px;
+}
+h2 {
+  margin-bottom: 2px;
+  font-size: 16px;
+}
+p,
+dd {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.lead {
+  margin: 6px 0 18px;
+}
+section {
+  margin-bottom: 10px;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+kbd,
+.pill {
+  display: inline-block;
+  max-width: 100%;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--hover);
+  color: var(--text);
+  font:
+    600 13px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+}
+.pill.unset {
+  font-family: inherit;
+}
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 8px 0 10px;
+}
+dt {
+  white-space: nowrap;
+}
+dd {
+  margin: 0;
+}
+button {
+  padding: 0 20px;
+  color: var(--link);
+  font-weight: 600;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+/* Long key names (Alt+Umschalt+M) leave no room beside them: what they do goes below. */
+@media (max-width: 480px) {
+  dl {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  dd {
+    margin-bottom: 8px;
+  }
+}
+@media (forced-colors: active) {
+  kbd,
+  .pill {
+    border: 1px solid;
+  }
+}

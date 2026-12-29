@@ -10,7 +10,7 @@ export function toBase64(bytes: Uint8Array): string {
 
 /** `chrome.i18n.getMessage` in one of the shipped languages, for messages without placeholders. */
 export function message(lang: string): (key: string) => string {
-  const url = new URL(`../src/_locales/${lang}/messages.json`, import.meta.url);
-  const messages = JSON.parse(readFileSync(url, "utf8")) as Record<string, { message: string } | undefined>;
+  const file = `${import.meta.dirname}/../src/_locales/${lang}/messages.json`;
+  const messages = JSON.parse(readFileSync(file, "utf8")) as Record<string, { message: string } | undefined>;
   return (key) => messages[key]?.message ?? "";
 }

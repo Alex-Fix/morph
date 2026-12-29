@@ -372,5 +372,60 @@
   },
   "popupOpenFailed": {
     "message": "Non ha funzionato. Riprova."
+  },
+  "welcomeTitle": {
+    "message": "Morph è stato aggiunto al tuo browser"
+  },
+  "welcomeLead": {
+    "message": "Converti, ridimensiona, leggi e correggi file e testo. Tutto avviene sul tuo dispositivo."
+  },
+  "welcomeMenu": {
+    "message": "Clic destro"
+  },
+  "welcomeMenuText": {
+    "message": "Fai clic destro su un testo, un’immagine, un link o la pagina, poi scegli $APP$.",
+    "placeholders": {
+      "app": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeAddress": {
+    "message": "Barra degli indirizzi"
+  },
+  "welcomeAddressText": {
+    "message": "Scrivi $KEY$, uno spazio, poi che cosa vuoi fare:",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeExampleJob": {
+    "message": "unire pdf"
+  },
+  "welcomeExampleUnits": {
+    "message": "10 km in miglia"
+  },
+  "welcomeAddressSecrets": {
+    "message": "Non scriverci password o altri segreti."
+  },
+  "welcomeKeys": {
+    "message": "Tastiera"
+  },
+  "welcomePin": {
+    "message": "Fissa il pulsante"
+  },
+  "welcomePinText": {
+    "message": "Fai clic sull’icona del puzzle accanto alla barra degli indirizzi, poi sulla puntina accanto a Morph."
+  },
+  "welcomePrivacy": {
+    "message": "Privato per scelta"
+  },
+  "welcomePrivacyText": {
+    "message": "Nulla lascia il tuo dispositivo. Morph legge una pagina solo quando lo usi lì."
+  },
+  "welcomeOpen": {
+    "message": "Apri Morph"
   }
 }

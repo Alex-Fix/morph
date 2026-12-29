@@ -10,6 +10,7 @@ import { createHandlers, type CaptureTab, type Deps } from "../handlers.ts";
 import { noteFailed, wasFailed } from "../failed-store.ts";
 import { fetchBytes, pageReadImage, type ImageReaders, type ReadResult } from "../image-read.ts";
 import { newId } from "../ids.ts";
+import { onInstalled } from "../install.ts";
 import { createFinder, type Finder } from "../finder.ts";
 import { buildSuggestions, describeEnter } from "../omnibox.ts";
 import { LOCAL_ORIGIN } from "../origins.ts";
@@ -256,9 +257,12 @@ void refreshSettings().catch(() => undefined);
 void cleanUp().catch(() => undefined);
 void applyAll(false).catch(() => undefined);
 
-chrome.runtime.onInstalled.addListener(() => {
-  void applyAll(true).catch(() => undefined);
-  void cleanUp().catch(() => undefined);
+chrome.runtime.onInstalled.addListener((details) => {
+  onInstalled(details, {
+    rebuildMenus: () => applyAll(true),
+    cleanUp,
+    openTab: (url) => chrome.tabs.create({ url }),
+  });
 });
 chrome.runtime.onStartup.addListener(() => {
   void cleanUp().catch(() => undefined);

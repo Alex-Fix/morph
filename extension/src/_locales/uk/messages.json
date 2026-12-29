@@ -372,5 +372,60 @@
   },
   "popupOpenFailed": {
     "message": "Не вдалося. Спробуйте ще раз."
+  },
+  "welcomeTitle": {
+    "message": "Morph додано до вашого браузера"
+  },
+  "welcomeLead": {
+    "message": "Конвертуйте, зменшуйте, розпізнавайте й виправляйте файли та текст. Усе відбувається на вашому пристрої."
+  },
+  "welcomeMenu": {
+    "message": "Права кнопка миші"
+  },
+  "welcomeMenuText": {
+    "message": "Клацніть правою кнопкою текст, зображення, посилання або сторінку й виберіть $APP$.",
+    "placeholders": {
+      "app": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeAddress": {
+    "message": "Адресний рядок"
+  },
+  "welcomeAddressText": {
+    "message": "Введіть $KEY$, пробіл, а далі те, що хочете зробити:",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeExampleJob": {
+    "message": "об'єднати pdf"
+  },
+  "welcomeExampleUnits": {
+    "message": "10 км у милях"
+  },
+  "welcomeAddressSecrets": {
+    "message": "Не вводьте там паролів чи інших секретів."
+  },
+  "welcomeKeys": {
+    "message": "Клавіатура"
+  },
+  "welcomePin": {
+    "message": "Закріпіть кнопку"
+  },
+  "welcomePinText": {
+    "message": "Клацніть значок пазла біля адресного рядка, а потім шпильку поруч із Morph."
+  },
+  "welcomePrivacy": {
+    "message": "Приватність за задумом"
+  },
+  "welcomePrivacyText": {
+    "message": "Ніщо не залишає ваш пристрій. Morph читає сторінку лише тоді, коли ви користуєтеся ним на ній."
+  },
+  "welcomeOpen": {
+    "message": "Відкрити Morph"
   }
 }
