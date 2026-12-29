@@ -20,7 +20,7 @@ WAS DIE ERWEITERUNG KANN
 - Einfügen: Fügen Sie im Popup der Symbolleiste ein kopiertes Bild oder Text ein und wählen Sie ein Werkzeug dafür, zum Beispiel Texterkennung, Foto verkleinern, JSON oder Base64. Das Popup liest die Zwischenablage nur, wenn Sie einfügen, und vergisst den Inhalt, wenn Sie es schließen.
 - Ihre Werkzeuge zuerst: Das Kontextmenü beginnt mit bis zu fünf Werkzeugen, die Sie in Morph angeheftet oder zuletzt benutzt haben. Sie können das ausschalten.
 
-Morph öffnet sich in der Seitenleiste. In den Einstellungen können Sie stattdessen einen Tab wählen, Menüeinträge ausblenden oder über die Symbolleiste eine kleine Werkzeugsuche öffnen.
+Morph öffnet sich in der Seitenleiste. In den Einstellungen können Sie stattdessen einen Tab wählen, Menüeinträge ausblenden oder über die Symbolleiste eine kleine Werkzeugsuche öffnen. Nach der ersten Installation zeigt eine Seite, wie Sie anfangen.
 
 PRIVAT VON ANFANG AN
 - Die Werkzeuge laufen in Ihrem Browser. Ihre Auswahl geht auf Ihrem Gerät an Morph und wird nie hochgeladen.

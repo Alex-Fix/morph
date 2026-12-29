@@ -20,7 +20,7 @@ O QUE ELA FAZ
 - Colar: no pop-up da barra de ferramentas, cole uma imagem ou um texto copiado e escolha uma ferramenta, por exemplo OCR, foto menor, JSON ou Base64. O pop-up só lê a área de transferência quando você cola e esquece o conteúdo ao ser fechado.
 - Suas ferramentas primeiro: o menu de contexto começa com até cinco ferramentas que você fixou ou usou recentemente no Morph. Você pode desativar isso.
 
-O Morph abre no painel lateral. Nas configurações, você pode escolher uma guia, ocultar itens do menu ou fazer o botão da barra mostrar uma pequena busca de ferramentas.
+O Morph abre no painel lateral. Nas configurações, você pode escolher uma guia, ocultar itens do menu ou fazer o botão da barra mostrar uma pequena busca de ferramentas. Após a primeira instalação, uma página mostra como começar.
 
 PRIVADA POR PRINCÍPIO
 - As ferramentas funcionam no seu navegador. O que você seleciona passa para o Morph no seu dispositivo e nunca é enviado para a internet.

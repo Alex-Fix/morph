@@ -20,7 +20,7 @@ QUÉ HACE
 - Pegar: en la ventana emergente de la barra de herramientas, pega una imagen o un texto copiado y elige una herramienta, por ejemplo OCR, reducir una foto, JSON o Base64. La ventana solo lee el portapapeles cuando pegas y olvida el contenido al cerrarla.
 - Tus herramientas primero: el menú contextual empieza con hasta cinco herramientas que fijaste o usaste hace poco en Morph. Puedes desactivarlo.
 
-Morph se abre en el panel lateral. En los ajustes puedes elegir una pestaña, ocultar entradas del menú o hacer que el botón de la barra muestre un pequeño buscador de herramientas.
+Morph se abre en el panel lateral. En los ajustes puedes elegir una pestaña, ocultar entradas del menú o hacer que el botón de la barra muestre un pequeño buscador de herramientas. Tras la primera instalación, una página explica cómo empezar.
 
 PRIVADO POR DISEÑO
 - Las herramientas funcionan en tu navegador. Lo que seleccionas pasa a Morph en tu dispositivo y nunca se sube.

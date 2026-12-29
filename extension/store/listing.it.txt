@@ -20,7 +20,7 @@ CHE COSA FA
 - Incolla: nel popup della barra degli strumenti incolla un’immagine o un testo copiato e scegli uno strumento, ad esempio OCR, foto più piccola, JSON o Base64. Il popup legge gli appunti solo quando incolli e dimentica il contenuto quando lo chiudi.
 - Prima i tuoi strumenti: il menu contestuale inizia con un massimo di cinque strumenti fissati o usati di recente in Morph. Puoi disattivarlo.
 
-Morph si apre nel pannello laterale. Nelle impostazioni puoi scegliere una scheda, nascondere voci del menu o far mostrare al pulsante della barra una piccola ricerca di strumenti.
+Morph si apre nel pannello laterale. Nelle impostazioni puoi scegliere una scheda, nascondere voci del menu o far mostrare al pulsante della barra una piccola ricerca di strumenti. Dopo la prima installazione, una pagina spiega come iniziare.
 
 PRIVATO PER SCELTA
 - Gli strumenti funzionano nel tuo browser. Ciò che selezioni passa a Morph sul tuo dispositivo e non viene mai caricato online.
