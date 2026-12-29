@@ -11,6 +11,7 @@ const stored = entered(buildTextPayload("length 10 km mi", { tool: "units" }));
 function setup(fails = false) {
   const opened: { url: string; openIn: OpenIn; tabId: number | undefined; waiting: boolean }[] = [];
   const remembered: string[] = [];
+  const told: string[] = [];
   const store = createPayloadStore(new IDBFactory());
   const deps: HandOverDeps = {
     store,
@@ -21,22 +22,26 @@ function setup(fails = false) {
       if (fails) throw new Error("no tab");
       return "panel";
     },
+    stored: () => {
+      told.push("stored");
+    },
     remember: (tool) => {
       remembered.push(tool);
       return Promise.resolve();
     },
   };
-  return { deps, store, opened, remembered };
+  return { deps, store, opened, remembered, told };
 }
 
 describe("the popup's hand-over", () => {
   it("writes the content first and opens Morph with the id and the tool name only", async () => {
-    const { deps, store, opened, remembered } = setup();
+    const { deps, store, opened, remembered, told } = setup();
     await handOver(stored, "panel", 5, deps);
     expect(opened).toEqual([
       { url: `https://morph.test/open#x=${ID}&tool=units`, openIn: "panel", tabId: 5, waiting: true },
     ]);
     expect(remembered).toEqual(["units"]);
+    expect(told).toEqual(["stored"]);
     // The tab whose panel goes back to the home page when nobody takes the content.
     expect(await store.take(ID)).toEqual({ ...stored, panelTabId: 5 });
     expect(await store.take(ID)).toBeUndefined();

@@ -106,6 +106,10 @@ li[aria-selected="true"] {
 }
 .problem:not(:empty) {
   margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--muted);
+  border-radius: 10px;
+  background: var(--surface);
 }
 .capture {
   margin-top: 4px;

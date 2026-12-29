@@ -220,6 +220,16 @@ describe("a closed panel and a newer hand-over", () => {
     expect(mocks.sidePanel.setOptions).toHaveBeenCalledWith({ tabId: 9, path: panelUrl(next), enabled: true });
   });
 
+  it("lets a hand-over of the popup win, which this page's count does not know", async () => {
+    const { impl, mocks, calls } = api({ path: "https://m.test/open?#x=1" });
+    const waiting = () => {
+      mocks.sidePanel.getOptions.mockImplementation(() => Promise.resolve({ path: panelUrl(next) }));
+      return Promise.resolve(false);
+    };
+    await resetHandover(impl, "https://m.test", 9, { waiting });
+    expect(calls).toEqual([]);
+  });
+
   it("lets a hand-over win that lands before the browser answered getOptions", async () => {
     const { impl, mocks } = api({ path: "https://m.test/open?#x=1" });
     const reset = resetHandover(impl, "https://m.test", 9);

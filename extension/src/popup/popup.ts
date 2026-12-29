@@ -1,5 +1,6 @@
 import { t, translatePage } from "../i18n.ts";
 import type { ActionId } from "../actions.ts";
+import { CLEAN_UP_MESSAGE } from "../clean-up.ts";
 import { createFinder, jobAddress, rowContent, type Row } from "../finder.ts";
 import { wasFailed } from "../failed-store.ts";
 import { newId } from "../ids.ts";
@@ -38,6 +39,7 @@ const capture = el("capture", HTMLElement);
 const heldBox = el("held", HTMLElement);
 const heldText = el("held-text", HTMLElement);
 const problem = el("problem", HTMLElement);
+const removeButton = el("held-remove", HTMLButtonElement);
 
 let recent: string[] = [];
 const captureButtons = [el("capture-region", HTMLButtonElement), el("capture-visible", HTMLButtonElement)];
@@ -60,10 +62,14 @@ const store = createPayloadStore();
 let active = 0;
 /** Counts what was pasted or typed, to drop an image that is read too late. */
 let pastes = 0;
+/** An image is being read: Enter waits for its tools. */
+let reading = false;
+/** Content is on its way to Morph: nothing can be changed or opened a second time. */
 let opening = false;
 let openIn: OpenIn = "panel";
 
 translatePage();
+askCleanUp();
 
 function rowItem(row: Row): Item {
   const item: Item = {
@@ -140,11 +146,26 @@ function choose(row: Row): void {
   else void open(row, openIn);
 }
 
+function setOpening(now: boolean): void {
+  opening = now;
+  // Read-only, not disabled: the focus stays.
+  query.readOnly = now;
+  removeButton.disabled = now;
+}
+
+/** Asks the worker to delete what has expired, and to do it again when the rest has. Holds no content. */
+function askCleanUp(): void {
+  void chrome.runtime.sendMessage({ type: CLEAN_UP_MESSAGE }).catch(() => undefined);
+}
+
 /** Opens Morph with content: an amount, or what was pasted. */
 async function openWith(stored: Stored): Promise<void> {
-  // A second click or Enter while a large image is being written.
   if (opening) return;
-  opening = true;
+  setOpening(true);
+  // An image that is still being read comes too late.
+  pastes++;
+  reading = false;
+  problem.textContent = "";
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     await handOver(stored, openIn, tab?.id, {
@@ -152,27 +173,33 @@ async function openWith(stored: Stored): Promise<void> {
       newId,
       morphOrigin: __MORPH_ORIGIN__,
       open: (url, where, tabId) => openMorph(chrome, url, where, tabId),
+      stored: askCleanUp,
       remember: rememberTool,
     });
     window.close();
   } catch {
     problem.textContent = t("popupOpenFailed");
   } finally {
-    opening = false;
+    setOpening(false);
   }
 }
 
-/** Holds pasted content, or nothing. What was typed, pasted or complained about before goes. */
-function hold(next: Held | undefined, message = ""): void {
+/** Holds pasted content, or nothing. What was pasted or complained about before goes. */
+function hold(next: Held | undefined): void {
   pastes++;
+  reading = false;
   held = next;
   active = 0;
-  problem.textContent = message;
+  problem.textContent = "";
   render();
 }
 
 /** The browser gives the content with this event, so no permission is needed and nothing is read before a paste. */
 async function onPaste(event: ClipboardEvent): Promise<void> {
+  if (opening) {
+    event.preventDefault();
+    return;
+  }
   const text = event.clipboardData?.getData("text/plain") ?? "";
   const files = [...(event.clipboardData?.files ?? [])];
   const judged = judgeText(text, files);
@@ -187,18 +214,25 @@ async function onPaste(event: ClipboardEvent): Promise<void> {
     return;
   }
   event.preventDefault();
-  query.value = "";
-  hold(undefined);
   query.focus();
-  const mine = pastes;
+  problem.textContent = "";
+  const mine = ++pastes;
+  reading = true;
   const pasted = judged ?? (await judgeFiles(files));
-  // Something newer was typed or pasted while the image was read.
+  // Something newer was typed, pasted or opened while the image was read.
   if (mine !== pastes) return;
-  if (pasted.do === "hold") hold(pasted.held);
-  else if (pasted.do === "problem") hold(undefined, t(pasted.message));
+  reading = false;
+  if (pasted.do === "hold") {
+    query.value = "";
+    hold(pasted.held);
+  } else if (pasted.do === "problem") {
+    // What was there before stays.
+    problem.textContent = t(pasted.message);
+  }
 }
 
 async function open(row: Extract<Row, { kind: "job" | "tool" }> | undefined, where: OpenIn): Promise<void> {
+  if (opening) return;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   // "Open side panel" with the panel already open on handed-over content: it keeps that content. (In a page like this
   // one a click counts for some seconds, so these two answers can be waited for; nothing slow comes before the open.)
@@ -252,7 +286,7 @@ query.addEventListener("input", () => {
 document.addEventListener("paste", (event) => {
   void onPaste(event);
 });
-el("held-remove", HTMLButtonElement).addEventListener("click", () => {
+removeButton.addEventListener("click", () => {
   hold(undefined);
   query.focus();
 });
@@ -264,7 +298,7 @@ query.addEventListener("keydown", (event) => {
   } else if (event.key === "Enter") {
     const row = shown[active];
     // Not the Enter that confirms text of an input method.
-    if (row && !event.isComposing) row.choose();
+    if (row && !event.isComposing && !reading) row.choose();
   }
 });
 document.querySelector("#panel")?.addEventListener("click", () => {

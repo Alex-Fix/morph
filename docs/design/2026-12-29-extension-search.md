@@ -14,7 +14,7 @@ The rows and the popup list keep their look.
 - Actions: "Capture a region…", "Capture visible area", "QR code of this page".
 - Row text: the label, then the tool name (job) or "on this page" (action). The first address-bar row says what Enter will do.
 - Popup: Enter opens the marked row. The QR row is hidden on pages that are not http(s). The capture buttons stay.
-- Hints: "Type what you want to do, for example merge pdf or screenshot"; "Search tools and actions".
+- Hints: "Type what you want to do, for example merge pdf or screenshot"; "Search tools and actions" (the popup now says "Search, or paste an image or text", see `2026-12-29-extension-popup-paste.md`).
 
 ## How it works
 

@@ -86,9 +86,19 @@ describe("the answer's row", () => {
     expect(describeEnter("10 km", createFinder(built("de")), t)).toContain("Einheiten");
   });
 
-  it("is not listed a second time under the address bar's first row", () => {
-    const rows = buildSuggestions("10 km to miles", finder, [], TOOLS, t);
-    expect(rows.map((row) => row.content)).not.toContain("answer");
+  it("has only the converter below it: the address bar draws its first row again only when another one follows", () => {
+    for (const [lang, query] of [
+      ["en", "10 km"],
+      ["en", "5 kg"],
+      ["en", "10 km to miles"],
+      ["en", "-300 °C in F"],
+      ["uk", "10 км в милі"],
+    ] as const) {
+      const local = createFinder(built(lang));
+      expect(local.target(query).kind, query).toBe("answer");
+      expect(buildSuggestions(query, local, [], TOOLS, t).map((row) => row.content)).toEqual(["utils"]);
+      expect(local.rows(query, 8).map(rowContent), query).toEqual(["answer", "utils"]);
+    }
   });
 
   it("leaves tool names, tokens, and long or pasted text alone", () => {

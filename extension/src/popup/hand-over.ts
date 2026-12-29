@@ -10,6 +10,8 @@ export interface HandOverDeps {
   newId(): string;
   morphOrigin: string;
   open(url: string, openIn: OpenIn, tabId: number | undefined): Promise<Opened>;
+  /** Tells the worker that content waits, so that it deletes it on time (clean-up.ts). Not waited for. */
+  stored(): void;
   /** Puts the tool among the recent ones (its name only). */
   remember(tool: string): Promise<void>;
 }
@@ -17,7 +19,7 @@ export interface HandOverDeps {
 /**
  * Writes before it opens, because the browser closes the popup as soon as the side panel shows. A click in a page counts
  * for about five seconds and 25 MB take a fraction of one; after that the browser refuses the panel and a tab opens.
- * When Morph never takes the content, the worker deletes it at its next start (background/index.ts, cleanUp).
+ * When Morph never takes the content, the worker deletes it when it expires, or at its next start.
  */
 export async function handOver(
   stored: Stored,
@@ -30,7 +32,9 @@ export async function handOver(
   const record: Stored = openIn === "panel" && tabId !== undefined ? { ...stored, panelTabId: tabId } : stored;
   try {
     await Promise.all([
-      deps.store.put(id, record),
+      deps.store.put(id, record).then(() => {
+        deps.stored();
+      }),
       tool === undefined ? undefined : deps.remember(tool).catch(() => undefined),
     ]);
     await deps.open(openUrl(deps.morphOrigin, id, tool), openIn, tabId);

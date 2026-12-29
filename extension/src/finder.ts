@@ -113,7 +113,11 @@ export function createFinder(t: (key: string) => string): Finder {
     const list: Row[] = [];
     if (isSearch(q)) {
       const answer = answerTo(q);
-      if (answer !== undefined) list.push({ kind: "answer", answer });
+      // Nothing else is meant. The converter's own row stays: the address bar shows the answer as its first row only
+      // when another row follows.
+      const converter = findTool(UNITS_PAGE);
+      if (answer !== undefined && converter !== undefined)
+        return [{ kind: "answer", answer } as const, toolRow(converter)].slice(0, limit);
       const named = rankTools(q, TOOLS);
       const found = find(index, q, { recent, favorites: [] });
       const tools = found.tools.map((tool) => findTool(tool.id)).filter((tool) => tool !== undefined);

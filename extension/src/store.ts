@@ -17,8 +17,11 @@ export interface PayloadStore {
   has(id: string): Promise<boolean>;
   /** Deletes one payload (an open that failed), taken or not. */
   discard(id: string): Promise<void>;
-  /** Deletes everything past its lifetime; returns how many. `onExpired` sees each deleted payload and its id. */
-  sweep(onExpired?: (stored: Stored, id: string) => void): Promise<number>;
+  /**
+   * Deletes everything past its lifetime. `onExpired` sees each deleted payload and its id. Returns how many were deleted
+   * and in how many ms the next one expires (undefined: nothing is left).
+   */
+  sweep(onExpired?: (stored: Stored, id: string) => void): Promise<{ removed: number; next: number | undefined }>;
 }
 
 export function createPayloadStore(factory?: IDBFactory, now: () => number = Date.now): PayloadStore {
@@ -61,15 +64,18 @@ export function createPayloadStore(factory?: IDBFactory, now: () => number = Dat
         const store = tx.objectStore(PAYLOADS);
         const keys = await wrap(store.getAllKeys());
         let removed = 0;
+        let next: number | undefined;
         for (const key of keys) {
           const record = (await wrap(store.get(key))) as Record_ | undefined;
           if (record === undefined || now() - record.at > PAYLOAD_TTL_MS) {
             await wrap(store.delete(key));
             removed++;
             if (record !== undefined) onExpired?.(record.stored, key as string);
+          } else {
+            next = Math.min(next ?? Infinity, record.at + PAYLOAD_TTL_MS - now());
           }
         }
-        return removed;
+        return { removed, next };
       });
     },
   };

@@ -14,7 +14,7 @@ Paste an image or text into the popup, see matching tools, open one with the con
 | Long or multi-line text | All text tools |
 | Short plain text, or "10 km" | Goes into the search box as usual |
 | Image | Type and size, then Resize, Copy the text, Convert, Image to Base64, Remove background (fewer for GIF, BMP, AVIF) |
-| Other file, image over 25 MB, text over 2,000,000 characters | A message; nothing is held |
+| Other file, image over 25 MB, text over 2,000,000 characters | A message; it is not held, and what was there before stays |
 
 A Remove button, typing or closing the popup forgets the content. Mockup needed for the held state.
 
@@ -36,7 +36,7 @@ A Remove button, typing or closing the popup forgets the content. Mockup needed 
 ## Privacy and safety
 - No permission change. Nothing is read before the person pastes.
 - Held in the popup's memory. Only a chosen tool writes it to the one-time store.
-- **New path:** the popup writes content to that store; until now only the worker did. If Morph never takes it, it is deleted when the worker next wakes, as today. `security-reviewer` must check this.
+- **New path:** the popup writes content to that store; until now only the worker did. If Morph never takes it, the worker deletes it when it expires, or when it next wakes (see "Implementation notes"). `security-reviewer` must check this.
 - Pasted text can be a secret, so only its kind and length are shown.
 
 ## Tests
@@ -63,6 +63,8 @@ Paste button, drag and drop, PDFs and other files, several images.
 - Size: +20 KB in `popup.js`, almost none in `background.js`.
 - While content is held the capture buttons give way to the list, so all five image tools show.
 - Text over 5,000,000 bytes (possible below 2,000,000 characters) is also too long: the hand-over takes no more.
+- Clean-up: the popup tells the worker with a content-free message (`clean-up`) when it opens and after it stored content. The worker deletes what has expired and arms a timer for what still waits (`src/clean-up.ts`), also at every start. A sleeping worker has no timer: then it is deleted when the worker next wakes, and never handed out before that.
+- The search box says "Search, or paste an image or text" (owner's decision).
 - Several files at once give the same message as another file.
 - Recent tools get the registry id behind a name ("jwt" is kept as "hash"); before, such names were kept but never shown.
 

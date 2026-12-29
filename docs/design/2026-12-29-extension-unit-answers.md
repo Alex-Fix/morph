@@ -58,6 +58,7 @@ Copy button, currency, maths.
 
 - Code: `extension/src/units.ts`, `finder.ts`, `search-words.mjs`; the popup's hand-over is `src/popup/hand-over.ts`. The two website files needed type-only fixes for the extension's stricter compiler settings.
 - Size: +18.5 KB in `background.js`, +22 KB in `popup.js` (the units, and the one-time store that the popup now writes to).
+- With an answer the only other row is "Unit converter". It also makes the address bar show the answer: without a row to suggest, Chrome does not draw its first row again.
 - Text over 100 characters or with line breaks gives no answer, like the search.
 - For typed or pasted text the banner's second line says "Characters: n" instead of "Selection"; for an amount it is empty, because the fixed words are not what was typed.
 - Run with real typing in Chrome 159 (Linux), English and German, with an awake and a sleeping worker: the side panel opens on the filled-in converter.
