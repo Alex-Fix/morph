@@ -3,8 +3,8 @@ import type { Lang } from '../i18n/i18n';
 import { DICTS } from '../i18n/test-dicts';
 import { TOOLS } from '../tools/tool-registry';
 import { JOBS } from './jobs';
-import { Places, inOrder, fold, match, matchWord, queryWords, rankAll, split } from './match';
-import { Habits, MAX_JOBS, buildIndex, find } from './search';
+import { Places, everyWordFits, inOrder, fold, match, matchWord, queryWords, rankAll, split } from './match';
+import { Habits, MAX_JOBS, buildIndex, find, fitsFully } from './search';
 import { PHRASES } from './test-phrases';
 
 const NONE: Habits = { recent: [], favorites: [] };
@@ -179,5 +179,45 @@ describe('find', () => {
   it('gives both directions of Word and PDF for a plural too', () => expect(jobs('convert pdfs to word')).toEqual(['gap-pdf-word', 'docs-word-pdf']));
   it('searches English words in every language', () => {
     for (const lang of Object.keys(DICTS) as Lang[]) expect(jobs('compress pdf', lang)[0], lang).toBe('pdf-compress');
+  });
+});
+
+describe('every word fits', () => {
+  const filler = new Set(['how', 'to', 'a']);
+  const texts = [split('compress images'), split('js pdf')];
+  const fits = (q: string) => everyWordFits(q, filler, texts);
+  it('needs every word, in any order and in any of the texts', () => {
+    expect(fits('pdf compress')).toBe(true);
+    expect(fits('how to comp a pdf')).toBe(true);
+    // `match` forgives one word out of three; this does not.
+    expect(fits('compress images pdf zzz')).toBe(false);
+  });
+  it('takes words of one or two letters only as whole words', () => {
+    expect(fits('compress js')).toBe(true);
+    expect(fits('compress pd')).toBe(false);
+    expect(fits('compress p')).toBe(false);
+  });
+  it('does not count filler alone, nothing, or a query that is cut', () => {
+    expect(everyWordFits('how to', filler, [split('how to')])).toBe(false);
+    expect(fits(' ')).toBe(false);
+    expect(fits('pdf '.repeat(25))).toBe(true);
+    expect(fits(`${'pdf '.repeat(25)}zzz`)).toBe(false);
+  });
+
+  /** The first job and the first tool, each only when every word fits. */
+  const first = (q: string, lang: Lang = 'en') => {
+    const { jobs: [job], tools: [tool] } = run(lang, q);
+    return [job && fitsFully(index(lang), q, job) ? job.id : null, tool && fitsFully(index(lang), q, tool) ? tool.id : null];
+  };
+  it('tells which jobs and tools fit in full', () => {
+    expect(first('make my pdf smaller')[0]).toBe('pdf-compress');
+    expect(first('sign pdf zzz')).toEqual([null, null]);
+    expect(first('jpg to p')).toEqual([null, null]);
+    expect(first('json formatter')).toEqual([null, 'json']);
+    expect(first('how to')).toEqual([null, null]);
+  });
+  it('works with the words of the language shown', () => {
+    expect(first('PDF verkleinern', 'de')[0]).toBe('pdf-compress');
+    expect(first('компресувати pdf', 'uk')[0]).toBe('pdf-compress');
   });
 });
