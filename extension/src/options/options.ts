@@ -9,6 +9,7 @@ import {
   saveSettings,
   type Settings,
 } from "../settings.ts";
+import { keysElement, loadShortcuts, openShortcutSettings } from "../shortcuts.ts";
 
 declare const __MORPH_ORIGIN__: string;
 
@@ -86,27 +87,16 @@ function bindRadios(name: (typeof RADIOS)[number]): void {
   }
 }
 
-/** The shortcuts with their current keys (empty when the person or a conflict left one unassigned). */
+/** The shortcuts with their current keys. */
 async function showShortcuts(): Promise<void> {
-  const list = $("#keys");
-  const commands = await chrome.commands.getAll().catch(() => []);
-  list.replaceChildren(
-    ...commands
-      .filter((command) => command.name !== undefined && command.name !== "_execute_action")
-      .map((command) => {
-        const item = document.createElement("li");
-        const name = document.createElement("span");
-        name.textContent = command.description ?? command.name ?? "";
-        const assigned = command.shortcut !== undefined && command.shortcut !== "";
-        // Same pill for both; only a real key is a <kbd>.
-        const keys = document.createElement(assigned ? "kbd" : "span");
-        keys.className = "pill";
-        keys.textContent = assigned ? (command.shortcut ?? "") : t("optionsKeysUnset");
-        if (!assigned) keys.classList.add("unset");
-        item.append(name, keys);
-        return item;
-      }),
-  );
+  const items = (await loadShortcuts()).map((shortcut) => {
+    const item = document.createElement("li");
+    const name = document.createElement("span");
+    name.textContent = shortcut.description;
+    item.append(name, keysElement(shortcut));
+    return item;
+  });
+  $("#keys").replaceChildren(...items);
 }
 
 async function showImagePermission(): Promise<void> {
@@ -138,10 +128,7 @@ async function main(): Promise<void> {
   $("#stop-images").addEventListener("click", () => {
     void chrome.permissions.remove({ origins }).then(showImagePermission);
   });
-  // chrome:// pages cannot be linked to; an extension page may open this one.
-  $("#shortcuts").addEventListener("click", () => {
-    void chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
-  });
+  $("#shortcuts").addEventListener("click", openShortcutSettings);
   // Turning it off also forgets what Morph sent; the worker then rebuilds the menu without those entries.
   syncBox().addEventListener("change", (event) => {
     const on = (event.target as HTMLInputElement).checked;

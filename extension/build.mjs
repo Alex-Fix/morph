@@ -22,6 +22,7 @@ const options = {
     background: "src/background/index.ts",
     popup: "src/popup/popup.ts",
     options: "src/options/options.ts",
+    welcome: "src/welcome/welcome.ts",
   },
   outdir: "dist",
   bundle: true,
@@ -38,7 +39,9 @@ const options = {
 await rm("dist", { recursive: true, force: true });
 await mkdir("dist/icons", { recursive: true });
 await writeFile("dist/manifest.json", JSON.stringify(buildManifest(version, { store, origin }), null, 2) + "\n");
-for (const file of ["popup/popup.html", "popup/popup.css", "options/options.html", "options/options.css", "ui.css"]) {
+for (const file of ["popup", "options", "welcome"]
+  .flatMap((p) => [`${p}/${p}.html`, `${p}/${p}.css`])
+  .concat("ui.css")) {
   await cp(`src/${file}`, `dist/${file.split("/").at(-1)}`);
 }
 // Translated manifest strings, menu titles and page text for chrome.i18n.

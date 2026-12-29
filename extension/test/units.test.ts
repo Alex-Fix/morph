@@ -109,3 +109,11 @@ describe("the answer's row", () => {
     expect(finder.target(`10 km ${" ".repeat(100)}in miles`).kind).toBe("text");
   });
 });
+
+describe("the address-bar examples of the welcome page (#317)", () => {
+  it.each(LANGUAGES)("%s: work as shown", (lang) => {
+    const t = built(lang);
+    expect(createFinder(t).rows(t("welcomeExampleJob"), 1).map(rowContent)).toEqual(["job:pdf-merge"]);
+    expect(answer(t("welcomeExampleUnits"), lang)?.handover).toBe("length 10 km mi");
+  });
+});

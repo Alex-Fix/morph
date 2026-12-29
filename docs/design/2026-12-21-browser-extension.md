@@ -33,7 +33,7 @@ Non-goals
 | Omnibox keyword | `05-omnibox.html` |
 | Toolbar popup (optional) | `06-toolbar-popup.html` |
 | Settings page | `07-options.html` |
-| First run, permission wording, store text | `08-first-run-and-store.html` |
+| First run, permission wording, store text | `08-first-run-and-store.html` (the welcome page is now `11-welcome.html`) |
 | Error and empty states | `09-error-states.html` |
 
 Decisions visible in the mockups:
@@ -318,7 +318,8 @@ The extension is in `extension/` (TypeScript, esbuild, vitest; see `extension/RE
 - **Side panel**: way B as found by the prototype: `sidePanel.setOptions({ tabId, path: <absolute Morph address> })` then `open({ tabId })`, per tab so the one-time id is not reused by other tabs, with a tab as the fallback. No iframe and no header change.
 - **No alarms**: expired payloads are swept when the worker starts and on every take; a take checks the age as well.
 - **Open before reading**: the side panel is opened immediately and a slow image is read in parallel (a take that arrives early waits), so `sidePanel.open` stays inside the click's gesture.
-- **Not built**: the welcome page after install and the offline page of mockups 08 and 09, and a language override (the language follows the browser). The toolbar button opens Morph's home (side panel or tab) unless the popup is switched on.
+- **Welcome page**: built later (#317), see `2026-12-29-extension-welcome.md`.
+- **Not built**: the offline page of mockup 09, and a language override (the language follows the browser). The toolbar button opens Morph's home (side panel or tab) unless the popup is switched on.
 - **Mode is carried by the tool name.** Entries that differ only by mode have their own `tool` name (`ocr`, `photo`; `base64`, `jwt`, `hash`), which Morph's tool-map turns into tool and mode (`base64` opens Base64 decode). The table is in protocol.md; a test in `extension/test/tool-ids.test.ts` checks the names against `web/.../tool-map.ts`.
 - **Integrated and run in Chrome 159 (headless, real dev id)**: text to JSON, Base64 decode, JWT, Hash, Compare (text on the left), URL, no tool (picker), image to Background remover and Image toolkit (OCR and default), unreadable image (drop zone), second use ("already used or expired"), and the side panel path (`sidePanel.setOptions` + `open` inside a gesture): the panel page loaded Morph, the handoff completed there. No fragment in the address or history, no content in localStorage or any network request.
 

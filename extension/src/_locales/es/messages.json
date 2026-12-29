@@ -372,5 +372,60 @@
   },
   "popupOpenFailed": {
     "message": "No ha funcionado. Inténtalo de nuevo."
+  },
+  "welcomeTitle": {
+    "message": "Morph ya está en tu navegador"
+  },
+  "welcomeLead": {
+    "message": "Convierte, reduce, lee y arregla archivos y texto. Todo ocurre en tu dispositivo."
+  },
+  "welcomeMenu": {
+    "message": "Clic derecho"
+  },
+  "welcomeMenuText": {
+    "message": "Haz clic derecho en un texto, una imagen o la página y elige $APP$.",
+    "placeholders": {
+      "app": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeAddress": {
+    "message": "Barra de direcciones"
+  },
+  "welcomeAddressText": {
+    "message": "Escribe $KEY$, un espacio y lo que quieres hacer:",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeExampleJob": {
+    "message": "unir pdf"
+  },
+  "welcomeExampleUnits": {
+    "message": "10 km en millas"
+  },
+  "welcomeAddressSecrets": {
+    "message": "No escribas ahí contraseñas ni otros secretos."
+  },
+  "welcomeKeys": {
+    "message": "Teclado"
+  },
+  "welcomePin": {
+    "message": "Fija el botón"
+  },
+  "welcomePinText": {
+    "message": "Haz clic en el icono del puzle junto a la barra de direcciones y después en la chincheta al lado de Morph."
+  },
+  "welcomePrivacy": {
+    "message": "Privado por diseño"
+  },
+  "welcomePrivacyText": {
+    "message": "Lo que seleccionas nunca se sube. Morph solo lee una página cuando lo usas en ella."
+  },
+  "welcomeOpen": {
+    "message": "Abrir Morph"
   }
 }

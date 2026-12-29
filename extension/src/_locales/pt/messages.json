@@ -372,5 +372,60 @@
   },
   "popupOpenFailed": {
     "message": "Não funcionou. Tente novamente."
+  },
+  "welcomeTitle": {
+    "message": "O Morph foi adicionado ao seu navegador"
+  },
+  "welcomeLead": {
+    "message": "Converta, redimensione, leia e corrija arquivos e textos. Tudo acontece no seu dispositivo."
+  },
+  "welcomeMenu": {
+    "message": "Clique direito"
+  },
+  "welcomeMenuText": {
+    "message": "Clique com o botão direito em um texto, uma imagem ou na página e escolha $APP$.",
+    "placeholders": {
+      "app": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeAddress": {
+    "message": "Barra de endereço"
+  },
+  "welcomeAddressText": {
+    "message": "Digite $KEY$, um espaço e depois o que você quer fazer:",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeExampleJob": {
+    "message": "juntar pdf"
+  },
+  "welcomeExampleUnits": {
+    "message": "10 km em milhas"
+  },
+  "welcomeAddressSecrets": {
+    "message": "Não digite senhas nem outros segredos ali."
+  },
+  "welcomeKeys": {
+    "message": "Teclado"
+  },
+  "welcomePin": {
+    "message": "Fixe o botão"
+  },
+  "welcomePinText": {
+    "message": "Clique no ícone de quebra-cabeça ao lado da barra de endereço e depois no alfinete ao lado do Morph."
+  },
+  "welcomePrivacy": {
+    "message": "Privado por princípio"
+  },
+  "welcomePrivacyText": {
+    "message": "O que você seleciona nunca é enviado. O Morph só lê uma página quando você o usa nela."
+  },
+  "welcomeOpen": {
+    "message": "Abrir o Morph"
   }
 }

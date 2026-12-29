@@ -20,7 +20,7 @@ NELER YAPAR
 - Yapıştırma: araç çubuğu açılır penceresine kopyaladığınız bir görseli veya metni yapıştırın ve bir araç seçin, örneğin OCR, fotoğraf küçültme, JSON veya Base64. Pencere panoyu yalnızca siz yapıştırdığınızda okur ve kapatıldığında içeriği unutur.
 - Önce sizin araçlarınız: sağ tık menüsü, Morph'ta sabitlediğiniz veya son kullandığınız en fazla beş araçla başlar. Bunu kapatabilirsiniz.
 
-Morph yan panelde açılır. Ayarlardan bunun yerine sekmeyi seçebilir, menü öğelerini gizleyebilir veya araç çubuğu düğmesinin küçük bir araç araması göstermesini sağlayabilirsiniz.
+Morph yan panelde açılır. Ayarlardan bunun yerine sekmeyi seçebilir, menü öğelerini gizleyebilir veya araç çubuğu düğmesinin küçük bir araç araması göstermesini sağlayabilirsiniz. İlk yüklemeden sonra bir sayfa nasıl başlayacağınızı gösterir.
 
 GİZLİLİK ÖNCELİKLİ
 - Araçlar tarayıcınızda çalışır. Seçtiğiniz içerik, cihazınızdaki Morph'a aktarılır ve asla internete yüklenmez.

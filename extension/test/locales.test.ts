@@ -71,10 +71,12 @@ describe("locales", () => {
       "popup/popup.ts",
       "popup/paste.ts",
       "options/options.ts",
+      "shortcuts.ts",
+      "welcome/welcome.ts",
     ]
       .map((f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"))
       .concat(
-        ["popup/popup.html", "options/options.html"].map((f) =>
+        ["popup/popup.html", "options/options.html", "welcome/welcome.html"].map((f) =>
           readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"),
         ),
       )
@@ -82,7 +84,8 @@ describe("locales", () => {
     const keys = new Set<string>();
     for (const m of sources.matchAll(/(?:data-i18n(?:-label|-placeholder)?="|\bt\(\s*"|title: ")([A-Za-z]+)"/g))
       keys.add(m[1] ?? "");
-    for (const m of sources.matchAll(/"((?:menu|omnibox|popup|options|search)[A-Z][A-Za-z]*)"/g)) keys.add(m[1] ?? "");
+    for (const m of sources.matchAll(/"((?:menu|omnibox|popup|options|search|welcome)[A-Z][A-Za-z]*)"/g))
+      keys.add(m[1] ?? "");
     expect(keys.size).toBeGreaterThan(40);
     for (const key of keys) expect(en, key).toHaveProperty(key);
     for (const key of ["extName", "extDescription", "actionTitle"]) expect(en).toHaveProperty(key);
@@ -99,6 +102,9 @@ describe("locales", () => {
       "popup/popup.html",
       "options/options.ts",
       "options/options.html",
+      "shortcuts.ts",
+      "welcome/welcome.ts",
+      "welcome/welcome.html",
       "manifest.ts",
     ]
       .map((f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"))

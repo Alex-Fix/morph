@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Morph</title>
+    <link rel="icon" href="icons/icon-32.png" />
+    <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="welcome.css" />
+  </head>
+  <body>
+    <main>
+      <h1 data-i18n="welcomeTitle"></h1>
+      <p class="lead" data-i18n="welcomeLead"></p>
+
+      <section aria-labelledby="menu-h">
+        <h2 id="menu-h" data-i18n="welcomeMenu"></h2>
+        <p id="menu-text"></p>
+      </section>
+
+      <section aria-labelledby="address-h">
+        <h2 id="address-h" data-i18n="welcomeAddress"></h2>
+        <p id="address-text"></p>
+        <p data-i18n="welcomeAddressSecrets"></p>
+      </section>
+
+      <section aria-labelledby="keys-h">
+        <h2 id="keys-h" data-i18n="welcomeKeys"></h2>
+        <dl id="keys"></dl>
+        <button type="button" id="shortcuts" data-i18n="optionsShortcuts"></button>
+      </section>
+
+      <!-- Shown unless the browser says that the button is pinned. -->
+      <section id="pin" aria-labelledby="pin-h" hidden>
+        <h2 id="pin-h" data-i18n="welcomePin"></h2>
+        <p data-i18n="welcomePinText"></p>
+      </section>
+
+      <section aria-labelledby="privacy-h">
+        <h2 id="privacy-h" data-i18n="welcomePrivacy"></h2>
+        <p data-i18n="welcomePrivacyText"></p>
+      </section>
+
+      <div class="buttons">
+        <button type="button" id="open" class="primary" data-i18n="welcomeOpen"></button>
+        <button type="button" id="settings" data-i18n="popupSettings"></button>
+      </div>
+    </main>
+    <script type="module" src="welcome.js"></script>
+  </body>
+</html>

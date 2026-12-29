@@ -372,5 +372,60 @@
   },
   "popupOpenFailed": {
     "message": "Cela n'a pas fonctionné. Veuillez réessayer."
+  },
+  "welcomeTitle": {
+    "message": "Morph est ajouté à votre navigateur"
+  },
+  "welcomeLead": {
+    "message": "Convertissez, redimensionnez, lisez et réparez des fichiers et du texte. Tout se passe sur votre appareil."
+  },
+  "welcomeMenu": {
+    "message": "Clic droit"
+  },
+  "welcomeMenuText": {
+    "message": "Faites un clic droit sur un texte, une image ou la page, puis choisissez $APP$.",
+    "placeholders": {
+      "app": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeAddress": {
+    "message": "Barre d’adresse"
+  },
+  "welcomeAddressText": {
+    "message": "Tapez $KEY$, une espace, puis ce que vous voulez faire :",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeExampleJob": {
+    "message": "fusionner pdf"
+  },
+  "welcomeExampleUnits": {
+    "message": "10 km en miles"
+  },
+  "welcomeAddressSecrets": {
+    "message": "N’y tapez pas de mots de passe ni d’autres secrets."
+  },
+  "welcomeKeys": {
+    "message": "Clavier"
+  },
+  "welcomePin": {
+    "message": "Épinglez le bouton"
+  },
+  "welcomePinText": {
+    "message": "Cliquez sur l’icône de puzzle à côté de la barre d’adresse, puis sur l’épingle à côté de Morph."
+  },
+  "welcomePrivacy": {
+    "message": "Privé par conception"
+  },
+  "welcomePrivacyText": {
+    "message": "Ce que vous sélectionnez n’est jamais envoyé. Morph ne lit une page que lorsque vous l’y utilisez."
+  },
+  "welcomeOpen": {
+    "message": "Ouvrir Morph"
   }
 }

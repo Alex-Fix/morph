@@ -20,7 +20,7 @@ CE QUE FAIT L'EXTENSION
 - Coller : dans la fenêtre contextuelle de la barre d’outils, collez une image ou un texte copié et choisissez un outil, par exemple OCR, photo plus légère, JSON ou Base64. La fenêtre ne lit le presse-papiers que lorsque vous collez et oublie le contenu dès sa fermeture.
 - Vos outils d'abord : le menu contextuel commence par cinq outils au plus, épinglés ou utilisés récemment dans Morph. Vous pouvez désactiver cette liste.
 
-Morph s'ouvre dans le panneau latéral. Dans les réglages, vous pouvez choisir un onglet, masquer des entrées du menu ou afficher une petite recherche d'outils avec le bouton de la barre d'outils.
+Morph s'ouvre dans le panneau latéral. Dans les réglages, vous pouvez choisir un onglet, masquer des entrées du menu ou afficher une petite recherche d'outils avec le bouton de la barre d'outils. Après la première installation, une page explique comment commencer.
 
 PRIVÉ PAR CONCEPTION
 - Les outils fonctionnent dans votre navigateur. Votre sélection passe à Morph sur votre appareil et n'est jamais envoyée en ligne.

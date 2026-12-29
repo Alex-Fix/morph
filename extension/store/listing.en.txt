@@ -20,7 +20,7 @@ WHAT IT DOES
 - Paste: in the toolbar popup, paste a copied image or text and pick a tool for it, such as OCR, a smaller photo, JSON or Base64. The popup reads the clipboard only when you paste and forgets the content when you close it.
 - Your tools first: the right-click menu starts with up to five tools you pinned or used lately in Morph. You can turn this off.
 
-Morph opens in the side panel. In the settings you can choose a tab instead, hide menu entries, or let the toolbar button show a small tool search.
+Morph opens in the side panel. In the settings you can choose a tab instead, hide menu entries, or let the toolbar button show a small tool search. After the first install, one page shows how to start.
 
 PRIVATE BY DESIGN
 - The tools run in your browser. What you select is handed to Morph on your device and is never uploaded.
