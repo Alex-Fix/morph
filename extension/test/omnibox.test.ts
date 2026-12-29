@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buildSuggestions, escapeXml, MAX_SUGGESTIONS, parseInput, rankTools, scoreTool } from "../src/omnibox.ts";
+import { createFinder } from "../src/finder.ts";
+import { parseInput, rankTools, scoreTool } from "../src/names.ts";
+import { buildSuggestions, describeEnter, escapeXml, MAX_SUGGESTIONS } from "../src/omnibox.ts";
 import { TOOLS } from "../src/tools.ts";
 
-const t = (key: string) => key;
+const t = (key: string, sub?: string) => (sub === undefined ? key : `${key}(${sub})`);
+const finder = createFinder();
+const suggest = (input: string, recent: readonly string[] = []) => buildSuggestions(input, finder, recent, TOOLS, t);
 const ids = (term: string) => rankTools(term, TOOLS).map((tool) => tool.id);
 
 describe("ranking", () => {
@@ -17,7 +21,7 @@ describe("ranking", () => {
 
   it("is case-insensitive and limited to five", () => {
     expect(ids("JSON")[0]).toBe("json");
-    expect(rankTools("o", TOOLS)).toHaveLength(MAX_SUGGESTIONS);
+    expect(rankTools("o", TOOLS, MAX_SUGGESTIONS)).toHaveLength(MAX_SUGGESTIONS);
   });
 
   it("finds a word inside a name and returns nothing for no match", () => {
@@ -60,7 +64,7 @@ describe("input", () => {
     // They start "Edit a CSV file", "Make a QR code" and "Fix or convert subtitles".
     for (const word of ["edit", "make", "fix"]) {
       expect(parseInput(word, TOOLS), word).toEqual({ tool: undefined, text: word });
-      expect(buildSuggestions(word, TOOLS, [], t).length, word).toBeGreaterThan(0);
+      expect(suggest(word).length, word).toBeGreaterThan(0);
     }
   });
   it("opens the expected tool for a word that fits several tools, whatever the order of the list", () => {
@@ -99,21 +103,35 @@ describe("input", () => {
 
 describe("suggestions", () => {
   it("lists recent tools for an empty input and skips ids that no longer exist", () => {
-    const rows = buildSuggestions("", TOOLS, ["bgremove", "gone-tool", "hash"], t);
+    const rows = suggest("", ["bgremove", "gone-tool", "hash"]);
     expect(rows.map((r) => r.content)).toEqual(["bgremove", "hash"]);
     expect(rows[0]?.description).toContain("<match>Remove background</match>");
+    expect(describeEnter("", finder, t)).toBe("omniboxHint");
   });
 
-  it("returns the tool id as content, with the text after it", () => {
-    const rows = buildSuggestions("jwt eyJ.x.y", TOOLS, [], t);
-    expect(rows[0]?.content).toBe("hash eyJ.x.y");
-    expect(rows[0]?.description).toContain("omniboxWithText");
-    expect(buildSuggestions("json", TOOLS, [], t)[0]?.content).toBe("json");
+  it("says in the first row what Enter does, and does not repeat it below", () => {
+    expect(describeEnter("merge pdf", finder, t)).toBe("<match>Merge PDFs</match> <dim>· PDF tools</dim>");
+    expect(suggest("merge pdf").map((r) => r.content)).not.toContain("job:pdf-merge");
+    expect(describeEnter("json", finder, t)).toBe("<match>JSON formatter</match> <dim>· /json</dim>");
+    expect(suggest("json").map((r) => r.content)).not.toContain("json");
+    expect(describeEnter("jwt eyJ.x.y", finder, t)).toContain("omniboxWithText");
+    expect(describeEnter("zzzz <b>", finder, t)).toBe("omniboxSearch(<match>zzzz &lt;b&gt;</match>)");
+  });
+
+  it("returns fixed ids, with the text only for a tool named by the first word", () => {
+    expect(suggest("jwt eyJ.x.y").map((r) => r.content)).toEqual(["tool:gen eyJ.x.y"]);
+    // Nothing else to offer: the tools the first word may mean, with everything that was typed.
+    expect(suggest("conv hello")[0]?.content).toMatch(/^tool:\w+ conv hello$/);
+    expect(suggest("compress a photo").some((r) => r.content === "job:photo-resize")).toBe(false);
+    for (const { content } of suggest("pdf")) expect(content).toMatch(/^(job:[a-z-]+|[a-z]+)$/);
+  });
+
+  it("shows at most five rows", () => {
+    expect(suggest("convert").length).toBeLessThanOrEqual(MAX_SUGGESTIONS);
   });
 
   it("escapes markup in names", () => {
     expect(escapeXml(`<a & "b" 'c'>`)).toBe("&lt;a &amp; &quot;b&quot; &apos;c&apos;&gt;");
-    const rows = buildSuggestions("hash", TOOLS, [], t);
-    expect(rows[0]?.description).toContain("Hash, Base64 &amp; JWT");
+    expect(describeEnter("hash", finder, t)).toContain("Hash, Base64 &amp; JWT");
   });
 });

@@ -42,7 +42,7 @@
     "message": "Введіть назву інструмента, наприклад json, pdf або qr"
   },
   "omniboxSearch": {
-    "message": "Шукати інструменти Morph: $QUERY$",
+    "message": "Вибрати інструмент у Morph для: $QUERY$",
     "placeholders": {
       "query": {
         "content": "$1"
@@ -68,7 +68,7 @@
     "message": "Немає відповідних інструментів"
   },
   "popupResults": {
-    "message": "Інструментів: $COUNT$",
+    "message": "Результатів: $COUNT$",
     "placeholders": {
       "count": {
         "content": "$1"

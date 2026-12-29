@@ -1,4 +1,5 @@
-// Address-bar keyword "m": suggestions from the tool list. Pure; the browser wiring is in background/.
+// Address-bar keyword "m": the suggestion rows. Pure; the browser wiring is in background/, the search in finder.ts.
+import { rowContent, type Finder, type Row, type Target } from "./finder.ts";
 import type { Tool } from "./tools.ts";
 
 export const MAX_SUGGESTIONS = 5;
@@ -6,60 +7,6 @@ export const MAX_SUGGESTIONS = 5;
 export interface Suggestion {
   content: string;
   description: string;
-}
-
-/** 0 when the tool does not match the term. Higher is better. */
-export function scoreTool(tool: Tool, term: string): number {
-  const id = tool.id.toLowerCase();
-  const name = tool.name.toLowerCase();
-  const aliases = tool.aliases.map((alias) => alias.toLowerCase());
-  if (id === term) return 100;
-  if (aliases.includes(term)) return 90;
-  if (id.startsWith(term)) return 80;
-  if (aliases.some((alias) => alias.startsWith(term))) return 70;
-  if (name.startsWith(term)) return 60;
-  if (name.split(/[^a-z0-9]+/).some((word) => word.startsWith(term))) return 50;
-  if (name.includes(term)) return 40;
-  if (aliases.some((alias) => alias.includes(term))) return 30;
-  return 0;
-}
-
-/** Tools for a term, best first; ties keep the registry order. */
-export function rankTools(term: string, tools: readonly Tool[], limit = MAX_SUGGESTIONS): Tool[] {
-  const t = term.trim().toLowerCase();
-  if (t === "") return [];
-  return tools
-    .map((tool, index) => ({ tool, index, score: scoreTool(tool, t) }))
-    .filter((row) => row.score > 0)
-    .sort((a, b) => b.score - a.score || a.index - b.index)
-    .slice(0, limit)
-    .map((row) => row.tool);
-}
-
-/**
- * Score of an id or an alias, or the start of one ("json", "jwt", "backg"). The start of a name is only a suggestion:
- * names are phrases, so "edit" would open "Edit a CSV file".
- */
-const NAMES_A_TOOL = 70;
-/** With text after the first word, only an exact id or alias names the tool ("m for the win" is text, not "format"). */
-const NAMES_A_TOOL_WITH_TEXT = 90;
-
-/**
- * What was typed after the keyword: the first word names a tool when it is an exact id or alias (or, when it stands
- * alone, the start of an id or an alias); anything else is text for the picker. The rest after the word is the text.
- */
-export function parseInput(input: string, tools: readonly Tool[]): { tool: Tool | undefined; text: string } {
-  const trimmed = input.trimStart();
-  const match = /^(\S+)(?:\s+([\s\S]*))?$/.exec(trimmed);
-  if (match === null) return { tool: undefined, text: "" };
-  const [, word = "", rest = ""] = match;
-  const text = rest.trim() === "" ? "" : rest;
-  const tool = rankTools(word, tools, 1)[0];
-  const needed = text === "" ? NAMES_A_TOOL : NAMES_A_TOOL_WITH_TEXT;
-  if (tool === undefined || scoreTool(tool, word.toLowerCase()) < needed) {
-    return { tool: undefined, text: trimmed.trim() };
-  }
-  return { tool, text };
 }
 
 export function escapeXml(text: string): string {
@@ -71,15 +18,34 @@ export function escapeXml(text: string): string {
     .replaceAll("'", "&apos;");
 }
 
+type Translate = (key: string, substitution?: string) => string;
+
+/** A row: what it does, then the tool it belongs to. */
+function describe(row: Row, finder: Finder, t: Translate): string {
+  const more =
+    row.kind === "job" ? finder.toolName(row.job.tool) : row.text === "" ? row.tool.route : t("omniboxWithText");
+  return `<match>${escapeXml(finder.label(row))}</match> <dim>· ${escapeXml(more)}</dim>`;
+}
+
+/** The first row, the one the browser marks while the person types: what Enter will do. */
+export function describeEnter(input: string, finder: Finder, t: Translate): string {
+  if (input.trim() === "") return escapeXml(t("omniboxHint"));
+  const target: Target = finder.target(input);
+  return target.kind === "text"
+    ? t("omniboxSearch", `<match>${escapeXml(target.text)}</match>`)
+    : describe(target, finder, t);
+}
+
 /**
- * Suggestion rows for what is typed after the keyword. Empty input lists the recent tools. `content` is what
- * onInputEntered receives: the tool id, then the text after it.
+ * The rows under the first one. Empty input lists the recent tools. `content` is what onInputEntered receives
+ * (rowContent). The row that Enter opens already stands first, so it is not repeated.
  */
 export function buildSuggestions(
   input: string,
-  tools: readonly Tool[],
+  finder: Finder,
   recent: readonly string[],
-  t: (key: string) => string,
+  tools: readonly Tool[],
+  t: Translate,
 ): Suggestion[] {
   if (input.trim() === "") {
     return recent
@@ -88,17 +54,13 @@ export function buildSuggestions(
       .slice(0, MAX_SUGGESTIONS)
       .map((tool) => ({
         content: tool.id,
-        description: `<match>${escapeXml(tool.name)}</match> <dim>· ${escapeXml(t("omniboxRecent"))}</dim>`,
+        description: `<match>${escapeXml(finder.toolName(tool.id))}</match> <dim>· ${escapeXml(t("omniboxRecent"))}</dim>`,
       }));
   }
-  const { text } = parseInput(input, tools);
-  const word = /^\S+/.exec(input.trimStart())?.[0] ?? "";
-  const ranked = rankTools(word, tools);
-  return ranked.map((tool) => ({
-    content: text === "" ? tool.id : `${tool.id} ${text}`,
-    description:
-      text === ""
-        ? `<match>${escapeXml(tool.name)}</match> <dim>· ${escapeXml(tool.route)}</dim>`
-        : `<match>${escapeXml(tool.name)}</match> <dim>· ${escapeXml(t("omniboxWithText"))}</dim>`,
-  }));
+  const target = finder.target(input);
+  const first = target.kind === "text" ? undefined : rowContent(target);
+  return finder
+    .rows(input, MAX_SUGGESTIONS, { recent, withText: true })
+    .map((row) => ({ content: rowContent(row), description: describe(row, finder, t) }))
+    .filter((row) => row.content !== first);
 }

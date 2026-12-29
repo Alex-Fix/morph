@@ -42,7 +42,7 @@
     "message": "Geben Sie einen Tool-Namen ein, zum Beispiel json, pdf oder qr"
   },
   "omniboxSearch": {
-    "message": "Morph-Tools suchen: $QUERY$",
+    "message": "Tool in Morph auswählen für $QUERY$",
     "placeholders": {
       "query": {
         "content": "$1"
@@ -68,7 +68,7 @@
     "message": "Kein Tool passt"
   },
   "popupResults": {
-    "message": "$COUNT$ Tools",
+    "message": "Ergebnisse: $COUNT$",
     "placeholders": {
       "count": {
         "content": "$1"

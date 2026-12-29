@@ -1,11 +1,14 @@
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
+import { createFinder } from "../src/finder.ts";
 import { createHandlers, type Deps } from "../src/handlers.ts";
 import { LOCAL_ORIGIN } from "../src/origins.ts";
 import { DEFAULT_SETTINGS } from "../src/settings.ts";
 import { createPutbackStore } from "../src/putback-store.ts";
 import { createPayloadStore } from "../src/store.ts";
 import type { ApplyOutcome } from "../src/putback-page.ts";
+
+const FINDER = createFinder();
 
 const ORIGIN = "https://morph.alexfix.dev";
 const TAKE_ID = "T".repeat(22);
@@ -30,6 +33,7 @@ function setup(over: Over = {}) {
   const deps: Deps = {
     localMorph: undefined,
     morphOrigin: ORIGIN,
+    finder: () => FINDER,
     store: createPayloadStore(new IDBFactory()),
     putbacks: createPutbackStore(new IDBFactory()),
     loadSettings: () => Promise.resolve(DEFAULT_SETTINGS),

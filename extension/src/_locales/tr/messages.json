@@ -42,7 +42,7 @@
     "message": "Bir araç adı yazın, örneğin json, pdf veya qr"
   },
   "omniboxSearch": {
-    "message": "Morph araçlarında ara: $QUERY$",
+    "message": "Morph'ta bir araç seçin: $QUERY$",
     "placeholders": {
       "query": {
         "content": "$1"
@@ -68,7 +68,7 @@
     "message": "Eşleşen araç yok"
   },
   "popupResults": {
-    "message": "$COUNT$ araç",
+    "message": "Sonuç: $COUNT$",
     "placeholders": {
       "count": {
         "content": "$1"

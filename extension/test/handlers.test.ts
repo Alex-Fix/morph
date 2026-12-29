@@ -1,5 +1,6 @@
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createFinder } from "../src/finder.ts";
 import { createHandlers, type Deps } from "../src/handlers.ts";
 import { LOCAL_ORIGIN } from "../src/origins.ts";
 import type { ImageReaders } from "../src/image-read.ts";
@@ -89,6 +90,7 @@ function setup(
     },
     localMorph: over.dev === true ? LOCAL_ORIGIN : undefined,
     morphOrigin: ORIGIN,
+    finder: () => FINDER,
     store: createPayloadStore(new IDBFactory()),
     putbacks: createPutbackStore(new IDBFactory()),
     markTarget: () => Promise.resolve(false),
@@ -311,6 +313,17 @@ describe("toolbar and omnibox", () => {
     expect(opened[0]).toMatchObject({ url: `${ORIGIN}/qr`, openIn: "tab" });
   });
 
+  it("words that all fit a job open its tab, by fixed names, and remember the tool", async () => {
+    const { handlers, opened, remembered } = setup();
+    await handlers.onOmniboxEntered("merge pdf", false, 5);
+    await handlers.onOmniboxEntered("job:pdf-merge", true, 5);
+    expect(opened).toEqual([
+      { url: `${ORIGIN}/pdf?do=merge`, openIn: "panel", tabId: 5 },
+      { url: `${ORIGIN}/pdf?do=merge`, openIn: "tab", tabId: 5 },
+    ]);
+    expect(remembered).toEqual(["pdf", "pdf"]);
+  });
+
   it("no matching tool opens the picker with the text", async () => {
     const { handlers, opened } = setup();
     await handlers.onOmniboxEntered("zzzz hello", false, 5);
@@ -478,6 +491,8 @@ describe("the click's gesture", () => {
 });
 
 import { IMAGE_READ_TIMEOUT_MS } from "../src/handlers.ts";
+
+const FINDER = createFinder();
 
 beforeEach(() => {
   vi.useRealTimers();

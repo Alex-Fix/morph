@@ -42,7 +42,7 @@
     "message": "Wpisz nazwę narzędzia, na przykład json, pdf lub qr"
   },
   "omniboxSearch": {
-    "message": "Szukaj narzędzi Morph: $QUERY$",
+    "message": "Wybierz narzędzie w Morph dla: $QUERY$",
     "placeholders": {
       "query": {
         "content": "$1"
@@ -68,7 +68,7 @@
     "message": "Brak pasujących narzędzi"
   },
   "popupResults": {
-    "message": "Narzędzi: $COUNT$",
+    "message": "Wyniki: $COUNT$",
     "placeholders": {
       "count": {
         "content": "$1"

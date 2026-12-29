@@ -13,7 +13,7 @@ import { OPEN_HOME_COMMAND, OPEN_SELECTION_COMMAND } from "./commands.ts";
 import { readImage, type ImageReaders } from "./image-read.ts";
 import { findEntry, type MenuEntry } from "./menus.ts";
 import { buildQrPayload, isQrAddress } from "./qr.ts";
-import { parseInput } from "./omnibox.ts";
+import { jobAddress, type Finder } from "./finder.ts";
 import { isAllowedOrigin } from "./origins.ts";
 import { openUrl, type Opened } from "./open.ts";
 import type { SelectionSnapshot } from "./selection-page.ts";
@@ -38,7 +38,6 @@ import type { SettingsHint } from "./settings-hint.ts";
 import type { PutbackStore } from "./putback-store.ts";
 import type { PayloadStore } from "./store.ts";
 import { normalizeSynced, type Kind, type OpenIn, type Settings, type SyncedTools } from "./settings.ts";
-import { TOOLS } from "./tools.ts";
 
 /** An image that takes longer than this to read is reported as unreadable instead of keeping Morph waiting. */
 export const IMAGE_READ_TIMEOUT_MS = 20_000;
@@ -50,6 +49,8 @@ export interface Deps {
   devMorph?: string | undefined;
   /** Where Morph opens. */
   morphOrigin: string;
+  /** The search behind the address bar, in the browser's language. Answers at once. */
+  finder(): Finder;
   store: PayloadStore;
   /** The one-time put-back records (a tab, a frame, an expiry; no content). */
   putbacks: PutbackStore;
@@ -575,16 +576,25 @@ export function createHandlers(deps: Deps) {
     });
   }
 
-  /** Opens a tool (popup, omnibox), with typed text when there is some. */
+  /** Opens a tool, with typed text when there is some. */
   function openTool(toolId: string | undefined, text: string, tabId: number | undefined, forceTab = false) {
+    if (text === "") return openPage(openUrl(deps.morphOrigin, undefined, toolId), toolId, tabId, forceTab);
+    return withSettings((settings) =>
+      handoff(
+        () => Promise.resolve(buildTextPayload(text, { tool: toolId })),
+        toolId,
+        forceTab ? "tab" : settings.openIn,
+        tabId,
+        "text",
+      ),
+    );
+  }
+
+  /** Opens a page of Morph without content: a tool, one of its tabs, or the home page. */
+  function openPage(url: string, toolId: string | undefined, tabId: number | undefined, forceTab: boolean) {
     return withSettings(async (settings) => {
-      const openIn: OpenIn = forceTab ? "tab" : settings.openIn;
-      if (text !== "") {
-        await handoff(() => Promise.resolve(buildTextPayload(text, { tool: toolId })), toolId, openIn, tabId, "text");
-        return;
-      }
       // Opened first: remembering the tool is a database write, and the panel must not wait for it.
-      const opened = deps.open(openUrl(deps.morphOrigin, undefined, toolId), openIn, tabId);
+      const opened = deps.open(url, forceTab ? "tab" : settings.openIn, tabId);
       if (toolId !== undefined) {
         await deps.remember(toolId).catch(() => undefined);
         await deps.rememberKind("none", toolId).catch(() => undefined);
@@ -593,10 +603,12 @@ export function createHandlers(deps: Deps) {
     });
   }
 
-  /** onInputEntered: `<tool> [text]`; a new-tab disposition (Shift or Alt+Enter) opens a tab. */
-  async function onOmniboxEntered(input: string, newTab: boolean, tabId: number | undefined): Promise<void> {
-    const { tool, text } = parseInput(input, TOOLS);
-    await openTool(tool?.id, text, tabId, newTab);
+  /** onInputEntered: typed text or the id of a chosen row; a new-tab disposition (Shift or Alt+Enter) opens a tab. */
+  function onOmniboxEntered(input: string, newTab: boolean, tabId: number | undefined): Promise<void> {
+    const target = deps.finder().target(input);
+    if (target.kind === "job")
+      return openPage(jobAddress(deps.morphOrigin, target.job), target.job.tool, tabId, newTab);
+    return openTool(target.kind === "tool" ? target.tool.id : undefined, target.text, tabId, newTab);
   }
 
   /**

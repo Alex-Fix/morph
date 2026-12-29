@@ -1,0 +1,112 @@
+// The website's search (web/src/app/core/search, imported as it is) for the address bar and the popup: which rows are
+// shown and what Enter opens. Pure and synchronous: Enter has to open the side panel in its own turn.
+import {
+  buildIndex,
+  find,
+  fitsFully,
+  jobUrl,
+  type Habits,
+  type SearchIndex,
+} from "../../web/src/app/core/search/search.ts";
+import { JOBS, type Job } from "../../web/src/app/core/search/jobs.ts";
+import { MAX_QUERY, queryWords } from "../../web/src/app/core/search/match.ts";
+import { NAMES_EXACTLY, parseInput, rankTools, scoreTool } from "./names.ts";
+import { findTool, TOOLS, type Tool } from "./tools.ts";
+
+export type Row = { kind: "job"; job: Job } | { kind: "tool"; tool: Tool; text: string };
+/** What Enter in the address bar does: a row, or Morph's picker with the text (no text: the home page). */
+export type Target = Row | { kind: "text"; text: string };
+
+export interface Finder {
+  /** The rows for a query, best first, at most `limit`. */
+  rows(query: string, limit: number, options?: { recent?: readonly string[]; withText?: boolean }): Row[];
+  target(input: string): Target;
+  label(row: Row): string;
+  /** The translated name of a tool. */
+  toolName(id: string): string;
+}
+
+const NO_HABITS: Habits = { recent: [], favorites: [] };
+/** A name typed by the build of a row (rowContent), never by a person. */
+const CHOSEN = /^(job|tool):(\S+)(?:\s([\s\S]*))?$/;
+
+/** What `onInputEntered` receives for a row: a fixed id, so choosing a row never goes through the rules for typed text. */
+export function rowContent(row: Row): string {
+  if (row.kind === "job") return `job:${row.job.id}`;
+  return row.text === "" ? row.tool.id : `tool:${row.tool.id} ${row.text}`;
+}
+
+function chosen(input: string): Row | undefined {
+  const [, kind, id, text = ""] = CHOSEN.exec(input) ?? [];
+  if (kind === "tool") {
+    const tool = findTool(id);
+    return tool && { kind, tool, text };
+  }
+  if (kind !== "job" || text !== "") return undefined;
+  const job = JOBS.find((j) => j.id === id);
+  return job && { kind, job };
+}
+
+/** Morph's page for a job: the tool and its tab, both fixed names. Nothing that was typed. */
+export const jobAddress = (origin: string, job: Job): string => `${origin}${jobUrl(job)}`;
+
+/** Longer or pasted text is content to hand over, not a search. */
+const isSearch = (query: string): boolean => query.length <= MAX_QUERY && !/[\n\r\u2028\u2029]/.test(query);
+
+export function createFinder(): Finder {
+  const index: SearchIndex = buildIndex();
+  const toolRow = (tool: Tool, text = ""): Row => ({ kind: "tool", tool, text });
+
+  function rows(
+    query: string,
+    limit: number,
+    { recent = [], withText = false }: { recent?: readonly string[]; withText?: boolean } = {},
+  ): Row[] {
+    const q = query.trim();
+    if (q === "") return [];
+    const list: Row[] = [];
+    if (isSearch(q)) {
+      const named = rankTools(q, TOOLS);
+      const found = find(index, q, { recent, favorites: [] });
+      const tools = found.tools.map((tool) => findTool(tool.id)).filter((tool) => tool !== undefined);
+      // An exact id or alias stays first; the short aliases of tools.json ("b64") are not all known to the website.
+      list.push(
+        ...named.slice(0, 1).flatMap((x) => (scoreTool(x, q.toLowerCase()) >= NAMES_EXACTLY ? [toolRow(x)] : [])),
+      );
+      list.push(...found.jobs.map((job): Row => ({ kind: "job", job })));
+      list.push(...[...tools, ...named].map((tool) => toolRow(tool)));
+    }
+    if (withText && /\s/.test(q)) {
+      const { tool, text } = parseInput(q, TOOLS);
+      const word = /^\S+/.exec(q)?.[0] ?? "";
+      const byFirstWord = rankTools(word, TOOLS);
+      // Only a tool that the first word names takes the text after it, unless there is nothing else to offer.
+      const fit = byFirstWord.filter((x) => scoreTool(x, word.toLowerCase()) >= NAMES_EXACTLY);
+      if (tool !== undefined || list.length === 0)
+        list.push(...(tool ? fit : byFirstWord).map((x) => toolRow(x, text)));
+    }
+    return [...new Map(list.map((row) => [rowContent(row), row])).values()].slice(0, limit);
+  }
+
+  /** The first rule that fits (docs/design/2026-12-29-extension-search.md, "Enter in the address bar"). */
+  function target(input: string): Target {
+    const q = input.trim();
+    const row = chosen(input.trimStart());
+    if (row) return row;
+    const { tool: named, text } = parseInput(input, TOOLS);
+    if (named !== undefined && text === "") return toolRow(named);
+    const search = isSearch(q);
+    const { jobs, tools } = search ? find(index, q, NO_HABITS) : { jobs: [], tools: [] };
+    const [job] = jobs;
+    if (job !== undefined && fitsFully(index, q, job)) return { kind: "job", job };
+    if (named !== undefined) return toolRow(named, text);
+    const [best] = tools;
+    const words = search ? queryWords(q, index.filler).filter((word) => !index.filler.has(word)) : [];
+    const tool = best !== undefined && words.length >= 2 && fitsFully(index, q, best) ? findTool(best.id) : undefined;
+    return tool ? toolRow(tool) : { kind: "text", text: q };
+  }
+
+  const toolName = (id: string) => index.t(findTool(id)?.name ?? id);
+  const label = (row: Row) => (row.kind === "job" ? index.t(row.job.label) : toolName(row.tool.id));
+  return { rows, target, label, toolName };
+}

@@ -1,4 +1,5 @@
 import { t, translatePage } from "../i18n.ts";
+import { createFinder, jobAddress, rowContent, type Row } from "../finder.ts";
 import { wasFailed } from "../failed-store.ts";
 import { openMorph, openUrl, showsHandover } from "../open.ts";
 import {
@@ -10,7 +11,7 @@ import {
   saveSettings,
   type OpenIn,
 } from "../settings.ts";
-import { TOOLS, type Tool } from "../tools.ts";
+import { TOOLS } from "../tools.ts";
 import { popupView } from "./model.ts";
 
 declare const __MORPH_ORIGIN__: string;
@@ -28,46 +29,55 @@ const empty = el("empty", HTMLElement);
 const count = el("count", HTMLElement);
 
 let recent: string[] = [];
-let shown: Tool[] = [];
+let shown: Row[] = [];
+const finder = createFinder();
 let active = 0;
 let openIn: OpenIn = "panel";
 
 translatePage();
 
 function render(): void {
-  const view = popupView(query.value, recent, TOOLS);
-  shown = view.tools;
+  const view = popupView(query.value, recent, TOOLS, finder);
+  shown = view.rows;
   active = Math.min(active, Math.max(shown.length - 1, 0));
   heading.textContent =
     view.heading === "results" ? "" : t(view.heading === "recent" ? "popupRecent" : "popupQuickStart");
   heading.hidden = view.heading === "results";
   list.replaceChildren(
-    ...shown.map((tool, index) => {
+    ...shown.map((row, index) => {
       const item = document.createElement("li");
-      item.id = `tool-${tool.id}`;
+      item.id = `row-${rowContent(row)}`;
       item.setAttribute("role", "option");
       item.setAttribute("aria-selected", String(index === active));
-      item.textContent = tool.name;
+      item.append(finder.label(row));
+      if (row.kind !== "tool") {
+        const where = document.createElement("span");
+        where.className = "muted";
+        where.textContent = finder.toolName(row.job.tool);
+        item.append(where);
+      }
       item.addEventListener("click", () => {
-        void open(tool, openIn);
+        void open(row, openIn);
       });
       return item;
     }),
   );
   const current = shown[active];
-  if (current) query.setAttribute("aria-activedescendant", `tool-${current.id}`);
+  if (current) query.setAttribute("aria-activedescendant", `row-${rowContent(current)}`);
   else query.removeAttribute("aria-activedescendant");
   empty.hidden = shown.length > 0;
   count.textContent = view.heading === "results" ? t("popupResults", String(shown.length)) : "";
 }
 
-async function open(tool: Tool | undefined, where: OpenIn): Promise<void> {
+async function open(row: Row | undefined, where: OpenIn): Promise<void> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   // "Open side panel" with the panel already open on handed-over content: it keeps that content. (In a page like this
   // one a click counts for some seconds, so these two answers can be waited for; nothing slow comes before the open.)
-  const keep = tool === undefined && tab?.id !== undefined && (await showsHandover(chrome, tab.id, wasFailed));
-  const opened = openMorph(chrome, openUrl(__MORPH_ORIGIN__, undefined, tool?.id), where, tab?.id, keep);
-  if (tool) await rememberTool(tool.id).catch(() => undefined);
+  const keep = row === undefined && tab?.id !== undefined && (await showsHandover(chrome, tab.id, wasFailed));
+  const tool = row?.kind === "job" ? row.job.tool : row?.tool.id;
+  const url = row?.kind === "job" ? jobAddress(__MORPH_ORIGIN__, row.job) : openUrl(__MORPH_ORIGIN__, undefined, tool);
+  const opened = openMorph(chrome, url, where, tab?.id, keep);
+  if (tool !== undefined) await rememberTool(tool).catch(() => undefined);
   await opened;
   window.close();
 }
@@ -117,8 +127,9 @@ query.addEventListener("keydown", (event) => {
     if (shown.length > 0) active = (active + (event.key === "ArrowDown" ? 1 : shown.length - 1)) % shown.length;
     render();
   } else if (event.key === "Enter") {
-    const tool = shown[active];
-    if (tool) void open(tool, openIn);
+    const row = shown[active];
+    // Not the Enter that confirms text of an input method.
+    if (row && !event.isComposing) void open(row, openIn);
   }
 });
 document.querySelector("#panel")?.addEventListener("click", () => {

@@ -8,7 +8,8 @@ import { createHandlers, type CaptureTab, type Deps } from "../handlers.ts";
 import { noteFailed, wasFailed } from "../failed-store.ts";
 import { fetchBytes, pageReadImage, type ImageReaders, type ReadResult } from "../image-read.ts";
 import { newId } from "../ids.ts";
-import { buildSuggestions, escapeXml } from "../omnibox.ts";
+import { createFinder, type Finder } from "../finder.ts";
+import { buildSuggestions, describeEnter } from "../omnibox.ts";
 import { LOCAL_ORIGIN } from "../origins.ts";
 import { handoverId, openMorph, openMorphLater, resetHandover } from "../open.ts";
 import { base64Decode } from "../payload.ts";
@@ -40,6 +41,10 @@ declare const __MORPH_ORIGIN__: string;
 const sidePanel = chrome.sidePanel as typeof chrome.sidePanel | undefined;
 /** Chrome 142 and later report a closed side panel. */
 const onPanelClosed = sidePanel?.onClosed;
+
+/** Made at the first use: most worker starts need no search. */
+let madeFinder: Finder | undefined;
+const finder = (): Finder => (madeFinder ??= createFinder());
 
 const store = createPayloadStore();
 const putbacks = createPutbackStore();
@@ -77,6 +82,7 @@ const deps: Deps = {
   localMorph: __DEV__ ? LOCAL_ORIGIN : undefined,
   devMorph: __DEV__ ? __MORPH_ORIGIN__ : undefined,
   morphOrigin: __MORPH_ORIGIN__,
+  finder,
   store,
   putbacks,
   loadSettings,
@@ -315,17 +321,14 @@ chrome.omnibox.onInputStarted.addListener(() => {
       omniboxTabId = active?.id;
     })
     .catch(() => undefined);
-  void chrome.omnibox.setDefaultSuggestion({ description: escapeXml(t("omniboxHint")) });
+  void chrome.omnibox.setDefaultSuggestion({ description: describeEnter("", finder(), t) });
 });
 chrome.omnibox.onInputChanged.addListener((text, suggest) => {
-  const input = text.trim();
-  void chrome.omnibox.setDefaultSuggestion({
-    description: input === "" ? escapeXml(t("omniboxHint")) : t("omniboxSearch", `<match>${escapeXml(input)}</match>`),
-  });
+  void chrome.omnibox.setDefaultSuggestion({ description: describeEnter(text, finder(), t) });
   void loadRecent()
     .catch(() => [])
     .then((recent) => {
-      suggest(buildSuggestions(text, TOOLS, recent, (key) => t(key)));
+      suggest(buildSuggestions(text, finder(), recent, TOOLS, t));
     });
 });
 chrome.omnibox.onInputEntered.addListener((text, disposition) => {
@@ -351,5 +354,7 @@ chrome.omnibox.onInputCancelled.addListener(() => {
 
 // Development builds only (removed from the store build): lets a test drive the handlers without a native menu.
 if (__DEV__) {
-  Object.assign(globalThis, { morphTest: { ...handlers, store, applyAll, loadSettings, buildSuggestions, TOOLS } });
+  Object.assign(globalThis, {
+    morphTest: { ...handlers, store, applyAll, loadSettings, buildSuggestions, finder, TOOLS },
+  });
 }

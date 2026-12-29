@@ -1,6 +1,7 @@
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it, vi } from "vitest";
 import { createApplier, type ApplyEnv } from "../src/apply.ts";
+import { createFinder } from "../src/finder.ts";
 import { createHandlers, type Deps } from "../src/handlers.ts";
 import {
   buildMenu,
@@ -27,6 +28,8 @@ import {
 import { createPayloadStore } from "../src/store.ts";
 import { findTool, TOOLS } from "../src/tools.ts";
 import { readFileSync } from "node:fs";
+
+const FINDER = createFinder();
 
 const ORIGIN = "https://morph.alexfix.dev";
 const t = (key: string, sub?: string) => (sub === undefined ? `[${key}]` : `[${key}:${sub}]`);
@@ -174,6 +177,7 @@ function handlers(over: { settings?: Settings; stored?: SyncedTools } = {}) {
   const deps = {
     localMorph: undefined,
     morphOrigin: ORIGIN,
+    finder: () => FINDER,
     store: createPayloadStore(new IDBFactory()),
     putbacks: createPutbackStore(new IDBFactory()),
     loadSettings: () => Promise.resolve(settings),
