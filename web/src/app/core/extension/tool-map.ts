@@ -1,10 +1,10 @@
-import { matchTools } from '../files/file-handoff';
+import { matchTools } from '../files/file-match';
 import { TOOLS } from '../tools/tool-registry';
-import { DetectKind, detect } from '../detect/detect';
-import { Arrival } from './extension-protocol';
+import { type DetectKind, detect } from '../detect/detect';
+import type { Arrival } from './extension-protocol';
 
 /** A tool in Morph, and the setting the receiving page applies (`mode`, see Handoff). */
-export interface Target { tool: string; mode?: string }
+export interface Target { tool: string; mode?: string | undefined }
 
 /** Tools that take a piece of text, best known first. Shared with the "Open with" page. */
 export const TEXT_TARGETS: readonly Target[] = [
@@ -20,6 +20,11 @@ const TEXT_ALIASES: Record<string, Target> = {
   url: { tool: 'encode' },
   diff: { tool: 'format' },
   units: { tool: 'utils', mode: 'units' },
+  urldecode: { tool: 'encode', mode: 'url-decode' },
+  timestamp: { tool: 'time', mode: 'time' },
+  cron: { tool: 'time', mode: 'cron' },
+  color: { tool: 'color' },
+  regex: { tool: 'text', mode: 'regex' },
 };
 const IMAGE_ALIASES: Record<string, Target> = {
   image: { tool: 'image' },
@@ -40,6 +45,11 @@ export function resolveTool(a: Pick<Arrival, 'kind'> & { mime?: string; name?: s
   const t = IMAGE_ALIASES[id] ?? { tool: id };
   const ok = matchTools({ name: a.name ?? 'image', type: a.mime ?? '' }).some((m) => m.tool === t.tool && !m.text);
   return ok ? t : null;
+}
+
+/** The name that stands for this tool and setting in a text hand-over: `resolveTool` the other way round, for the extension's popup. */
+export function textToolName(t: Target): string {
+  return Object.entries(TEXT_ALIASES).find(([, a]) => a.tool === t.tool && a.mode === t.mode)?.[0] ?? t.tool;
 }
 
 /** The tool (and setting) that suits each kind of text best. */

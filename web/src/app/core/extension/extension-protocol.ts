@@ -15,12 +15,12 @@ export type Via = 'page' | 'link' | 'entered';
 
 /** What came over, validated. Images are raw bytes; the page turns them into a File. */
 export type Arrival =
-  | { kind: 'text'; text: string; tool?: string; host?: string; putback?: string; via?: Via }
-  | { kind: 'image'; mime: ImageMime; bytes: Uint8Array<ArrayBuffer>; name: string; tool?: string; host?: string; via?: 'entered' };
+  | { kind: 'text'; text: string; tool?: string | undefined; host?: string | undefined; putback?: string | undefined; via?: Via | undefined }
+  | { kind: 'image'; mime: ImageMime; bytes: Uint8Array<ArrayBuffer>; name: string; tool?: string | undefined; host?: string | undefined; via?: 'entered' | undefined };
 
 export type Parsed = { ok: true; arrival: Arrival } | { ok: false; error: ExtensionError };
 
-export interface Fragment { id: string; tool?: string }
+export interface Fragment { id: string; tool?: string | undefined }
 
 const ID = /^[A-Za-z0-9_-]{16,64}$/;
 const TOOL = /^[a-z0-9-]{1,32}$/;

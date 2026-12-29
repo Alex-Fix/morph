@@ -1,7 +1,7 @@
 import { TEXT_TARGETS, Target, rowName } from '../extension/tool-map';
 import { JOBS } from '../search/jobs';
 import { TOOLS } from '../tools/tool-registry';
-import { MAX_TEXT_FILE, TEXT_FILE_TOOLS, matchTools } from './file-handoff';
+import { MAX_TEXT_FILE, TEXT_FILE_TOOLS, matchTools } from './file-match';
 
 interface FileInfo { name: string; type: string; size?: number }
 
