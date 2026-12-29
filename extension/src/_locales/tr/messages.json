@@ -383,7 +383,7 @@
     "message": "Sağ tık"
   },
   "welcomeMenuText": {
-    "message": "Bir metne, görsele, bağlantıya veya sayfaya sağ tıklayın, ardından $APP$ öğesini seçin.",
+    "message": "Bir metne, görsele veya sayfaya sağ tıklayın, ardından $APP$ öğesini seçin.",
     "placeholders": {
       "app": {
         "content": "$1"
@@ -423,7 +423,7 @@
     "message": "Tasarımı gereği gizli"
   },
   "welcomePrivacyText": {
-    "message": "Hiçbir şey cihazınızdan çıkmaz. Morph bir sayfayı yalnızca siz onu orada kullandığınızda okur."
+    "message": "Seçtikleriniz asla yüklenmez. Morph bir sayfayı yalnızca siz onu orada kullandığınızda okur."
   },
   "welcomeOpen": {
     "message": "Morph’u aç"

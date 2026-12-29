@@ -8,11 +8,11 @@ One page that opens in a new tab after the first install. It does not open after
 ## UI
 One column, reusing `ui.css`:
 1. "Morph is added to your browser", and one sentence on what it does.
-2. **Right-click** text, an image, a link or the page, then choose Morph.
+2. **Right-click** text, an image or the page, then choose Morph.
 3. **Address bar:** `m`, a space, then what you want, for example "merge pdf". Includes the existing warning about secrets.
 4. **Keyboard:** the real shortcuts of this browser, with "Not set" where Chrome gave none, and a button to change them.
 5. **Pin the button.** Hidden when it is already pinned.
-6. **Privacy:** nothing leaves the device; a page is read only when you use Morph on it.
+6. **Privacy:** what you select is never uploaded; a page is read only when you use Morph on it.
 7. Buttons: "Open Morph" and "Settings".
 
 Follows the browser's language; light and dark. Mockup: `extension/11-welcome.html` (approved). The older `08-first-run-and-store.html` lists a `storage` permission that we do not have and leaves out `scripting`.

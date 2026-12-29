@@ -383,7 +383,7 @@
     "message": "Right-click"
   },
   "welcomeMenuText": {
-    "message": "Right-click text, an image, a link or the page, then choose $APP$.",
+    "message": "Right-click text, an image or the page, then choose $APP$.",
     "placeholders": {
       "app": {
         "content": "$1"
@@ -423,7 +423,7 @@
     "message": "Private by design"
   },
   "welcomePrivacyText": {
-    "message": "Nothing leaves your device. Morph reads a page only when you use it there."
+    "message": "What you select is never uploaded. Morph reads a page only when you use it there."
   },
   "welcomeOpen": {
     "message": "Open Morph"

@@ -383,7 +383,7 @@
     "message": "Prawy przycisk myszy"
   },
   "welcomeMenuText": {
-    "message": "Kliknij prawym przyciskiem tekst, obraz, link lub stronę, a potem wybierz $APP$.",
+    "message": "Kliknij prawym przyciskiem tekst, obraz lub stronę, a potem wybierz $APP$.",
     "placeholders": {
       "app": {
         "content": "$1"
@@ -423,7 +423,7 @@
     "message": "Prywatność od podstaw"
   },
   "welcomePrivacyText": {
-    "message": "Nic nie opuszcza Twojego urządzenia. Morph odczytuje stronę tylko wtedy, gdy go na niej używasz."
+    "message": "To, co zaznaczasz, nigdy nie jest przesyłane. Morph odczytuje stronę tylko wtedy, gdy go na niej używasz."
   },
   "welcomeOpen": {
     "message": "Otwórz Morph"

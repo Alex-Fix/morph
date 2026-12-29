@@ -383,7 +383,7 @@
     "message": "Rechtsklick"
   },
   "welcomeMenuText": {
-    "message": "Klicken Sie mit der rechten Maustaste auf Text, ein Bild, einen Link oder die Seite und wählen Sie dann $APP$.",
+    "message": "Klicken Sie mit der rechten Maustaste auf Text, ein Bild oder die Seite und wählen Sie dann $APP$.",
     "placeholders": {
       "app": {
         "content": "$1"
@@ -423,7 +423,7 @@
     "message": "Privat von Anfang an"
   },
   "welcomePrivacyText": {
-    "message": "Nichts verlässt Ihr Gerät. Morph liest eine Seite nur, wenn Sie es dort benutzen."
+    "message": "Was Sie auswählen, wird nie hochgeladen. Morph liest eine Seite nur, wenn Sie es dort benutzen."
   },
   "welcomeOpen": {
     "message": "Morph öffnen"

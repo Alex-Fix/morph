@@ -383,7 +383,7 @@
     "message": "Clic derecho"
   },
   "welcomeMenuText": {
-    "message": "Haz clic derecho en un texto, una imagen, un enlace o la página y elige $APP$.",
+    "message": "Haz clic derecho en un texto, una imagen o la página y elige $APP$.",
     "placeholders": {
       "app": {
         "content": "$1"
@@ -423,7 +423,7 @@
     "message": "Privado por diseño"
   },
   "welcomePrivacyText": {
-    "message": "Nada sale de tu dispositivo. Morph solo lee una página cuando lo usas en ella."
+    "message": "Lo que seleccionas nunca se sube. Morph solo lee una página cuando lo usas en ella."
   },
   "welcomeOpen": {
     "message": "Abrir Morph"
