@@ -49,6 +49,8 @@ describe('menu entry of the browser extension', () => {
 });
 
 describe('language offer', () => {
+  // Spec files share a worker's storage: a language another file left there would mean no offer.
+  beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
   afterEach(() => { vi.restoreAllMocks(); localStorage.clear(); sessionStorage.clear(); });
 
   const open = async (languages: string[]) => {
