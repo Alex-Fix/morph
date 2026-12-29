@@ -306,7 +306,7 @@
     "message": "On a link"
   },
   "optionsQrHelp": {
-    "message": "“QR code of this page” and “QR code of this link” send the address of the page, or of the link you right-click, to Morph exactly as it is (it can contain a query or a password), only when you click the entry. It stays on this device and is never uploaded. Only http and https page and link addresses are ever sent; chrome://, file:// and other addresses are not offered. In a frame of a page, the address of the whole page is sent."
+    "message": "“QR code of this page” and “QR code of this link” send the address of the page, or of the link you right-click, to Morph exactly as it is (it can contain a query or a password), only when you choose one of these entries, or “QR code of this page” in the address bar or the popup. It stays on this device and is never uploaded. Only http and https page and link addresses are ever sent; chrome://, file:// and other addresses are never sent. In a frame of a page, the address of the whole page is sent."
   },
   "omniboxOnPage": {
     "message": "on this page"

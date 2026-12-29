@@ -1,6 +1,6 @@
 # Extension: search that finds jobs, actions and your language
 
-Date: 2026-12-29 · Issues #314, #315, #316 (one PR) · Status: approved by the owner 2026-12-29 (yes to all four decisions) · Builds on `2026-12-22-search-jobs.md`, `2026-12-22-extension-capture.md`, `2026-12-22-extension-qr.md`
+Date: 2026-12-29 · Issues #314, #315, #316 (one PR) · Status: approved by the owner 2026-12-29 (yes to all four decisions); built on `feat/ext-search`, in review · Builds on `2026-12-22-search-jobs.md`, `2026-12-22-extension-capture.md`, `2026-12-22-extension-qr.md`
 
 ## What it is
 
@@ -70,3 +70,11 @@ Not verified: re-choosing a job with its panel open; Edge, Brave, Windows, macOS
 ## Build split
 
 extension-developer probe → web-developer (type fixes, "every word fits" helper, Ukrainian words) → extension-developer (build step, Enter rules, actions, popup; a commit per ticket) → i18n-docs → code-reviewer, tester, security-reviewer, ui-reviewer → release-ops after "merge".
+
+## Implementation notes
+
+- Code: `extension/src/finder.ts`, `actions.ts`, `names.ts`, `search-words.mjs`; actions run through `onPageAction` in `handlers.ts`.
+- The popup's result count reads "Results: n", and the address bar's picker row "Choose a tool in Morph for …".
+- The "QR code of this page" row is hidden on non-web pages in the popup only. The address bar offers it everywhere; the address is refused there and Morph says there was nothing to open.
+- The settings page's QR note now names the address bar and the popup.
+- `npm run watch` builds the search words once, at start.

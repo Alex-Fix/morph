@@ -16,7 +16,7 @@ CHE COSA FA
 - Codici QR: fai clic destro su una pagina o su un link, scegli «Codice QR di questa pagina» o «Codice QR di questo link» e scansionalo con il telefono.
 - Rimetti il risultato: seleziona del testo in un campo di testo, aprilo in Morph dal menu contestuale e fai clic su «Rimetti il risultato». Funziona con gli strumenti per JSON, codifica, hash e maiuscole/minuscole.
 - Scorciatoie: Alt+M apre la selezione, Alt+Maiusc+M la pagina iniziale di Morph, Alt+Maiusc+S cattura un'area e Alt+Maiusc+V l'area visibile. Puoi cambiarle nelle impostazioni del browser.
-- Barra degli indirizzi: scrivi «m», uno spazio e il nome di uno strumento.
+- Ricerca: scrivi «m» e uno spazio nella barra degli indirizzi, poi che cosa vuoi fare, ad esempio unire pdf o cattura schermo. Il popup facoltativo della barra degli strumenti ha la stessa ricerca. Trova strumenti, attività quotidiane e tre azioni per la pagina («Cattura un'area…», «Cattura l'area visibile» e «Codice QR di questa pagina»), nella lingua del tuo browser.
 - Prima i tuoi strumenti: il menu contestuale inizia con un massimo di cinque strumenti fissati o usati di recente in Morph. Puoi disattivarlo.
 
 Morph si apre nel pannello laterale. Nelle impostazioni puoi scegliere una scheda, nascondere voci del menu o far mostrare al pulsante della barra una piccola ricerca di strumenti.
@@ -24,7 +24,7 @@ Morph si apre nel pannello laterale. Nelle impostazioni puoi scegliere una sched
 PRIVATO PER SCELTA
 - Gli strumenti funzionano nel tuo browser. Ciò che selezioni passa a Morph sul tuo dispositivo e non viene mai caricato online.
 - L'estensione legge una pagina solo quando la usi lì, e solo ciò che hai scelto.
-- Consegna la tua selezione a Morph una sola volta, con il nome host della pagina e, per un’immagine, il nome del file. La conserva al massimo per circa due minuti, poi la elimina; se il browser ha sospeso l’estensione, l’eliminazione attende che si riattivi. Il testo scritto dopo «m» nella barra degli indirizzi segue la stessa strada.
+- Consegna la tua selezione a Morph una sola volta, con il nome host della pagina e, per un’immagine, il nome del file. La conserva al massimo per circa due minuti, poi la elimina; se il browser ha sospeso l’estensione, l’eliminazione attende che si riattivi. Il testo scritto dopo «m» nella barra degli indirizzi e consegnato a Morph segue la stessa strada. La ricerca avviene dentro l’estensione, che non salva ciò che scrivi per cercare; l’indirizzo di una pagina viene letto per un codice QR solo quando lo scegli.
 - Se apri del testo di un campo di testo dal menu contestuale, il testo selezionato resta anche nella memoria della pagina per «Rimetti il risultato»: utilizzabile per 30 minuti al massimo, sparisce quando chiudi o ricarichi la pagina.
 - Per leggere un’immagine scelta, l’estensione la richiede prima al suo sito senza cookie. Se non riesce, la chiede dall’interno della pagina, il che può inviare i cookie di quel sito e non richiede altre autorizzazioni. Alcune immagini di altri siti si possono leggere solo con un’autorizzazione facoltativa, disattivata finché non la consenti nelle impostazioni; la richiesta include allora i cookie di quel sito.
 - Nessun account, nessuna pubblicità e nessuna analisi nell'estensione. Il sito di Morph conta in modo anonimo quali strumenti vengono usati, mai i tuoi contenuti. Puoi disattivarlo su morph.alexfix.dev/privacy

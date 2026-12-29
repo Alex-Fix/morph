@@ -2,6 +2,8 @@
 
 Date: 2026-12-22 · Issue #193 · Builds on `2026-12-21-browser-extension.md` and `extension/protocol.md`. A short note instead of mockups: the new UI is one small overlay, one popup section and one settings section, all in the existing look.
 
+**Later change:** #314 to #316 added both captures as search actions in the extension's address bar and popup, and a picker hint for when the keyboard is not on the page (`2026-12-29-extension-search.md`).
+
 ## What it is
 
 Take a picture of the current tab (the visible area, or a rectangle the person drags) and open it in an image tool (OCR, Background remover, Image toolkit with compress and convert) through the one-time handoff that already exists. A screenshot is just an image payload, so Morph needs almost nothing new.

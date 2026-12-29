@@ -306,7 +306,7 @@
     "message": "Em um link"
   },
   "optionsQrHelp": {
-    "message": "“Código QR desta página” e “Código QR deste link” enviam ao Morph o endereço da página, ou do link em que você clica com o botão direito, exatamente como está (pode conter uma consulta ou uma senha), só quando você clica na entrada. Ele fica neste dispositivo e nunca é enviado. Só são enviados endereços http e https de páginas e links; chrome://, file:// e outros não são oferecidos. Em um quadro de uma página, é enviado o endereço da página inteira."
+    "message": "“Código QR desta página” e “Código QR deste link” enviam ao Morph o endereço da página, ou do link em que você clica com o botão direito, exatamente como está (pode conter uma consulta ou uma senha), só quando você escolhe uma dessas entradas, ou “Código QR desta página” na barra de endereços ou no pop-up. Ele fica neste dispositivo e nunca é enviado. Só são enviados endereços http e https de páginas e links; chrome://, file:// e outros nunca são enviados. Em um quadro de uma página, é enviado o endereço da página inteira."
   },
   "omniboxOnPage": {
     "message": "nesta página"

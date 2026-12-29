@@ -306,7 +306,7 @@
     "message": "Bir bağlantıda"
   },
   "optionsQrHelp": {
-    "message": "“Bu sayfanın QR kodu” ve “Bu bağlantının QR kodu” girişleri, sayfanın ya da sağ tıkladığınız bağlantının adresini olduğu gibi (sorgu ya da parola içerebilir), yalnızca girişe tıkladığınızda Morph'a gönderir. Adres bu cihazda kalır ve asla yüklenmez. Yalnızca sayfa ve bağlantıların http ve https adresleri gönderilir; chrome://, file:// ve diğerleri sunulmaz. Bir sayfanın çerçevesinde tüm sayfanın adresi gönderilir."
+    "message": "“Bu sayfanın QR kodu” ve “Bu bağlantının QR kodu” girişleri, sayfanın ya da sağ tıkladığınız bağlantının adresini olduğu gibi (sorgu ya da parola içerebilir), yalnızca bu girişlerden birini ya da adres çubuğunda veya açılır pencerede “Bu sayfanın QR kodu” seçeneğini seçtiğinizde Morph'a gönderir. Adres bu cihazda kalır ve asla yüklenmez. Yalnızca sayfa ve bağlantıların http ve https adresleri gönderilir; chrome://, file:// ve diğerleri asla gönderilmez. Bir sayfanın çerçevesinde tüm sayfanın adresi gönderilir."
   },
   "omniboxOnPage": {
     "message": "bu sayfada"

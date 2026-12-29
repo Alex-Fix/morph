@@ -75,6 +75,10 @@ when the name is unknown or the tool cannot take the content, so a wrong or new 
 - Failure responses carry no `tool`; Morph uses the `&tool=` of the fragment for the error states and for the drop zone after `unreadable`.
 - Tests: `extension/test/tool-ids.test.ts` reads `web/.../tool-map.ts` as text and fails if a name the extension sends is not accepted there.
 
+## Opening a tool on a tab
+
+Design: `docs/design/2026-12-29-extension-search.md`. A job chosen in the extension's address bar or popup opens `<morphOrigin>/<tool>?do=<tab>` (or `<morphOrigin>/<tool>` for a job without a tab). There is no message, no one-time id and no content: both names are fixed, from the website's job list (`core/search/jobs.ts`) and tab list (`core/search/tabs.ts`), and nothing that was typed goes into the address. Morph compares `do` with the tool's tab names, opens that tab and removes `do` from the address. An unknown name is ignored and the tool opens as usual.
+
 ## Screenshots
 
 A capture is an ordinary `kind: 'image'` payload (PNG, or JPEG when the PNG would pass 25 MB), named `screenshot.png` or `screenshot.jpg`;
@@ -99,7 +103,7 @@ Rules: the extension answers only a sender whose `sender.origin` is an allowed M
 
 ## QR code of a page or link
 
-Design: `docs/design/2026-12-22-extension-qr.md`. No new message or field: the address is an ordinary `kind: 'text'` payload with `tool: 'qr'`, `source.host` is the host of the page, and the text answer carries an optional `via: 'page' | 'link'` (Morph's banner says "Page address" or "Link address", with no character count, and shows the page host only for a page; an older Morph ignores `via`, and Morph ignores any other value). The text is the address as the browser reported it (`info.pageUrl` or `info.linkUrl`, put in the URL parser's own form, which is normally the same string; nothing is stripped or cut). A click inside a frame sends the address of the top page (`pageUrl`), not the frame's. The extension sends only `http:` and `https:` addresses of at most 8,192 characters; anything else is answered `{ ok: false, error: 'unsupported' }` and names no `tool` (it is not counted as a recently used tool) (Morph: "There was nothing Morph can open"). Morph's QR tool shows the text and, when the address is too long for a code, its own "too long" message. The address never goes in the fragment or in any other address.
+Design: `docs/design/2026-12-22-extension-qr.md`. Sent from the two right-click entries, or for the page from "QR code of this page" in the address bar or popup (`docs/design/2026-12-29-extension-search.md`). No new message or field: the address is an ordinary `kind: 'text'` payload with `tool: 'qr'`, `source.host` is the host of the page, and the text answer carries an optional `via: 'page' | 'link'` (Morph's banner says "Page address" or "Link address", with no character count, and shows the page host only for a page; an older Morph ignores `via`, and Morph ignores any other value). The text is the address as the browser reported it (`info.pageUrl` or `info.linkUrl` from the menu, the tab's address from the address bar or popup, put in the URL parser's own form, which is normally the same string; nothing is stripped or cut). A click inside a frame sends the address of the top page (`pageUrl`), not the frame's. The extension sends only `http:` and `https:` addresses of at most 8,192 characters; anything else is answered `{ ok: false, error: 'unsupported' }` and names no `tool` (it is not counted as a recently used tool) (Morph: "There was nothing Morph can open"). Morph's QR tool shows the text and, when the address is too long for a code, its own "too long" message. The address never goes in the fragment or in any other address.
 
 ## Pinned and recent tools
 

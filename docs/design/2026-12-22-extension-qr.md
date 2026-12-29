@@ -2,6 +2,8 @@
 
 Date: 2026-12-22 · Issue #198 · Builds on `2026-12-21-browser-extension.md`, `extension/protocol.md` and the sync note. A short note instead of mockups: the only new UI is two menu entries, one settings group and a screen reader announcement; all use existing patterns.
 
+**Later change:** #314 to #316 added "QR code of this page" as a search action in the address bar and the popup; there the address comes from the tab (`activeTab`), only when the action is chosen (`2026-12-29-extension-search.md`).
+
 ## What it is
 
 Right-click an empty part of a page and choose Morph, then **QR code of this page**; or right-click a link and choose **QR code of this link**. Morph opens (side panel or tab, as set) on the QR code tool with the address in the text box and the code drawn, ready to scan with a phone or to save as PNG or SVG.
