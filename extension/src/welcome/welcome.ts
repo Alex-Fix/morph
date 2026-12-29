@@ -60,8 +60,7 @@ $("#address-text").append(
   element("kbd", t("welcomeExampleJob")),
   ", ",
   element("kbd", t("welcomeExampleUnits")),
-  ". ",
-  t("welcomeAddressSecrets"),
+  ".",
 );
 $("#shortcuts").addEventListener("click", openShortcutSettings);
 $("#open").addEventListener("click", () => {

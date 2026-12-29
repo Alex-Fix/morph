@@ -12,6 +12,7 @@ const html = readFileSync(`${import.meta.dirname}/../src/welcome/welcome.html`, 
 
 const COMMANDS = [
   { name: "_execute_action", description: "", shortcut: "" },
+  { name: "a-new-one", description: "New", shortcut: "" },
   { name: "capture-region", description: "Region", shortcut: "" },
   { name: "capture-visible", description: "Visible", shortcut: "Alt+Shift+V" },
   { name: "open-home", description: "Home", shortcut: "Ctrl+Shift+9" },
@@ -58,7 +59,7 @@ afterEach(() => {
 });
 
 describe("welcome page (#317)", () => {
-  it("shows the browser's own shortcuts in the manifest's order, with Not set where there is none", async () => {
+  it("shows the browser's own shortcuts in the manifest's order, unknown ones last, with Not set where there is none", async () => {
     const { el, focus, commands } = await open(notPinned);
     const rows = () =>
       [...document.querySelectorAll("dt")].map((dt) => [
@@ -71,11 +72,12 @@ describe("welcome page (#317)", () => {
       ["KBD", "Ctrl+Shift+9", "Home"],
       ["SPAN", "Not set", "Region"],
       ["KBD", "Alt+Shift+V", "Visible"],
+      ["SPAN", "Not set", "New"],
     ]);
     for (const command of commands) command.shortcut = "Alt+1";
     await focus();
-    expect(rows().map(([, keys]) => keys)).toEqual(["Alt+1", "Alt+1", "Alt+1", "Alt+1"]);
-    expect(el("#keys").children).toHaveLength(8);
+    expect(rows().map(([, keys]) => keys)).toEqual(Array(5).fill("Alt+1"));
+    expect(el("#keys").children).toHaveLength(10);
   });
 
   it("shows the pin tip until the button is pinned, and when the browser cannot tell", async () => {

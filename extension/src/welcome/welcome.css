@@ -46,6 +46,7 @@ kbd,
     monospace;
 }
 .pill.unset {
+  color: var(--muted);
   font-family: inherit;
 }
 dl {
@@ -65,6 +66,13 @@ button {
   color: var(--link);
   font-weight: 600;
 }
+/* The shared hover grey is too dark for blue text in the light theme. */
+button:not(.primary):hover {
+  background: color-mix(in srgb, var(--hover) 50%, var(--surface));
+}
+button.primary:hover {
+  background: color-mix(in srgb, var(--link) 80%, var(--text));
+}
 .buttons {
   display: flex;
   flex-wrap: wrap;
@@ -79,6 +87,12 @@ button {
   }
   dd {
     margin-bottom: 8px;
+  }
+  dd:last-child {
+    margin-bottom: 0;
+  }
+  .buttons {
+    flex-direction: column;
   }
 }
 @media (forced-colors: active) {

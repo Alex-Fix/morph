@@ -8,15 +8,16 @@ export interface Shortcut {
   keys: string;
 }
 
-/** In the order of the manifest: the browser lists them by name. */
+/** In the order of the manifest: the browser lists them by name. A command that is not here comes last. */
 const ORDER = ["open-selection", "open-home", "capture-region", "capture-visible"];
+const rank = (name = ""): number => (ORDER.includes(name) ? ORDER.indexOf(name) : ORDER.length);
 
 export async function loadShortcuts(): Promise<Shortcut[]> {
   const commands = await chrome.commands.getAll().catch(() => []);
   return commands
-    .filter((command) => ORDER.includes(command.name ?? ""))
-    .sort((a, b) => ORDER.indexOf(a.name ?? "") - ORDER.indexOf(b.name ?? ""))
-    .map((command) => ({ description: command.description ?? "", keys: command.shortcut ?? "" }));
+    .filter((command) => command.name !== undefined && command.name !== "_execute_action")
+    .sort((a, b) => rank(a.name) - rank(b.name))
+    .map((command) => ({ description: command.description ?? command.name ?? "", keys: command.shortcut ?? "" }));
 }
 
 /** The keys, or "Not set". Same pill for both; only a real key is a <kbd>. */
