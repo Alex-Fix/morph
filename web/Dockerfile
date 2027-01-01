@@ -30,7 +30,7 @@ RUN test -n "$SITE_URL" && SITE_URL="$SITE_URL" npm run build
 
 # The speech models and the OCR language data are downloaded here, once per build, from the pinned revisions and checked
 # against deploy/models.sha256 and deploy/ocr-data.sha256. The result is part of the image: nothing is fetched at runtime.
-FROM public.ecr.aws/docker/library/alpine:3.22 AS data
+FROM public.ecr.aws/docker/library/alpine:3.25 AS data
 RUN apk add --no-cache bash curl coreutils gzip
 COPY deploy/fetch-models.sh deploy/fetch-ocr-data.sh deploy/models.sha256 deploy/ocr-data.sha256 /deploy/
 # Their licences, which the scripts put next to the files as NOTICE.txt.
