@@ -15,7 +15,7 @@
   </PropertyGroup>
   <Import Project="../bcl-roots.props" />
   <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
   </ItemGroup>
   <ItemGroup Condition="'$(RootInterop)' == 'true'"><!-- gate only: lets attack code compile against the interop library -->
     <TrimmerRootAssembly Include="System.Runtime.InteropServices.JavaScript" />
